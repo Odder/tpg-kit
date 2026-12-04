@@ -75,7 +75,7 @@ catalog:
   vite-plugin-pwa: 1.2.0
   vite-plugin-singlefile: 2.3.3
   vite-plugin-solid: 2.11.10
-  vitest: 4.0.16
+  vitest: 4.1.11
   wrangler: 4.81.1
 
   # imported directly: vector tiles, GeoJSON types and the service worker's Workbox modules
