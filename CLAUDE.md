@@ -82,7 +82,8 @@ pnpm check:privacy    # long (Discord-length) ids and home folder paths (C:\User
 pnpm check:privacy --range main..task/T-NNN   # only what a branch adds (what an audit runs),
                       # against the base's allowlist; --accept-allowlist-change after D18 sign-off
 pnpm build            # every package's `build` script (check:packages makes sure each app has one)
-pnpm ci:local         # frozen install, check:format, check:lint, typecheck, typecheck:private, test:private,
+pnpm ci:local         # THE gate (GitHub runs only its quick steps, .github/workflows/ci.yml): run it before every push.
+                      # frozen install, check:format, check:lint, typecheck, typecheck:private, test:private,
                       # check:core-types, test, test:tooling, depcruise, check:packages, check:links, check:privacy, build
 ```
 

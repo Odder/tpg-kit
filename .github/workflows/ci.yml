@@ -1,4 +1,7 @@
-# Inactive until the repo has a remote. Until then `pnpm ci:local` is the gate.
+# The quick checks only, so a run stays well under ten minutes: formatting, lint, the layer and package rules, the
+# docs' links, the privacy sweep, the core packages' types and the tooling's own tests. The full gate, with the
+# typecheck, every vitest test and the build, is `pnpm ci:local`: run it before you push.
+# tooling/scripts/ci.test.mjs keeps this file a subset of ci:local, in its order.
 name: CI
 
 on:
@@ -8,6 +11,7 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       # The whole history, not just the tip: check:privacy sweeps every object reachable from a ref (--all).
       - uses: actions/checkout@v7
@@ -22,22 +26,15 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      # The same steps, in the same order, as `pnpm ci:local`.
       - run: pnpm install --frozen-lockfile
       # Biome's formatter in check mode (biome.jsonc says what it covers and leaves alone).
       - run: pnpm check:format
       # Biome's linter; a warning fails it too (biome.jsonc says what it checks and which rules are off, and why).
       - run: pnpm check:lint
-      - run: pnpm typecheck
-      # CI has no private/ checkout, so these two print their skip lines.
-      - run: pnpm typecheck:private
-      - run: pnpm test:private
       - run: pnpm check:core-types
-      - run: pnpm test
       - run: pnpm test:tooling
       - run: pnpm depcruise
       - run: pnpm check:packages
       - run: pnpm check:links
-      # Long ids, not names (docs/decisions.md, D77): it needs no list of names and no private/ checkout, so every check runs here too.
+      # Long ids and home folder paths, not names (docs/decisions.md, D77 and D78).
       - run: pnpm check:privacy
-      - run: pnpm build

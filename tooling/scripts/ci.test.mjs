@@ -1,4 +1,4 @@
-// node --test: the gate's order, and the root's `pnpm dev`. ci:local and ci.yml run the same steps in the same order, with
+// node --test: the gate's order, and the root's `pnpm dev`. ci.yml runs ci:local's quick steps in its order (the slow ones are local only), with
 // check:format right after the install, check:lint right after it, typecheck:private right after
 // typecheck, test:private right after that and test:tooling right after test. The format and lint
 // checks cover the JS and TS, and Biome leaves alone every file a test pins by its git blob id.
@@ -97,7 +97,7 @@ test('the step reader: - run:, name: then run:, and | or > blocks', () => {
   assert.deepEqual(stepRuns(yaml), ['pnpm one', 'pnpm two', 'pnpm three', 'pnpm four\ntrue', 'pnpm five']);
 });
 
-test('ci.yml mirrors ci:local exactly; typecheck:private follows typecheck, test:private follows it, test:tooling follows test', () => {
+test("ci.yml runs ci:local's quick steps in its order, within ten minutes; typecheck:private follows typecheck, test:private follows it, test:tooling follows test", () => {
   const { scripts } = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'));
   assert.equal(scripts['test:tooling'], 'node --test "tooling/scripts/*.test.mjs"');
   assert.equal(typeof scripts['typecheck:private'], 'string');
@@ -106,7 +106,17 @@ test('ci.yml mirrors ci:local exactly; typecheck:private follows typecheck, test
   assert.equal(local[local.indexOf('pnpm typecheck') + 1], 'pnpm typecheck:private');
   assert.equal(local[local.indexOf('pnpm typecheck:private') + 1], 'pnpm test:private');
   assert.equal(local[local.indexOf('pnpm test') + 1], 'pnpm test:tooling');
-  assert.deepEqual(stepRuns(readFileSync(join(repoRoot, '.github', 'workflows', 'ci.yml'), 'utf8')), local);
+
+  // GitHub runs the quick checks only, in ci:local's order, and stops at ten minutes. The slow steps are
+  // ci:local's alone: the typecheck (with the private one and its tests) and every vitest test and the build.
+  const LOCAL_ONLY = ['pnpm typecheck', 'pnpm typecheck:private', 'pnpm test:private', 'pnpm test', 'pnpm build'];
+  const yaml = readFileSync(join(repoRoot, '.github', 'workflows', 'ci.yml'), 'utf8');
+  assert.deepEqual(
+    stepRuns(yaml),
+    local.filter((s) => !LOCAL_ONLY.includes(s)),
+  );
+  const timeouts = [...yaml.matchAll(/^ {4}timeout-minutes: (\d+)$/gm)].map((m) => Number(m[1]));
+  assert.ok(timeouts.length > 0 && timeouts.every((m) => m <= 10), `every job stops at ten minutes: ${timeouts}`);
 });
 
 test("pnpm dev, the README's way to run the site, is Cellery's dev server", () => {

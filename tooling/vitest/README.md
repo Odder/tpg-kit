@@ -66,7 +66,7 @@ From the repo's root, record, then run the tests as usual (they now compare with
 ```sh
 TPG_RECORD_GOLDENS=1 pnpm test                                   # every golden
 TPG_RECORD_GOLDENS=1 pnpm exec vitest run ui/widgets/src/cards   # the tests whose path holds this
-pnpm test                                                        # then compare, as CI does
+pnpm test                                                        # then compare, as ci:local does
 git diff --stat -- '*__fixtures__*'                              # and review what moved
 ```
 
