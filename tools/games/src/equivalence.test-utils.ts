@@ -66,7 +66,7 @@ export function equivalence(goldens: Goldens, all: Case[], recorder: GoldenRecor
         'vite-plugin-solid': '2.11.17',
         vitest: '4.1.12',
         'babel-preset-solid': '1.9.19',
-        '@solidjs/router': '0.15.4',
+        '@solidjs/router': '1.0.3',
       });
     });
 

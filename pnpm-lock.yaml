@@ -28,8 +28,8 @@ catalogs:
       specifier: 1.65.1
       version: 1.65.1
     '@solidjs/router':
-      specifier: 0.15.4
-      version: 0.15.4
+      specifier: 1.0.3
+      version: 1.0.3
     '@tmcw/togeojson':
       specifier: 7.1.4
       version: 7.1.4
@@ -193,7 +193,7 @@ importers:
     dependencies:
       '@solidjs/router':
         specifier: 'catalog:'
-        version: 0.15.4(solid-js@1.9.20)
+        version: 1.0.3(solid-js@1.9.20)
       '@tpg-kit/base':
         specifier: workspace:*
         version: link:../../packages/base
@@ -347,7 +347,7 @@ importers:
     dependencies:
       '@solidjs/router':
         specifier: 'catalog:'
-        version: 0.15.4(solid-js@1.9.20)
+        version: 1.0.3(solid-js@1.9.20)
       '@tpg-kit/base':
         specifier: workspace:*
         version: link:../../packages/base
@@ -1296,7 +1296,7 @@ importers:
     dependencies:
       '@solidjs/router':
         specifier: 'catalog:'
-        version: 0.15.4(solid-js@1.9.20)
+        version: 1.0.3(solid-js@1.9.20)
       '@tpg-kit/base':
         specifier: workspace:*
         version: link:../../packages/base
@@ -1384,7 +1384,7 @@ importers:
     dependencies:
       '@solidjs/router':
         specifier: 'catalog:'
-        version: 0.15.4(solid-js@1.9.20)
+        version: 1.0.3(solid-js@1.9.20)
       '@tpg-kit/base':
         specifier: workspace:*
         version: link:../../packages/base
@@ -1506,7 +1506,7 @@ importers:
     dependencies:
       '@solidjs/router':
         specifier: 'catalog:'
-        version: 0.15.4(solid-js@1.9.20)
+        version: 1.0.3(solid-js@1.9.20)
       '@tpg-kit/map':
         specifier: workspace:*
         version: link:../../ui/map
@@ -1555,7 +1555,7 @@ importers:
     dependencies:
       '@solidjs/router':
         specifier: 'catalog:'
-        version: 0.15.4(solid-js@1.9.20)
+        version: 1.0.3(solid-js@1.9.20)
       '@tpg-kit/base':
         specifier: workspace:*
         version: link:../../packages/base
@@ -1631,7 +1631,7 @@ importers:
     dependencies:
       '@solidjs/router':
         specifier: 'catalog:'
-        version: 0.15.4(solid-js@1.9.20)
+        version: 1.0.3(solid-js@1.9.20)
       '@tpg-kit/shell':
         specifier: workspace:*
         version: link:../../ui/shell
@@ -1665,7 +1665,7 @@ importers:
     dependencies:
       '@solidjs/router':
         specifier: 'catalog:'
-        version: 0.15.4(solid-js@1.9.20)
+        version: 1.0.3(solid-js@1.9.20)
       '@tpg-kit/base':
         specifier: workspace:*
         version: link:../../packages/base
@@ -1875,7 +1875,7 @@ importers:
     dependencies:
       '@solidjs/router':
         specifier: 'catalog:'
-        version: 0.15.4(solid-js@1.9.20)
+        version: 1.0.3(solid-js@1.9.20)
       '@tpg-kit/base':
         specifier: workspace:*
         version: link:../../packages/base
@@ -2027,7 +2027,7 @@ importers:
     dependencies:
       '@solidjs/router':
         specifier: 'catalog:'
-        version: 0.15.4(solid-js@1.9.20)
+        version: 1.0.3(solid-js@1.9.20)
       '@tpg-kit/base':
         specifier: workspace:*
         version: link:../../packages/base
@@ -2115,7 +2115,7 @@ importers:
     dependencies:
       '@solidjs/router':
         specifier: 'catalog:'
-        version: 0.15.4(solid-js@1.9.20)
+        version: 1.0.3(solid-js@1.9.20)
       '@tpg-kit/base':
         specifier: workspace:*
         version: link:../../packages/base
@@ -2170,7 +2170,7 @@ importers:
     dependencies:
       '@solidjs/router':
         specifier: 'catalog:'
-        version: 0.15.4(solid-js@1.9.20)
+        version: 1.0.3(solid-js@1.9.20)
       '@tpg-kit/base':
         specifier: workspace:*
         version: link:../../packages/base
@@ -2304,7 +2304,7 @@ importers:
     dependencies:
       '@solidjs/router':
         specifier: 'catalog:'
-        version: 0.15.4(solid-js@1.9.20)
+        version: 1.0.3(solid-js@1.9.20)
       '@tpg-kit/base':
         specifier: workspace:*
         version: link:../../packages/base
@@ -2460,7 +2460,7 @@ importers:
     dependencies:
       '@solidjs/router':
         specifier: 'catalog:'
-        version: 0.15.4(solid-js@1.9.20)
+        version: 1.0.3(solid-js@1.9.20)
       '@tpg-kit/base':
         specifier: workspace:*
         version: link:../../packages/base
@@ -3982,8 +3982,8 @@ packages:
     resolution: {integrity: sha512-P1Cz1dWaFfR4IR+U13mqqiGsLFf1KbayybWwdd2vfctdV6hDpUkgCY0nKOLLTMSoRd/jJNjtbqzf13K8DCCXQw==}
     engines: {node: '>=18'}
 
-  '@solidjs/router@0.15.4':
-    resolution: {integrity: sha512-WOpgg9a9T638cR+5FGbFi/IV4l2FpmBs1GpIMSPa0Ce9vyJN7Wts+X2PqMf9IYn0zUj2MlSJtm1gp7/HI/n5TQ==}
+  '@solidjs/router@1.0.3':
+    resolution: {integrity: sha512-EULOxZNMGISNgQU+uXLtt6o4X5bIE+0HiPW0gGSOyl3HJmyClSDDHLGJ5JTHkbiyUSc6DttVvnVZYfK1a+70BA==}
     peerDependencies:
       solid-js: ^1.8.6
 
@@ -7623,7 +7623,7 @@ snapshots:
 
   '@sindresorhus/is@7.2.0': {}
 
-  '@solidjs/router@0.15.4(solid-js@1.9.20)':
+  '@solidjs/router@1.0.3(solid-js@1.9.20)':
     dependencies:
       solid-js: 1.9.20
 
