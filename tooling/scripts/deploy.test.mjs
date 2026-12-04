@@ -760,11 +760,14 @@ test("a rollback: the Worker, by wrangler.toml, to the version given (or wrangle
   }
 });
 
-test('the workflow parses: production on a push to main, the preview by hand, after the whole gate, with the three secrets on the deploy steps only', () => {
+test('the workflow parses: by hand only (the preview, or production from main), after the whole gate, with the three secrets on the deploy steps only', () => {
   const text = readFileSync(join(repoRoot, '.github', 'workflows', 'deploy.yml'), 'utf8');
   const wf = parse(text);
-  assert.deepEqual(Object.keys(wf.on).sort(), ['push', 'workflow_dispatch']);
-  assert.deepEqual(wf.on.push, { branches: ['main'] });
+  assert.deepEqual(Object.keys(wf.on), ['workflow_dispatch'], 'nothing deploys on a push');
+  const target = wf.on.workflow_dispatch.inputs.target;
+  assert.equal(target.type, 'choice');
+  assert.deepEqual(target.options, ['preview', 'production']);
+  assert.equal(target.default, 'preview');
   assert.deepEqual(wf.permissions, { contents: 'read' });
   assert.deepEqual(Object.keys(wf.jobs), ['deploy']);
   const job = wf.jobs.deploy;
@@ -798,7 +801,12 @@ test('the workflow parses: production on a push to main, the preview by hand, af
   const READY = "steps.secrets.outputs.ready == 'true'";
   for (const [i, s] of steps.entries()) {
     if (i === check) continue;
-    const want = i === production ? `${READY} && github.event_name == 'push'` : i === preview ? `${READY} && github.event_name == 'workflow_dispatch'` : READY;
+    const want =
+      i === production
+        ? `${READY} && inputs.target == 'production' && github.ref == 'refs/heads/main'`
+        : i === preview
+          ? `${READY} && inputs.target == 'preview'`
+          : READY;
     assert.equal(s.if, want, s.run ?? s.uses);
   }
   // every reference to the secrets context, wherever it is in the file (env, with, run, if, a key named
