@@ -1,0 +1,501 @@
+{
+ "source": "tpg-kit ui/widgets/src/board.equivalence.test.tsx @ 3dba00342e",
+ "recordedWith": {
+  "solid-js": "1.9.10",
+  "jsdom": "25.0.1",
+  "vite-plugin-solid": "2.11.10",
+  "vitest": "4.0.16",
+  "babel-preset-solid": "1.9.10"
+ },
+ "frames": [
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"Select…\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"Select…\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt lb-combo-opt-hi\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-f 🇫🇷\"\n              <span class=\"lb-combo-hint\">\n                \"(out)\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-b\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-b\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt lb-combo-opt-hi lb-combo-opt-on\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-f 🇫🇷\"\n              <span class=\"lb-combo-hint\">\n                \"(out)\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo lb-combo-lg\">\n        <button aria-label=\"Left player\" class=\"lb-combo-trigger\" style=\"color: rgb(168 85 247);\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-c\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo lb-combo-lg\">\n        <button aria-label=\"Left player\" class=\"lb-combo-trigger\" style=\"color: rgb(168 85 247);\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-c\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n            <button class=\"lb-combo-opt lb-combo-opt-hi lb-combo-opt-on\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-f 🇫🇷\"\n              <span class=\"lb-combo-hint\">\n                \"(out)\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-a\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-a\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt lb-combo-opt-hi lb-combo-opt-on\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-f 🇫🇷\"\n              <span class=\"lb-combo-hint\">\n                \"(out)\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-a\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt lb-combo-opt-hi\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-a\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt lb-combo-opt-hi lb-combo-opt-on\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-a\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt lb-combo-opt-hi\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-a\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt lb-combo-opt-hi lb-combo-opt-on\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-f 🇫🇷\"\n              <span class=\"lb-combo-hint\">\n                \"(out)\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-a\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <div class=\"lb-combo-empty\">\n              \"No players match “\"\n              \"zzz\"\n              <!---->\n              \"”.\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-a\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt lb-combo-opt-hi\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt lb-combo-opt-on\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-f 🇫🇷\"\n              <span class=\"lb-combo-hint\">\n                \"(out)\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-b\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt lb-combo-opt-on\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n            <button class=\"lb-combo-opt lb-combo-opt-hi\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-f 🇫🇷\"\n              <span class=\"lb-combo-hint\">\n                \"(out)\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-b\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt lb-combo-opt-on\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n            <button class=\"lb-combo-opt lb-combo-opt-hi\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-f 🇫🇷\"\n              <span class=\"lb-combo-hint\">\n                \"(out)\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-c\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-c\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n            <button class=\"lb-combo-opt lb-combo-opt-hi lb-combo-opt-on\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-f 🇫🇷\"\n              <span class=\"lb-combo-hint\">\n                \"(out)\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-c\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt lb-combo-opt-hi\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n            <button class=\"lb-combo-opt lb-combo-opt-on\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-f 🇫🇷\"\n              <span class=\"lb-combo-hint\">\n                \"(out)\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-c\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <div class=\"lb-combo-empty\">\n              \"No players match “\"\n              \"zzz\"\n              <!---->\n              \"”.\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"Лиса\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"Лиса\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt lb-combo-opt-hi lb-combo-opt-on\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-f 🇫🇷\"\n              <span class=\"lb-combo-hint\">\n                \"(out)\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"Select…\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n            <button class=\"lb-combo-opt lb-combo-opt-hi\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-f 🇫🇷\"\n              <span class=\"lb-combo-hint\">\n                \"(out)\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"Select…\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n            <button class=\"lb-combo-opt lb-combo-opt-hi\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-f 🇫🇷\"\n              <span class=\"lb-combo-hint\">\n                \"(out)\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"Select…\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt lb-combo-opt-hi\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-f 🇫🇷\"\n              <span class=\"lb-combo-hint\">\n                \"(out)\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-f 🇫🇷\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"player-f 🇫🇷\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-b\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n            <button class=\"lb-combo-opt lb-combo-opt-hi lb-combo-opt-on\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-f 🇫🇷\"\n              <span class=\"lb-combo-hint\">\n                \"(out)\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"Select…\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"Select…\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt lb-combo-opt-hi\" type=\"button\">\n              <span class=\"truncate\">\n                \"Лиса\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-a\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-c\"\n              <span class=\"lb-combo-hint\">\n                \"#3\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"Select…\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt lb-combo-opt-hi\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-x\"\n            <button class=\"lb-combo-opt\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-y\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"Select…\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <button class=\"lb-combo-opt lb-combo-opt-hi\" type=\"button\">\n              <span class=\"truncate\">\n                \"player-x\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"Select…\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n        <div class=\"lb-combo-panel\">\n          <input class=\"lb-combo-search\" placeholder=\"Type a name…\">\n          <div class=\"lb-combo-list\">\n            <div class=\"lb-combo-empty\">\n              \"No players match “\"\n              <!---->\n              \"”.\"\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n"
+ ],
+ "cases": {
+  "PlayerCombobox: nothing picked, opened, a player clicked": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "the trigger clicked",
+     1,
+     ""
+    ],
+    [
+     "the search field has the focus",
+     1,
+     ""
+    ],
+    [
+     "player-b clicked",
+     2,
+     ""
+    ],
+    [
+     "the trigger clicked",
+     3,
+     ""
+    ],
+    [
+     "dispose",
+     4,
+     ""
+    ]
+   ],
+   "log": [
+    "focus lb-combo-search",
+    "onChange b"
+   ],
+   "storage": {}
+  },
+  "PlayerCombobox: picked, large and tinted: it opens on the pick, the trigger closes it": {
+   "frames": [
+    [
+     "mount",
+     5,
+     ""
+    ],
+    [
+     "the trigger clicked",
+     6,
+     ""
+    ],
+    [
+     "the trigger clicked again",
+     5,
+     ""
+    ],
+    [
+     "the trigger clicked",
+     6,
+     ""
+    ],
+    [
+     "dispose",
+     4,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "PlayerCombobox: typing filters by name, alias and romanized name": {
+   "frames": [
+    [
+     "mount",
+     7,
+     ""
+    ],
+    [
+     "the trigger clicked",
+     8,
+     ""
+    ],
+    [
+     "lisa typed",
+     9,
+     ""
+    ],
+    [
+     "harbour typed (an alias)",
+     10,
+     ""
+    ],
+    [
+     "PLAYER-B typed",
+     11,
+     ""
+    ],
+    [
+     "player typed",
+     12,
+     ""
+    ],
+    [
+     "zzz typed",
+     13,
+     ""
+    ],
+    [
+     "spaces typed",
+     14,
+     ""
+    ],
+    [
+     "emptied",
+     14,
+     ""
+    ],
+    [
+     "Escape",
+     7,
+     ""
+    ],
+    [
+     "the trigger clicked",
+     8,
+     ""
+    ],
+    [
+     "dispose",
+     4,
+     ""
+    ]
+   ],
+   "log": [
+    "key Escape taken"
+   ],
+   "storage": {}
+  },
+  "PlayerCombobox: the keyboard moves, picks and closes": {
+   "frames": [
+    [
+     "mount",
+     2,
+     ""
+    ],
+    [
+     "the trigger clicked",
+     3,
+     ""
+    ],
+    [
+     "ArrowDown",
+     15,
+     ""
+    ],
+    [
+     "ArrowDown again",
+     16,
+     ""
+    ],
+    [
+     "ArrowDown past the end",
+     16,
+     ""
+    ],
+    [
+     "ArrowUp",
+     15,
+     ""
+    ],
+    [
+     "a letter and Tab",
+     15,
+     ""
+    ],
+    [
+     "Enter",
+     17,
+     ""
+    ],
+    [
+     "the trigger clicked",
+     18,
+     ""
+    ],
+    [
+     "ArrowUp to the top and past it",
+     19,
+     ""
+    ],
+    [
+     "zzz typed",
+     20,
+     ""
+    ],
+    [
+     "ArrowDown on no rows",
+     20,
+     ""
+    ],
+    [
+     "Enter on no rows",
+     20,
+     ""
+    ],
+    [
+     "ArrowUp on no rows",
+     20,
+     ""
+    ],
+    [
+     "Enter on no rows again",
+     20,
+     ""
+    ],
+    [
+     "Escape",
+     17,
+     ""
+    ],
+    [
+     "dispose",
+     4,
+     ""
+    ]
+   ],
+   "log": [
+    "key ArrowDown taken",
+    "scrollIntoView \"player-c#3\" {\"block\":\"nearest\"}",
+    "key ArrowDown taken",
+    "scrollIntoView \"player-f 🇫🇷(out)\" {\"block\":\"nearest\"}",
+    "key ArrowDown taken",
+    "scrollIntoView \"player-f 🇫🇷(out)\" {\"block\":\"nearest\"}",
+    "key ArrowUp taken",
+    "scrollIntoView \"player-c#3\" {\"block\":\"nearest\"}",
+    "key a passed on",
+    "key Tab passed on",
+    "onChange c",
+    "key Enter taken",
+    "key ArrowUp taken",
+    "key ArrowUp taken",
+    "key ArrowUp taken",
+    "key ArrowUp taken",
+    "key ArrowUp taken",
+    "scrollIntoView \"Лиса\" {\"block\":\"nearest\"}",
+    "scrollIntoView \"Лиса\" {\"block\":\"nearest\"}",
+    "scrollIntoView \"Лиса\" {\"block\":\"nearest\"}",
+    "scrollIntoView \"Лиса\" {\"block\":\"nearest\"}",
+    "scrollIntoView \"Лиса\" {\"block\":\"nearest\"}",
+    "key ArrowDown taken",
+    "key Enter taken",
+    "key ArrowUp taken",
+    "key Enter taken",
+    "key Escape taken"
+   ],
+   "storage": {}
+  },
+  "PlayerCombobox: a mousedown outside closes it, one inside does not": {
+   "frames": [
+    [
+     "mount",
+     21,
+     ""
+    ],
+    [
+     "the trigger clicked",
+     22,
+     ""
+    ],
+    [
+     "mousedown on the search field",
+     22,
+     ""
+    ],
+    [
+     "mousedown on an option",
+     22,
+     ""
+    ],
+    [
+     "mousedown on the trigger",
+     22,
+     ""
+    ],
+    [
+     "mousedown elsewhere",
+     21,
+     ""
+    ],
+    [
+     "mousedown elsewhere, closed",
+     21,
+     ""
+    ],
+    [
+     "dispose",
+     4,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "PlayerCombobox: hover moves the highlight, Enter picks it": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "the trigger clicked",
+     1,
+     ""
+    ],
+    [
+     "player-f hovered",
+     23,
+     ""
+    ],
+    [
+     "ArrowUp from there",
+     24,
+     ""
+    ],
+    [
+     "player-a hovered",
+     25,
+     ""
+    ],
+    [
+     "Enter",
+     7,
+     ""
+    ],
+    [
+     "dispose",
+     4,
+     ""
+    ]
+   ],
+   "log": [
+    "key ArrowUp taken",
+    "scrollIntoView \"player-c#3\" {\"block\":\"nearest\"}",
+    "onChange a",
+    "key Enter taken"
+   ],
+   "storage": {}
+  },
+  "PlayerCombobox: the options and the value change from outside": {
+   "frames": [
+    [
+     "mount",
+     26,
+     ""
+    ],
+    [
+     "the trigger clicked",
+     27,
+     ""
+    ],
+    [
+     "ArrowDown",
+     27,
+     ""
+    ],
+    [
+     "the highlighted one leaves the list",
+     28,
+     ""
+    ],
+    [
+     "Enter, the highlight past the end",
+     28,
+     ""
+    ],
+    [
+     "Escape",
+     0,
+     ""
+    ],
+    [
+     "a value set from outside",
+     21,
+     ""
+    ],
+    [
+     "a value not among the options",
+     0,
+     ""
+    ],
+    [
+     "the trigger clicked",
+     29,
+     ""
+    ],
+    [
+     "options with an alias list that is empty",
+     30,
+     ""
+    ],
+    [
+     "x typed",
+     31,
+     ""
+    ],
+    [
+     "dispose",
+     4,
+     ""
+    ]
+   ],
+   "log": [
+    "key ArrowDown taken",
+    "scrollIntoView \"player-f 🇫🇷(out)\" {\"block\":\"nearest\"}",
+    "key Enter taken",
+    "key Escape taken"
+   ],
+   "storage": {}
+  },
+  "PlayerCombobox: no options": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "the trigger clicked",
+     32,
+     ""
+    ],
+    [
+     "Enter",
+     32,
+     ""
+    ],
+    [
+     "ArrowDown",
+     32,
+     ""
+    ],
+    [
+     "dispose",
+     4,
+     ""
+    ]
+   ],
+   "log": [
+    "key Enter taken",
+    "key ArrowDown taken"
+   ],
+   "storage": {}
+  }
+ }
+}

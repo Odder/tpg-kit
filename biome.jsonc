@@ -1,0 +1,269 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  // What Biome leaves alone altogether, the formatter and the linter both: each "!" line says why.
+  // A finding in a file whose bytes a test pins could never be acted on, so the linter skips them too.
+  // ci.test.mjs checks that every path here exists, and that a file a test pins by its git blob id is here.
+  "files": {
+    "includes": [
+      "**",
+      // the private checkout (gitignored too)
+      "!private",
+      // goldens, and old blobs kept byte for byte
+      "!**/__fixtures__",
+      // wasm-bindgen's output, stored byte for byte (D36)
+      "!packages/geo-wasm/src/wasm",
+      // generated: world-outline.test.ts compares it with its generator's output, byte for byte
+      "!apps/verify/src/world-outline.ts",
+      // generated: shader.test.ts compares it with what gpu-midpoints.wgsl renders to
+      "!packages/geo-gpu/src/gpu-midpoints.wgsl.ts",
+      // stores/scoring-options.test.ts reads computeLeaderboard's arguments: the last is ', HOST_SCORING', no
+      // trailing comma
+      "!tools/host/src/Host.tsx",
+      // connections.storage.test.ts pins the line of each storage key (KEYS)
+      "!tools/tracker/src/TrackerConnections.tsx",
+      // connections.storage.test.ts pins the line of each storage key (KEYS)
+      "!tools/tracker/src/connections/roster.ts",
+      // connections.storage.test.ts pins the line of each storage key (KEYS)
+      "!tools/tracker/src/connections/state.ts",
+      // board.equivalence.test.tsx reads the EXTRA list's first line (D24)
+      "!tools/boards/src/demo-fixtures.ts"
+    ]
+  },
+  // The formatter: JS and TS only, checked by `pnpm check:format` (`biome format .`) in ci:local.
+  // Fix with `pnpm exec biome format --write .`. Not JSON (data, goldens, the allowlist; package.json and
+  // tsconfig*.json, which pnpm and the packages' own tooling write), CSS, Markdown, YAML or HTML. Besides what files
+  // leaves out, it leaves alone the JSX below.
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineEnding": "lf",
+    "lineWidth": 160,
+    "includes": [
+      "**/*.ts",
+      "**/*.tsx",
+      "**/*.mjs",
+      "**/*.js",
+      "**/*.cjs",
+      // JSX: Biome would move a space at a line's end into {' '} or back, and Solid compiles that as a separate
+      // text node, so the page's DOM would change (the equivalence goldens see it)
+      "!apps/verify/src/OfflineVerify.tsx",
+      "!tools/boards/src/Leaderboard.tsx",
+      "!tools/boards/src/leaderboard/PlayersTab.tsx",
+      "!tools/boards/src/leaderboard/RoundsTab.tsx",
+      "!tools/boards/src/leaderboard/ScoringTab.tsx",
+      "!tools/boards/src/leaderboard/UpcomingDrawBanner.tsx",
+      "!tools/csv/src/CommunityCsvDetail.tsx",
+      "!tools/csv/src/csv-editor/MyCsvBar.tsx",
+      "!tools/data-lab/src/DataLab.tsx",
+      "!tools/games/src/Admin.tsx",
+      "!tools/games/src/GamePage.tsx",
+      "!tools/games/src/season/PlayerPanel.tsx",
+      "!tools/games/src/season/RoundPanel.tsx",
+      "!tools/games/src/season/SeasonPanel.tsx",
+      "!tools/games/src/season/stats/DataFiles.tsx",
+      "!tools/games/src/season/stats/sections.tsx",
+      "!tools/guide/src/guide/FeaturesSection.tsx",
+      "!tools/guide/src/guide/QuickStartSection.tsx",
+      "!tools/host/src/host/CsvImportModal.tsx",
+      "!tools/host/src/host/GeneratorsMode.tsx",
+      "!tools/host/src/host/HostMap.tsx",
+      "!tools/host/src/host/LeaderboardMode.tsx",
+      "!tools/host/src/host/NextStepBar.tsx",
+      "!tools/host/src/host/PublishModal.tsx",
+      "!tools/host/src/host/RestoreDiffDialog.tsx",
+      "!tools/host/src/host/ReviewModal.tsx",
+      "!tools/host/src/host/RoundMode.tsx",
+      "!tools/host/src/host/ScoreAsControl.tsx",
+      "!tools/host/src/host/SubmissionRoster.tsx",
+      "!tools/host/src/host/TemplateEditor.tsx",
+      "!tools/pinpoint/src/Pinpoint.tsx",
+      "!tools/pinpoint/src/pinpoint/MathsModal.tsx",
+      "!tools/proximity/src/Analysis.tsx",
+      "!tools/proximity/src/HashProximity.tsx",
+      "!tools/proximity/src/closest/GroupMode.tsx",
+      "!tools/proximity/src/closest/StrategyDetailsModal.tsx",
+      "!tools/proximity/src/closest/StrategyExplanationModal.tsx",
+      "!tools/star-pinpoint/src/StarPinpoint.tsx",
+      "!tools/tracker/src/TrackerSettings.tsx",
+      "!tools/tracker/src/connections/ConnectorsPanel.tsx",
+      "!tools/tracker/src/connections/LongestPanel.tsx",
+      "!tools/tracker/src/connections/PathPanel.tsx",
+      "!tools/tracker/src/connections/WithinCard.tsx",
+      "!tools/tracker/src/explorer/Explorer.tsx",
+      "!tools/verify/src/Verify.tsx",
+      "!tools/worldcup/src/tournament/HeadToHeadTab.tsx",
+      "!tools/worldcup/src/tournament/OverviewTab.tsx",
+      "!tools/worldcup/src/tournament/ProfileTab.tsx",
+      "!tools/worldcup/src/tournament/SetupPanel.tsx",
+      "!tools/worldcup/src/tournament/YourRun.tsx",
+      "!tools/worldcup/src/worldcup/OverviewTab.tsx",
+      "!tools/worldcup/src/worldcup/PlayersTab.tsx",
+      "!tools/worldcup/src/worldcup/SetupPanel.tsx",
+      "!ui/map/src/InfoPopup.tsx",
+      "!ui/shell/src/settings-modal/StorageTab.tsx",
+      "!ui/widgets/src/fairdraw/ManualBeacon.tsx",
+      "!ui/widgets/src/features/Datasets/TeamManagementModal.tsx",
+      "!ui/widgets/src/features/Simulator/Simulator.tsx"
+    ]
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "quoteProperties": "preserve"
+    }
+  },
+  // The linter: the same JS and TS, the JSX above included (no lint fix touches JSX text), checked by
+  // `pnpm check:lint` (`biome lint --error-on-warnings .`) in ci:local. Fix with `pnpm exec biome lint --write .`
+  // (Biome's safe fixes; review them, as a safe fix can still change what code does). A rule is off below when the
+  // existing code breaks it as a matter of style, or its fix isn't provably the same. Existing files keep their bytes:
+  // where one breaks a rule on purpose, an override turns the rule off for that file. New code says why in a
+  // `// biome-ignore <rule>: <reason>` beside the line (or `biome-ignore-all` at the top of a file).
+  "linter": {
+    "enabled": true,
+    "includes": ["**/*.ts", "**/*.tsx", "**/*.mjs", "**/*.js", "**/*.cjs"],
+    "rules": {
+      "preset": "recommended",
+      // Every fix changes the DOM the equivalence goldens pin (type="button", an svg <title>, roles, tabindex, key
+      // handlers: 964 findings, 957 in existing UI), and type="button" changes what a button in a form does.
+      // Accessibility is its own task, with the goldens re-recorded on purpose.
+      "a11y": "off",
+      "complexity": {
+        // (read(), value): the tests' log-then-return, and a Solid reactive read that keeps a text live
+        // (tools/csv DatasetHeader.tsx: (ed.version(), `Read …`)); a rewrite would have to keep the read
+        "noCommaOperator": "off",
+        // its safe fix turns a constructor stub into an arrow, and `new` on an arrow throws (with it on, 11 tests failed)
+        "useArrowFunction": "off",
+        // Math.min and Math.max differ from a < b ? a : b for NaN and -0
+        "useMathMinMax": "off",
+        // a && a.b isn't a?.b when a is 0, '' or false (a, not undefined); the fix is unsafe
+        "useOptionalChain": "off",
+        // infos, cosmetic, almost all in existing code (useLiteralKeys also hits one newer test): off rather than edit those files. flatMap(([a, b]) =>
+        // [a, b]) isn't flat() for longer tuples; a fragment in Solid JSX can matter
+        "noFlatMapIdentity": "off",
+        "noUselessContinue": "off",
+        "noUselessFragments": "off",
+        "noUselessStringRaw": "off",
+        "noUselessSwitchCase": "off",
+        "useLiteralKeys": "off"
+      },
+      "correctness": {
+        // parseInt(x, 10) reads '0x1f' as 0 where parseInt(x) reads 31
+        "useParseIntRadix": "off"
+      },
+      "style": {
+        // the code's TypeScript style, new code's too (2,736 findings); the alternatives change what happens when the
+        // value is missing
+        "noNonNullAssertion": "off",
+        // infos, cosmetic, mostly in existing code (a few hits in newer tests and tooling too; Math.pow and ** are the same operation; concatenation and
+        // a template literal convert an object differently)
+        "useExponentiationOperator": "off",
+        "useTemplate": "off"
+      },
+      "suspicious": {
+        // deliberate: lazy init inside a call, (list ??= []).push(…), regex exec loops, offset bumps
+        "noAssignInExpressions": "off",
+        // Number.isFinite and Number.isNaN don't coerce: isFinite('5') and isFinite(null) are true, the Number ones false
+        "noGlobalIsFinite": "off",
+        "noGlobalIsNan": "off",
+        // strict tsc types an unannotated let from its assignments
+        "noImplicitAnyLet": "off",
+        // x !== x is the NaN test, deliberate in typed-array loops
+        "noSelfCompare": "off",
+        // ui/map's component is called Map, and so are its stand-ins in tests; escape, unescape and
+        // toLocaleString are local helpers
+        "noShadowRestrictedNames": "off",
+        // forEach ignores what its callback returns; map, filter, find and the rest are still checked
+        "useIterableCallbackReturn": {
+          "level": "error",
+          "options": {
+            "checkForEach": false
+          }
+        }
+      }
+    }
+  },
+  "overrides": [
+    {
+      // a control character on purpose: CELL_SEP (tokenize.ts), stripping non-ASCII (sheets.ts),
+      // stripping control characters from a display name (the Worker's display-name.ts)
+      "includes": ["packages/import/src/tokenize.ts", "packages/board/src/games/sheets.ts", "apps/worker/src/lib/display-name.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noControlCharactersInRegex": "off"
+          }
+        }
+      }
+    },
+    {
+      // files typed with any. New code says why it needs an any
+      "includes": [
+        "apps/worker/src/fairdraw/types.ts",
+        "packages/browser/src/google-maps.ts",
+        "packages/browser/src/host/host-migrate.test.ts",
+        "packages/browser/src/host/host-persist.test.ts",
+        "packages/browser/src/photos/lens-profile.test.ts",
+        "packages/browser/src/storage/kv.test.ts",
+        "packages/fairdraw/src/beacon.ts",
+        "packages/geo/src/polygon-utils.ts",
+        "packages/host-db/src/db.test.ts",
+        "packages/host-db/src/db.ts",
+        "packages/host-db/src/ops.test.ts",
+        "packages/host-db/src/ops.ts",
+        "packages/pinpoint/src/exif.ts",
+        "packages/scoring/src/context-yaml.ts",
+        "packages/targets/src/areas.ts",
+        "packages/targets/src/generator.ts",
+        "packages/tracker/src/export.test.ts",
+        "packages/tracker/src/kml.ts",
+        "tools/boards/src/leaderboard/LeaderboardMap.tsx",
+        "tools/data-lab/src/continents.ts",
+        "tools/data-lab/src/simulate.ts",
+        "tools/games/src/PlayerPage.tsx",
+        "tools/guide/src/guide/FeaturesSection.tsx",
+        "tools/guide/src/guide/QuickStartSection.tsx",
+        "tools/host/src/host/PlayerRoster.tsx",
+        "tools/host/src/host/ReviewStreetViewPanorama.tsx",
+        "tools/host/src/stores/host-bot.solid.test.ts",
+        "tools/host/src/stores/host-sync.solid.test.ts",
+        "tools/pinpoint/src/Pinpoint.tsx",
+        "tools/proximity/src/Analysis.tsx",
+        "tools/proximity/src/analysis/setups.test.ts",
+        "tools/tracker/src/explorer/Search.tsx",
+        "tools/worldcup/src/worldcup/PlayersTab.tsx",
+        "ui/map/src/Map.tsx",
+        "ui/map/src/layers/BatchedCircleLayer.tsx",
+        "ui/map/src/layers/BatchedMarkerLayer.tsx",
+        "ui/map/src/layers/CircleLayer.tsx",
+        "ui/map/src/layers/ClusteredMarkerLayer.tsx",
+        "ui/map/src/layers/MarkerLayer.tsx",
+        "ui/map/src/layers/PlayerVoronoiLayer.tsx",
+        "ui/map/src/layers/VoronoiLayer.tsx",
+        "ui/shell/src/tracker/tracker-scope.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noExplicitAny": "off"
+          }
+        }
+      }
+    }
+  ],
+  // Import sorting (the assist) is off: ESM runs imports in the order they're written, so sorting would
+  // reorder modules' side effects, in 616 files, and catch nothing. `biome lint` never runs it; this keeps
+  // `biome check` and editors from running it too.
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "off"
+      }
+    }
+  }
+}

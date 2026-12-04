@@ -1,0 +1,24 @@
+{
+  "name": "@tpg-kit/host-db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The host database: one record per context, id-addressed edits saved on the newest copy, commands, notices",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/base": "workspace:*"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "fake-indexeddb": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

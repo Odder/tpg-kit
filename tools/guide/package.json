@@ -1,0 +1,28 @@
+{
+  "name": "@tpg-kit/tool-guide",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Guide: how to use the tools, with a quick start and the features one by one",
+  "type": "module",
+  "exports": {
+    ".": "./src/tool.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@solidjs/router": "catalog:",
+    "@tpg-kit/shell": "workspace:*",
+    "@tpg-kit/solid": "workspace:*",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vite-plugin-solid": "catalog:",
+    "vitest": "catalog:"
+  }
+}

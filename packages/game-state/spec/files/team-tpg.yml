@@ -1,0 +1,66 @@
+# TPG (Travel Picture Game) — game state
+# Mode: standard | 1 point target | 2 players per team | 2 photos per team
+#
+# Demonstrates a team submission with multiple photos that should be rendered
+# as a SINGLE point (here, the midpoint of the two photos). `aggregate` is a
+# render hint so a parser knows to draw one marker instead of two pins — it
+# does NOT define how scoring uses that point. That's still up to the impl.
+
+tpgVersion: "0.2.0"
+
+id: "game_003"
+title: "Team TPG"
+mode: standard
+season: 1
+subSeason: "A"
+
+createdAt: "2026-06-22T10:00:00Z"
+startsAt: "2026-06-22T10:15:00Z"
+endsAt: "2026-06-22T11:00:00Z"
+
+# A participant is whoever submits — a person OR a team. Teams list their
+# people in `members`; solo players omit it. Here, everyone is a team.
+participants:
+  - id: "red"
+    name: "Red"
+    members: ["player-a", "player-b"]
+  - id: "blue"
+    name: "Blue"
+    members: ["player-c", "player-d"]
+
+rounds:
+  - id: "r1"
+    title: "Round 1"
+    startsAt: "2026-06-22T10:15:00Z"
+    endsAt: "2026-06-22T10:35:00Z"
+
+    targets:
+      - type: point
+        at: { lat: 12.0, lon: 13.0 }
+
+    submissions:
+      - by: "red"
+        # Render the two photos as one point: their midpoint. Optional hint;
+        # omit it and a renderer would just show both photo pins.
+        aggregate: midpoint
+        photos:
+          - url: "https://cdn.example.com/r1/player-a.jpg"
+            at: { lat: 12.4, lon: 13.1 }
+            by: "player-a"
+          - url: "https://cdn.example.com/r1/player-b.jpg"
+            at: { lat: 12.0, lon: 12.9 }
+            by: "player-b"
+        score: 64
+
+      - by: "blue"
+        aggregate: midpoint
+        photos:
+          - url: "https://cdn.example.com/r1/player-c.jpg"
+            at: { lat: 11.8, lon: 13.3 }
+            by: "player-c"
+          - url: "https://cdn.example.com/r1/player-d.jpg"
+            at: { lat: 12.2, lon: 13.4 }
+            by: "player-d"
+        score: 58
+
+ext: {}

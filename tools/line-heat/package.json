@@ -1,0 +1,39 @@
+{
+  "name": "@tpg-kit/tool-line-heat",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Line Heat: where a lines TPG's lines go, over thousands of rounds drawn with the real generator",
+  "type": "module",
+  "exports": {
+    ".": "./src/tool.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/browser": "workspace:*",
+    "@tpg-kit/client": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/geocoder": "workspace:*",
+    "@tpg-kit/line-heat": "workspace:*",
+    "@tpg-kit/map": "workspace:*",
+    "@tpg-kit/scoring": "workspace:*",
+    "@tpg-kit/shell": "workspace:*",
+    "@tpg-kit/solid": "workspace:*",
+    "@tpg-kit/targets": "workspace:*",
+    "@tpg-kit/ui": "workspace:*",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/geodata": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "fake-indexeddb": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vite-plugin-solid": "catalog:",
+    "vitest": "catalog:"
+  }
+}

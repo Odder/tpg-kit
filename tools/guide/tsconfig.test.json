@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "@tpg-kit/tsconfig/ui-test.json",
+  "include": [
+    "src",
+    "vitest.config.ts"
+  ]
+}

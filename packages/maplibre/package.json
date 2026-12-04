@@ -1,0 +1,28 @@
+{
+  "name": "@tpg-kit/maplibre",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The MapLibre adapter: the tpgradius://, tpgexplorer:// and tpghash:// protocol clients that serve the toolkit's tiles to a MapLibre map, over the Workers the app makes",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./radius": "./src/radius/index.ts",
+    "./explorer": "./src/explorer/index.ts",
+    "./hash": "./src/hash/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/explorer": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/hash": "workspace:*"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "maplibre-gl": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

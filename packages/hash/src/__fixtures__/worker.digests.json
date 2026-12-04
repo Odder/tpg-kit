@@ -1,0 +1,36 @@
+{
+  "GOLDEN": {
+    "an ImageData that refuses": [
+      10,
+      "ifolafbgohfelapmokneclpakhocjaoilcaehkkdpnmghbpanhgfdhhhhcfklmma"
+    ],
+    "bitmaps finishing out of order between other replies": [
+      10,
+      "ffjfmbboicbbjfnedebmafmjpfdfhogoaljfbmighgnfipkkbgjlmdcnfcipedop"
+    ],
+    "bitmaps that fail": [
+      10,
+      "nlcgbflahgeaiaiadbcdcmhlpmgieicgmhpojceglphnglhnecgjlkheinlgjmbe"
+    ],
+    "bitmaps that fail with a string": [
+      10,
+      "goocopbbooejganojbbponmfofkjobiomlkohdfmahmddmklakcpfidcfhbccibl"
+    ],
+    "odd requests and errors": [
+      12,
+      "efokmfambocoahdcojmkmdojbddikldljhkjfkblboioheefehbonijpjogkohmi"
+    ],
+    "odd requests and errors, with ImageBitmaps": [
+      4,
+      "pnmejkgelfklehjgankjhgfllddnaojlmjbdggpoagenmgdfmgikiijoghhognij"
+    ],
+    "the same with ImageBitmaps": [
+      19,
+      "fgojjifjgdcgolcpobbeekiklekepccdbehkkcopalmpcpdkapamgnhigenpfnbl"
+    ],
+    "tiles, best spots, nearest spots and counts, as pixels": [
+      19,
+      "ogjkbpebgpfejgffpddpmnpjmmamiecpaaldgdmohhndkplenakleeicppbfofmh"
+    ]
+  }
+}

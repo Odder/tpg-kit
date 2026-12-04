@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "@tpg-kit/tsconfig/adapter.json",
+  // exifr's own types reference Node's; @tpg-kit/pinpoint's shim declares what its exif.ts uses
+  // (see its README), so this program, which compiles that file, maps exifr there too.
+  "compilerOptions": {
+    "paths": { "exifr": ["../pinpoint/src/types/exifr.d.ts"] }
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test-utils.ts", "src/**/__fixtures__/**"]
+}

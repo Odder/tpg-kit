@@ -1,0 +1,30 @@
+{
+  "name": "@tpg-kit/geo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Geographic maths: distances, midpoints, coordinate parsing, spherical polygons, radius and deadzone geometry, distance formatting and the Monte Carlo simulations",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/base": "workspace:*",
+    "@turf/turf": "catalog:",
+    "@types/geojson": "catalog:",
+    "d3-delaunay": "catalog:",
+    "geojson-vt": "catalog:"
+  },
+  "devDependencies": {
+    "@mapbox/vector-tile": "catalog:",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "@types/d3-delaunay": "catalog:",
+    "pbf": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

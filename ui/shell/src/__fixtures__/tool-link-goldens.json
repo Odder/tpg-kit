@@ -1,0 +1,46 @@
+{
+ "source": "tpg-kit ui/shell/src/link.test.ts @ 3dba00342e",
+ "recordedWith": {
+  "vitest": "4.0.16"
+ },
+ "a target, closest, single": {
+  "off": "/closest/single?t=p:wreChvhgg",
+  "on": "/analysis/proximity?t=p:wreChvhgg&sc=c"
+ },
+ "a target, no scoring (host {maplink})": {
+  "off": "/closest/single?t=p:wreChvhgg",
+  "on": "/analysis/proximity?t=p:wreChvhgg"
+ },
+ "a target, midpoint, single": {
+  "off": "/midpoint/single?t=p:wreChvhgg",
+  "on": "/analysis/proximity?t=p:wreChvhgg&sc=m"
+ },
+ "two targets and a field, closest, multi": {
+  "off": "/closest/multi?t=p:wreChvhggSMGK*w//)&pl=W1sicGxheWVyLWEiLFtbNDguODU4NCwyLjI5NDVdXV0sWyJwbGF5ZXItYiIsW1s0MS44OTAyLDEyLjQ5MjJdLFs0MC40MTUzLC0zLjY4NDRdXV1d",
+  "on": "/analysis/proximity?t=p:wreChvhggSMGK*w//)&pl=W1sicGxheWVyLWEiLFtbNDguODU4NCwyLjI5NDVdXV0sWyJwbGF5ZXItYiIsW1s0MS44OTAyLDEyLjQ5MjJdLFs0MC40MTUzLC0zLjY4NDRdXV1d&sc=c"
+ },
+ "a field, midpoint, multi": {
+  "off": "/midpoint/multi?t=p:wreChvhgg&pl=W1sicGxheWVyLWEiLFtbNDguODU4NCwyLjI5NDVdXV0sWyJwbGF5ZXItYiIsW1s0MS44OTAyLDEyLjQ5MjJdLFs0MC40MTUzLC0zLjY4NDRdXV1d",
+  "on": "/analysis/proximity?t=p:wreChvhgg&pl=W1sicGxheWVyLWEiLFtbNDguODU4NCwyLjI5NDVdXV0sWyJwbGF5ZXItYiIsW1s0MS44OTAyLDEyLjQ5MjJdLFs0MC40MTUzLC0zLjY4NDRdXV1d&sc=m"
+ },
+ "a roster only, closest, multi": {
+  "off": "/closest/multi?pl=W1sicGxheWVyLWEiLFtbNDguODU4NCwyLjI5NDVdXV0sWyJwbGF5ZXItYiIsW1s0MS44OTAyLDEyLjQ5MjJdLFs0MC40MTUzLC0zLjY4NDRdXV1d",
+  "on": "/analysis/proximity?pl=W1sicGxheWVyLWEiLFtbNDguODU4NCwyLjI5NDVdXV0sWyJwbGF5ZXItYiIsW1s0MS44OTAyLDEyLjQ5MjJdLFs0MC40MTUzLC0zLjY4NDRdXV1d&sc=c"
+ },
+ "a dataset by name, closest, single": {
+  "off": "/closest/single?pn=WyJwbGF5ZXItYSJd",
+  "on": "/analysis/proximity?pn=WyJwbGF5ZXItYSJd&sc=c"
+ },
+ "names to encode": {
+  "off": "/closest/single?pn=WyJwbGF5ZXIgYSAmIGIiLCLDnG7Dr2NvZGUv4oSWIl0",
+  "on": "/analysis/proximity?pn=WyJwbGF5ZXIgYSAmIGIiLCLDnG7Dr2NvZGUv4oSWIl0&sc=c"
+ },
+ "nothing at all": {
+  "off": "/closest/single",
+  "on": "/analysis/proximity"
+ },
+ "nothing, midpoint, multi": {
+  "off": "/midpoint/multi",
+  "on": "/analysis/proximity?sc=m"
+ }
+}

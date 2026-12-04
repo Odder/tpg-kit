@@ -1,0 +1,1155 @@
+{
+ "source": "tpg-kit ui/widgets/src/pilots.equivalence.test.tsx @ 3dba00342e",
+ "recordedWith": {
+  "solid-js": "1.9.10",
+  "jsdom": "25.0.1",
+  "vite-plugin-solid": "2.11.10",
+  "vitest": "4.0.16",
+  "babel-preset-solid": "1.9.10"
+ },
+ "frames": [
+  "<body>\n  <div id=\"root\">\n    <div class=\"flex items-center gap-2.5 px-3 py-2 rounded-lg bg-accent-purple/10 border border-accent-purple/30\">\n      <span class=\"relative flex h-2.5 w-2.5 flex-shrink-0\">\n        <span class=\"animate-ping absolute inline-flex h-full w-full rounded-full bg-accent-purple opacity-40\">\n        <span class=\"relative inline-flex rounded-full h-2.5 w-2.5 bg-accent-purple\">\n      <div class=\"min-w-0\">\n        <div class=\"text-xs font-semibold text-accent-purple uppercase tracking-wide\">\n          \"Airgap mode\"\n        <div class=\"text-[11px] text-text-muted\">\n          \"No connection — this page isn't sending or receiving anything. Everything runs locally.\"\n",
+  "<body>\n  <div id=\"root\">\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-1\">\n      <div class=\"flex items-center justify-between text-[11px]\">\n        <span class=\"text-text-muted\">\n          \"Randomness arriving\"\n        <span class=\"text-text-secondary tabular-nums\">\n          \"0\"\n          \"/\"\n          \"5\"\n          <!---->\n          \" rounds published\"\n      <div class=\"h-1.5 rounded-full bg-white/10 overflow-hidden\">\n        <div class=\"h-full rounded-full bg-accent-blue transition-all duration-1000\" style=\"width: 0%;\">\n      <p class=\"text-[11px] text-text-muted\">\n        \"None of the randomness exists yet — the result is unknowable.\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-1\">\n      <div class=\"flex items-center justify-between text-[11px]\">\n        <span class=\"text-text-muted\">\n          \"Randomness arriving\"\n        <span class=\"text-text-secondary tabular-nums\">\n          \"2\"\n          \"/\"\n          \"5\"\n          <!---->\n          \" rounds published\"\n      <div class=\"h-1.5 rounded-full bg-white/10 overflow-hidden\">\n        <div class=\"h-full rounded-full bg-accent-blue transition-all duration-1000\" style=\"width: 40%;\">\n      <p class=\"text-[11px] text-text-muted\">\n        \"The beacon is publishing the rounds this draw will mix. The last one lands right at the draw time.\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-1\">\n      <div class=\"flex items-center justify-between text-[11px]\">\n        <span class=\"text-text-muted\">\n          \"Randomness arriving\"\n        <span class=\"text-text-secondary tabular-nums\">\n          \"5\"\n          \"/\"\n          \"5\"\n          <!---->\n          \" rounds published\"\n      <div class=\"h-1.5 rounded-full bg-white/10 overflow-hidden\">\n        <div class=\"h-full rounded-full bg-accent-blue transition-all duration-1000\" style=\"width: 100%;\">\n      <p class=\"text-[11px] text-text-muted\">\n        \"All rounds published — verifying any moment now.\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-1\">\n      <div class=\"flex items-center justify-between text-[11px]\">\n        <span class=\"text-text-muted\">\n          \"Gathering randomness\"\n        <span class=\"text-text-secondary tabular-nums\">\n          \"3\"\n          \"/\"\n          \"5\"\n          <!---->\n          \" rounds\"\n      <div class=\"h-1.5 rounded-full bg-white/10 overflow-hidden\">\n        <div class=\"h-full rounded-full bg-accent-green transition-all duration-200\" style=\"width: 60%;\">\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-1\">\n      <div class=\"flex items-center justify-between text-[11px]\">\n        <span class=\"text-text-muted\">\n          \"Gathering randomness\"\n        <span class=\"text-text-secondary tabular-nums\">\n          \"0\"\n          \"/\"\n          \"1\"\n          <!---->\n          \" rounds\"\n      <div class=\"h-1.5 rounded-full bg-white/10 overflow-hidden\">\n        <div class=\"h-full rounded-full bg-accent-green transition-all duration-200\" style=\"width: 0%;\">\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-1\">\n      <div class=\"flex items-center justify-between text-[11px]\">\n        <span class=\"text-text-muted\">\n          \"Gathering randomness\"\n        <span class=\"text-text-secondary tabular-nums\">\n          \"0\"\n          \"/\"\n          \"0\"\n          <!---->\n          \" rounds\"\n      <div class=\"h-1.5 rounded-full bg-white/10 overflow-hidden\">\n        <div class=\"h-full rounded-full bg-accent-green transition-all duration-200\" style=\"width: 0%;\">\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-1\">\n      <div class=\"flex items-center justify-between text-[11px]\">\n        <span class=\"text-text-muted\">\n          \"Randomness arriving\"\n        <span class=\"text-text-secondary tabular-nums\">\n          \"2\"\n          \"/\"\n          \"3\"\n          <!---->\n          \" rounds published\"\n      <div class=\"h-1.5 rounded-full bg-white/10 overflow-hidden\">\n        <div class=\"h-full rounded-full bg-accent-blue transition-all duration-1000\" style=\"width: 67%;\">\n      <p class=\"text-[11px] text-text-muted\">\n        \"The beacon is publishing the rounds this draw will mix. The last one lands right at the draw time.\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-1\">\n      <div class=\"flex items-center justify-between text-[11px]\">\n        <span class=\"text-text-muted\">\n          \"Gathering randomness\"\n        <span class=\"text-text-secondary tabular-nums\">\n          \"2\"\n          \"/\"\n          \"3\"\n          <!---->\n          \" rounds\"\n      <div class=\"h-1.5 rounded-full bg-white/10 overflow-hidden\">\n        <div class=\"h-full rounded-full bg-accent-green transition-all duration-200\" style=\"width: 67%;\">\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-1\">\n      <div class=\"flex items-center justify-between text-[11px]\">\n        <span class=\"text-text-muted\">\n          \"Randomness arriving\"\n        <span class=\"text-text-secondary tabular-nums\">\n          \"3\"\n          \"/\"\n          \"5\"\n          <!---->\n          \" rounds published\"\n      <div class=\"h-1.5 rounded-full bg-white/10 overflow-hidden\">\n        <div class=\"h-full rounded-full bg-accent-blue transition-all duration-1000\" style=\"width: 60%;\">\n      <p class=\"text-[11px] text-text-muted\">\n        \"The beacon is publishing the rounds this draw will mix. The last one lands right at the draw time.\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-1\">\n      <div class=\"flex items-center justify-between text-[11px]\">\n        <span class=\"text-text-muted\">\n          \"Gathering randomness\"\n        <span class=\"text-text-secondary tabular-nums\">\n          \"1\"\n          \"/\"\n          \"5\"\n          <!---->\n          \" rounds\"\n      <div class=\"h-1.5 rounded-full bg-white/10 overflow-hidden\">\n        <div class=\"h-full rounded-full bg-accent-green transition-all duration-200\" style=\"width: 20%;\">\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-1\">\n      <div class=\"flex items-center justify-between text-[11px]\">\n        <span class=\"text-text-muted\">\n          \"Gathering randomness\"\n        <span class=\"text-text-secondary tabular-nums\">\n          \"5\"\n          \"/\"\n          \"5\"\n          <!---->\n          \" rounds\"\n      <div class=\"h-1.5 rounded-full bg-white/10 overflow-hidden\">\n        <div class=\"h-full rounded-full bg-accent-green transition-all duration-200\" style=\"width: 100%;\">\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-2.5\">\n      <div class=\"text-xs font-medium text-text-secondary\">\n        \"Step 1 — open the drand \"\n        \"round\"\n      <div class=\"flex flex-wrap items-center gap-2\">\n        <a class=\"inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-blue/15 text-accent-blue text-xs font-medium hover:bg-accent-blue/25 transition-colors\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          <svg class=\"w-3.5 h-3.5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n            <path d=\"M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n          \"Open round \"\n          \"29168212\"\n        <a class=\"text-[11px] text-text-muted hover:text-accent-blue\" href=\"https://api2.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          \"mirror\"\n      <div class=\"text-xs font-medium text-text-secondary pt-1\">\n        \"Step 2 — paste what you see\"\n      <textarea class=\"w-full h-24 px-3 py-2 bg-bg-tertiary border border-white/10 rounded-lg text-xs font-mono\" placeholder=\"Paste the whole page here — e.g.\n{\"round\":29168212,\"signature\":\"…\"}\">\n      <button class=\"w-full py-2 rounded-lg bg-accent-blue text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed\" disabled=\"\">\n        \"Verify with this randomness\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-2.5\">\n      <div class=\"text-[11px] text-accent-orange bg-accent-orange/10 border border-accent-orange/30 rounded-lg px-3 py-2\">\n        \"You're offline, so the result can't be fetched automatically — but you can still verify it. Grab the \"\n        \"randomness\"\n        <!---->\n        \" from drand on any connected device (even your phone) and paste \"\n        \"it\"\n        <!---->\n        \" below.\"\n      <div class=\"text-xs font-medium text-text-secondary\">\n        \"Step 1 — open the drand \"\n        \"round\"\n      <div class=\"flex flex-wrap items-center gap-2\">\n        <a class=\"inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-blue/15 text-accent-blue text-xs font-medium hover:bg-accent-blue/25 transition-colors\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          <svg class=\"w-3.5 h-3.5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n            <path d=\"M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n          \"Open round \"\n          \"29168212\"\n        <a class=\"text-[11px] text-text-muted hover:text-accent-blue\" href=\"https://api2.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          \"mirror\"\n      <div class=\"text-xs font-medium text-text-secondary pt-1\">\n        \"Step 2 — paste what you see\"\n      <textarea class=\"w-full h-24 px-3 py-2 bg-bg-tertiary border border-white/10 rounded-lg text-xs font-mono\" placeholder=\"Paste the whole page here — e.g.\n{\"round\":29168212,\"signature\":\"…\"}\">\n      <button class=\"w-full py-2 rounded-lg bg-accent-blue text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed\" disabled=\"\">\n        \"Verify with this randomness\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-2.5\">\n      <div class=\"text-xs font-medium text-text-secondary\">\n        \"Step 1 — open the drand \"\n        \"round\"\n      <div class=\"flex flex-wrap items-center gap-2\">\n        <a class=\"inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-blue/15 text-accent-blue text-xs font-medium hover:bg-accent-blue/25 transition-colors\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          <svg class=\"w-3.5 h-3.5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n            <path d=\"M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n          \"Open round \"\n          \"29168212\"\n        <a class=\"text-[11px] text-text-muted hover:text-accent-blue\" href=\"https://api2.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          \"mirror\"\n      <div class=\"text-xs font-medium text-text-secondary pt-1\">\n        \"Step 2 — paste what you see\"\n      <textarea class=\"w-full h-24 px-3 py-2 bg-bg-tertiary border border-white/10 rounded-lg text-xs font-mono\" placeholder=\"Paste the whole page here — e.g.\n{\"round\":29168212,\"signature\":\"…\"}\">\n      <p class=\"text-[11px] text-accent-green\">\n        \"✓ Got \"\n        \"it\"\n        <!---->\n        \" — ready to verify.\"\n      <button class=\"w-full py-2 rounded-lg bg-accent-blue text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed\">\n        \"Verify with this randomness\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-2.5\">\n      <div class=\"text-xs font-medium text-text-secondary\">\n        \"Step 1 — open the drand \"\n        \"round\"\n      <div class=\"flex flex-wrap items-center gap-2\">\n        <a class=\"inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-blue/15 text-accent-blue text-xs font-medium hover:bg-accent-blue/25 transition-colors\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          <svg class=\"w-3.5 h-3.5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n            <path d=\"M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n          \"Open round \"\n          \"29168212\"\n        <a class=\"text-[11px] text-text-muted hover:text-accent-blue\" href=\"https://api2.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          \"mirror\"\n      <div class=\"text-xs font-medium text-text-secondary pt-1\">\n        \"Step 2 — paste what you see\"\n      <textarea class=\"w-full h-24 px-3 py-2 bg-bg-tertiary border border-white/10 rounded-lg text-xs font-mono\" placeholder=\"Paste the whole page here — e.g.\n{\"round\":29168212,\"signature\":\"…\"}\">\n      <p class=\"text-[11px] text-accent-red\">\n        \"Hmm, couldn't spot a round in that. Copy the whole thing from the link\"\n        <!---->\n        \" above and try again.\"\n      <button class=\"w-full py-2 rounded-lg bg-accent-blue text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed\" disabled=\"\">\n        \"Verify with this randomness\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-2.5\">\n      <div class=\"text-[11px] text-accent-orange bg-accent-orange/10 border border-accent-orange/30 rounded-lg px-3 py-2\">\n        \"You're offline, so the result can't be fetched automatically — but you can still verify it. Grab the \"\n        \"rounds\"\n        <!---->\n        \" from drand on any connected device (even your phone) and paste \"\n        \"them\"\n        <!---->\n        \" below.\"\n      <div class=\"text-xs font-medium text-text-secondary\">\n        \"Step 1 — open the drand \"\n        \"3 rounds\"\n      <p class=\"text-[11px] text-text-muted\">\n        \"Open each one and paste them all into the box below — order doesn't matter, we match them up.\"\n      <div class=\"flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1.5 rounded-lg bg-bg-tertiary/40 border border-white/10\">\n        <a class=\"px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          \"29168212\"\n        <a class=\"px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168213\" rel=\"noopener\" target=\"_blank\">\n          \"29168213\"\n        <a class=\"px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168214\" rel=\"noopener\" target=\"_blank\">\n          \"29168214\"\n      <div class=\"text-xs font-medium text-text-secondary pt-1\">\n        \"Step 2 — paste what you see\"\n      <textarea class=\"w-full h-40 px-3 py-2 bg-bg-tertiary border border-white/10 rounded-lg text-xs font-mono\" placeholder=\"Paste every round here — the whole page for each is fine.\n{\"round\":29168212,\"signature\":\"…\"}\n{\"round\":29168213,\"signature\":\"…\"}\">\n      <button class=\"w-full py-2 rounded-lg bg-accent-blue text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed\" disabled=\"\">\n        \"Verify with this randomness\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-2.5\">\n      <div class=\"text-xs font-medium text-text-secondary\">\n        \"Step 1 — open the drand \"\n        \"3 rounds\"\n      <p class=\"text-[11px] text-text-muted\">\n        \"Open each one and paste them all into the box below — order doesn't matter, we match them up.\"\n      <div class=\"flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1.5 rounded-lg bg-bg-tertiary/40 border border-white/10\">\n        <a class=\"px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          \"29168212\"\n        <a class=\"px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168213\" rel=\"noopener\" target=\"_blank\">\n          \"29168213\"\n        <a class=\"px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168214\" rel=\"noopener\" target=\"_blank\">\n          \"29168214\"\n      <div class=\"text-xs font-medium text-text-secondary pt-1\">\n        \"Step 2 — paste what you see\"\n      <textarea class=\"w-full h-40 px-3 py-2 bg-bg-tertiary border border-white/10 rounded-lg text-xs font-mono\" placeholder=\"Paste every round here — the whole page for each is fine.\n{\"round\":29168212,\"signature\":\"…\"}\n{\"round\":29168213,\"signature\":\"…\"}\">\n      <button class=\"w-full py-2 rounded-lg bg-accent-blue text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed\" disabled=\"\">\n        \"Verify with this randomness\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-2.5\">\n      <div class=\"text-xs font-medium text-text-secondary\">\n        \"Step 1 — open the drand \"\n        \"3 rounds\"\n      <p class=\"text-[11px] text-text-muted\">\n        \"Open each one and paste them all into the box below — order doesn't matter, we match them up.\"\n      <div class=\"flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1.5 rounded-lg bg-bg-tertiary/40 border border-white/10\">\n        <a class=\"px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors bg-accent-green/20 text-accent-green\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          \"✓ \"\n          \"29168212\"\n        <a class=\"px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168213\" rel=\"noopener\" target=\"_blank\">\n          \"29168213\"\n        <a class=\"px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors bg-accent-green/20 text-accent-green\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168214\" rel=\"noopener\" target=\"_blank\">\n          \"✓ \"\n          \"29168214\"\n      <div class=\"text-xs font-medium text-text-secondary pt-1\">\n        \"Step 2 — paste what you see\"\n      <textarea class=\"w-full h-40 px-3 py-2 bg-bg-tertiary border border-white/10 rounded-lg text-xs font-mono\" placeholder=\"Paste every round here — the whole page for each is fine.\n{\"round\":29168212,\"signature\":\"…\"}\n{\"round\":29168213,\"signature\":\"…\"}\">\n      <p class=\"text-[11px] text-text-muted\">\n        \"Found \"\n        \"2\"\n        <!---->\n        \" of \"\n        \"3\"\n        <!---->\n        \" rounds.\"\n      <p class=\"text-[11px] text-accent-orange\">\n        \"Ignoring round\"\n        <!---->\n        \" \"\n        \"29168219\"\n        <!---->\n        \" — not needed for this draw.\"\n      <button class=\"w-full py-2 rounded-lg bg-accent-blue text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed\" disabled=\"\">\n        \"Verify with this randomness\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-2.5\">\n      <div class=\"text-xs font-medium text-text-secondary\">\n        \"Step 1 — open the drand \"\n        \"3 rounds\"\n      <p class=\"text-[11px] text-text-muted\">\n        \"Open each one and paste them all into the box below — order doesn't matter, we match them up.\"\n      <div class=\"flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1.5 rounded-lg bg-bg-tertiary/40 border border-white/10\">\n        <a class=\"px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors bg-accent-green/20 text-accent-green\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          \"✓ \"\n          \"29168212\"\n        <a class=\"px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors bg-accent-green/20 text-accent-green\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168213\" rel=\"noopener\" target=\"_blank\">\n          \"✓ \"\n          \"29168213\"\n        <a class=\"px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors bg-accent-green/20 text-accent-green\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168214\" rel=\"noopener\" target=\"_blank\">\n          \"✓ \"\n          \"29168214\"\n      <div class=\"text-xs font-medium text-text-secondary pt-1\">\n        \"Step 2 — paste what you see\"\n      <textarea class=\"w-full h-40 px-3 py-2 bg-bg-tertiary border border-white/10 rounded-lg text-xs font-mono\" placeholder=\"Paste every round here — the whole page for each is fine.\n{\"round\":29168212,\"signature\":\"…\"}\n{\"round\":29168213,\"signature\":\"…\"}\">\n      <p class=\"text-[11px] text-text-muted\">\n        \"Found \"\n        \"3\"\n        <!---->\n        \" of \"\n        \"3\"\n        <!---->\n        \" rounds.\"\n      <p class=\"text-[11px] text-accent-green\">\n        \"✓ Got \"\n        \"all 3 rounds\"\n        <!---->\n        \" — ready to verify.\"\n      <button class=\"w-full py-2 rounded-lg bg-accent-blue text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed\">\n        \"Verify with this randomness\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-2.5\">\n      <div class=\"text-xs font-medium text-text-secondary\">\n        \"Step 1 — open the drand \"\n        \"3 rounds\"\n      <p class=\"text-[11px] text-text-muted\">\n        \"Open each one and paste them all into the box below — order doesn't matter, we match them up.\"\n      <div class=\"flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1.5 rounded-lg bg-bg-tertiary/40 border border-white/10\">\n        <a class=\"px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          \"29168212\"\n        <a class=\"px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168213\" rel=\"noopener\" target=\"_blank\">\n          \"29168213\"\n        <a class=\"px-1.5 py-0.5 rounded text-[11px] font-mono transition-colors bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168214\" rel=\"noopener\" target=\"_blank\">\n          \"29168214\"\n      <div class=\"text-xs font-medium text-text-secondary pt-1\">\n        \"Step 2 — paste what you see\"\n      <textarea class=\"w-full h-40 px-3 py-2 bg-bg-tertiary border border-white/10 rounded-lg text-xs font-mono\" placeholder=\"Paste every round here — the whole page for each is fine.\n{\"round\":29168212,\"signature\":\"…\"}\n{\"round\":29168213,\"signature\":\"…\"}\">\n      <p class=\"text-[11px] text-text-muted\">\n        \"Found \"\n        \"0\"\n        <!---->\n        \" of \"\n        \"3\"\n        <!---->\n        \" rounds.\"\n      <p class=\"text-[11px] text-accent-red\">\n        \"Hmm, couldn't spot a round in that. Copy the whole thing from the link\"\n        \"s\"\n        <!---->\n        \" above and try again.\"\n      <p class=\"text-[11px] text-accent-orange\">\n        \"Ignoring round\"\n        \"s\"\n        <!---->\n        \" \"\n        \"29168220, 29168221\"\n        <!---->\n        \" — not needed for this draw.\"\n      <button class=\"w-full py-2 rounded-lg bg-accent-blue text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed\" disabled=\"\">\n        \"Verify with this randomness\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-2.5\">\n      <div class=\"text-xs font-medium text-text-secondary\">\n        \"Step 1 — open the drand \"\n        \"round\"\n      <div class=\"flex flex-wrap items-center gap-2\">\n        <a class=\"inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-blue/15 text-accent-blue text-xs font-medium hover:bg-accent-blue/25 transition-colors\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          <svg class=\"w-3.5 h-3.5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n            <path d=\"M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n          \"Open round \"\n          \"29168212\"\n        <a class=\"text-[11px] text-text-muted hover:text-accent-blue\" href=\"https://api2.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          \"mirror\"\n      <div class=\"text-xs font-medium text-text-secondary pt-1\">\n        \"Step 2 — paste what you see\"\n      <textarea class=\"w-full h-24 px-3 py-2 bg-bg-tertiary border border-white/10 rounded-lg text-xs font-mono\" placeholder=\"Paste the whole page here — e.g.\n{\"round\":29168212,\"signature\":\"…\"}\">\n      <button class=\"w-full py-2 rounded-lg bg-accent-blue text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed\" disabled=\"\">\n        \"Verifying…\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"space-y-2.5\">\n      <div class=\"text-xs font-medium text-text-secondary\">\n        \"Step 1 — open the drand \"\n        \"round\"\n      <div class=\"flex flex-wrap items-center gap-2\">\n        <a class=\"inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-blue/15 text-accent-blue text-xs font-medium hover:bg-accent-blue/25 transition-colors\" href=\"https://api.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          <svg class=\"w-3.5 h-3.5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n            <path d=\"M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n          \"Open round \"\n          \"29168212\"\n        <a class=\"text-[11px] text-text-muted hover:text-accent-blue\" href=\"https://api2.drand.sh/v2/chains/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/rounds/29168212\" rel=\"noopener\" target=\"_blank\">\n          \"mirror\"\n      <div class=\"text-xs font-medium text-text-secondary pt-1\">\n        \"Step 2 — paste what you see\"\n      <textarea class=\"w-full h-24 px-3 py-2 bg-bg-tertiary border border-white/10 rounded-lg text-xs font-mono\" placeholder=\"Paste the whole page here — e.g.\n{\"round\":29168212,\"signature\":\"…\"}\">\n      <p class=\"text-[11px] text-accent-green\">\n        \"✓ Got \"\n        \"it\"\n        <!---->\n        \" — ready to verify.\"\n      <button class=\"w-full py-2 rounded-lg bg-accent-blue text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed\" disabled=\"\">\n        \"Verifying…\"\n",
+  "<body style=\"overflow: hidden;\">\n  <div id=\"root\">\n  <div>\n    <div class=\"fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4\">\n      <div class=\"absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in\">\n      <div aria-label=\"Large Dataset\" aria-modal=\"true\" class=\"relative w-full max-w-md rounded-xl animate-fade-in bg-bg-secondary border border-white/10 shadow-2xl\" role=\"dialog\">\n        <div class=\"flex items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-white/10\">\n          <h2 class=\"text-base md:text-lg font-semibold text-text-primary\">\n            \"Large Dataset\"\n          <button class=\"p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors\">\n            <svg class=\"w-5 h-5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n              <path d=\"M6 18L18 6M6 6l12 12\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n        <div class=\"\">\n          <div class=\"px-6 pt-4 pb-6 space-y-4\">\n            <div class=\"flex items-start gap-3\">\n              <svg class=\"w-6 h-6 text-accent-orange shrink-0 mt-0.5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n                <path d=\"M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n              <div>\n                <p class=\"text-sm font-medium text-text-primary\">\n                  \"640\"\n                  \" combinations\"\n                <p class=\"text-sm text-text-muted mt-1\">\n                  \"The WASM backend may be very slow at this scale. Consider switching to a faster backend.\"\n            <div class=\"flex flex-col gap-2\">\n              <button class=\"bg-accent-blue hover:bg-accent-blue/80 text-white focus:ring-accent-blue/50 px-4 py-2 text-sm w-full rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed\">\n                \"Switch to Delusional\"\n              <button class=\"text-sm text-text-muted hover:text-text-secondary transition-colors mt-1\">\n                \"Continue with WASM anyway\"\n",
+  "<body style=\"\">\n  <div id=\"root\">\n",
+  "<body style=\"overflow: hidden;\">\n  <div id=\"root\">\n  <div>\n    <div class=\"fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4\">\n      <div class=\"absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in\">\n      <div aria-label=\"Large Dataset\" aria-modal=\"true\" class=\"relative w-full max-w-md rounded-xl animate-fade-in bg-bg-secondary border border-white/10 shadow-2xl\" role=\"dialog\">\n        <div class=\"flex items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-white/10\">\n          <h2 class=\"text-base md:text-lg font-semibold text-text-primary\">\n            \"Large Dataset\"\n          <button class=\"p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors\">\n            <svg class=\"w-5 h-5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n              <path d=\"M6 18L18 6M6 6l12 12\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n        <div class=\"\">\n          <div class=\"px-6 pt-4 pb-6 space-y-4\">\n            <div class=\"flex items-start gap-3\">\n              <svg class=\"w-6 h-6 text-accent-orange shrink-0 mt-0.5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n                <path d=\"M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n              <div>\n                <p class=\"text-sm font-medium text-text-primary\">\n                  \"640\"\n                  \" combinations\"\n                <p class=\"text-sm text-text-muted mt-1\">\n                  \"The WASM backend may be very slow at this scale. Consider switching to a faster backend.\"\n            <div class=\"flex flex-col gap-2\">\n              <button class=\"bg-accent-blue hover:bg-accent-blue/80 text-white focus:ring-accent-blue/50 px-4 py-2 text-sm w-full rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed\">\n                \"Switch to Delusional\"\n              <button class=\"bg-accent-blue hover:bg-accent-blue/80 text-white focus:ring-accent-blue/50 px-4 py-2 text-sm w-full rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed !bg-accent-purple hover:!bg-accent-purple/80 !focus:ring-accent-purple/50\">\n                \"Switch to WebGPU\"\n              <button class=\"text-sm text-text-muted hover:text-text-secondary transition-colors mt-1\">\n                \"Continue with WASM anyway\"\n",
+  "<body style=\"overflow: hidden;\">\n  <div id=\"root\">\n  <div>\n    <div class=\"fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4\">\n      <div class=\"absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in\">\n      <div aria-label=\"Large Dataset\" aria-modal=\"true\" class=\"relative w-full rounded-t-2xl max-h-[90vh] animate-slide-up bg-bg-secondary border border-white/10 shadow-2xl\" role=\"dialog\">\n        <div class=\"flex items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-white/10\">\n          <h2 class=\"text-base md:text-lg font-semibold text-text-primary\">\n            \"Large Dataset\"\n          <button class=\"p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors\">\n            <svg class=\"w-5 h-5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n              <path d=\"M6 18L18 6M6 6l12 12\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n        <div class=\"overflow-y-auto max-h-[calc(90vh-4rem)] pb-safe\">\n          <div class=\"px-6 pt-4 pb-6 space-y-4\">\n            <div class=\"flex items-start gap-3\">\n              <svg class=\"w-6 h-6 text-accent-orange shrink-0 mt-0.5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n                <path d=\"M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n              <div>\n                <p class=\"text-sm font-medium text-text-primary\">\n                  \"640\"\n                  \" combinations\"\n                <p class=\"text-sm text-text-muted mt-1\">\n                  \"The WASM backend may be very slow at this scale. Consider switching to a faster backend.\"\n            <div class=\"flex flex-col gap-2\">\n              <button class=\"bg-accent-blue hover:bg-accent-blue/80 text-white focus:ring-accent-blue/50 px-4 py-2 text-sm w-full rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed\">\n                \"Switch to Delusional\"\n              <button class=\"text-sm text-text-muted hover:text-text-secondary transition-colors mt-1\">\n                \"Continue with WASM anyway\"\n",
+  "<body style=\"overflow: hidden;\">\n  <div id=\"root\">\n  <div>\n    <div class=\"fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4\">\n      <div class=\"absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in\">\n      <div aria-label=\"Large Dataset\" aria-modal=\"true\" class=\"relative w-full rounded-t-2xl max-h-[90vh] animate-slide-up bg-bg-secondary border border-white/10 shadow-2xl\" role=\"dialog\">\n        <div class=\"flex items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-white/10\">\n          <h2 class=\"text-base md:text-lg font-semibold text-text-primary\">\n            \"Large Dataset\"\n          <button class=\"p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors\">\n            <svg class=\"w-5 h-5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n              <path d=\"M6 18L18 6M6 6l12 12\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n        <div class=\"overflow-y-auto max-h-[calc(90vh-4rem)] pb-safe\">\n          <div class=\"px-6 pt-4 pb-6 space-y-4\">\n            <div class=\"flex items-start gap-3\">\n              <svg class=\"w-6 h-6 text-accent-orange shrink-0 mt-0.5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n                <path d=\"M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n              <div>\n                <p class=\"text-sm font-medium text-text-primary\">\n                  \"640\"\n                  \" combinations\"\n                <p class=\"text-sm text-text-muted mt-1\">\n                  \"The WASM backend may be very slow at this scale. Consider switching to a faster backend.\"\n            <div class=\"flex flex-col gap-2\">\n              <button class=\"bg-accent-blue hover:bg-accent-blue/80 text-white focus:ring-accent-blue/50 px-4 py-2 text-sm w-full rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed\">\n                \"Switch to Delusional\"\n              <button class=\"bg-accent-blue hover:bg-accent-blue/80 text-white focus:ring-accent-blue/50 px-4 py-2 text-sm w-full rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed !bg-accent-purple hover:!bg-accent-purple/80 !focus:ring-accent-purple/50\">\n                \"Switch to WebGPU\"\n              <button class=\"text-sm text-text-muted hover:text-text-secondary transition-colors mt-1\">\n                \"Continue with WASM anyway\"\n",
+  "<body style=\"overflow: hidden;\">\n  <div id=\"root\">\n  <div>\n    <div class=\"fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4\">\n      <div class=\"absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in\">\n      <div aria-label=\"Large Dataset\" aria-modal=\"true\" class=\"relative w-full max-w-md rounded-xl animate-fade-in bg-bg-secondary border border-white/10 shadow-2xl\" role=\"dialog\">\n        <div class=\"flex items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-white/10\">\n          <h2 class=\"text-base md:text-lg font-semibold text-text-primary\">\n            \"Large Dataset\"\n          <button class=\"p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors\">\n            <svg class=\"w-5 h-5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n              <path d=\"M6 18L18 6M6 6l12 12\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n        <div class=\"\">\n          <div class=\"px-6 pt-4 pb-6 space-y-4\">\n            <div class=\"flex items-start gap-3\">\n              <svg class=\"w-6 h-6 text-accent-orange shrink-0 mt-0.5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n                <path d=\"M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n              <div>\n                <p class=\"text-sm font-medium text-text-primary\">\n                  \"999\"\n                  \" combinations\"\n                <p class=\"text-sm text-text-muted mt-1\">\n                  \"The WASM backend may be very slow at this scale. Consider switching to a faster backend.\"\n            <div class=\"flex flex-col gap-2\">\n              <button class=\"bg-accent-blue hover:bg-accent-blue/80 text-white focus:ring-accent-blue/50 px-4 py-2 text-sm w-full rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed\">\n                \"Switch to Delusional\"\n              <button class=\"text-sm text-text-muted hover:text-text-secondary transition-colors mt-1\">\n                \"Continue with WASM anyway\"\n",
+  "<body style=\"overflow: hidden;\">\n  <div id=\"root\">\n  <div>\n    <div class=\"fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4\">\n      <div class=\"absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in\">\n      <div aria-label=\"That's a lot of regions\" aria-modal=\"true\" class=\"relative w-full max-w-md rounded-xl animate-fade-in bg-bg-secondary border border-white/10 shadow-2xl\" role=\"dialog\">\n        <div class=\"flex items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-white/10\">\n          <h2 class=\"text-base md:text-lg font-semibold text-text-primary\">\n            \"That's a lot of regions\"\n          <button class=\"p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors\">\n            <svg class=\"w-5 h-5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n              <path d=\"M6 18L18 6M6 6l12 12\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n        <div class=\"\">\n          <div class=\"px-4 md:px-6 pb-4 md:pb-6 space-y-4\">\n            <p class=\"text-sm text-text-secondary\">\n              \"You have \"\n              \"750\"\n              <!---->\n              \" points loaded, and I'd be building a region for every single one of them. It'll work, but computing and drawing that many cells can take a moment and may make the map feel sluggish while you pan around.\"\n            <div class=\"flex justify-end gap-2\">\n              <button class=\"bg-bg-tertiary hover:bg-bg-tertiary/80 text-text-primary border border-white/10 focus:ring-white/20 px-4 py-2 text-sm rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed\">\n                \"Never mind\"\n              <button class=\"bg-accent-blue hover:bg-accent-blue/80 text-white focus:ring-accent-blue/50 px-4 py-2 text-sm rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed\">\n                \"Build it anyway\"\n",
+  "<body style=\"overflow: hidden;\">\n  <div id=\"root\">\n  <div>\n    <div class=\"fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4\">\n      <div class=\"absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in\">\n      <div aria-label=\"That's a lot of regions\" aria-modal=\"true\" class=\"relative w-full rounded-t-2xl max-h-[90vh] animate-slide-up bg-bg-secondary border border-white/10 shadow-2xl\" role=\"dialog\">\n        <div class=\"flex items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-white/10\">\n          <h2 class=\"text-base md:text-lg font-semibold text-text-primary\">\n            \"That's a lot of regions\"\n          <button class=\"p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors\">\n            <svg class=\"w-5 h-5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n              <path d=\"M6 18L18 6M6 6l12 12\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n        <div class=\"overflow-y-auto max-h-[calc(90vh-4rem)] pb-safe\">\n          <div class=\"px-4 md:px-6 pb-4 md:pb-6 space-y-4\">\n            <p class=\"text-sm text-text-secondary\">\n              \"You have \"\n              \"750\"\n              <!---->\n              \" points loaded, and I'd be building a region for every single one of them. It'll work, but computing and drawing that many cells can take a moment and may make the map feel sluggish while you pan around.\"\n            <div class=\"flex justify-end gap-2\">\n              <button class=\"bg-bg-tertiary hover:bg-bg-tertiary/80 text-text-primary border border-white/10 focus:ring-white/20 px-4 py-2 text-sm rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed\">\n                \"Never mind\"\n              <button class=\"bg-accent-blue hover:bg-accent-blue/80 text-white focus:ring-accent-blue/50 px-4 py-2 text-sm rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed\">\n                \"Build it anyway\"\n",
+  "<body>\n  <div id=\"root\">\n    <p>\n      \"off\"\n      \" / \"\n      \"no warning\"\n      <!---->\n      \" / \"\n      \"50000\"\n",
+  "<body>\n  <div id=\"root\">\n    <p>\n      \"on\"\n      \" / \"\n      \"no warning\"\n      <!---->\n      \" / \"\n      \"50000\"\n",
+  "<body>\n  <div id=\"root\">\n    <p>\n      \"off\"\n      \" / \"\n      \"no warning\"\n      <!---->\n      \" / \"\n      \"50001\"\n",
+  "<body>\n  <div id=\"root\">\n    <p>\n      \"off\"\n      \" / \"\n      \"warning\"\n      <!---->\n      \" / \"\n      \"50001\"\n",
+  "<body>\n  <div id=\"root\">\n    <p>\n      \"on\"\n      \" / \"\n      \"no warning\"\n      <!---->\n      \" / \"\n      \"50001\"\n",
+  "<body>\n  <div id=\"root\">\n    <p>\n      \"off\"\n      \" / \"\n      \"no warning\"\n      <!---->\n      \" / \"\n      \"50002\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"fixed inset-0 z-50 flex items-center justify-center\">\n      <div class=\"absolute inset-0 bg-black/50\">\n      <div class=\"relative bg-bg-secondary border border-white/10 rounded-xl shadow-2xl w-80 max-w-[90vw]\">\n        <div class=\"px-4 py-3 border-b border-white/10\">\n          <h3 class=\"text-sm font-semibold text-text-primary\">\n            \"Add Point\"\n          <p class=\"text-xs text-text-muted font-mono mt-1\">\n            \"48.858400, 2.294500\"\n        <div class=\"px-4 py-4 space-y-4\">\n          <div class=\"space-y-2\">\n            <label class=\"text-xs text-text-secondary\">\n              \"Description \"\n              <span class=\"text-text-muted\">\n                \"(optional)\"\n            <input class=\"w-full px-3 py-2 text-sm rounded-lg bg-bg-tertiary border border-white/10 text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue\" placeholder=\"e.g., Home, Work, Favorite spot...\" type=\"text\">\n        <div class=\"px-4 py-3 border-t border-white/10 flex gap-2 justify-end\">\n          <button class=\"px-4 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors\" type=\"button\">\n            \"Cancel\"\n          <button class=\"px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors bg-accent-blue hover:bg-accent-blue/80\" type=\"button\">\n            \"Add Point\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"fixed inset-0 z-50 flex items-center justify-center\">\n      <div class=\"absolute inset-0 bg-black/50\">\n      <div class=\"relative bg-bg-secondary border border-white/10 rounded-xl shadow-2xl w-80 max-w-[90vw]\">\n        <div class=\"px-4 py-3 border-b border-white/10\">\n          <h3 class=\"text-sm font-semibold text-text-primary\">\n            \"Add Point\"\n          <p class=\"text-xs text-text-muted font-mono mt-1\">\n            \"48.858400, 2.294500\"\n        <div class=\"px-4 py-4 space-y-4\">\n          <div class=\"space-y-2\">\n            <label class=\"text-xs text-text-secondary\">\n              \"Add to\"\n            <div class=\"flex gap-2\">\n              <button class=\"flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all bg-accent-blue text-white\" type=\"button\">\n                \"North list\"\n              <button class=\"flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all bg-bg-tertiary text-text-secondary hover:bg-bg-tertiary/80\" type=\"button\">\n                \"South list\"\n          <div class=\"space-y-2\">\n            <label class=\"text-xs text-text-secondary\">\n              \"Description \"\n              <span class=\"text-text-muted\">\n                \"(optional)\"\n            <input class=\"w-full px-3 py-2 text-sm rounded-lg bg-bg-tertiary border border-white/10 text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue\" placeholder=\"e.g., Home, Work, Favorite spot...\" type=\"text\">\n        <div class=\"px-4 py-3 border-t border-white/10 flex gap-2 justify-end\">\n          <button class=\"px-4 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors\" type=\"button\">\n            \"Cancel\"\n          <button class=\"px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors bg-accent-blue hover:bg-accent-blue/80\" type=\"button\">\n            \"Add Point\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"fixed inset-0 z-50 flex items-center justify-center\">\n      <div class=\"absolute inset-0 bg-black/50\">\n      <div class=\"relative bg-bg-secondary border border-white/10 rounded-xl shadow-2xl w-80 max-w-[90vw]\">\n        <div class=\"px-4 py-3 border-b border-white/10\">\n          <h3 class=\"text-sm font-semibold text-text-primary\">\n            \"Add Point\"\n          <p class=\"text-xs text-text-muted font-mono mt-1\">\n            \"48.858400, 2.294500\"\n        <div class=\"px-4 py-4 space-y-4\">\n          <div class=\"space-y-2\">\n            <label class=\"text-xs text-text-secondary\">\n              \"Add to\"\n            <div class=\"flex gap-2\">\n              <button class=\"flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all bg-bg-tertiary text-text-secondary hover:bg-bg-tertiary/80\" type=\"button\">\n                \"North list\"\n              <button class=\"flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all bg-accent-purple text-white\" type=\"button\">\n                \"South list\"\n          <div class=\"space-y-2\">\n            <label class=\"text-xs text-text-secondary\">\n              \"Description \"\n              <span class=\"text-text-muted\">\n                \"(optional)\"\n            <input class=\"w-full px-3 py-2 text-sm rounded-lg bg-bg-tertiary border border-white/10 text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue\" placeholder=\"e.g., Home, Work, Favorite spot...\" type=\"text\">\n        <div class=\"px-4 py-3 border-t border-white/10 flex gap-2 justify-end\">\n          <button class=\"px-4 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors\" type=\"button\">\n            \"Cancel\"\n          <button class=\"px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors bg-accent-purple hover:bg-accent-purple/80\" type=\"button\">\n            \"Add Point\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"fixed inset-0 z-50 flex items-center justify-center\">\n      <div class=\"absolute inset-0 bg-black/50\">\n      <div class=\"relative bg-bg-secondary border border-white/10 rounded-xl shadow-2xl w-80 max-w-[90vw]\">\n        <div class=\"px-4 py-3 border-b border-white/10\">\n          <h3 class=\"text-sm font-semibold text-text-primary\">\n            \"Add Point\"\n          <p class=\"text-xs text-text-muted font-mono mt-1\">\n            \"48.858400, 2.294500\"\n        <div class=\"px-4 py-4 space-y-4\">\n          <div class=\"space-y-2\">\n            <label class=\"text-xs text-text-secondary\">\n              \"Add to\"\n            <div class=\"flex gap-2\">\n              <button class=\"flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all bg-accent-blue text-white\" type=\"button\">\n                \"List A\"\n              <button class=\"flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all bg-bg-tertiary text-text-secondary hover:bg-bg-tertiary/80\" type=\"button\">\n                \"List B\"\n          <div class=\"space-y-2\">\n            <label class=\"text-xs text-text-secondary\">\n              \"Description \"\n              <span class=\"text-text-muted\">\n                \"(optional)\"\n            <input class=\"w-full px-3 py-2 text-sm rounded-lg bg-bg-tertiary border border-white/10 text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue\" placeholder=\"e.g., Home, Work, Favorite spot...\" type=\"text\">\n        <div class=\"px-4 py-3 border-t border-white/10 flex gap-2 justify-end\">\n          <button class=\"px-4 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors\" type=\"button\">\n            \"Cancel\"\n          <button class=\"px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors bg-accent-blue hover:bg-accent-blue/80\" type=\"button\">\n            \"Add Point\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"fixed inset-0 z-50 flex items-center justify-center\">\n      <div class=\"absolute inset-0 bg-black/50\">\n      <div class=\"relative bg-bg-secondary border border-white/10 rounded-xl shadow-2xl w-80 max-w-[90vw]\">\n        <div class=\"px-4 py-3 border-b border-white/10\">\n          <h3 class=\"text-sm font-semibold text-text-primary\">\n            \"Add Point\"\n          <p class=\"text-xs text-text-muted font-mono mt-1\">\n            \"48.858400, 2.294500\"\n        <div class=\"px-4 py-4 space-y-4\">\n          <div class=\"space-y-2\">\n            <label class=\"text-xs text-text-secondary\">\n              \"Add to\"\n            <div class=\"flex gap-2\">\n              <button class=\"flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all bg-bg-tertiary text-text-secondary hover:bg-bg-tertiary/80\" type=\"button\">\n                \"List A\"\n              <button class=\"flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all bg-accent-purple text-white\" type=\"button\">\n                \"List B\"\n          <div class=\"space-y-2\">\n            <label class=\"text-xs text-text-secondary\">\n              \"Description \"\n              <span class=\"text-text-muted\">\n                \"(optional)\"\n            <input class=\"w-full px-3 py-2 text-sm rounded-lg bg-bg-tertiary border border-white/10 text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue\" placeholder=\"e.g., Home, Work, Favorite spot...\" type=\"text\">\n        <div class=\"px-4 py-3 border-t border-white/10 flex gap-2 justify-end\">\n          <button class=\"px-4 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors\" type=\"button\">\n            \"Cancel\"\n          <button class=\"px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors bg-accent-purple hover:bg-accent-purple/80\" type=\"button\">\n            \"Add Point\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"fixed inset-0 z-50 flex items-center justify-center\">\n      <div class=\"absolute inset-0 bg-black/50\">\n      <div class=\"relative bg-bg-secondary border border-white/10 rounded-xl shadow-2xl w-80 max-w-[90vw]\">\n        <div class=\"px-4 py-3 border-b border-white/10\">\n          <h3 class=\"text-sm font-semibold text-text-primary\">\n            \"Add Point\"\n        <div class=\"px-4 py-4 space-y-4\">\n          <div class=\"space-y-2\">\n            <label class=\"text-xs text-text-secondary\">\n              \"Coordinates\"\n            <input class=\"w-full px-3 py-2 text-sm rounded-lg bg-bg-tertiary border text-text-primary placeholder-text-muted font-mono focus:outline-none border-white/10 focus:border-accent-blue\" placeholder=\"40.7128, -74.0060 or paste from clipboard\" type=\"text\">\n          <div class=\"space-y-2\">\n            <label class=\"text-xs text-text-secondary\">\n              \"Description \"\n              <span class=\"text-text-muted\">\n                \"(optional)\"\n            <input class=\"w-full px-3 py-2 text-sm rounded-lg bg-bg-tertiary border border-white/10 text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue\" placeholder=\"e.g., Home, Work, Favorite spot...\" type=\"text\">\n        <div class=\"px-4 py-3 border-t border-white/10 flex gap-2 justify-end\">\n          <button class=\"px-4 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors\" type=\"button\">\n            \"Cancel\"\n          <button class=\"px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors bg-accent-blue hover:bg-accent-blue/80\" type=\"button\">\n            \"Add Point\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"fixed inset-0 z-50 flex items-center justify-center\">\n      <div class=\"absolute inset-0 bg-black/50\">\n      <div class=\"relative bg-bg-secondary border border-white/10 rounded-xl shadow-2xl w-80 max-w-[90vw]\">\n        <div class=\"px-4 py-3 border-b border-white/10\">\n          <h3 class=\"text-sm font-semibold text-text-primary\">\n            \"Add Point\"\n        <div class=\"px-4 py-4 space-y-4\">\n          <div class=\"space-y-2\">\n            <label class=\"text-xs text-text-secondary\">\n              \"Coordinates\"\n            <input class=\"w-full px-3 py-2 text-sm rounded-lg bg-bg-tertiary border text-text-primary placeholder-text-muted font-mono focus:outline-none border-accent-red\" placeholder=\"40.7128, -74.0060 or paste from clipboard\" type=\"text\">\n            <p class=\"text-xs text-accent-red\">\n              \"Couldn't read that. Try \"40.7128, -74.0060\".\"\n          <div class=\"space-y-2\">\n            <label class=\"text-xs text-text-secondary\">\n              \"Description \"\n              <span class=\"text-text-muted\">\n                \"(optional)\"\n            <input class=\"w-full px-3 py-2 text-sm rounded-lg bg-bg-tertiary border border-white/10 text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue\" placeholder=\"e.g., Home, Work, Favorite spot...\" type=\"text\">\n        <div class=\"px-4 py-3 border-t border-white/10 flex gap-2 justify-end\">\n          <button class=\"px-4 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors\" type=\"button\">\n            \"Cancel\"\n          <button class=\"px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors bg-accent-blue hover:bg-accent-blue/80\" type=\"button\">\n            \"Add Point\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"fixed inset-0 z-50 flex items-center justify-center\">\n      <div class=\"absolute inset-0 bg-black/50\">\n      <div class=\"relative bg-bg-secondary border border-white/10 rounded-xl shadow-2xl w-80 max-w-[90vw]\">\n        <div class=\"px-4 py-3 border-b border-white/10\">\n          <h3 class=\"text-sm font-semibold text-text-primary\">\n            \"Add Point\"\n          <p class=\"text-xs text-text-muted font-mono mt-1\">\n            \"-33.856800, 151.215300\"\n        <div class=\"px-4 py-4 space-y-4\">\n          <div class=\"space-y-2\">\n            <label class=\"text-xs text-text-secondary\">\n              \"Description \"\n              <span class=\"text-text-muted\">\n                \"(optional)\"\n            <input class=\"w-full px-3 py-2 text-sm rounded-lg bg-bg-tertiary border border-white/10 text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue\" placeholder=\"e.g., Home, Work, Favorite spot...\" type=\"text\">\n        <div class=\"px-4 py-3 border-t border-white/10 flex gap-2 justify-end\">\n          <button class=\"px-4 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors\" type=\"button\">\n            \"Cancel\"\n          <button class=\"px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors bg-accent-blue hover:bg-accent-blue/80\" type=\"button\">\n            \"Add Point\"\n"
+ ],
+ "cases": {
+  "AirgapBadge": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "EntropyProgress one round, not fetching": {
+   "frames": [
+    [
+     "mount",
+     1,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "EntropyProgress five rounds, none published": {
+   "frames": [
+    [
+     "mount",
+     2,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "EntropyProgress five rounds, two published": {
+   "frames": [
+    [
+     "mount",
+     3,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "EntropyProgress five rounds, all published": {
+   "frames": [
+    [
+     "mount",
+     4,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "EntropyProgress fetching three of five": {
+   "frames": [
+    [
+     "mount",
+     5,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "EntropyProgress one round, fetching it": {
+   "frames": [
+    [
+     "mount",
+     6,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "EntropyProgress fetching nothing": {
+   "frames": [
+    [
+     "mount",
+     7,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "EntropyProgress three rounds, two published": {
+   "frames": [
+    [
+     "mount",
+     8,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "EntropyProgress fetching two of three": {
+   "frames": [
+    [
+     "mount",
+     9,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "EntropyProgress live: the clock moves, then a fetch runs": {
+   "frames": [
+    [
+     "mount",
+     2,
+     ""
+    ],
+    [
+     "three published",
+     10,
+     ""
+    ],
+    [
+     "all published",
+     4,
+     ""
+    ],
+    [
+     "fetching one of five",
+     11,
+     ""
+    ],
+    [
+     "fetching five of five",
+     12,
+     ""
+    ],
+    [
+     "fetch over",
+     4,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "ManualBeacon one round": {
+   "frames": [
+    [
+     "mount",
+     13,
+     ""
+    ],
+    [
+     "click verify",
+     13,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "ManualBeacon one round, offline": {
+   "frames": [
+    [
+     "mount",
+     14,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "ManualBeacon one round: bare randomness": {
+   "frames": [
+    [
+     "mount",
+     13,
+     ""
+    ],
+    [
+     "type it",
+     15,
+     ""
+    ],
+    [
+     "click verify",
+     15,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "verify [\"abababababababababababababababababababababababababababababababab\"]"
+   ],
+   "storage": {}
+  },
+  "ManualBeacon one round: the round's JSON, with its signature": {
+   "frames": [
+    [
+     "mount",
+     13,
+     ""
+    ],
+    [
+     "paste the page",
+     15,
+     ""
+    ],
+    [
+     "click verify",
+     15,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "verify [\"4a4309f248f85b8c4fff8c62fe0582af7c2c5d564e874eff402fb7f907af2f7f\"]"
+   ],
+   "storage": {}
+  },
+  "ManualBeacon one round: something that isn't a round": {
+   "frames": [
+    [
+     "mount",
+     13,
+     ""
+    ],
+    [
+     "type junk",
+     16,
+     ""
+    ],
+    [
+     "click verify",
+     16,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "ManualBeacon three rounds, offline": {
+   "frames": [
+    [
+     "mount",
+     17,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "ManualBeacon three rounds: two of them, and one this draw does not need": {
+   "frames": [
+    [
+     "mount",
+     18,
+     ""
+    ],
+    [
+     "paste",
+     19,
+     ""
+    ],
+    [
+     "click verify",
+     19,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "ManualBeacon three rounds: all of them, in any order": {
+   "frames": [
+    [
+     "mount",
+     18,
+     ""
+    ],
+    [
+     "paste",
+     20,
+     ""
+    ],
+    [
+     "click verify",
+     20,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "verify [\"abababababababababababababababababababababababababababababababab\",\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\",\"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef\"]"
+   ],
+   "storage": {}
+  },
+  "ManualBeacon three rounds: two wrong ones only": {
+   "frames": [
+    [
+     "mount",
+     18,
+     ""
+    ],
+    [
+     "paste",
+     21,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "ManualBeacon busy": {
+   "frames": [
+    [
+     "mount",
+     22,
+     ""
+    ],
+    [
+     "type it",
+     23,
+     ""
+    ],
+    [
+     "click verify",
+     23,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "BackendSuggestionModal desktop: switch": {
+   "frames": [
+    [
+     "mount",
+     24,
+     "overflow: hidden;"
+    ],
+    [
+     "Delusional",
+     24,
+     "overflow: hidden;"
+    ],
+    [
+     "continue with WASM",
+     24,
+     "overflow: hidden;"
+    ],
+    [
+     "Escape",
+     24,
+     "overflow: hidden;"
+    ],
+    [
+     "dispose",
+     25,
+     ""
+    ]
+   ],
+   "log": [
+    "delusional",
+    "dismiss",
+    "dismiss"
+   ],
+   "storage": {}
+  },
+  "BackendSuggestionModal desktop, with WebGPU: switch": {
+   "frames": [
+    [
+     "mount",
+     26,
+     "overflow: hidden;"
+    ],
+    [
+     "Delusional",
+     26,
+     "overflow: hidden;"
+    ],
+    [
+     "WebGPU",
+     26,
+     "overflow: hidden;"
+    ],
+    [
+     "continue with WASM",
+     26,
+     "overflow: hidden;"
+    ],
+    [
+     "Escape",
+     26,
+     "overflow: hidden;"
+    ],
+    [
+     "dispose",
+     25,
+     ""
+    ]
+   ],
+   "log": [
+    "delusional",
+    "gpu",
+    "dismiss",
+    "dismiss"
+   ],
+   "storage": {}
+  },
+  "BackendSuggestionModal phone: switch": {
+   "frames": [
+    [
+     "mount",
+     27,
+     "overflow: hidden;"
+    ],
+    [
+     "Delusional",
+     27,
+     "overflow: hidden;"
+    ],
+    [
+     "continue with WASM",
+     27,
+     "overflow: hidden;"
+    ],
+    [
+     "Escape",
+     27,
+     "overflow: hidden;"
+    ],
+    [
+     "dispose",
+     25,
+     ""
+    ]
+   ],
+   "log": [
+    "delusional",
+    "dismiss",
+    "dismiss"
+   ],
+   "storage": {}
+  },
+  "BackendSuggestionModal phone, with WebGPU: switch": {
+   "frames": [
+    [
+     "mount",
+     28,
+     "overflow: hidden;"
+    ],
+    [
+     "Delusional",
+     28,
+     "overflow: hidden;"
+    ],
+    [
+     "WebGPU",
+     28,
+     "overflow: hidden;"
+    ],
+    [
+     "continue with WASM",
+     28,
+     "overflow: hidden;"
+    ],
+    [
+     "Escape",
+     28,
+     "overflow: hidden;"
+    ],
+    [
+     "dispose",
+     25,
+     ""
+    ]
+   ],
+   "log": [
+    "delusional",
+    "gpu",
+    "dismiss",
+    "dismiss"
+   ],
+   "storage": {}
+  },
+  "BackendSuggestionModal opens and is dismissed": {
+   "frames": [
+    [
+     "mount",
+     1,
+     ""
+    ],
+    [
+     "open",
+     29,
+     "overflow: hidden;"
+    ],
+    [
+     "dismiss",
+     25,
+     ""
+    ],
+    [
+     "dispose",
+     25,
+     ""
+    ]
+   ],
+   "log": [
+    "dismiss"
+   ],
+   "storage": {}
+  },
+  "VoronoiWarningModal desktop: never mind": {
+   "frames": [
+    [
+     "mount",
+     30,
+     "overflow: hidden;"
+    ],
+    [
+     "never mind",
+     25,
+     ""
+    ],
+    [
+     "dispose",
+     25,
+     ""
+    ]
+   ],
+   "log": [
+    "dismiss"
+   ],
+   "storage": {}
+  },
+  "VoronoiWarningModal desktop: build it anyway": {
+   "frames": [
+    [
+     "mount",
+     30,
+     "overflow: hidden;"
+    ],
+    [
+     "build it anyway",
+     25,
+     ""
+    ],
+    [
+     "dispose",
+     25,
+     ""
+    ]
+   ],
+   "log": [
+    "accept"
+   ],
+   "storage": {}
+  },
+  "VoronoiWarningModal desktop: Escape": {
+   "frames": [
+    [
+     "mount",
+     30,
+     "overflow: hidden;"
+    ],
+    [
+     "Escape",
+     25,
+     ""
+    ],
+    [
+     "dispose",
+     25,
+     ""
+    ]
+   ],
+   "log": [
+    "dismiss"
+   ],
+   "storage": {}
+  },
+  "VoronoiWarningModal phone: never mind": {
+   "frames": [
+    [
+     "mount",
+     31,
+     "overflow: hidden;"
+    ],
+    [
+     "never mind",
+     25,
+     ""
+    ],
+    [
+     "dispose",
+     25,
+     ""
+    ]
+   ],
+   "log": [
+    "dismiss"
+   ],
+   "storage": {}
+  },
+  "VoronoiWarningModal phone: build it anyway": {
+   "frames": [
+    [
+     "mount",
+     31,
+     "overflow: hidden;"
+    ],
+    [
+     "build it anyway",
+     25,
+     ""
+    ],
+    [
+     "dispose",
+     25,
+     ""
+    ]
+   ],
+   "log": [
+    "accept"
+   ],
+   "storage": {}
+  },
+  "VoronoiWarningModal phone: Escape": {
+   "frames": [
+    [
+     "mount",
+     31,
+     "overflow: hidden;"
+    ],
+    [
+     "Escape",
+     25,
+     ""
+    ],
+    [
+     "dispose",
+     25,
+     ""
+    ]
+   ],
+   "log": [
+    "dismiss"
+   ],
+   "storage": {}
+  },
+  "VoronoiWarningModal closed": {
+   "frames": [
+    [
+     "mount",
+     1,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "useVoronoiGate at 50,000 and 50,001 points": {
+   "frames": [
+    [
+     "mount",
+     32,
+     ""
+    ],
+    [
+     "turn it on at 50,000",
+     33,
+     ""
+    ],
+    [
+     "turn it off",
+     32,
+     ""
+    ],
+    [
+     "grow to 50,001",
+     34,
+     ""
+    ],
+    [
+     "turn it on: the warning",
+     35,
+     ""
+    ],
+    [
+     "dismiss",
+     34,
+     ""
+    ],
+    [
+     "turn it on again: the warning",
+     35,
+     ""
+    ],
+    [
+     "accept",
+     36,
+     ""
+    ],
+    [
+     "grow to 50,002: off until asked again",
+     37,
+     ""
+    ],
+    [
+     "shrink to 50,000: on (no warning needed)",
+     33,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "setWanted true",
+    "setWanted false",
+    "setWanted true"
+   ],
+   "storage": {}
+  },
+  "AddPointModal closed": {
+   "frames": [
+    [
+     "mount",
+     1,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "AddPointModal preset: a description, then Enter": {
+   "frames": [
+    [
+     "mount",
+     38,
+     ""
+    ],
+    [
+     "type a description",
+     38,
+     ""
+    ],
+    [
+     "Shift+Enter",
+     38,
+     ""
+    ],
+    [
+     "Enter",
+     38,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "save [{\"lat\":48.8584,\"lng\":2.2945},\"Tower top\",null]"
+   ],
+   "storage": {}
+  },
+  "AddPointModal preset with lists: the second list": {
+   "frames": [
+    [
+     "mount",
+     39,
+     ""
+    ],
+    [
+     "pick the second",
+     40,
+     ""
+    ],
+    [
+     "click Add Point",
+     40,
+     ""
+    ],
+    [
+     "pick the first",
+     39,
+     ""
+    ],
+    [
+     "click Add Point",
+     39,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "save [{\"lat\":48.8584,\"lng\":2.2945},\"\",\"B\"]",
+    "save [{\"lat\":48.8584,\"lng\":2.2945},\"\",\"A\"]"
+   ],
+   "storage": {}
+  },
+  "AddPointModal preset with lists, default names": {
+   "frames": [
+    [
+     "mount",
+     41,
+     ""
+    ],
+    [
+     "pick B",
+     42,
+     ""
+    ],
+    [
+     "click Add Point",
+     42,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "save [{\"lat\":48.8584,\"lng\":2.2945},\"\",\"B\"]"
+   ],
+   "storage": {}
+  },
+  "AddPointModal manual: nothing, junk, then a coordinate": {
+   "frames": [
+    [
+     "mount",
+     43,
+     ""
+    ],
+    [
+     "click Add Point",
+     44,
+     ""
+    ],
+    [
+     "type junk",
+     43,
+     ""
+    ],
+    [
+     "click Add Point",
+     44,
+     ""
+    ],
+    [
+     "type a coordinate",
+     43,
+     ""
+    ],
+    [
+     "and a description",
+     43,
+     ""
+    ],
+    [
+     "Enter",
+     43,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "save [{\"lat\":40.6892,\"lng\":-74.0445},\"Harbour\",null]"
+   ],
+   "storage": {}
+  },
+  "AddPointModal: Escape cancels": {
+   "frames": [
+    [
+     "mount",
+     38,
+     ""
+    ],
+    [
+     "Escape",
+     38,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "cancel"
+   ],
+   "storage": {}
+  },
+  "AddPointModal: Cancel and the backdrop cancel": {
+   "frames": [
+    [
+     "mount",
+     43,
+     ""
+    ],
+    [
+     "Cancel",
+     43,
+     ""
+    ],
+    [
+     "backdrop",
+     43,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "cancel",
+    "cancel"
+   ],
+   "storage": {}
+  },
+  "AddPointModal opens on a point, and reopens empty": {
+   "frames": [
+    [
+     "mount",
+     1,
+     ""
+    ],
+    [
+     "open on a point",
+     38,
+     ""
+    ],
+    [
+     "type a description",
+     38,
+     ""
+    ],
+    [
+     "close",
+     1,
+     ""
+    ],
+    [
+     "open on another",
+     45,
+     ""
+    ],
+    [
+     "click Add Point",
+     45,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "save [{\"lat\":-33.8568,\"lng\":151.2153},\"\",null]"
+   ],
+   "storage": {}
+  }
+ }
+}

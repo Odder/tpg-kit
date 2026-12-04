@@ -1,0 +1,13 @@
+/* The site's one stylesheet, as the gallery's (apps/gallery/src/main.css): the tokens, Tailwind with
+   the tokens preset (tailwind.config.ts), the shell's base styles, then MapLibre's own CSS and the
+   map's overrides of it (D46). Every part is an @import, so Vite's postcss-import inlines them in
+   this order into one stylesheet before Tailwind runs: base.css's @apply and @layer utilities need
+   Tailwind's directives in the same one. A tool's own CSS (worldcup.css, tournament.css, Pinpoint's
+   maths.css) comes with its pages. */
+@import '@tpg-kit/tokens/tokens.css';
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+@import '@tpg-kit/shell/base.css';
+@import 'maplibre-gl/dist/maplibre-gl.css';
+@import '@tpg-kit/map/map.css';

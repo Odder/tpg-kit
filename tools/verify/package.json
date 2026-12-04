@@ -1,0 +1,35 @@
+{
+  "name": "@tpg-kit/tool-verify",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Fair Draw verifier: checks that a round was drawn as its contract committed, from drand (standalone)",
+  "type": "module",
+  "exports": {
+    ".": "./src/tool.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@solidjs/router": "catalog:",
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/browser": "workspace:*",
+    "@tpg-kit/fairdraw": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/map": "workspace:*",
+    "@tpg-kit/shell": "workspace:*",
+    "@tpg-kit/targets": "workspace:*",
+    "@tpg-kit/ui": "workspace:*",
+    "@tpg-kit/widgets": "workspace:*",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vite-plugin-solid": "catalog:",
+    "vitest": "catalog:"
+  }
+}

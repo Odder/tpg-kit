@@ -1,0 +1,78 @@
+/*
+ * @tpg-kit/map/map.css: the site's overrides of MapLibre's own CSS (the attribution control, and the
+ * controls on a phone). Load it after maplibre-gl/dist/maplibre-gl.css, and with @tpg-kit/tokens'
+ * tokens.css (the colours read its variables).
+ *
+ * The seven colours that equal a theme value read the tokens, with the same values (D38, D46).
+ * src/map-css.test.ts resolves the variables and compares every rule and declaration with a recorded
+ * copy.
+ */
+/* MapLibre overrides - attribution control */
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background-color: rgb(var(--tpg-surface-panel) / 0.95) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: rgb(var(--tpg-text-secondary)) !important;
+  font-size: 11px !important;
+  padding: 6px 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  margin: 0 8px 8px 0 !important;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: rgb(var(--tpg-text-primary)) !important;
+  text-decoration: none !important;
+}
+
+.maplibregl-ctrl-attrib a:hover {
+  color: #ffffff !important;
+  text-decoration: underline !important;
+}
+
+/* Compact mode (collapsed attribution) */
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background-color: rgb(var(--tpg-surface-panel) / 0.95) !important;
+  color: rgb(var(--tpg-text-secondary)) !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  min-height: 24px !important;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact-show {
+  padding: 6px 32px 6px 10px !important;
+}
+
+/* Attribution toggle button */
+.maplibregl-ctrl-attrib-button {
+  background-color: rgb(var(--tpg-surface-panel) / 0.95) !important;
+  border-radius: 8px !important;
+  width: 24px !important;
+  height: 24px !important;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
+  background-color: rgb(var(--tpg-accent-blue) / 0.2) !important;
+}
+
+/* Mobile: force compact attribution, hide default nav controls, lift above bottom sheet */
+@media (max-width: 767px) {
+  .maplibregl-ctrl-bottom-right {
+    bottom: 4.5rem !important;
+  }
+
+  /* Hide default zoom/compass controls (we have our own) */
+  .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
+    display: none !important;
+  }
+
+  /* Attribution: collapsed by default, only (i) button visible */
+  .maplibregl-ctrl.maplibregl-ctrl-attrib {
+    padding: 0 !important;
+  }
+
+  .maplibregl-ctrl-attrib.maplibregl-compact-show {
+    padding: 6px 32px 6px 10px !important;
+    max-width: calc(100vw - 16px) !important;
+  }
+}

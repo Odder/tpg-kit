@@ -1,0 +1,18 @@
+{
+  "GOLDEN": {
+    "count": 1,
+    "keys": [
+      "id",
+      "name",
+      "source",
+      "settings",
+      "lines",
+      "scoring",
+      "boardSlug",
+      "skipRounds",
+      "fitted"
+    ],
+    "settings": "pmbnjaibochnnjggbfnoodphlijiihjibimhjgeoaoficimjmfioomepaacbdfka",
+    "withoutSource": "hkhlgmodcnmlikffmkhneeoohnpeimccakikmgnaipljmldffammkjjbamlihhik"
+  }
+}

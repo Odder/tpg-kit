@@ -1,0 +1,20 @@
+{
+  "GOLDEN": {
+    "a Worker that falls over while calls wait, and is kept": [
+      20,
+      "penibcgdgeaabigooomlbjclcflgegjololjijmicfnbmbmlkkgmknicnappcgmf"
+    ],
+    "no Worker: everything on the main thread": [
+      54,
+      "ldhnlibofkgnkfpgmjejkpmagiecapcfgdpkjkleogleghaekpbakbjchlmbabpj"
+    ],
+    "through the Worker, field tiles as ImageBitmaps": [
+      99,
+      "jamkdpeelefappdcbgiaodbhobpealcomcjhngfknnnhmboieeelllbljncggnem"
+    ],
+    "through the Worker, field tiles as pixels": [
+      99,
+      "fohainadglnmanjamoioomaehdlalbgkcidddpbkbepcgkffdbbnnkmojfhbofhf"
+    ]
+  }
+}

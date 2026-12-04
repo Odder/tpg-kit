@@ -1,0 +1,16 @@
+{
+  "name": "@tpg-kit/vitest",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The ui packages' shared test tooling: the vitest preset, the jsdom setup, the equivalence harness, the goldens' record modes and the browser-build checks",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "solid-js": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

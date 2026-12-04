@@ -1,0 +1,55 @@
+# TPG (Travel Picture Game) — game state
+# Mode: standard | 1 point target | 1 player per team
+#
+# This standard describes the STRUCTURE of a game: rounds, targets,
+# who played, what they submitted. It deliberately does NOT define how
+# scoring or elimination work — that's up to each implementation.
+# Put anything we don't model in `ext` (free-form, ignored by the standard).
+
+tpgVersion: "0.2.0"
+
+id: "game_001"
+title: "Standard TPG"
+mode: standard            # just a label. The standard doesn't interpret it.
+season: 1
+subSeason: "A"
+
+# Timestamps are ISO-8601, always UTC. Use null for what hasn't happened yet.
+createdAt: "2026-06-20T18:00:00Z"
+startsAt: "2026-06-20T18:15:00Z"
+endsAt: "2026-06-20T19:00:00Z"
+
+# Who's playing. A participant is whoever submits — a person OR a team.
+# For a team, list its people in `members`. Solo players just omit it.
+participants:
+  - id: "player-a"
+    name: "Player A"
+  - id: "player-b"
+    name: "Player B"
+
+rounds:
+  - id: "r1"
+    title: "Round 1"
+    startsAt: "2026-06-20T18:15:00Z"
+    endsAt: "2026-06-20T18:35:00Z"
+
+    # One or many. Each target is just a geometry — a point, a line, an area.
+    targets:
+      - type: point
+        at: { lat: 12.0, lon: 13.0 }
+
+    submissions:
+      - by: "player-a"                         # a participant id
+        photos:
+          - url: "https://cdn.example.com/r1/player-a.jpg"
+            at: { lat: 12.4, lon: 13.1 }    # where the photo was taken
+        score: 10                           # opaque to the standard; optional
+
+      - by: "player-b"
+        photos:
+          - url: "https://cdn.example.com/r1/player-b.jpg"
+            at: { lat: 12.05, lon: 13.02 }
+        score: 88
+
+# Escape hatch: anything not covered by the standard goes here, at any level.
+ext: {}

@@ -1,0 +1,17 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.wasm binary
+*.bin binary
+*.pbf binary
+*.pdf binary
+
+# geo-wasm's generated output is stored byte for byte, with no line-ending conversion: the rayon
+# snippet (as wasm-bindgen copies it) and the hand-patched package.json are CRLF, geo_wasm.js and
+# the two .d.ts files LF. A rebuild then leaves no diff (D36).
+packages/geo-wasm/src/wasm/** -text

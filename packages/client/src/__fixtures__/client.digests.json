@@ -1,0 +1,160 @@
+{
+  "GOLDEN": {
+    "auth.refresh": [
+      4,
+      "mfhkljlndhgjkhkplifiabceepkpmbglnneebhkcenifeifooodelkbgdnmpcpao"
+    ],
+    "backups.deleteBackup": [
+      108,
+      "jgemlbogncfjelcjkajpbfanlcoikcmadniapjnnikogohjoocikdhdloaehnnlg"
+    ],
+    "backups.getBlob": [
+      108,
+      "mjlfndlmckpedgjaaalgbbgofibeiobmbgiagbgfoplkafdimdgjofhlcaglkebh"
+    ],
+    "backups.getManifest": [
+      108,
+      "ffdahjpjojnnaehghmkacdfofiafgkhgmlinfahflekcaojdgombndjalbnnhncj"
+    ],
+    "backups.hasBlob": [
+      108,
+      "fjjfajlfiojpkpmnhadogjmhpmahpjdihbanoebgfalejmmpiaglkalpbbcnkbhk"
+    ],
+    "backups.list": [
+      54,
+      "bccmnobpldeknlicnfalcaceflacgofdekickagpgglohffbehebdhmhhojeadbf"
+    ],
+    "backups.putBlob": [
+      108,
+      "pjpikopjdhpnklcejdkkfmidipaaajoenmdfbljdcgfaahflljfgclhhpmdehajc"
+    ],
+    "backups.putManifest": [
+      108,
+      "ieellhgppbbapgfbgpllooonmlkemgejaadinnjhielblnhhbgajbcbjgpmmgagc"
+    ],
+    "community.deleteCsv": [
+      54,
+      "gegjpomioefekkefladfhiiaolkihohlgfgobkigmpkdmhocpcfhgbppcbgmnbpl"
+    ],
+    "community.getAliases": [
+      108,
+      "mjdkeepkcmhgolcodncbhfldbfpejheoejjldfkidpigjjipldeihoaapfkockkh"
+    ],
+    "community.getCsv": [
+      324,
+      "dpipeomhoakdkgacmjpehfajmlcfiflmilbbfhiknnnjmmfgogmlbkplgmkhbiok"
+    ],
+    "community.getCurrentUser": [
+      162,
+      "ookmecknkhfgiaipdafmnmglgbjclaadgcbiafjmcgpfacenmlelldkejfapddnj"
+    ],
+    "community.getMeta": [
+      324,
+      "eaionmahfdbalenffanmfoafngefeldbekfehmloahecnoebeggeeieokhnpilla"
+    ],
+    "community.listCsvs": [
+      216,
+      "dhnnbhljilnopfkjpemlemdcddkiphfmllpmekjjdekdljfcjoagpnapigcfkcka"
+    ],
+    "community.patchMeta": [
+      162,
+      "ekknphnhebcapbkddbdnimmicmlafigpckbpkgcagakhfbomcmocelmbnginebdd"
+    ],
+    "community.uploadCsv": [
+      108,
+      "pgmcolmjofcoefcelecmipkmhgabchjgpjmpbmbieohgkmcofjjangiafbgjiock"
+    ],
+    "fairdraw.get": [
+      108,
+      "lgoccfifompoekdgigfpniicikcdbhekjbkcdlefdandblcapmccbogodpooddca"
+    ],
+    "fairdraw.put": [
+      108,
+      "lbpfogpmcmfaminliclnkjgoifkogdkhlbhafkidojemfebhiibbffohkeemleec"
+    ],
+    "leaderboards.adminListing": [
+      54,
+      "difmoacoekgpkgkdcbicpaebfgeijkfeabgbebafpioipfnjjoglmnacjcggbbpf"
+    ],
+    "leaderboards.adminSetStatus": [
+      108,
+      "kilbkpopeelidihclodhenhjpmgeoiabmhnbhnkjnngcjdjppjbckgclgdkidcob"
+    ],
+    "leaderboards.clearLive": [
+      108,
+      "ofhfdnojnbhigpcipchcmgjibdjjlmlkdnfbfjhbahiglbadmdajdfkdcjjljgkp"
+    ],
+    "leaderboards.directory": [
+      162,
+      "oenoepcpdljbncpiakkbimjagcedadioiogdllpapcjbfmjeeglkcpnhlcodnnck"
+    ],
+    "leaderboards.get": [
+      324,
+      "filaadncblhmloggkjpnbmgggjakgbognkamnhmhefjmlaoghooenfgplmlllpaf"
+    ],
+    "leaderboards.getKml": [
+      324,
+      "hllhafkkibjaemmjfecnlojflcbephjmnddkgccglakdjlaelkbloigogoiaejao"
+    ],
+    "leaderboards.getMeta": [
+      324,
+      "pjckffmdjbfclmlbpgfhopldlflokgmbodnjcbfbdbapgalcchmhdglcaeknejjj"
+    ],
+    "leaderboards.moderate": [
+      216,
+      "bjbnkhepblhpmefhjgkpeodbddkmmjgmkkjpabbpjocdlpobcgicnpecgeekmbgn"
+    ],
+    "leaderboards.publish": [
+      108,
+      "angjlemdpmmmfnlnhmigdfkjadhpmgfljakjlohofkbbnhbkhgdgbjhibcbifklp"
+    ],
+    "leaderboards.remove": [
+      108,
+      "ndnpldmlhchpmddgpeghfohakobpeoimbckimdngfbclccndpknjdkdfnlchbikh"
+    ],
+    "leaderboards.rename": [
+      108,
+      "mcnckpakodglaaoejhcfcacgkgeofnnghfcemkhnipajoeaakblkcggflahmimhe"
+    ],
+    "leaderboards.setListed": [
+      108,
+      "glejcginhdhknnpdcddfhgoknkgbnhdmgmimefhknpambbjknlbfeakanmikcdbd"
+    ],
+    "leaderboards.setLive": [
+      108,
+      "kffjlcmlpnmpdogclhncgndcoaaodcfdaflcngbkheijjcaboggkblbkimkamgcg"
+    ],
+    "loadBoardVersion": [
+      216,
+      "hjjappnoeokcglmnilldfpiklgonfmdlkhnkkmjenflnhkmdncbkecfikjojbgep"
+    ],
+    "loadLiveFeed": [
+      256,
+      "egjnikjplgfnbhfelnnkmpbmchbagankhmelclhkfdiooofpnibeniajlehhbico"
+    ],
+    "loadSnapshot": [
+      216,
+      "okbnfokhklgkopekcdigkkijbiomceefecdclbeklgjflfckilnlohhdbemjngnl"
+    ],
+    "pure": [
+      100,
+      "ioimlpjnobojgdjckhnjfcgcocgahehgmgbdldceeljkmmfbaegjkhnfhladkpge"
+    ],
+    "readPublishedBoard": [
+      324,
+      "jnddnogcnpbipokhijnligfanjlljaeanibccnpmoikegimgnkminbmaihahchee"
+    ],
+    "shortLinks.create": [
+      108,
+      "nahniaiilkmgnecchpjkdomlmcfhkgmkibphbhdbhiggpjieaaifcggapadkokbe"
+    ],
+    "shortLinks.shorten": [
+      108,
+      "kmoghbmpnpefogcmdimnnpiohmmelpfcanngmciijoafalgfooobmgmlenpmeobe"
+    ],
+    "withAuth": [
+      66,
+      "ajigldgnohpigjalikpcacdfjkflmlnmfjaangodlmdglobflikoieddikonjmkm"
+    ]
+  }
+}

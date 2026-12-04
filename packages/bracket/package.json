@@ -1,0 +1,27 @@
+{
+  "name": "@tpg-kit/bracket",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A single-elimination tournament read off Challonge, built into a tree and forecast exactly, with draw luck, match leverage, the seeding and results reads, and the tournament registry. The worker's message handler and its client",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/targets": "workspace:*",
+    "@tpg-kit/worldcup": "workspace:*"
+  },
+  "devDependencies": {
+    "@tpg-kit/geocoder": "workspace:*",
+    "@tpg-kit/geodata": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

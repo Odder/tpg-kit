@@ -1,0 +1,43 @@
+# Inactive until the repo has a remote. Until then `pnpm ci:local` is the gate.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # The whole history, not just the tip: check:privacy sweeps every object reachable from a ref (--all).
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # No `version`: it comes from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # The same steps, in the same order, as `pnpm ci:local`.
+      - run: pnpm install --frozen-lockfile
+      # Biome's formatter in check mode (biome.jsonc says what it covers and leaves alone).
+      - run: pnpm check:format
+      # Biome's linter; a warning fails it too (biome.jsonc says what it checks and which rules are off, and why).
+      - run: pnpm check:lint
+      - run: pnpm typecheck
+      # CI has no private/ checkout, so these two print their skip lines.
+      - run: pnpm typecheck:private
+      - run: pnpm test:private
+      - run: pnpm check:core-types
+      - run: pnpm test
+      - run: pnpm test:tooling
+      - run: pnpm depcruise
+      - run: pnpm check:packages
+      - run: pnpm check:links
+      # Long ids, not names (docs/decisions.md, D77): it needs no list of names and no private/ checkout, so every check runs here too.
+      - run: pnpm check:privacy
+      - run: pnpm build

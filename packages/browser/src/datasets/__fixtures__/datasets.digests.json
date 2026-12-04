@@ -1,0 +1,151 @@
+{
+  "GOLDEN": {
+    "big": {
+      "idb": [
+        "jbflgljhilgdljnedonmejnajpcekcncpgchgoijliebfopdancenomaebfomplh"
+      ],
+      "local": [
+        "dnokfnhacnmohilmlmlkmklmobjcfiaeamggbkkmhhkaclkmcchcflbiglbhlaob"
+      ],
+      "memory": [
+        "hkbajlmohflnekbcljddbicmhjfkadoghkdefiopbkbmgegghekokdmmdjepcpfl"
+      ]
+    },
+    "csv": {
+      "idb": [
+        "febiabifamfpgbmcelhpnmpopgaabphpjlnbemajhbeggmfakcnpdmaphglemcna",
+        "kahfhkjepjpfdfhfbpajbnllffaalkjgmnnkckhbkhfcmhjbobjemdoijopbklkn",
+        "mgbbabmfhkjfkeeimiommmdpoehnkcmifnkgonkamokoacneggfdknflfnndebkc",
+        "ipcmgegjlbdekipjbaliieojcbacagebjbiefdjenemlfgccobaeeoigahbedgbm",
+        "oemeheglpkdcengbegcehlaikflelhcjgoelgjefhmplcbljhkbldggibocdnpbl",
+        "gihceolfhalgpmbkhembjbghblkjckmiilhgcphoghgeepkhohpoppghmcpbpddj",
+        "jajoplpeecehldpddgohfhaaaipobeijnhhbnjgndehfdfmgcejdmcmdchbjpplf",
+        "nkjghmckbdhneniabdifkncfigahchhfhiknihkbikdoafffjhofljambgccageb"
+      ],
+      "local": [
+        "eiinmmebgogehpnmoocakhgieimejdigfphfjblgecljfglciohfcjenpgmhafdn",
+        "cklehniealjlfcokelpekihbaahanoiocdlhpmojkhgeoihhilaekihaombkdkgk",
+        "idcnemckoiiebfncgkhdomfgeddibcpimjcgnolhdifcgjalcllkfhgbgkkafjdd",
+        "mafpaiekokhlkadleohggbflglgmfcocpnbknpecmangnhkldpiinpmnipjenmle",
+        "bfiogkfjmmhoibndahdobpjkngaoheonpchaibpgdjmlhbanpcphedggohmngfib",
+        "ckhpmjlcfmohbdncbomimojhddgdifilonfimcclhfklcabiihfppnfpdglgojke",
+        "pmhccdjapnhmjkkdjfeiidaloicioopmabhbkhjdidjmglnejdgkfpphhjnkoghl",
+        "fgcmimdljdahidimdejjohfafiajhnbpabplkgnmeiakflaehkmiekpcahhedoip"
+      ],
+      "memory": [
+        "ckfeckfgnajdcjjffcjknncbplbhbohbojlmnfaiinfngalpapjblecpokhfmhkn",
+        "lnkdikdoichhjfedkmadkjefoecbdpbdipphahfikdacaanilmeeplimohjmagmj",
+        "fngoliggdlgkjapmnmccimededafmhjmaaabjplejpdeflhonfbjfopbddedmipo",
+        "iibhcffgajkcgejpcgcoeooheoigbcgpoidddhegnibpmjijopbigmpibediammj",
+        "blnleabdnbackfenplanijgbfnfeedkikmdhpmnbpikiohgajmnfdccgifcdcein",
+        "ldbmiehgjklaajdjleakpodhmmcdjbnkppkfncnolbaigbnfhcefadilafiliibi",
+        "lngndnpfmkhaealndnngoeagipppomalndenmapdklnkjgcpmgkalidgnfabciea",
+        "lgbfcicigodmdflhmgdoobekipoendnjofbgmlocpiganagdaffaokbeapalfgja"
+      ]
+    },
+    "legacy": {
+      "idb": [
+        "pgjmkiiaippmdpddfncekhhidmehclkgdloekmbhghjijgahpfahipmidebikcfb",
+        "eedalifakbolaohdeomicmbghllfdfapekkgpingpkikblboacjnohhjggehkhba",
+        "inmjjmgicikbejbfiomhncihichbjkjneegllpchncpcpcmnflnlogeidbkpgeja",
+        "eofnmfmklhapfojganofijdhdmkkidnmoocpkndfncjlfhehdpbepcbemooaiihg",
+        "nkoolaaaifidobollgkdpclnjnalgapjfbpfcpmlbokheimemaicceoihlifpeac"
+      ],
+      "local": [
+        "okaamfkhpnmkanipophpeanefianfpjajodpfigladbofepalkkgoioimfkmeobb",
+        "chelpfpogbkbffkljdjiaaoafejjnlanaoghnfiobenmgcbhllmgjcjfheidooah",
+        "ekbogakmnglabpmnjaihjidbcbniebjhelmpaclbefdladadigajkbdnkcobgghk",
+        "jpjmcnchcnojbgolaeaoegiamldeacdgakkpnoikeclkfnojbehfikopmonkkkac",
+        "omghkebmmkdefocfakaemkmdpjikpamhahkljgbkidahnmgkbcfblijmpjgicgnb"
+      ],
+      "memory": [
+        "ojphhioimgbgioglihogkmpocldfonjokkdnfgeafnnnfaolkdiaodlkmnocdifp",
+        "jmnokecmpeclffjnjkidcdmnamlleneamlhmbnaegkpejcdelhakfaececpknbol",
+        "jmnokecmpeclffjnjkidcdmnamlleneamlhmbnaegkpejcdelhakfaececpknbol",
+        "amicemggihjadhnpgkkcmgajmekcaomhnppcbnlgjfjhmhjibnpndbomiloagolc",
+        "jmnokecmpeclffjnjkidcdmnamlleneamlhmbnaegkpejcdelhakfaececpknbol"
+      ]
+    },
+    "refresh": {
+      "idb": [
+        "jgobefblngglaleafoedalfhcobbgadlignlbodolnlmaigpmnnmfdmmlafppgpi",
+        "olbobijnboilhlchldnfhdcakhbhgfifjdmmfjdpahnmepkbmloppfakceddodko",
+        "lbbaeakljpdcflbpdebmnpdohlppmeabppnlefneloomeicboefpfgmddhhpppnh",
+        "fbodlibaeapodmhglkojmcekfclfagfggkokkinbehjdfgjclpgfdjbpdlibghfa",
+        "efapmgloljkbanbflabemdgiobidonkdpgjkblflkkgaecpgbjecfmamihkegcon",
+        "mfokabjhknnhipdbplhfhijmekipklkmgclpnlghclghjopcgmlgdcgflmnapfga",
+        "lgabfejcfkmfbmhkfpgkadnpnkmogfcdpphgljloogfddndlebhhjkddldhjpfdf"
+      ],
+      "local": [
+        "ifcbnmndhfjljcjlnkalbkkejlifbdnnioagobfcdnljnphoicdafoomjkiaancb",
+        "bihammkebhdnbhiboghffcfhdfdmhhgfjfnkkadadkpnkibneklghcmmjengmpna",
+        "cofnjfngdmmaalojphkjhehjilgmkoipclkmpehkabbmjefnenefflhjhfddihmn",
+        "cokkfcbhecjiminlacenmodgckdhkibaanpmhjokholhfppglcdjocmehndbjila",
+        "dddacmdlcadlkponfchinneomjhncmoiadbmimahnmmnhdjpedfnlojieaegohmj",
+        "cjeljiggbgjbnppiccnjapfemeoaeifbgmnjmgdneejccalmijoiibipfblhpffo",
+        "legepcbpjodngaebfahennlgnmmimhjlcmajhmkcjgandaffllifjicgdhimgnfa"
+      ],
+      "memory": [
+        "fcadpelbamhoodchmckijhembiehiemkcdkejhnmncapmdnneijhbigjkifglmkp",
+        "kgoamigabbpjmhnimmegbpagmceojmneodknidhhgfkpcdefkbnhbmmhkincmpmb",
+        "ljpgggnpjcnjgcplmabdhcibgnnoceoocjckpfaabfhhmnjjcoljnkfgjdggjnkk",
+        "ancdokhlpikhajfmhgdljnnbfhdnjdpfbdfofepjgcoolnkmnfnlfgloncloipbp",
+        "kneimopnpifiobgnikhbicidnmhcgibnachnbhmbninpckjfgfkpfoaokmbmeimm",
+        "higbfaobimldocdiniolfmpobcgbckgagbihfgjihblglihafobbmflmmpicbccp",
+        "fceapokebppabolgojedonbliknjapocjdpdjhiiikaofjomgpmlnpahaijpdphg"
+      ]
+    },
+    "sources": {
+      "idb": [
+        "gibpkedpmbfengogoobdokpfhncepmekmmfmphdkmhoefflomiflaadkcpdfbdbg",
+        "niioofaljppecjfdoiggpkanmmhfeipglgdfhelcenfgplfjgelajdiooolbifma",
+        "bnijecibnlkiofjipdkgbmfgodjdddpbfdalokdjckpgfomhndemjepekogehiad",
+        "bmjnjnllpjdfnifligiiciongghmfjpfceemnbmohpmehhancgfppnfanaggejdh",
+        "nbjfieckljlnmbmfmngdeilocjehmmkbplbiljaoajlgnjncpgggokbadbjamoki",
+        "dcamkklcciniilooecgokddjpfaigibdbbjejdkpindhokmicdfmdncmdpppnnig"
+      ],
+      "local": [
+        "bglhhemjhpdckkifocnjjgghflniflhojlcecnginmmgchkalmdodbnmadeajepk",
+        "hkookdjpfmddkfglnielhobihlianfofjdcanmcafddojlgldnkfanlopdfphpoa",
+        "efailggpapodbkjeedkmbpjcdhlnjmdfakmhmfnegcbhpciglkhchicodoiofili",
+        "jhifebfjnjcokgaddpkahaciigikgclcoaehegnkeokchaadippcpepanodmijkn",
+        "okdjpekljabiolighmcfdoccodpaaohbhiamaddbjkkhdeejppoaoobcpbfehakc",
+        "jlgdhdjcagbfnalljakihclglpdnjkaghcfdplmcknmhdamphnajcaecgnakbokd"
+      ],
+      "memory": [
+        "filoilfmloipmefdkcciccemjhfegeaionhhlmfpafeeeoaipaheagocidplnjoc",
+        "pdmboheeiaicniojibmdnhpdecjonpcemndkhbhkiagkomghikkapcgfbahopano",
+        "mmghemdiigmhdbfkdaejnccfedoaababfhcjpknhkfbdcoojiibnphbnpfbjiink",
+        "dojpndaipllkijnklbokgfmcfnfmajhbjlilccogghfpnjehkfmodogegklmohem",
+        "fipghilbppimmgnniedkokkjnhfglbfobopoeapahclcjgdbgnkodppianoipgea",
+        "kaanfpeepkgokgadehfknhddhniojmdnmanlelbhpmgaepapgbphifijjcocmpkb"
+      ]
+    },
+    "store": {
+      "idb": [
+        "mllcboejkeopbcdpjopdpecmbjemfdgobiifmbbgjllcbeecnokapfolgoeabamj",
+        "pdnbnjhaplmaekkoflgcngdcnfjjjjljjoifkppkofdmcmppkhffjkefninpocbi",
+        "noflmnahanolhmogjjdcmplcjicbicnoogjepnjfhicgfeodifkcjfacgpaidbbg",
+        "onbnokhpgndamloabaoemgkmfjhlgcknhpookjhifmoajcpehlepehicakpcjkgg",
+        "cjllpobfddpfaekiciojahaabgcalhmipjbhniidgegnfdocgihpkknpajnahgdc",
+        "pmngniagcpfeolpokilpoleenbpabllemdjpmneljgfmbgnglhbjlpedcfiehpgm"
+      ],
+      "local": [
+        "pleoeoecbnpmbdnfigalnddfpaplhjigeaegelccjflhoimmdpopnbmddfahjaoc",
+        "hbccenngbgijmmnlfmepajlobeadhoimmmfflhbdkjkcflceaddboaokliplblne",
+        "gkcdhkgpocmepkgelmmafjfcckcenmgfpacnbhbcomgmfalnhhgdjfdkacjajcjn",
+        "acocdkopgdppihpmpcknfehcpicdhgjaepeafhpkkmlfmdmdenpohpljpolfcbmf",
+        "ddheddjlbibmkaaemcbbkojnpjffgmjblonejdambcljghgpifonofiimhjaioci",
+        "fbmiaeddaoenhiebcgmdeebpfepcngeinmblmfoppjajpcnlljjabokdpinembhm"
+      ],
+      "memory": [
+        "hhcobdpllogofbdjjmkiaejmfindnamkmoajgjnkhefffoicakfhbnganlnnpeem",
+        "gokfbdpgidjkmnfgefegjhpodmnacenjhbccogaibnenebfdjbomniidimoioico",
+        "fmmbinpkpibnjeafmanjnocfhkjpbgibgnmegahhkhkddmeojfegbpbaaloogald",
+        "jnnihndfkfpjbdhlnockiamllaplpafppmdlldkmlfnnieikpmpffggnnjkmcgki",
+        "kjjakhfcdoengcfedegcbecilnochncefhhmbmikccomndjgalcjnglijlmpichj",
+        "bddpiojlioponegjdhdeljbhbhjlfilnegdaomkipladgplblohelafdkhcjcfaa"
+      ]
+    }
+  }
+}

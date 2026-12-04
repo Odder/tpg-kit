@@ -1,0 +1,52 @@
+# @tpg-kit/tool-pinpoint
+
+Pinpoint: where a photo was taken, from its landmarks.
+
+Its package entry is its manifest, `src/tool.ts` ([D22](../../docs/decisions.md#d22-a-tools-package-entry-is-its-manifest-2026-11-12)):
+its route, name, redirect, nav entry, status and Storage tab rule.
+
+- `pinpoint`: `/analysis/pinpoint`, Analysis → "Pinpoint" (a beta tool, so its entry says "Beta"); `/pinpoint` redirects there. Storage tab rule `pinpoint` (order 150).
+
+## The page
+
+`src/Pinpoint.tsx` and its six files under `src/pinpoint/` (`MathsModal.tsx`, `maths.css`,
+`PhotoInfoModal.tsx`, `PhotoPane.tsx`, `PinpointMapLayers.tsx`, `types.ts`).
+
+- **Imports** come from the packages: the solver, EXIF, FOV and photo-format code from
+  `@tpg-kit/pinpoint`; opening photos, the lens and camera profiles and the annotated export from
+  `@tpg-kit/browser/photos`; the map from `@tpg-kit/map`; the maths renderer from `@tpg-kit/shell/markdown`.
+- **Photos decode through the site's decoder** (D41, D60): `openPhoto`'s `decode` is the shell's
+  `photoDecoder()`, so a HEIC or TIFF the browser can't show goes to the site's decode Worker. On a site
+  without one, such a photo fails as a failed decode does.
+- **D24, comments only.** The maths library's name, in its usual mixed case, reads as a name across
+  the camelCase boundary, so the comments write it `katex`, as `ui/shell` does.
+
+The stored keys: `tpg_pinpoint_view_depth_km` (the view depth) and
+`tpg_pinpoint_tilt_tip_seen` (the straightening tip), with the camera presets and lens calibrations
+`@tpg-kit/browser/photos` keeps (`tpg_pinpoint_camera_profiles`, `tpg_pinpoint_lens_profiles`). The
+manifest's rule covers them all. The PNG export's footer and the maths report's last line ("Made with …")
+end with the installed site's name (`installedSite().name`), "Cellery's TPG Tools" on Cellery.
+
+## Tests
+
+- `pinpoint.equivalence.test.tsx`: the page against its golden, `src/__fixtures__/pinpoint-goldens.json`.
+  `pinpoint.cases.test-utils.tsx` has the cases: empty, a photo opened (its FOV, the FOV modes, a
+  camera preset, the tilt, the depth and the tip), pins placed (photo then map, map then photo, a line,
+  then a solve), a solve from a saved session (the result card, its toggles and details, the JSON
+  export, copy), the maths modal and the photo info modal. The photos are synthetic JPEGs with a
+  made-up camera's EXIF; the solve's landmarks are placed by geometry.
+  - The map is a probe (`map-probe.test-utils.tsx`) that writes what the page hands its map into the
+    DOM and gives the page's layers ui/map's recording MapLibre fake to draw on
+    (`maplibre.test-utils.ts`, with a Marker's `getElement()`), so their sources, layers and markers
+    are compared call by call. The map itself is goldened in ui/map.
+  - The maths renderer is a probe (`markdown-probe.test-utils.ts`) that hands back the derivation's
+    Markdown, so the derivation is compared as text; the renderer is goldened in ui/shell.
+- `photo-decoder.test.tsx`: a HEIC goes through the site's decoder and shows; without one, the page
+  says it couldn't decode it.
+- `storage.test.ts`: the two stored keys, what the page leaves in them, and the manifest's rule.
+- `pinpoint.site-name.test.tsx`: the saved session solved, then PNG, on a site with another name: the
+  footer ends with that name; and the maths case's report, copied there, signs with it. The equivalence
+  test's site is Cellery's by name.
+
+`apps/cellery`'s `src/site.test.ts` checks the manifest against recorded lists: its routes and
+redirects, route names, nav, flags and Storage tab rules.

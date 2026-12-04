@@ -1,0 +1,40 @@
+{
+  "name": "gallery",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The component gallery's own site: tools/gallery on the mock backend, with the real tokens, styles, map and platform. Never deployed",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json && tsc -p tsconfig.node.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@solidjs/router": "catalog:",
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/client": "workspace:*",
+    "@tpg-kit/geo-wasm": "workspace:*",
+    "@tpg-kit/geocoder": "workspace:*",
+    "@tpg-kit/geodata": "workspace:*",
+    "@tpg-kit/map": "workspace:*",
+    "@tpg-kit/shell": "workspace:*",
+    "@tpg-kit/tokens": "workspace:*",
+    "@tpg-kit/tool-gallery": "workspace:*",
+    "maplibre-gl": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "autoprefixer": "catalog:",
+    "jsdom": "catalog:",
+    "postcss": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plugin-solid": "catalog:",
+    "vitest": "catalog:"
+  }
+}

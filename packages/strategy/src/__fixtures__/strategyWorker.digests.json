@@ -1,0 +1,88 @@
+{
+  "GOLDEN": {
+    "2 against 3": [
+      "1:fp×10 1:refining×2 1:done",
+      "gebpajpnaggdgpdcejphomomnomjcphoecgnpgdlkgbedabodphaggjjjagpdkkb"
+    ],
+    "4 against 5": [
+      "1:fp×10 1:refining×4 1:done",
+      "pebppjfepheobmhpdaeinghahfaeagjalolfjhoecelgafanbdiohpfnajonepfl"
+    ],
+    "a config the kernel rejects": [
+      "1:done",
+      "hppofljjdlcgkkogogdfjfalehddpakbehfjgeeocenmafhkhbgfaielpajpdhcl"
+    ],
+    "a missing pool row (TypeError)": [
+      "1:error",
+      "icncaicbihminflbfbjbjidkgklfcnpelmdhmbochcdgnbhidcjlkjfofiiflgai"
+    ],
+    "a negative seed wraps": [
+      "1:fp 1:done",
+      "oijpflgminckcnjaflpnhhdeomnikakopdekcblnhinoknnnamficofpialjkdpb"
+    ],
+    "a pool row too long (RangeError)": [
+      "1:error",
+      "hcaanhcajcchimleaogdlbndlidcifcfkbbmopihgkofncmdghcdainfpccbmapj"
+    ],
+    "an empty pool": [
+      "1:done",
+      "hppofljjdlcgkkogogdfjfalehddpakbehfjgeeocenmafhkhbgfaielpajpdhcl"
+    ],
+    "deep, depth 1": [
+      "1:fp 1:done",
+      "ihfbagjjahdhlalfjhoifnojblhhgghlabjknkbinfaomadcaomepohhdkepoaag"
+    ],
+    "deep, depth 2": [
+      "1:fp×2 1:refining×3 1:done",
+      "occhmhchgfmldchagpbahpehliadkflffljelabnnnikjdmngnfemkbfiofjhmee"
+    ],
+    "deep, depth 3": [
+      "1:fp×2 1:refining×2 1:done",
+      "deiofggggjalfngdaonpbfionbmjnnkmeiodmfmmklonalegdbfdhnjlkbkkkejn"
+    ],
+    "deep, depth 4": [
+      "1:fp 1:refining×3 1:done",
+      "nmaeednmknalfodmfgflpphgkikkdgecoiahdajgjikmmlidclijkaaakpepoldk"
+    ],
+    "deep, the defaults precompute sends": [
+      "1:fp 1:refining×3 1:done",
+      "bgfcamkfihgghbcnhhppjficadkbplbnemkeleonkadmdefggocpalpkacjnjili"
+    ],
+    "ineligible members: mine fewer than theirs": [
+      "1:fp×2 1:refining×2 1:done",
+      "ahldiohdpcopkmbipgiiblnoghdbjhngplffidmlpaeelolldnjoelldlgjdalgh"
+    ],
+    "monte carlo": [
+      "1:fp×10 1:done",
+      "fchgcabehfainfalmnhpcnbdamcagjpdnkkfkjbgkbdpfjkficoaafdhohgaofjb"
+    ],
+    "more than 32 members": [
+      "1:done",
+      "hppofljjdlcgkkogogdfjfalehddpakbehfjgeeocenmafhkhbgfaielpajpdhcl"
+    ],
+    "more than 64 teams": [
+      "1:done",
+      "hppofljjdlcgkkogogdfjfalehddpakbehfjgeeocenmafhkhbgfaielpajpdhcl"
+    ],
+    "my team has no one eligible": [
+      "1:done",
+      "hppofljjdlcgkkogogdfjfalehddpakbehfjgeeocenmafhkhbgfaielpajpdhcl"
+    ],
+    "my team not found": [
+      "1:error",
+      "mmimcgdggmjghpidmeobagmcidkcacjnadifjkcfbcanlopaifplcimoccnffhdp"
+    ],
+    "not converged": [
+      "1:fp 1:done",
+      "njndmmbancokfdfahejlgfdfjehljgocjfpgbiffbfidadnfddjaenegnmgcmbja"
+    ],
+    "one after another": [
+      "1:fp 1:done 2:error 3:fp×10 3:done",
+      "kejlehojmlkooaljgkiabedjibmjmeddldjjeianhjijgemknflcnpejjincgdch"
+    ],
+    "queued before the kernel loads": [
+      "1:fp 1:done 2:fp 2:done 3:error",
+      "hddfgbaefaibbfkjahcmcfiijhgjjegmbfiihkkldgdjilkpaplcpnjpmikcknpi"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "GOLDEN": {
+    "script 1: nothing played": [
+      "1:progress×3 1:result 2:progress×3 2:result 3:result 4:progress×2 5:error 6:result 7:progress 8:result 7:progress 7:result",
+      "fjejplfbdldfjodbhehfcfjhkaicpfeeameflhclgjdepecfkgpcnmkfnaannhae"
+    ],
+    "script 2: the groups played, half the knockouts": [
+      "1:progress×3 1:result 2:progress×3 2:result 3:result 4:progress×2 5:error 6:result 7:progress 8:result 7:progress 7:result",
+      "flcnohlibiefkllkoaikjabloghfmbedacnebgikmoddmhkinhigjmlpoanoccoi"
+    ],
+    "script 3: coarse ties everywhere": [
+      "1:progress×3 1:result 2:progress×3 2:result 3:result 4:progress×2 5:error 6:result 7:progress 8:result 7:progress 7:result",
+      "pfjdidikdlibabigenjgfmklkfgmfkfpacclfglpnenamagklecipdabijgicbai"
+    ]
+  }
+}

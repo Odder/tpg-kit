@@ -1,0 +1,767 @@
+{
+ "source": "tpg-kit ui/widgets/src/target-store.equivalence.test.tsx @ 3dba00342e",
+ "recordedWith": {
+  "solid-js": "1.9.10",
+  "jsdom": "25.0.1",
+  "vite-plugin-solid": "2.11.10",
+  "vitest": "4.0.16",
+  "babel-preset-solid": "1.9.10"
+ },
+ "frames": [
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n      <p id=\"first\">\n        \"null\"\n",
+  "<body>\n  <div id=\"root\">\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n        \"uuid-1\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"\",\"lineEnd\":null},{\"id\":\"uuid-2\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n        \"uuid-1\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"\",\"lineEnd\":null},{\"id\":\"uuid-2\",\"input\":\"not a coordinate\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n        \"uuid-1\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"41.8902, 12.4922\",\"lineEnd\":{\"lat\":41.8902,\"lng\":12.4922}},{\"id\":\"uuid-2\",\"input\":\"not a coordinate\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n        \"uuid-1\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"41.8902, 12.4922\",\"lineEnd\":{\"lat\":41.8902,\"lng\":12.4922}},{\"id\":\"uuid-2\",\"input\":\"40.689247, -74.044502\",\"coord\":{\"lat\":40.689247,\"lng\":-74.044502},\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n        \"uuid-1,uuid-2\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"41.8902, 12.4922\",\"lineEnd\":{\"lat\":41.8902,\"lng\":12.4922}},{\"id\":\"uuid-2\",\"input\":\"40.689247, -74.044502\",\"coord\":{\"lat\":40.689247,\"lng\":-74.044502},\"lineEndInput\":\"-33.856784, 151.215297\",\"lineEnd\":{\"lat\":-33.856784,\"lng\":151.215297}}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n        \"uuid-1,uuid-2\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-2\",\"input\":\"40.689247, -74.044502\",\"coord\":{\"lat\":40.689247,\"lng\":-74.044502},\"lineEndInput\":\"-33.856784, 151.215297\",\"lineEnd\":{\"lat\":-33.856784,\"lng\":151.215297}}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n        \"uuid-2\"\n      <p id=\"first\">\n        \"{\"lat\":40.689247,\"lng\":-74.044502}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-2\",\"input\":\"40.689247, -74.044502\",\"coord\":{\"lat\":40.689247,\"lng\":-74.044502},\"lineEndInput\":\"nowhere\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n        \"uuid-2\"\n      <p id=\"first\">\n        \"{\"lat\":40.689247,\"lng\":-74.044502}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-2\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"41.8902, 12.4922\",\"lineEnd\":{\"lat\":41.8902,\"lng\":12.4922}},{\"id\":\"uuid-3\",\"input\":\"junk\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null},{\"id\":\"uuid-4\",\"input\":\"40.6892, -74.0445\",\"coord\":{\"lat\":40.6892,\"lng\":-74.0445},\"lineEndInput\":\"also junk\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n        \"uuid-2,uuid-4\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-2\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"41.8902, 12.4922\",\"lineEnd\":{\"lat\":41.8902,\"lng\":12.4922}},{\"id\":\"uuid-3\",\"input\":\"junk\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null},{\"id\":\"uuid-4\",\"input\":\"40.6892, -74.0445\",\"coord\":{\"lat\":40.6892,\"lng\":-74.0445},\"lineEndInput\":\"also junk\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"{\"kind\":\"api\",\"gameId\":7,\"gameName\":\"Example TPG\",\"season\":2,\"round\":4,\"live\":true,\"follow\":true,\"sig\":\"sig-a\"}\"\n      <p id=\"valid\">\n        \"uuid-2,uuid-4\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-5\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n      <p id=\"first\">\n        \"null\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"set-1\",\"input\":\"-33.8568, 151.2153\",\"coord\":{\"lat\":-33.8568,\"lng\":151.2153},\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n        \"set-1\"\n      <p id=\"first\">\n        \"{\"lat\":-33.8568,\"lng\":151.2153}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n      <p id=\"first\">\n        \"null\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"circle\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n      <p id=\"first\">\n        \"null\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"circle\"\n        \" \"\n        \"120\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n      <p id=\"first\">\n        \"null\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"line\"\n        \" \"\n        \"120\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n      <p id=\"first\">\n        \"null\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"{\"kind\":\"api\",\"gameId\":7,\"gameName\":\"Example TPG\",\"season\":2,\"round\":4,\"live\":true,\"follow\":true,\"sig\":\"sig-a\"}\"\n      <p id=\"valid\">\n      <p id=\"first\">\n        \"null\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"{\"kind\":\"board\",\"slug\":\"example-board\",\"title\":\"Example board\",\"index\":3,\"roundName\":\"Harbours\",\"live\":false,\"sig\":\"sig-b\"}\"\n      <p id=\"valid\">\n      <p id=\"first\">\n        \"null\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"{\"kind\":\"api\",\"gameId\":7,\"gameName\":\"Example TPG\",\"season\":2,\"round\":4,\"live\":true,\"follow\":true,\"sig\":\"sig-a\"}\"\n      <p id=\"valid\">\n        \"uuid-1\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-2\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n      <p id=\"first\">\n        \"null\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"saved-1\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"41.8902, 12.4922\",\"lineEnd\":{\"lat\":41.8902,\"lng\":12.4922}},{\"id\":\"uuid-2\",\"input\":\"40.6892, -74.0445\",\"coord\":{\"lat\":40.6892,\"lng\":-74.0445},\"lineEndInput\":\"\",\"lineEnd\":null},{\"id\":\"saved-3\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null},{\"id\":\"uuid-3\",\"input\":\"junk\",\"coord\":null,\"lineEndInput\":\"-33.8568, 151.2153\",\"lineEnd\":{\"lat\":-33.8568,\"lng\":151.2153}}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"{\"kind\":\"board\",\"slug\":\"example-board\",\"title\":\"Example board\",\"index\":3,\"roundName\":\"Harbours\",\"live\":false,\"sig\":\"sig-b\"}\"\n      <p id=\"valid\">\n        \"saved-1,uuid-2\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"saved-1\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"41.8902, 12.4922\",\"lineEnd\":{\"lat\":41.8902,\"lng\":12.4922}},{\"id\":\"uuid-2\",\"input\":\"40.6892, -74.0445\",\"coord\":{\"lat\":40.6892,\"lng\":-74.0445},\"lineEndInput\":\"\",\"lineEnd\":null},{\"id\":\"saved-3\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null},{\"id\":\"uuid-3\",\"input\":\"junk\",\"coord\":null,\"lineEndInput\":\"-33.8568, 151.2153\",\"lineEnd\":{\"lat\":-33.8568,\"lng\":151.2153}}]\"\n      <p id=\"mode\">\n        \"circle\"\n        \" \"\n        \"250\"\n      <p id=\"prov\">\n        \"{\"kind\":\"board\",\"slug\":\"example-board\",\"title\":\"Example board\",\"index\":3,\"roundName\":\"Harbours\",\"live\":false,\"sig\":\"sig-b\"}\"\n      <p id=\"valid\">\n        \"saved-1,uuid-2\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"saved-1\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"41.8902, 12.4922\",\"lineEnd\":{\"lat\":41.8902,\"lng\":12.4922}},{\"id\":\"uuid-2\",\"input\":\"40.6892, -74.0445\",\"coord\":{\"lat\":40.6892,\"lng\":-74.0445},\"lineEndInput\":\"\",\"lineEnd\":null},{\"id\":\"saved-3\",\"input\":\"-33.8568, 151.2153\",\"coord\":{\"lat\":-33.8568,\"lng\":151.2153},\"lineEndInput\":\"\",\"lineEnd\":null},{\"id\":\"uuid-3\",\"input\":\"junk\",\"coord\":null,\"lineEndInput\":\"-33.8568, 151.2153\",\"lineEnd\":{\"lat\":-33.8568,\"lng\":151.2153}}]\"\n      <p id=\"mode\">\n        \"circle\"\n        \" \"\n        \"250\"\n      <p id=\"prov\">\n        \"{\"kind\":\"board\",\"slug\":\"example-board\",\"title\":\"Example board\",\"index\":3,\"roundName\":\"Harbours\",\"live\":false,\"sig\":\"sig-b\"}\"\n      <p id=\"valid\">\n        \"saved-1,uuid-2,saved-3\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-2\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"41.8902, 12.4922\",\"lineEnd\":{\"lat\":41.8902,\"lng\":12.4922}}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n        \"uuid-2\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-2\",\"input\":\"somewhere\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n      <p id=\"first\">\n        \"null\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-2\",\"input\":\"40.6892, -74.0445\",\"coord\":{\"lat\":40.6892,\"lng\":-74.0445},\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n        \"uuid-2\"\n      <p id=\"first\">\n        \"{\"lat\":40.6892,\"lng\":-74.0445}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"shared-1\",\"input\":\"-33.8568, 151.2153\",\"coord\":{\"lat\":-33.8568,\"lng\":151.2153},\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n        \"shared-1\"\n      <p id=\"first\">\n        \"{\"lat\":-33.8568,\"lng\":151.2153}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"shared-1\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"\",\"lineEnd\":null},{\"id\":\"uuid-2\",\"input\":\"40.6892, -74.0445\",\"coord\":{\"lat\":40.6892,\"lng\":-74.0445},\"lineEndInput\":\"\",\"lineEnd\":null},{\"id\":\"shared-3\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n        \"shared-1,uuid-2\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"line\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n      <p id=\"first\">\n        \"null\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"circle\"\n        \" \"\n        \"75.5\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n      <p id=\"first\">\n        \"null\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"saved-1\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"{\"kind\":\"api\",\"gameId\":7,\"gameName\":\"Example TPG\",\"season\":2,\"round\":4,\"live\":true,\"follow\":true,\"sig\":\"sig-a\"}\"\n      <p id=\"valid\">\n        \"saved-1\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"circle\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n        \"uuid-1\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"48.8584, 2.2945\",\"coord\":{\"lat\":48.8584,\"lng\":2.2945},\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"circle\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"{\"kind\":\"api\",\"gameId\":7,\"gameName\":\"Example TPG\",\"season\":2,\"round\":4,\"live\":true,\"follow\":true,\"sig\":\"sig-a\"}\"\n      <p id=\"valid\">\n        \"uuid-1\"\n      <p id=\"first\">\n        \"{\"lat\":48.8584,\"lng\":2.2945}\"\n",
+  "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-2\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"circle\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n      <p id=\"first\">\n        \"null\"\n"
+ ],
+ "cases": {
+  "createTargetStore: a fresh store, nothing saved": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "its API",
+     0,
+     ""
+    ],
+    [
+     "loadTargets",
+     0,
+     ""
+    ],
+    [
+     "loadTargetModeSettings",
+     0,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "keys targets,setTargets,targetMode,setTargetMode,circleRadius,setCircleRadius,provenance,setProvenance,validTargets,firstTargetCoord,addTarget,removeTarget,clearTargets,updateTargetInput,updateTargetLineEnd,setTargetCoord,setTargetLineEndCoord,bulkImportTargets,saveTargets,saveTargetModeSettings,loadTargets,loadTargetModeSettings",
+    "its API: {}",
+    "loadTargets: {}",
+    "loadTargetModeSettings: {}"
+   ],
+   "storage": {}
+  },
+  "createTargetStore: editing the targets saves them under <prefix>_targets": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "a coordinate typed",
+     2,
+     ""
+    ],
+    [
+     "addTarget",
+     3,
+     ""
+    ],
+    [
+     "junk typed in the second",
+     4,
+     ""
+    ],
+    [
+     "a line end typed in the first",
+     5,
+     ""
+    ],
+    [
+     "the second picked on the map",
+     6,
+     ""
+    ],
+    [
+     "its line end picked on the map",
+     7,
+     ""
+    ],
+    [
+     "an id it does not have",
+     7,
+     ""
+    ],
+    [
+     "removeTarget, the first",
+     8,
+     ""
+    ],
+    [
+     "removeTarget, the last one left",
+     8,
+     ""
+    ],
+    [
+     "a line end typed as junk",
+     9,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "a coordinate typed: {\"tpg_midpoint_targets\":\"[{\\\"id\\\":\\\"uuid-1\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"\\\"}]\"}",
+    "addTarget: {\"tpg_midpoint_targets\":\"[{\\\"id\\\":\\\"uuid-1\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"\\\"},{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"\\\",\\\"lineEndInput\\\":\\\"\\\"}]\"}",
+    "junk typed in the second: {\"tpg_midpoint_targets\":\"[{\\\"id\\\":\\\"uuid-1\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"\\\"},{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"not a coordinate\\\",\\\"lineEndInput\\\":\\\"\\\"}]\"}",
+    "a line end typed in the first: {\"tpg_midpoint_targets\":\"[{\\\"id\\\":\\\"uuid-1\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"41.8902, 12.4922\\\"},{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"not a coordinate\\\",\\\"lineEndInput\\\":\\\"\\\"}]\"}",
+    "the second picked on the map: {\"tpg_midpoint_targets\":\"[{\\\"id\\\":\\\"uuid-1\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"41.8902, 12.4922\\\"},{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"40.689247, -74.044502\\\",\\\"lineEndInput\\\":\\\"\\\"}]\"}",
+    "its line end picked on the map: {\"tpg_midpoint_targets\":\"[{\\\"id\\\":\\\"uuid-1\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"41.8902, 12.4922\\\"},{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"40.689247, -74.044502\\\",\\\"lineEndInput\\\":\\\"-33.856784, 151.215297\\\"}]\"}",
+    "an id it does not have: {\"tpg_midpoint_targets\":\"[{\\\"id\\\":\\\"uuid-1\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"41.8902, 12.4922\\\"},{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"40.689247, -74.044502\\\",\\\"lineEndInput\\\":\\\"-33.856784, 151.215297\\\"}]\"}",
+    "removeTarget, the first: {\"tpg_midpoint_targets\":\"[{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"40.689247, -74.044502\\\",\\\"lineEndInput\\\":\\\"-33.856784, 151.215297\\\"}]\"}",
+    "removeTarget, the last one left: {\"tpg_midpoint_targets\":\"[{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"40.689247, -74.044502\\\",\\\"lineEndInput\\\":\\\"-33.856784, 151.215297\\\"}]\"}",
+    "a line end typed as junk: {\"tpg_midpoint_targets\":\"[{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"40.689247, -74.044502\\\",\\\"lineEndInput\\\":\\\"nowhere\\\"}]\"}"
+   ],
+   "storage": {
+    "tpg_midpoint_targets": "[{\"id\":\"uuid-2\",\"input\":\"40.689247, -74.044502\",\"lineEndInput\":\"nowhere\"}]"
+   }
+  },
+  "createTargetStore: bulkImportTargets, clearTargets, setTargets and saveTargets": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "bulkImportTargets",
+     10,
+     ""
+    ],
+    [
+     "the provenance set",
+     11,
+     ""
+    ],
+    [
+     "clearTargets",
+     12,
+     ""
+    ],
+    [
+     "setTargets alone saves nothing",
+     13,
+     ""
+    ],
+    [
+     "saveTargets",
+     13,
+     ""
+    ],
+    [
+     "bulkImportTargets, none",
+     14,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "bulkImportTargets: {\"tpg_hash_targets\":\"[{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"41.8902, 12.4922\\\"},{\\\"id\\\":\\\"uuid-3\\\",\\\"input\\\":\\\"junk\\\",\\\"lineEndInput\\\":\\\"\\\"},{\\\"id\\\":\\\"uuid-4\\\",\\\"input\\\":\\\"40.6892, -74.0445\\\",\\\"lineEndInput\\\":\\\"also junk\\\"}]\"}",
+    "the provenance set: {\"tpg_hash_target_prov\":\"{\\\"kind\\\":\\\"api\\\",\\\"gameId\\\":7,\\\"gameName\\\":\\\"Example TPG\\\",\\\"season\\\":2,\\\"round\\\":4,\\\"live\\\":true,\\\"follow\\\":true,\\\"sig\\\":\\\"sig-a\\\"}\",\"tpg_hash_targets\":\"[{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"41.8902, 12.4922\\\"},{\\\"id\\\":\\\"uuid-3\\\",\\\"input\\\":\\\"junk\\\",\\\"lineEndInput\\\":\\\"\\\"},{\\\"id\\\":\\\"uuid-4\\\",\\\"input\\\":\\\"40.6892, -74.0445\\\",\\\"lineEndInput\\\":\\\"also junk\\\"}]\"}",
+    "clearTargets: {\"tpg_hash_targets\":\"[{\\\"id\\\":\\\"uuid-5\\\",\\\"input\\\":\\\"\\\",\\\"lineEndInput\\\":\\\"\\\"}]\"}",
+    "setTargets alone saves nothing: {\"tpg_hash_targets\":\"[{\\\"id\\\":\\\"uuid-5\\\",\\\"input\\\":\\\"\\\",\\\"lineEndInput\\\":\\\"\\\"}]\"}",
+    "saveTargets: {\"tpg_hash_targets\":\"[{\\\"id\\\":\\\"set-1\\\",\\\"input\\\":\\\"-33.8568, 151.2153\\\",\\\"lineEndInput\\\":\\\"\\\"}]\"}",
+    "bulkImportTargets, none: {\"tpg_hash_targets\":\"[]\"}"
+   ],
+   "storage": {
+    "tpg_hash_targets": "[]"
+   }
+  },
+  "createTargetStore: the mode and the radius save under <prefix>_target_mode": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "setTargetMode alone saves nothing",
+     15,
+     ""
+    ],
+    [
+     "setCircleRadius alone saves nothing",
+     16,
+     ""
+    ],
+    [
+     "saveTargetModeSettings",
+     16,
+     ""
+    ],
+    [
+     "a line",
+     17,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "setTargetMode alone saves nothing: {}",
+    "setCircleRadius alone saves nothing: {}",
+    "saveTargetModeSettings: {\"tpg_labs_analysis_target_mode\":\"{\\\"mode\\\":\\\"circle\\\",\\\"circleRadius\\\":120}\"}",
+    "a line: {\"tpg_labs_analysis_target_mode\":\"{\\\"mode\\\":\\\"line\\\",\\\"circleRadius\\\":120}\"}"
+   ],
+   "storage": {
+    "tpg_labs_analysis_target_mode": "{\"mode\":\"line\",\"circleRadius\":120}"
+   }
+  },
+  "createTargetStore: the provenance saves under <prefix>_target_prov and goes with clearTargets": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "a game round",
+     18,
+     ""
+    ],
+    [
+     "a board round",
+     19,
+     ""
+    ],
+    [
+     "null",
+     0,
+     ""
+    ],
+    [
+     "a game round again",
+     18,
+     ""
+    ],
+    [
+     "an edit keeps it",
+     20,
+     ""
+    ],
+    [
+     "clearTargets",
+     21,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "a game round: {\"tpg_closest_target_prov\":\"{\\\"kind\\\":\\\"api\\\",\\\"gameId\\\":7,\\\"gameName\\\":\\\"Example TPG\\\",\\\"season\\\":2,\\\"round\\\":4,\\\"live\\\":true,\\\"follow\\\":true,\\\"sig\\\":\\\"sig-a\\\"}\"}",
+    "a board round: {\"tpg_closest_target_prov\":\"{\\\"kind\\\":\\\"board\\\",\\\"slug\\\":\\\"example-board\\\",\\\"title\\\":\\\"Example board\\\",\\\"index\\\":3,\\\"roundName\\\":\\\"Harbours\\\",\\\"live\\\":false,\\\"sig\\\":\\\"sig-b\\\"}\"}",
+    "null: {}",
+    "a game round again: {\"tpg_closest_target_prov\":\"{\\\"kind\\\":\\\"api\\\",\\\"gameId\\\":7,\\\"gameName\\\":\\\"Example TPG\\\",\\\"season\\\":2,\\\"round\\\":4,\\\"live\\\":true,\\\"follow\\\":true,\\\"sig\\\":\\\"sig-a\\\"}\"}",
+    "an edit keeps it: {\"tpg_closest_target_prov\":\"{\\\"kind\\\":\\\"api\\\",\\\"gameId\\\":7,\\\"gameName\\\":\\\"Example TPG\\\",\\\"season\\\":2,\\\"round\\\":4,\\\"live\\\":true,\\\"follow\\\":true,\\\"sig\\\":\\\"sig-a\\\"}\",\"tpg_closest_targets\":\"[{\\\"id\\\":\\\"uuid-1\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"\\\"}]\"}",
+    "clearTargets: {\"tpg_closest_targets\":\"[{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"\\\",\\\"lineEndInput\\\":\\\"\\\"}]\"}"
+   ],
+   "storage": {
+    "tpg_closest_targets": "[{\"id\":\"uuid-2\",\"input\":\"\",\"lineEndInput\":\"\"}]"
+   }
+  },
+  "createTargetStore: restoring saved targets, mode and provenance": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "loadTargets",
+     22,
+     ""
+    ],
+    [
+     "loadTargetModeSettings",
+     23,
+     ""
+    ],
+    [
+     "an edit saves the restored ids",
+     24,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "loadTargets: {\"tpg_closest_target_mode\":\"{\\\"mode\\\":\\\"circle\\\",\\\"circleRadius\\\":250}\",\"tpg_closest_target_prov\":\"{\\\"kind\\\":\\\"board\\\",\\\"slug\\\":\\\"example-board\\\",\\\"title\\\":\\\"Example board\\\",\\\"index\\\":3,\\\"roundName\\\":\\\"Harbours\\\",\\\"live\\\":false,\\\"sig\\\":\\\"sig-b\\\"}\",\"tpg_closest_targets\":\"[{\\\"id\\\":\\\"saved-1\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"41.8902, 12.4922\\\"},{\\\"input\\\":\\\"40.6892, -74.0445\\\"},{\\\"id\\\":\\\"saved-3\\\"},{\\\"id\\\":\\\"\\\",\\\"input\\\":\\\"junk\\\",\\\"lineEndInput\\\":\\\"-33.8568, 151.2153\\\"}]\",\"tpg_target_coords\":\"-33.8568, 151.2153\"}",
+    "loadTargetModeSettings: {\"tpg_closest_target_mode\":\"{\\\"mode\\\":\\\"circle\\\",\\\"circleRadius\\\":250}\",\"tpg_closest_target_prov\":\"{\\\"kind\\\":\\\"board\\\",\\\"slug\\\":\\\"example-board\\\",\\\"title\\\":\\\"Example board\\\",\\\"index\\\":3,\\\"roundName\\\":\\\"Harbours\\\",\\\"live\\\":false,\\\"sig\\\":\\\"sig-b\\\"}\",\"tpg_closest_targets\":\"[{\\\"id\\\":\\\"saved-1\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"41.8902, 12.4922\\\"},{\\\"input\\\":\\\"40.6892, -74.0445\\\"},{\\\"id\\\":\\\"saved-3\\\"},{\\\"id\\\":\\\"\\\",\\\"input\\\":\\\"junk\\\",\\\"lineEndInput\\\":\\\"-33.8568, 151.2153\\\"}]\",\"tpg_target_coords\":\"-33.8568, 151.2153\"}",
+    "an edit saves the restored ids: {\"tpg_closest_target_mode\":\"{\\\"mode\\\":\\\"circle\\\",\\\"circleRadius\\\":250}\",\"tpg_closest_target_prov\":\"{\\\"kind\\\":\\\"board\\\",\\\"slug\\\":\\\"example-board\\\",\\\"title\\\":\\\"Example board\\\",\\\"index\\\":3,\\\"roundName\\\":\\\"Harbours\\\",\\\"live\\\":false,\\\"sig\\\":\\\"sig-b\\\"}\",\"tpg_closest_targets\":\"[{\\\"id\\\":\\\"saved-1\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"41.8902, 12.4922\\\"},{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"40.6892, -74.0445\\\",\\\"lineEndInput\\\":\\\"\\\"},{\\\"id\\\":\\\"saved-3\\\",\\\"input\\\":\\\"-33.8568, 151.2153\\\",\\\"lineEndInput\\\":\\\"\\\"},{\\\"id\\\":\\\"uuid-3\\\",\\\"input\\\":\\\"junk\\\",\\\"lineEndInput\\\":\\\"-33.8568, 151.2153\\\"}]\",\"tpg_target_coords\":\"-33.8568, 151.2153\"}"
+   ],
+   "storage": {
+    "tpg_closest_targets": "[{\"id\":\"saved-1\",\"input\":\"48.8584, 2.2945\",\"lineEndInput\":\"41.8902, 12.4922\"},{\"id\":\"uuid-2\",\"input\":\"40.6892, -74.0445\",\"lineEndInput\":\"\"},{\"id\":\"saved-3\",\"input\":\"-33.8568, 151.2153\",\"lineEndInput\":\"\"},{\"id\":\"uuid-3\",\"input\":\"junk\",\"lineEndInput\":\"-33.8568, 151.2153\"}]",
+    "tpg_closest_target_mode": "{\"mode\":\"circle\",\"circleRadius\":250}",
+    "tpg_closest_target_prov": "{\"kind\":\"board\",\"slug\":\"example-board\",\"title\":\"Example board\",\"index\":3,\"roundName\":\"Harbours\",\"live\":false,\"sig\":\"sig-b\"}",
+    "tpg_target_coords": "-33.8568, 151.2153"
+   }
+  },
+  "createTargetStore: tpg_closest migrates tpg_target_coords and tpg_closest_line_end": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "loadTargets",
+     25,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "loadTargets: {\"tpg_closest_line_end\":\"41.8902, 12.4922\",\"tpg_closest_targets\":\"[{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"41.8902, 12.4922\\\"}]\",\"tpg_target_coords\":\"48.8584, 2.2945\"}"
+   ],
+   "storage": {
+    "tpg_target_coords": "48.8584, 2.2945",
+    "tpg_closest_line_end": "41.8902, 12.4922",
+    "tpg_closest_targets": "[{\"id\":\"uuid-2\",\"input\":\"48.8584, 2.2945\",\"lineEndInput\":\"41.8902, 12.4922\"}]"
+   }
+  },
+  "createTargetStore: tpg_closest migrates tpg_target_coords alone, junk and all": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "loadTargets",
+     26,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "loadTargets: {\"tpg_closest_targets\":\"[{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"somewhere\\\",\\\"lineEndInput\\\":\\\"\\\"}]\",\"tpg_target_coords\":\"somewhere\"}"
+   ],
+   "storage": {
+    "tpg_target_coords": "somewhere",
+    "tpg_closest_targets": "[{\"id\":\"uuid-2\",\"input\":\"somewhere\",\"lineEndInput\":\"\"}]"
+   }
+  },
+  "createTargetStore: a saved empty list falls through to the legacy keys": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "loadTargets",
+     27,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "loadTargets: {\"tpg_closest_targets\":\"[{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"40.6892, -74.0445\\\",\\\"lineEndInput\\\":\\\"\\\"}]\",\"tpg_target_coords\":\"40.6892, -74.0445\"}"
+   ],
+   "storage": {
+    "tpg_closest_targets": "[{\"id\":\"uuid-2\",\"input\":\"40.6892, -74.0445\",\"lineEndInput\":\"\"}]",
+    "tpg_target_coords": "40.6892, -74.0445"
+   }
+  },
+  "createTargetStore: a saved list that is not a list falls through to the legacy keys": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "loadTargets",
+     28,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "loadTargets: {\"tpg_midpoint_targets\":\"[{\\\"id\\\":\\\"shared-1\\\",\\\"input\\\":\\\"-33.8568, 151.2153\\\",\\\"lineEndInput\\\":\\\"\\\"}]\",\"tpg_targets\":\"[{\\\"id\\\":\\\"shared-1\\\",\\\"input\\\":\\\"-33.8568, 151.2153\\\"}]\"}"
+   ],
+   "storage": {
+    "tpg_midpoint_targets": "[{\"id\":\"shared-1\",\"input\":\"-33.8568, 151.2153\",\"lineEndInput\":\"\"}]",
+    "tpg_targets": "[{\"id\":\"shared-1\",\"input\":\"-33.8568, 151.2153\"}]"
+   }
+  },
+  "createTargetStore: tpg_midpoint migrates the shared tpg_targets, line ends dropped": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "loadTargets",
+     29,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "loadTargets: {\"tpg_midpoint_targets\":\"[{\\\"id\\\":\\\"shared-1\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"\\\"},{\\\"id\\\":\\\"uuid-2\\\",\\\"input\\\":\\\"40.6892, -74.0445\\\",\\\"lineEndInput\\\":\\\"\\\"},{\\\"id\\\":\\\"shared-3\\\",\\\"input\\\":\\\"\\\",\\\"lineEndInput\\\":\\\"\\\"}]\",\"tpg_target_coords\":\"-33.8568, 151.2153\",\"tpg_targets\":\"[{\\\"id\\\":\\\"shared-1\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\",\\\"lineEndInput\\\":\\\"41.8902, 12.4922\\\"},{\\\"input\\\":\\\"40.6892, -74.0445\\\"},{\\\"id\\\":\\\"shared-3\\\"}]\"}"
+   ],
+   "storage": {
+    "tpg_targets": "[{\"id\":\"shared-1\",\"input\":\"48.8584, 2.2945\",\"lineEndInput\":\"41.8902, 12.4922\"},{\"input\":\"40.6892, -74.0445\"},{\"id\":\"shared-3\"}]",
+    "tpg_target_coords": "-33.8568, 151.2153",
+    "tpg_midpoint_targets": "[{\"id\":\"shared-1\",\"input\":\"48.8584, 2.2945\",\"lineEndInput\":\"\"},{\"id\":\"uuid-2\",\"input\":\"40.6892, -74.0445\",\"lineEndInput\":\"\"},{\"id\":\"shared-3\",\"input\":\"\",\"lineEndInput\":\"\"}]"
+   }
+  },
+  "createTargetStore: tpg_midpoint ignores an empty or unlisted tpg_targets": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "loadTargets, an empty list",
+     0,
+     ""
+    ],
+    [
+     "loadTargets, not a list",
+     0,
+     ""
+    ],
+    [
+     "loadTargets, unreadable",
+     0,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "loadTargets, an empty list: {\"tpg_targets\":\"[]\"}",
+    "loadTargets, not a list: {\"tpg_targets\":\"{\\\"input\\\":\\\"48.8584, 2.2945\\\"}\"}",
+    "warn Failed to load targets: SyntaxError",
+    "loadTargets, unreadable: {\"tpg_targets\":\"[not json\"}"
+   ],
+   "storage": {
+    "tpg_targets": "[not json"
+   }
+  },
+  "createTargetStore: other prefixes read no legacy key": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "loadTargets",
+     0,
+     ""
+    ],
+    [
+     "loadTargetModeSettings",
+     0,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "loadTargets: {\"tpg_closest_line_end\":\"41.8902, 12.4922\",\"tpg_closest_target_mode\":\"{\\\"mode\\\":\\\"line\\\",\\\"circleRadius\\\":80}\",\"tpg_target_coords\":\"48.8584, 2.2945\",\"tpg_targets\":\"[{\\\"id\\\":\\\"shared-1\\\",\\\"input\\\":\\\"40.6892, -74.0445\\\"}]\"}",
+    "loadTargetModeSettings: {\"tpg_closest_line_end\":\"41.8902, 12.4922\",\"tpg_closest_target_mode\":\"{\\\"mode\\\":\\\"line\\\",\\\"circleRadius\\\":80}\",\"tpg_target_coords\":\"48.8584, 2.2945\",\"tpg_targets\":\"[{\\\"id\\\":\\\"shared-1\\\",\\\"input\\\":\\\"40.6892, -74.0445\\\"}]\"}"
+   ],
+   "storage": {
+    "tpg_target_coords": "48.8584, 2.2945",
+    "tpg_closest_line_end": "41.8902, 12.4922",
+    "tpg_targets": "[{\"id\":\"shared-1\",\"input\":\"40.6892, -74.0445\"}]",
+    "tpg_closest_target_mode": "{\"mode\":\"line\",\"circleRadius\":80}"
+   }
+  },
+  "createTargetStore: tpg_midpoint reads neither closest legacy key": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "loadTargets",
+     0,
+     ""
+    ],
+    [
+     "loadTargetModeSettings",
+     0,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "loadTargets: {\"tpg_closest_line_end\":\"41.8902, 12.4922\",\"tpg_closest_target_mode\":\"{\\\"mode\\\":\\\"circle\\\",\\\"circleRadius\\\":90}\",\"tpg_target_coords\":\"48.8584, 2.2945\"}",
+    "loadTargetModeSettings: {\"tpg_closest_line_end\":\"41.8902, 12.4922\",\"tpg_closest_target_mode\":\"{\\\"mode\\\":\\\"circle\\\",\\\"circleRadius\\\":90}\",\"tpg_target_coords\":\"48.8584, 2.2945\"}"
+   ],
+   "storage": {
+    "tpg_target_coords": "48.8584, 2.2945",
+    "tpg_closest_line_end": "41.8902, 12.4922",
+    "tpg_closest_target_mode": "{\"mode\":\"circle\",\"circleRadius\":90}"
+   }
+  },
+  "createTargetStore: tpg_closest does not read the shared tpg_targets": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "loadTargets",
+     0,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "loadTargets: {\"tpg_targets\":\"[{\\\"id\\\":\\\"shared-1\\\",\\\"input\\\":\\\"40.6892, -74.0445\\\"}]\"}"
+   ],
+   "storage": {
+    "tpg_targets": "[{\"id\":\"shared-1\",\"input\":\"40.6892, -74.0445\"}]"
+   }
+  },
+  "createTargetStore: mode settings it takes and the ones it does not": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "an unknown mode, a negative radius",
+     0,
+     ""
+    ],
+    [
+     "a line, no radius",
+     30,
+     ""
+    ],
+    [
+     "a zero radius",
+     0,
+     ""
+    ],
+    [
+     "a radius as text",
+     15,
+     ""
+    ],
+    [
+     "a fractional radius",
+     31,
+     ""
+    ],
+    [
+     "unreadable",
+     31,
+     ""
+    ],
+    [
+     "an empty string",
+     31,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "an unknown mode, a negative radius: {\"tpg_labs_analysis_target_mode\":\"{\\\"mode\\\":\\\"square\\\",\\\"circleRadius\\\":-5}\"}",
+    "a line, no radius: {\"tpg_labs_analysis_target_mode\":\"{\\\"mode\\\":\\\"line\\\"}\"}",
+    "a zero radius: {\"tpg_labs_analysis_target_mode\":\"{\\\"mode\\\":\\\"point\\\",\\\"circleRadius\\\":0}\"}",
+    "a radius as text: {\"tpg_labs_analysis_target_mode\":\"{\\\"mode\\\":\\\"circle\\\",\\\"circleRadius\\\":\\\"300\\\"}\"}",
+    "a fractional radius: {\"tpg_labs_analysis_target_mode\":\"{\\\"circleRadius\\\":75.5}\"}",
+    "warn Failed to load target mode settings: SyntaxError",
+    "unreadable: {\"tpg_labs_analysis_target_mode\":\"{nope\"}",
+    "an empty string: {\"tpg_labs_analysis_target_mode\":\"\"}"
+   ],
+   "storage": {
+    "tpg_labs_analysis_target_mode": ""
+   }
+  },
+  "createTargetStore: unreadable saves": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "loadTargets",
+     0,
+     ""
+    ],
+    [
+     "a readable provenance, unreadable targets",
+     18,
+     ""
+    ],
+    [
+     "an unreadable provenance, readable targets",
+     32,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "warn Failed to load targets: SyntaxError",
+    "loadTargets: {\"tpg_midpoint_target_prov\":\"{bad\",\"tpg_midpoint_targets\":\"{not json\",\"tpg_targets\":\"[{\\\"id\\\":\\\"shared-1\\\",\\\"input\\\":\\\"40.6892, -74.0445\\\"}]\"}",
+    "warn Failed to load targets: SyntaxError",
+    "a readable provenance, unreadable targets: {\"tpg_midpoint_target_prov\":\"{\\\"kind\\\":\\\"api\\\",\\\"gameId\\\":7,\\\"gameName\\\":\\\"Example TPG\\\",\\\"season\\\":2,\\\"round\\\":4,\\\"live\\\":true,\\\"follow\\\":true,\\\"sig\\\":\\\"sig-a\\\"}\",\"tpg_midpoint_targets\":\"{not json\",\"tpg_targets\":\"[{\\\"id\\\":\\\"shared-1\\\",\\\"input\\\":\\\"40.6892, -74.0445\\\"}]\"}",
+    "an unreadable provenance, readable targets: {\"tpg_midpoint_target_prov\":\"nope\",\"tpg_midpoint_targets\":\"[{\\\"id\\\":\\\"saved-1\\\",\\\"input\\\":\\\"48.8584, 2.2945\\\"}]\",\"tpg_targets\":\"[{\\\"id\\\":\\\"shared-1\\\",\\\"input\\\":\\\"40.6892, -74.0445\\\"}]\"}"
+   ],
+   "storage": {
+    "tpg_midpoint_targets": "[{\"id\":\"saved-1\",\"input\":\"48.8584, 2.2945\"}]",
+    "tpg_midpoint_target_prov": "nope",
+    "tpg_targets": "[{\"id\":\"shared-1\",\"input\":\"40.6892, -74.0445\"}]"
+   }
+  },
+  "createTargetStore: a storage that refuses writes": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "a coordinate typed",
+     2,
+     ""
+    ],
+    [
+     "saveTargetModeSettings",
+     33,
+     ""
+    ],
+    [
+     "the provenance set",
+     34,
+     ""
+    ],
+    [
+     "clearTargets",
+     35,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [
+    "warn Failed to save targets: Error: the storage is full",
+    "a coordinate typed: {}",
+    "warn Failed to save target mode settings: Error: the storage is full",
+    "saveTargetModeSettings: {}",
+    "the provenance set: {}",
+    "warn Failed to save targets: Error: the storage is full",
+    "clearTargets: {}"
+   ],
+   "storage": {}
+  }
+ }
+}

@@ -1,0 +1,176 @@
+{
+  "M5": {
+    "m5.seasons.downloads": [
+      16,
+      "agckcnmamdlnmipcgmhnenapbckagealgcblefjmkpobijmhmpgadppcjmphmhmh"
+    ],
+    "m5.seasons.kmlUrl": [
+      4,
+      "dcmdldkhpnhbmdfakookbhmohbioioggngeommickankmcabjehoongcnpiaibgh"
+    ],
+    "m5.seasons.load": [
+      28,
+      "japabegeaiinbencbdicejekcpbhnehnlllbmgedogigjelefggccpdkebajljbc"
+    ],
+    "m5.tournaments.load": [
+      112,
+      "gddmdmmempgacjgihbnbecldmldekjckbkhgbmkopkcjepplijncknmbcefpgaae"
+    ],
+    "m5.tournaments.loadSnapshot": [
+      28,
+      "neflkhmljmidfkodpbefhfmllidegegokeefnolcphiapmfkapnbibipigcfikdg"
+    ],
+    "m5.worldcup.configThenData": [
+      2,
+      "ikdnimccdpibdploemeiblbfjfjndjjkomnikffogkfhcpglkgcgfomcobplfpdc"
+    ],
+    "m5.worldcup.fetchConfig": [
+      18,
+      "pgkljflnbkpdompffdcgjcajmhlneficjmoklcmolkfaoephcfnfnccbhmielpoc"
+    ]
+  },
+  "R2": {
+    "r2.seasons.downloads": [
+      8,
+      "abjklocdmkbjloeilcljjbdjcfckilkndaacipamldnpimbljaggphgcpbdahleb"
+    ],
+    "r2.seasons.load": [
+      8,
+      "laigdenhhmccddfmgffokfidhdngjmpjpgkbpphbakkclalbpkepbjaapehglofe"
+    ],
+    "r2.tournaments.load": [
+      112,
+      "kfgdhnfdfhdcfdmondiolcnceanjbmkabokogpcjhdhgkjimjglbkkclkkifljao"
+    ],
+    "r2.tournaments.loadSnapshot": [
+      28,
+      "gokoncikcdaepdnapdbfpdnohelnjblbkldngefnilnlilahmkpmhjcdnjhgongc"
+    ]
+  },
+  "SAME": {
+    "bot.photo": [
+      8,
+      "mfhpngibbkfgkecnpaehjeepebjkkjgbbadppkiejcbjdmjnlnnfpakoalbpggfa"
+    ],
+    "bot.reads": [
+      80,
+      "ihfhkofacplejfldflponhjlgdmajefogpgpedcfhiigbofjnmbphpbndohnnlik"
+    ],
+    "bot.roundPosts": [
+      10,
+      "cfppanamellonjkghemjlnmiejohkpcoagjhagabpobmohjpoapahnafhiejifcb"
+    ],
+    "bot.session": [
+      32,
+      "mfdhfljjbpmanlefdegcfhlmkmhfcejakmbimfbdpdfidngagfoenbnompkbegje"
+    ],
+    "bot.submissions": [
+      10,
+      "kgjaffomlkfmlmplghhllbhmmnfioikcokgdpdhdicejpjbddjennbohnfkccchp"
+    ],
+    "bot.urls": [
+      6,
+      "ajncpglbaggndenkccnengofnfdfcmaclhpcadbpjmikknhmpnngekkmboojmcoj"
+    ],
+    "bot.writes": [
+      42,
+      "gebcpblclbpaffhehflpdjoajjondgoiogmaealihghhehfgjhhdjilinaijbbbj"
+    ],
+    "games.cachedCommunityBoards": [
+      10,
+      "fkklpjnhdabkmgldlbkiolmdgjcbilbdkbegigjbiiemolkcnlpjloogooldfaok"
+    ],
+    "games.fetchCommunityBoards": [
+      120,
+      "dnlmdiohhefkdlgjegmijpklogffagjhfhbmhlncbehmkhhjbidphcjhddnbgjen"
+    ],
+    "games.fetchGames": [
+      99,
+      "imahlghnfcpbbhalofhnnclnfjnejkpghgegfndackaknckamikkmbpfiipnnpmg"
+    ],
+    "games.fetchPending": [
+      44,
+      "mebcpanmankicnolmdhkjceljcckpjlpihgcbkklpelefhdnjclapndkkbpnkhjh"
+    ],
+    "games.fetchPlayerNames": [
+      44,
+      "dihkalmafoglfnfhdegeejelkdhjidmdamabhdpfgioknbbafecokigcpnnpcapm"
+    ],
+    "games.fetchRoundSubmissions": [
+      66,
+      "oamjblmlnongodfdeocmagpbgkkmmolhbmpdmhhffmgbmgmhmmfodiicaimegjdi"
+    ],
+    "games.fetchRounds": [
+      66,
+      "kpkpmponmbdnepgdihbbklbonppgdngpffgjkndkfkcbdjgbpcobahlddbookphg"
+    ],
+    "games.fetchUserSubmissions": [
+      44,
+      "ecofhidfkmpkkgmopbneonfmchpgdndjhnfagjjjobjjbcdmcahbjkpfcpecpkaj"
+    ],
+    "games.invalidateGamesCache": [
+      6,
+      "ehcklfkhlgglfoafcjifpablgdbhnfblcjkjacjflmlooageffdlemgbmigadain"
+    ],
+    "games.loadActiveRound": [
+      48,
+      "ejdlblccpclkpjofgbobegblmfpffnngnmimljflikbajgjpipcgikdmlddbgieg"
+    ],
+    "games.loadGameSummary": [
+      48,
+      "kkdjbppklghepaknnpnaobigbblgjoljebgnpjdmnopblacdepcbfdmlngljcemc"
+    ],
+    "games.loadPlayerCount": [
+      64,
+      "dlpceplflfhoddhhgckmkkakjfkklhcfjhipebblaoaeiedecaolgopgppgaefpg"
+    ],
+    "games.loadPlayerProfile": [
+      32,
+      "kabcfcmmpjfidmpdbmjeneodlfflfelhddadnembkomlkhigbkigegpnfcknaoll"
+    ],
+    "games.loadPlayerSheetResults": [
+      64,
+      "ccckdceimgpiekelecjmhjdklmoooobfijlpololllpgglinbnbpboikhjfcchjf"
+    ],
+    "games.loadRoundField": [
+      48,
+      "lbfbcgfhiammhpelpfknlomnmaajainpfklpdehblclcepoimdmlpmpkkehhdfcf"
+    ],
+    "games.loadSeasonStandings": [
+      64,
+      "alikagfeigigmfppfebccbmmeonnconcfmhmnblocjnfhcjdijgpclhfjpdhgjgd"
+    ],
+    "games.loadSeasonWinner": [
+      48,
+      "njhempjkhlfoildiaabdpfjeolkahlecbhmmhfghdonnndedelgpgeofbloodbbl"
+    ],
+    "games.loadSheetSeason": [
+      102,
+      "kmghfmchfmhgokjhnniklhelgdjnkolgolmhoknhgllplplcpifhaamdpcjeeago"
+    ],
+    "games.loadStandings": [
+      80,
+      "mlpkinojagankamkmkalohoahgmjkbbdomdfiihaoldaoidohnodjceblojhmjlc"
+    ],
+    "games.loadWinner": [
+      64,
+      "lhkeljhbjgbgoehggoolamnoclkopclfgjhaeikadpeahffclcgccomjelinakbm"
+    ],
+    "games.prefetchGamesData": [
+      16,
+      "dbnokeflknplfbhhepfchjliciieboifinidolglfocghiiandlbibpkonjlknlg"
+    ],
+    "games.pure": [
+      76,
+      "acpeiefmdcincjhdpcicngmhhcelnnoaaphlnhnogcndcloepajnoicmlofocmbj"
+    ],
+    "tournaments.fetchTournament": [
+      40,
+      "naabgnjlgjlfjclgboflmlocbmecilahcbinnicnemleobbdijbgcloodphbgomh"
+    ],
+    "worldcup.fetchData": [
+      14,
+      "odeofcjjgjhlogoghmgfbeebmjadbnmigdichhgkeehhkaknjmpnilegcganhemi"
+    ]
+  }
+}

@@ -1,0 +1,228 @@
+import { createStore } from 'solid-js/store';
+import type { Team, PlayerData } from '@tpg-kit/geo';
+import { startTimer, detectExcessiveCalls } from '@tpg-kit/base';
+import { getColor } from '@tpg-kit/base';
+
+// Teams for comparison
+export const [teams, setTeams] = createStore<Team[]>([]);
+
+// Create empty player data
+export function createEmptyPlayer(): PlayerData {
+  return {
+    source: null,
+    name: '',
+    points: [],
+  };
+}
+
+// Create a new team with empty players
+export function createTeam(): Team {
+  const teamIndex = teams.length;
+  return {
+    id: crypto.randomUUID(),
+    name: `Team ${teamIndex + 1}`,
+    color: getColor(teamIndex),
+    playerA: createEmptyPlayer(),
+    playerB: createEmptyPlayer(),
+  };
+}
+
+// Generate team name from player names (first 4 chars each)
+export function generateTeamName(playerA: PlayerData, playerB: PlayerData): string {
+  const nameA = playerA.name.replace(/\.[^.]+$/, '').slice(0, 4);
+  const nameB = playerB.name.replace(/\.[^.]+$/, '').slice(0, 4);
+
+  if (nameA && nameB) {
+    return `${nameA}-${nameB}`;
+  } else if (nameA) {
+    return nameA;
+  } else if (nameB) {
+    return nameB;
+  }
+  return '';
+}
+
+// Add a new team
+export function addTeam(team?: Team) {
+  const newTeam = team || createTeam();
+  setTeams((t) => [...t, newTeam]);
+  // Reassign colors to ensure consistency
+  reassignTeamColors();
+  // Auto-save after state update
+  queueMicrotask(() => saveTeamsToStorage());
+  return newTeam;
+}
+
+// Remove a team
+export function removeTeam(id: string) {
+  setTeams((t) => t.filter((team) => team.id !== id));
+  // Reassign colors so remaining teams fill gaps
+  reassignTeamColors();
+  // Auto-save after state update
+  queueMicrotask(() => saveTeamsToStorage());
+}
+
+// Update player data for a team
+export function updateTeamPlayer(teamId: string, player: 'A' | 'B', data: Partial<PlayerData>) {
+  const field = player === 'A' ? 'playerA' : 'playerB';
+  setTeams(
+    (team) => team.id === teamId,
+    field,
+    (prev) => ({ ...prev, ...data }),
+  );
+
+  // Auto-update team name if both players have names
+  const team = teams.find((t) => t.id === teamId);
+  if (team) {
+    const playerA = player === 'A' ? { ...team.playerA, ...data } : team.playerA;
+    const playerB = player === 'B' ? { ...team.playerB, ...data } : team.playerB;
+    const autoName = generateTeamName(playerA, playerB);
+    if (autoName) {
+      setTeams((t) => t.id === teamId, 'name', autoName);
+      // Save when team name changes
+      queueMicrotask(() => saveTeamsToStorage());
+    }
+  }
+}
+
+// Reassign colors after team removal (so colors stay sequential)
+export function reassignTeamColors() {
+  teams.forEach((team, index) => {
+    const newColor = getColor(index);
+    if (team.color !== newColor) {
+      setTeams((t) => t.id === team.id, 'color', newColor);
+    }
+  });
+}
+
+// Reset analysis state
+export function resetAnalysis() {
+  setTeams([]);
+}
+
+// ========== LocalStorage Persistence ==========
+
+const TEAMS_STORAGE_KEY = 'tpg_compare_teams';
+
+interface StoredPlayerData {
+  source: 'csv' | 'user' | 'community' | null;
+  name: string;
+  discordId?: string;
+  communityId?: string;
+  points: Array<{ lat: number; lng: number; description?: string }>;
+}
+
+interface StoredTeam {
+  id: string;
+  name: string;
+  // Color is derived from index, not stored
+  // For imported data (Excel import): save player data inline
+  playerA?: StoredPlayerData;
+  playerB?: StoredPlayerData;
+}
+
+// Helper to convert PlayerData to StoredPlayerData
+function playerDataToStored(player: PlayerData): StoredPlayerData | undefined {
+  if (player.points.length === 0) return undefined;
+  return {
+    source: player.source,
+    name: player.name,
+    discordId: player.discordId,
+    communityId: player.communityId,
+    points: player.points.map((pt) => ({
+      lat: pt.lat,
+      lng: pt.lng,
+      description: pt.description,
+    })),
+  };
+}
+
+// Save teams to localStorage
+export function saveTeamsToStorage() {
+  const timer = startTimer('STORE', 'saveTeamsToStorage');
+  detectExcessiveCalls('saveTeamsToStorage', 5);
+
+  try {
+    const teamsData: StoredTeam[] = teams.map((t) => {
+      const stored: StoredTeam = {
+        id: t.id,
+        name: t.name,
+      };
+
+      // Save player data if it exists (for imports)
+      const playerAData = playerDataToStored(t.playerA);
+      const playerBData = playerDataToStored(t.playerB);
+
+      if (playerAData) stored.playerA = playerAData;
+      if (playerBData) stored.playerB = playerBData;
+
+      return stored;
+    });
+
+    const json = JSON.stringify(teamsData);
+    localStorage.setItem(TEAMS_STORAGE_KEY, json);
+    timer.stop({ teams: teams.length, bytes: json.length });
+  } catch (e) {
+    timer.stop({ status: 'error' });
+    console.warn('Failed to save teams to storage:', e);
+  }
+}
+
+// Helper to convert StoredPlayerData back to PlayerData
+function storedToPlayerData(stored: StoredPlayerData | undefined): PlayerData {
+  if (!stored || stored.points.length === 0) {
+    return createEmptyPlayer();
+  }
+  return {
+    source: stored.source,
+    name: stored.name,
+    discordId: stored.discordId,
+    communityId: stored.communityId,
+    points: stored.points,
+  };
+}
+
+// Load teams from localStorage
+export function loadTeamsFromStorage(): boolean {
+  const timer = startTimer('STORE', 'loadTeamsFromStorage');
+
+  try {
+    const stored = localStorage.getItem(TEAMS_STORAGE_KEY);
+    if (!stored) {
+      timer.stop({ status: 'not_found' });
+      return false;
+    }
+
+    const teamsData: StoredTeam[] = JSON.parse(stored);
+    if (!Array.isArray(teamsData) || teamsData.length === 0) {
+      timer.stop({ status: 'empty' });
+      return false;
+    }
+
+    // Restore teams with proper structure
+    const restoredTeams: Team[] = teamsData.map((t, index) => ({
+      id: t.id,
+      name: t.name,
+      color: getColor(index),
+      playerA: storedToPlayerData(t.playerA),
+      playerB: storedToPlayerData(t.playerB),
+    }));
+
+    setTeams(restoredTeams);
+    timer.stop({ teams: restoredTeams.length, bytes: stored.length });
+    return true;
+  } catch (e) {
+    timer.stop({ status: 'error' });
+    console.warn('Failed to load teams from storage:', e);
+    return false;
+  }
+}
+
+// Clear teams from localStorage
+export function clearTeamsFromStorage() {
+  try {
+    localStorage.removeItem(TEAMS_STORAGE_KEY);
+  } catch (e) {
+    console.warn('Failed to clear teams from storage:', e);
+  }
+}

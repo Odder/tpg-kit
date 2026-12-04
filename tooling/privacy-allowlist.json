@@ -1,0 +1,31 @@
+{
+  "$comment": "What tooling/scripts/privacy-sweep.mjs lets through: long numbers, and the words a home folder path's name may be. The sweep doesn't look for names (docs/decisions.md, D77). Every entry says what its value is. Adding one needs the orchestrator's sign-off, recorded in the task log (D18). numbers [{ value, why }] allows a value anywhere (synthetic fixture ids, public constants). numbersInPaths [{ path, max (1-20), why }] takes one exact path and no values, and allows up to max distinct long numbers in that one file (D18's public infrastructure ids). homeFolders [{ value, why }] allows a home folder path (a Users, home or root folder) whose name is that word: placeholders, never a person's account.",
+  "numbers": [
+    { "value": "100000000000000001", "why": "The synthetic fixture id: what tests and fixtures write where a Discord id goes." },
+    { "value": "123456789012345678", "why": "The digits counting up from one: an input placeholder that shows how long an id is (the community VisibilityPanel)." },
+    { "value": "6364136223846793005", "why": "Knuth's MMIX LCG multiplier, a public constant (the seeded shuffle in geo-wasm's voronoi.rs)." },
+    { "value": "1442695040888963407", "why": "Knuth's MMIX LCG increment, a public constant (the seeded shuffle in geo-wasm's voronoi.rs)." },
+    { "value": "100000000000000002", "why": "The second synthetic fixture id, for tests that need two distinct ids." },
+    { "value": "100000000000000003", "why": "A synthetic fixture id in the 100000000000000001 series, for tests that need several distinct ids." },
+    { "value": "100000000000000004", "why": "A synthetic fixture id in the 100000000000000001 series, for tests that need several distinct ids." },
+    { "value": "100000000000000005", "why": "A synthetic fixture id in the 100000000000000001 series, for tests that need several distinct ids." },
+    { "value": "100000000000000006", "why": "A synthetic fixture id in the 100000000000000001 series, for tests that need several distinct ids." },
+    { "value": "100000000000000007", "why": "A synthetic fixture id in the 100000000000000001 series, for tests that need several distinct ids." }
+  ],
+  "numbersInPaths": [
+    { "path": "apps/cellery/src/servers.ts", "max": 5, "why": "The community Discord servers' guild ids, public infrastructure ids, in the site's servers registry (D18, D49). Its tests pin them by SHA-256 only." },
+    { "path": "apps/cellery/src/site.config.ts", "max": 1, "why": "The site's Discord OAuth app client id, public: every sign-in link carries it (D18, D73). One id, in DISCORD_CLIENT_ID." },
+    { "path": "apps/worker/wrangler.toml", "max": 1, "why": "The site's Discord OAuth app client id, public: every sign-in link carries it (D18, D73). One id, in the production and preview vars." }
+  ],
+  "homeFolders": [
+    { "value": "<home>", "why": "A placeholder docs write for the reader's own home folder name." },
+    { "value": "<you>", "why": "A placeholder docs write for the reader's own home folder name." },
+    { "value": "<user>", "why": "A placeholder docs write for the reader's own home folder name." },
+    { "value": "USERNAME", "why": "A placeholder for the reader's Windows account name, in the form Windows' own docs use." },
+    { "value": "%USERNAME%", "why": "The Windows environment variable that holds the account name, as cmd writes it." },
+    { "value": "$USER", "why": "The shell variable that holds the account name." },
+    { "value": "~", "why": "The shell's shorthand for the home folder. A name with no letter or digit is never a hit, so this changes nothing today; listed so the placeholders are all here." },
+    { "value": "runner", "why": "The account GitHub's Linux runners run CI under: a machine account, not a person's." },
+    { "value": "@me", "why": "Discord's API names the signed-in user @me: its users/@me paths are URLs, not a home folder." }
+  ]
+}

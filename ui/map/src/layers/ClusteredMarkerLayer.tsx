@@ -1,0 +1,225 @@
+import { createEffect, onCleanup } from 'solid-js';
+import { useMapContext } from '../MapContext';
+import type { Coordinate, Point } from '@tpg-kit/geo';
+
+// On touch a tap opens the context menu; on desktop only right-click does.
+const isTouchDevice = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+
+interface ClusteredMarkerLayerProps {
+  id: string;
+  points: (Coordinate | Point)[];
+  color: string;
+  size?: number;
+  opacity?: number;
+  strokeWidth?: number; // Stroke width in pixels (default 2)
+  onClick?: (point: Coordinate | Point, screenPos: { x: number; y: number }, index: number) => void;
+  onContextMenu?: (point: Coordinate | Point, screenPos: { x: number; y: number }, index: number) => void;
+}
+
+function toGeoJSON(points: (Coordinate | Point)[]) {
+  return {
+    type: 'FeatureCollection' as const,
+    features: points.map((point, index) => ({
+      type: 'Feature' as const,
+      geometry: {
+        type: 'Point' as const,
+        coordinates: [point.lng, point.lat],
+      },
+      properties: {
+        index,
+        description: 'description' in point ? point.description : undefined,
+      },
+    })),
+  };
+}
+
+function getPointsSignature(points: (Coordinate | Point)[]): string {
+  if (points.length === 0) return '';
+  const sampleSize = Math.min(points.length, 100);
+  const step = Math.max(1, Math.floor(points.length / sampleSize));
+  let sig = `${points.length}:`;
+  for (let i = 0; i < points.length; i += step) {
+    const p = points[i];
+    sig += `${p.lat.toFixed(5)},${p.lng.toFixed(5)};`;
+  }
+  return sig;
+}
+
+export function ClusteredMarkerLayer(props: ClusteredMarkerLayerProps) {
+  const { map, isReady } = useMapContext();
+  let clickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
+  let clusterClickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
+  let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
+  let lastPointsSignature = '';
+
+  createEffect(() => {
+    const m = map();
+    if (!m || !isReady()) return;
+
+    const sourceId = `${props.id}-source`;
+    const clusterLayerId = `${props.id}-clusters`;
+    const unclusteredLayerId = `${props.id}-unclustered`;
+
+    const newSignature = getPointsSignature(props.points);
+    const pointsChanged = newSignature !== lastPointsSignature;
+
+    const strokeW = props.strokeWidth ?? 2;
+
+    const existingSource = m.getSource(sourceId);
+    if (existingSource) {
+      if (pointsChanged) {
+        lastPointsSignature = newSignature;
+        const data = toGeoJSON(props.points);
+        (existingSource as maplibregl.GeoJSONSource).setData(data);
+      }
+      // Update paint properties reactively
+      if (m.getLayer(clusterLayerId)) {
+        m.setPaintProperty(clusterLayerId, 'circle-color', props.color);
+      }
+      if (m.getLayer(unclusteredLayerId)) {
+        m.setPaintProperty(unclusteredLayerId, 'circle-radius', props.size ?? 6);
+        m.setPaintProperty(unclusteredLayerId, 'circle-color', props.color);
+        m.setPaintProperty(unclusteredLayerId, 'circle-stroke-width', strokeW);
+        m.setPaintProperty(unclusteredLayerId, 'circle-opacity', props.opacity ?? 1);
+        m.setPaintProperty(unclusteredLayerId, 'circle-stroke-opacity', props.opacity ?? 1);
+      }
+    } else {
+      lastPointsSignature = newSignature;
+      const data = toGeoJSON(props.points);
+      m.addSource(sourceId, {
+        type: 'geojson',
+        data,
+        cluster: true,
+        clusterMaxZoom: 14,
+        clusterRadius: 5,
+      });
+
+      const baseOpacity = props.opacity ?? 1;
+      const baseSize = props.size ?? 6;
+      const baseStrokeW = strokeW;
+
+      // Layer 1: Cluster circles
+      m.addLayer({
+        id: clusterLayerId,
+        type: 'circle',
+        source: sourceId,
+        filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': props.color,
+          'circle-opacity': baseOpacity * 0.8,
+          'circle-radius': ['step', ['get', 'point_count'], 4, 100, 6, 1000, 8, 10000, 10],
+          'circle-stroke-width': 0,
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-opacity': baseOpacity * 0.6,
+        },
+      });
+
+      // Layer 2: Unclustered points
+      m.addLayer({
+        id: unclusteredLayerId,
+        type: 'circle',
+        source: sourceId,
+        filter: ['!', ['has', 'point_count']],
+        paint: {
+          'circle-radius': baseSize,
+          'circle-color': props.color,
+          'circle-opacity': baseOpacity,
+          'circle-stroke-width': baseStrokeW,
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-opacity': baseOpacity,
+        },
+      });
+
+      // Click on cluster → zoom in
+      clusterClickHandler = (e: maplibregl.MapMouseEvent) => {
+        const features = m.queryRenderedFeatures(e.point, { layers: [clusterLayerId] });
+        if (features.length === 0) return;
+        const clusterId = features[0].properties?.cluster_id;
+        const source = m.getSource(sourceId) as maplibregl.GeoJSONSource;
+        source.getClusterExpansionZoom(clusterId).then((zoom) => {
+          const coords = (features[0].geometry as GeoJSON.Point).coordinates;
+          m.easeTo({ center: [coords[0], coords[1]], zoom });
+        });
+      };
+      m.on('click', clusterLayerId, clusterClickHandler);
+
+      // Context menu handler — used for both right-click and left-click on points
+      if (props.onContextMenu) {
+        const handleContextAction = (e: maplibregl.MapMouseEvent) => {
+          const features = m.queryRenderedFeatures(e.point, { layers: [unclusteredLayerId] });
+          if (features.length > 0) {
+            (e.originalEvent as any)._layerHandled = true;
+            const feature = features[0];
+            const index = feature.properties?.index ?? 0;
+            const point = props.points[index];
+            if (point) {
+              props.onContextMenu!(point, { x: e.originalEvent.clientX, y: e.originalEvent.clientY }, index);
+            }
+          }
+        };
+        contextMenuHandler = handleContextAction;
+        m.on('contextmenu', unclusteredLayerId, contextMenuHandler);
+        // Desktop summons the menu via right-click only; on touch a tap opens it.
+        if (isTouchDevice) {
+          clickHandler = handleContextAction;
+          m.on('click', unclusteredLayerId, clickHandler);
+        }
+      } else if (props.onClick) {
+        clickHandler = (e: maplibregl.MapMouseEvent) => {
+          const features = m.queryRenderedFeatures(e.point, { layers: [unclusteredLayerId] });
+          if (features.length > 0) {
+            e.originalEvent.stopPropagation();
+            const feature = features[0];
+            const index = feature.properties?.index ?? 0;
+            const point = props.points[index];
+            if (point) {
+              props.onClick!(point, { x: e.point.x, y: e.point.y }, index);
+            }
+          }
+        };
+        m.on('click', unclusteredLayerId, clickHandler);
+      }
+
+      // Cursor changes on hover
+      const setCursor = () => {
+        m.getCanvas().style.cursor = 'pointer';
+      };
+      const resetCursor = () => {
+        m.getCanvas().style.cursor = '';
+      };
+
+      m.on('mouseenter', clusterLayerId, setCursor);
+      m.on('mouseleave', clusterLayerId, resetCursor);
+
+      if (props.onClick || props.onContextMenu) {
+        m.on('mouseenter', unclusteredLayerId, setCursor);
+        m.on('mouseleave', unclusteredLayerId, resetCursor);
+      }
+    }
+  });
+
+  onCleanup(() => {
+    const m = map();
+    if (!m) return;
+
+    const sourceId = `${props.id}-source`;
+    const clusterLayerId = `${props.id}-clusters`;
+    const unclusteredLayerId = `${props.id}-unclustered`;
+
+    if (clusterClickHandler && m.getLayer(clusterLayerId)) {
+      m.off('click', clusterLayerId, clusterClickHandler);
+    }
+    if (clickHandler && m.getLayer(unclusteredLayerId)) {
+      m.off('click', unclusteredLayerId, clickHandler);
+    }
+    if (contextMenuHandler && m.getLayer(unclusteredLayerId)) {
+      m.off('contextmenu', unclusteredLayerId, contextMenuHandler);
+    }
+
+    if (m.getLayer(clusterLayerId)) m.removeLayer(clusterLayerId);
+    if (m.getLayer(unclusteredLayerId)) m.removeLayer(unclusteredLayerId);
+    if (m.getSource(sourceId)) m.removeSource(sourceId);
+  });
+
+  return null;
+}

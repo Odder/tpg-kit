@@ -1,0 +1,62 @@
+{
+  "name": "@tpg-kit/shell",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The app frame: defineTool, defineSite, the tool registry, the site install with every platform slot, the feature flags, the Discord sign-in and the site's API client, the settings, alias map, tracker and player-source stores, the built Services and MapSettings, ShellApp and its frame (the nav, the sign-in gate and user chip, the mock login, the sign-in's return and the short links), link() and the base styles",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./flags": "./src/flags/index.ts",
+    "./auth": "./src/auth/index.ts",
+    "./api": "./src/api/index.ts",
+    "./settings": "./src/settings/index.ts",
+    "./aliases": "./src/aliases/index.ts",
+    "./tracker": "./src/tracker/index.ts",
+    "./sources": "./src/sources/index.ts",
+    "./photos": "./src/photos.ts",
+    "./env": "./src/env.ts",
+    "./markdown": "./src/markdown.ts",
+    "./tailwind": "./src/tailwind.ts",
+    "./base.css": "./src/base.css",
+    "./gallery": "./src/gallery.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@solidjs/router": "catalog:",
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/browser": "workspace:*",
+    "@tpg-kit/client": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/geo-gpu": "workspace:*",
+    "@tpg-kit/geo-wasm": "workspace:*",
+    "@tpg-kit/geocoder": "workspace:*",
+    "@tpg-kit/import": "workspace:*",
+    "@tpg-kit/links": "workspace:*",
+    "@tpg-kit/map": "workspace:*",
+    "@tpg-kit/solid": "workspace:*",
+    "@tpg-kit/targets": "workspace:*",
+    "@tpg-kit/tokens": "workspace:*",
+    "@tpg-kit/tracker": "workspace:*",
+    "@tpg-kit/ui": "workspace:*",
+    "@tpg-kit/widgets": "workspace:*",
+    "@types/geojson": "catalog:",
+    "dompurify": "catalog:",
+    "katex": "catalog:",
+    "marked": "catalog:",
+    "marked-katex-extension": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "fake-indexeddb": "catalog:",
+    "jsdom": "catalog:",
+    "postcss": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite-plugin-solid": "catalog:",
+    "vitest": "catalog:"
+  }
+}

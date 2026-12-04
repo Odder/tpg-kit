@@ -1,0 +1,33 @@
+{
+  "name": "worker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The community Worker (the old workers/csv-share): community CSVs, published boards and their live round, the Host tool's cloud backups, short links, Fair Draw contracts, the passthroughs and the site's R2 data, on Cloudflare Workers with one R2 bucket",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/wrangler.mjs dev",
+    "deploy": "node scripts/deploy.mjs",
+    "build": "node scripts/deploy.mjs --dry-run --env preview --outdir dist --quiet",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json && tsc -p tsconfig.miniflare.json",
+    "test": "vitest run",
+    "service-key": "node scripts/service-key.mjs",
+    "parity": "node scripts/parity.mjs"
+  },
+  "dependencies": {
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/board": "workspace:*",
+    "@tpg-kit/import": "workspace:*",
+    "cellery": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "@tpg-kit/client": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "esbuild": "catalog:",
+    "miniflare": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "wrangler": "catalog:"
+  }
+}

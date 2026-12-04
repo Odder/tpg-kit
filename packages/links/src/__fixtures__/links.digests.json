@@ -1,0 +1,23 @@
+{
+  "PINNED": {
+    "decode: lattice": "bnlkejjmfehldnlbjegalopieoblndppgcbjidmdhdbipklcoipdcipkmdenapgo",
+    "decode: packed": "cnlhloaeifbhcoijhipjdpogngbaejpconbokmjhbnfohcfabmciomimadlngicm",
+    "decode: pl and pn": "hehndblocngcnfiickdnmnpbbengacljejkdaiinoopcdphpjcgbhcoochigglip",
+    "decode: query strings": "pjbjbmhafhfbokcnegnlgafgafjabldeniaajomidnlahcaheidbdilcoiifhkio",
+    "decode: simple decimals": "ddfegmpfbdlonhjbdadedkecmgbnfejaafflidigbhppphiceiffhplchghlipmd",
+    "encode: circles": "egllfbhelabljgcghgbccihliopfoobdknhaekgjpgegcdffpchfkpbnghflgggm",
+    "encode: combined": "njkoceoffnpjfpejabomgilkfijckhmflkdhhiidpfgaacnkggibajfilihjhnhi",
+    "encode: filter, overlay, style, projection, layers": "mlkjniigocakednmkmkolopjdbalncdmmchohekoleieinpbpgaafaonialabbgb",
+    "encode: lattice": "fjghanoijppnkkjoiifhojihnfcbmoifdkjbjbogjllcofkbmlddklfkmajficdn",
+    "encode: lines": "onilciapgchniomhoiofdmcnifaeflcnojoiflplfggjnpeciemakapobkopjiaj",
+    "encode: non-finite targets": "ifjkblnghdfhhacehpilhnlnnppnmfgokbjapaflgebceiofkjeopcjiboebhjed",
+    "encode: player names": "jfocpofhgleklhihbcpibgakaenepoddkodokadgdmebohlccffaagaiingihhkj",
+    "encode: players": "pogmfmdbcodgimheafalickhjfffagbgenlbaeaofmkdlklaapebekikldonakna",
+    "encode: points": "ilcnjcmckaneljaleoibjkdgbpedehjcdfikhhdnbhdbfmallmhfjbibcbnlnoln",
+    "encode: view": "abhegdofhbblllnafiapjiicnmglfmadegnhckaaeahkbnlkohpeoacfifggonkb",
+    "helpers": "biidldcfbikcpdnhecnhbhncdhfgclnicdikehlipdaabdohikajlgiheofcolnk",
+    "links, flag off": "cogfkjkdanjdffomkobnhkfddhkbbhdolmndjhoobneadkkalpgandiedhhloenj",
+    "links, flag on": "foebaakcdbpfngppddhhmhllmfeejopabjmmdgagkoicmihcfmdcjfgmaopegalp",
+    "url helpers": "inhfcmhghhmdeckfmnpokehjlbmiohmmpckobjpjedijhmochfnoncenjckaikce"
+  }
+}

@@ -1,0 +1,214 @@
+{
+ "source": "tpg-kit ui/ui/src/equivalence-windows.test.tsx @ 3dba00342e",
+ "recordedWith": {
+  "solid-js": "1.9.10",
+  "jsdom": "25.0.1",
+  "vite-plugin-solid": "2.11.10",
+  "vitest": "4.0.16",
+  "babel-preset-solid": "1.9.10"
+ },
+ "frames": [
+  "<body>\n  <div id=\"root\">\n    <span class=\"truncate\" style=\"display:inline-flex;align-items:baseline;gap:0.25em\">\n      <span style=\"display:inline-flex;gap:0.15em\">\n        <img alt=\"NO\" draggable=\"false\" src=\"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1f3-1f1f4.svg\" style=\"width: 1.1em; height: 1.1em; vertical-align: -0.15em; display: inline-block; flex-shrink: 0;\">\n      \"Place 1\"\n",
+  "<body>\n  <div id=\"root\">\n",
+  "<body>\n  <div id=\"root\">\n    <span style=\"display:inline-flex;align-items:baseline;gap:0.25em\">\n      <span style=\"display:inline-flex;gap:0.15em\">\n        <img alt=\"IL\" draggable=\"false\" src=\"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1ee-1f1f1.svg\" style=\"width: 1.1em; height: 1.1em; vertical-align: -0.15em; display: inline-block; flex-shrink: 0;\">\n        <img alt=\"SY\" draggable=\"false\" src=\"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1f8-1f1fe.svg\" style=\"width: 1.1em; height: 1.1em; vertical-align: -0.15em; display: inline-block; flex-shrink: 0;\">\n      \"Place 2\"\n",
+  "<body>\n  <div id=\"root\">\n    <span>\n      \"🌍 Place 3\"\n",
+  "<body>\n  <div id=\"root\">\n    <span>\n",
+  "<body>\n  <div id=\"root\">\n    <span class=\"font-medium\" style=\"color: inherit;\">\n      \"player-a\"\n      <img alt=\"RU\" draggable=\"false\" src=\"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1f7-1f1fa.svg\" style=\"width: 1.1em; height: 1.1em; vertical-align: -0.15em; display: inline-block; flex-shrink: 0; margin: 0px 0.14em;\">\n",
+  "<body>\n  <div id=\"root\">\n    <span>\n      \"A\"\n      <img alt=\"GB\" draggable=\"false\" src=\"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1ec-1f1e7.svg\" style=\"width: 1.1em; height: 1.1em; vertical-align: -0.15em; display: inline-block; flex-shrink: 0; margin: 0px 0.14em;\">\n      \"B\"\n      <img alt=\"FR\" draggable=\"false\" src=\"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1eb-1f1f7.svg\" style=\"width: 1.1em; height: 1.1em; vertical-align: -0.15em; display: inline-block; flex-shrink: 0; margin: 0px 0.14em;\">\n",
+  "<body>\n  <div id=\"root\">\n    <span>\n      \"player-b\"\n",
+  "<body>\n  <div id=\"root\">\n    <img alt=\"no\" class=\"w-4\" draggable=\"false\" src=\"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1f3-1f1f4.svg\" style=\"width: 1.1em; height: 1.1em; vertical-align: -0.15em; display: inline-block; flex-shrink: 0;\">\n",
+  "<body>\n  <div id=\"root\">\n    <span class=\"w-4\">\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"relative\">\n      <span class=\"absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none\">\n        <svg class=\"w-3.5 h-3.5\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n          <path d=\"M12 5v14M5 12h14\">\n      <input class=\"w-full bg-bg-tertiary border border-white/10 rounded-lg pl-8 pr-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent-blue/50\" placeholder=\"Add\" type=\"text\">\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"relative\">\n      <span class=\"absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none\">\n        <svg class=\"w-3.5 h-3.5\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n          <path d=\"M12 5v14M5 12h14\">\n      <input class=\"w-full bg-bg-tertiary border border-white/10 rounded-lg pl-8 pr-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent-blue/50\" placeholder=\"Add\" type=\"text\">\n  <div>\n    <div class=\"fixed z-[9999] bg-bg-secondary border border-white/10 rounded-lg shadow-2xl max-h-80 overflow-y-auto overscroll-contain\" style=\"top: 4px; left: 0px; width: 0px;\">\n      <div class=\"px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted\">\n        \"Places\"\n      <div class=\"group flex items-center gap-2 px-3 py-1.5 cursor-pointer transition-colors hover:bg-white/5\">\n        <div class=\"flex-1 min-w-0\">\n          <div class=\"text-sm text-text-primary truncate\">\n            <span style=\"display:inline-flex;align-items:baseline;gap:0.25em\">\n              <span style=\"display:inline-flex;gap:0.15em\">\n                <img alt=\"NO\" draggable=\"false\" src=\"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1f3-1f1f4.svg\" style=\"width: 1.1em; height: 1.1em; vertical-align: -0.15em; display: inline-block; flex-shrink: 0;\">\n              \"Place 1\"\n      <div class=\"group flex items-center gap-2 px-3 py-1.5 cursor-pointer transition-colors hover:bg-white/5\">\n        <div class=\"flex-1 min-w-0\">\n          <div class=\"text-sm text-text-primary truncate\">\n            \"🇳🇴 Place 2\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"flex items-center gap-2 w-full bg-bg-tertiary border border-white/10 rounded-lg px-3 py-2.5 min-h-[44px] text-sm text-text-muted cursor-pointer active:bg-bg-tertiary/70 transition-colors\" role=\"button\" tabindex=\"0\">\n      <svg class=\"w-3.5 h-3.5 flex-shrink-0\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n        <path d=\"M12 5v14M5 12h14\">\n      <span class=\"truncate\">\n        \"Add\"\n",
+  "<body>\n  <div id=\"root\">\n    <div class=\"flex items-center gap-2 w-full bg-bg-tertiary border border-white/10 rounded-lg px-3 py-2.5 min-h-[44px] text-sm text-text-muted cursor-pointer active:bg-bg-tertiary/70 transition-colors\" role=\"button\" tabindex=\"0\">\n      <svg class=\"w-3.5 h-3.5 flex-shrink-0\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n        <path d=\"M12 5v14M5 12h14\">\n      <span class=\"truncate\">\n        \"Add\"\n  <div>\n    <div class=\"fixed inset-0 z-[9999] bg-bg-primary flex flex-col\">\n      <div class=\"pt-safe bg-bg-secondary border-b border-white/10\">\n        <div class=\"flex items-center gap-1.5 px-2 py-2\">\n          <button aria-label=\"Back\" class=\"p-2.5 rounded-lg text-text-secondary active:text-text-primary active:bg-white/10 transition-colors flex-shrink-0\">\n            <svg class=\"w-5 h-5\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n              <path d=\"M19 12H5m7 7-7-7 7-7\">\n          <div class=\"relative flex-1\">\n            <input class=\"w-full bg-bg-tertiary border border-white/10 rounded-lg pl-3 pr-9 py-2.5 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent-blue/50\" placeholder=\"Add\" type=\"text\">\n      <div class=\"flex-1 overflow-y-auto overscroll-contain\" style=\"padding-bottom: calc(0px + env(0px * , * safe-area-inset-bottom));\">\n        <div class=\"px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted\">\n          \"Places\"\n        <div class=\"group flex items-center gap-2 px-3 py-2.5 min-h-[44px] cursor-pointer transition-colors hover:bg-white/5\">\n          <div class=\"flex-1 min-w-0\">\n            <div class=\"text-sm text-text-primary truncate\">\n              <span style=\"display:inline-flex;align-items:baseline;gap:0.25em\">\n                <span style=\"display:inline-flex;gap:0.15em\">\n                  <img alt=\"NO\" draggable=\"false\" src=\"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1f3-1f1f4.svg\" style=\"width: 1.1em; height: 1.1em; vertical-align: -0.15em; display: inline-block; flex-shrink: 0;\">\n                \"Place 1\"\n"
+ ],
+ "cases": {
+  "FlagText a flag and text": {
+   "frames": [
+    [
+     "mount",
+     0,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "FlagText a run of flags": {
+   "frames": [
+    [
+     "mount",
+     2,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "FlagText no flag": {
+   "frames": [
+    [
+     "mount",
+     3,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "FlagText nothing": {
+   "frames": [
+    [
+     "mount",
+     4,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "FlagName a trailing flag": {
+   "frames": [
+    [
+     "mount",
+     5,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "FlagName flags in the middle": {
+   "frames": [
+    [
+     "mount",
+     6,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "FlagName no flag": {
+   "frames": [
+    [
+     "mount",
+     7,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "CountryFlag a code": {
+   "frames": [
+    [
+     "mount",
+     8,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "CountryFlag no code": {
+   "frames": [
+    [
+     "mount",
+     9,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "SmartInput flagged rows, desktop": {
+   "frames": [
+    [
+     "mount",
+     10,
+     ""
+    ],
+    [
+     "focus input",
+     11,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  },
+  "SmartInput flagged rows, phone": {
+   "frames": [
+    [
+     "mount",
+     12,
+     ""
+    ],
+    [
+     "tap",
+     13,
+     ""
+    ],
+    [
+     "dispose",
+     1,
+     ""
+    ]
+   ],
+   "log": [],
+   "storage": {}
+  }
+ }
+}

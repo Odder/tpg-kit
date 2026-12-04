@@ -1,0 +1,42 @@
+{
+  "name": "@tpg-kit/tool-games",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Games: the official TPG games and the community boards, by game, season and player",
+  "type": "module",
+  "exports": {
+    ".": "./src/tool.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@solidjs/router": "catalog:",
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/board": "workspace:*",
+    "@tpg-kit/browser": "workspace:*",
+    "@tpg-kit/client": "workspace:*",
+    "@tpg-kit/format": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/import": "workspace:*",
+    "@tpg-kit/links": "workspace:*",
+    "@tpg-kit/map": "workspace:*",
+    "@tpg-kit/shell": "workspace:*",
+    "@tpg-kit/solid": "workspace:*",
+    "@tpg-kit/tracker": "workspace:*",
+    "@tpg-kit/ui": "workspace:*",
+    "@tpg-kit/widgets": "workspace:*",
+    "maplibre-gl": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/tokens": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vite-plugin-solid": "catalog:",
+    "vitest": "catalog:"
+  }
+}

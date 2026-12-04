@@ -1,0 +1,31 @@
+{
+  "name": "@tpg-kit/client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "One typed client for the community Worker's API: community CSVs, published boards and their live round, the Host tool's cloud backups, Fair Draw contracts, short links and the auth refresh; and what the site reads beside it: the games (the official API and its sheets), the TPG bot, tournaments, the World Cup and the seasons, with the token, the Worker and fetch passed in",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./mock": "./src/mock/index.ts",
+    "./contract": "./src/contract.test-utils.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/board": "workspace:*",
+    "@tpg-kit/bracket": "workspace:*",
+    "@tpg-kit/fairdraw": "workspace:*",
+    "@tpg-kit/import": "workspace:*",
+    "@tpg-kit/tracker": "workspace:*",
+    "@tpg-kit/worldcup": "workspace:*"
+  },
+  "devDependencies": {
+    "@tpg-kit/browser": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

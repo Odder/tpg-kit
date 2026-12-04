@@ -1,0 +1,24 @@
+{
+  "name": "@tpg-kit/strategy",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The closest-mode group strategy: where my team should submit, given the field. The worker's message handler, its client and the input precompute; the kernel comes from @tpg-kit/geo-wasm",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/geo": "workspace:*"
+  },
+  "devDependencies": {
+    "@tpg-kit/geo-wasm": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

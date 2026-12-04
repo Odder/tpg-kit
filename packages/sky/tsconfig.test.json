@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "@tpg-kit/tsconfig/core-test.json",
+  "include": ["src", "test"],
+  "compilerOptions": {
+    "paths": { "exifr": ["../pinpoint/src/types/exifr.d.ts"] }
+  }
+}

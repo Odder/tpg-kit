@@ -1,0 +1,76 @@
+{
+ "source": "tpg-kit tools/star-pinpoint/src/sky-worker.equivalence.test.ts @ 3dba00342e",
+ "recordedWith": {
+  "vitest": "4.0.16",
+  "astronomy-engine": "2.1.19"
+ },
+ "stories": {
+  "a phone sky that solves, then its fixes": {
+   "digest": "kjiffnfdjeggifnajfgbakijjflchjiakdbjcjeoafmkdmepccdpbocmbecefcan",
+   "replies": [
+    "progress 1 decoding",
+    "progress 1 detecting",
+    "progress 1 matching",
+    "analyzed 1: 83 stars, solved, 83 matched",
+    "fixed 2: fix",
+    "fixed 3: fix",
+    "fixed 4: null",
+    "progress 5 decoding",
+    "progress 5 detecting",
+    "progress 5 matching",
+    "analyzed 5: 0 stars, no plate",
+    "fixed 6: null"
+   ]
+  },
+  "too few stars, just enough, plain noise, random dots, then a fix with no analysis left": {
+   "digest": "ohglkdikaignpfpoplekodegccggliijnimoachfpcngfkokedlddcdppgkjbafi",
+   "replies": [
+    "progress 1 decoding",
+    "progress 1 detecting",
+    "progress 1 matching",
+    "analyzed 1: 3 stars, no plate",
+    "progress 2 decoding",
+    "progress 2 detecting",
+    "progress 2 matching",
+    "analyzed 2: 4 stars, no plate",
+    "progress 3 decoding",
+    "progress 3 detecting",
+    "progress 3 matching",
+    "analyzed 3: 0 stars, no plate",
+    "progress 4 decoding",
+    "progress 4 detecting",
+    "progress 4 matching",
+    "analyzed 4: 40 stars, no plate",
+    "fixed 5: null"
+   ]
+  },
+  "the catalogue fails over HTTP, then loads": {
+   "digest": "gcaemfmiijgpeookgeicmlidifpaaigfbnobjfcigabonmpielkbnhidgcobndhj",
+   "replies": [
+    "progress 1 decoding",
+    "progress 1 detecting",
+    "progress 1 matching",
+    "error 1: Star catalogue: HTTP 404",
+    "fixed 2: null",
+    "progress 3 decoding",
+    "progress 3 detecting",
+    "progress 3 matching",
+    "analyzed 3: 83 stars, solved, 83 matched",
+    "progress 4 decoding",
+    "progress 4 detecting",
+    "progress 4 matching",
+    "analyzed 4: 83 stars, solved, 83 matched"
+   ]
+  },
+  "a fix before any analysis, and messages of no known type": {
+   "digest": "olaleopgmpamdfkflapgackkfognjpgpkchmogjaenflmgjliendkdeoehkkmjbp",
+   "replies": [
+    "fixed 1: null",
+    "progress 4 decoding",
+    "progress 4 detecting",
+    "progress 4 matching",
+    "analyzed 4: 0 stars, no plate"
+   ]
+  }
+ }
+}
