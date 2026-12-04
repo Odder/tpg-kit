@@ -79,7 +79,7 @@ catalog:
   vite-plugin-singlefile: 2.3.4
   vite-plugin-solid: 2.11.17
   vitest: 4.1.12
-  wrangler: 4.107.1
+  wrangler: 4.116.0
 
   # imported directly: vector tiles, GeoJSON types and the service worker's Workbox modules
   "@mapbox/vector-tile": 3.0.0
@@ -102,12 +102,12 @@ catalog:
   postcss-value-parser: 4.2.0
 
   # the Worker's own: the Workers runtime types
-  "@cloudflare/workers-types": 4.20260702.1
+  "@cloudflare/workers-types": 5.20260730.1
 
-  # the Worker's local runtime and the bundler the catalog's wrangler 4.107.1 pins (D72)
+  # the Worker's local runtime and the bundler the catalog's wrangler 4.116.0 pins (D72)
   # (the contract subject runs the Worker on Miniflare, bundled as wrangler bundles it)
   esbuild: 0.28.1
-  miniflare: 4.20260702.0
+  miniflare: 4.20260730.0
 
   # the repo's own tooling
   "@biomejs/biome": 2.6.9

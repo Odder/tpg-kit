@@ -387,7 +387,7 @@ header or the token, which it takes from `PARITY_TOKEN` only. Tested on two mock
 owner, or with the owner's go-ahead (the runbook).
 
 **Production's dry run.** `pnpm run deploy -- --env production --dry-run --outdir <dir> --quiet` builds
-production with wrangler 4.81.1, deploying nothing.
+production with the catalog's wrangler, deploying nothing.
 
 **Production's workers.dev address** answers 404, so `[env.production]` sets `workers_dev = false`
 and `preview_urls = false` (pinned in `test/deploy.test.ts`): a wrangler 4 deploy changes neither.
