@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import Pbf from 'pbf';
+import { PbfReader } from 'pbf';
 import { VectorTile } from '@mapbox/vector-tile';
 import { PointTiler, TILE_EXTENT, TILE_LAYER } from './tiler';
 
-const decode = (bytes: Uint8Array) => new VectorTile(new Pbf(bytes)).layers[TILE_LAYER];
+const decode = (bytes: Uint8Array) => new VectorTile(new PbfReader(bytes)).layers[TILE_LAYER];
 
 function tiler() {
   const t = new PointTiler();

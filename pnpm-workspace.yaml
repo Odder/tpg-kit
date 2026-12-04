@@ -82,9 +82,9 @@ catalog:
   wrangler: 4.107.1
 
   # imported directly: vector tiles, GeoJSON types and the service worker's Workbox modules
-  "@mapbox/vector-tile": 2.0.5
+  "@mapbox/vector-tile": 3.0.0
   "@types/geojson": 7946.0.16
-  pbf: 4.0.2
+  pbf: 5.2.1
   workbox-cacheable-response: 7.4.1
   workbox-core: 7.4.1
   workbox-expiration: 7.4.1
