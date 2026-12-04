@@ -10,7 +10,8 @@ The [README](README.md#get-started) gets you from a clone to the running site in
 
 - Keep it to one change. Small pull requests are much easier to review.
 - Add or update tests for what you change.
-- Run `pnpm ci:local` and make sure it passes. It's the same check CI runs.
+- Run `pnpm ci:local` and make sure it passes. GitHub only runs the quick checks, so the tests and the build are
+  checked on your machine.
 
 ## A few house rules
 

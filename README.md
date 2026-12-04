@@ -58,9 +58,10 @@ Every package, tool and app has its own README. Code only uses what's below it: 
 pnpm ci:local
 ```
 
-It's the gate CI runs: an install from the lockfile, formatting and lint, type checks, every test, the
-layer rules, the package conventions, the docs' links, a privacy check and the build. Give it 10 to 15 minutes. If formatting or
-lint fails, `pnpm exec biome format --write .` and `pnpm exec biome lint --write .` fix most of it.
+It's the full gate: an install from the lockfile, formatting and lint, type checks, every test, the layer rules, the
+package conventions, the docs' links, a privacy check and the build. Give it 10 to 15 minutes. GitHub only runs the
+quick checks (a few minutes), so this one is yours to run. If formatting or lint fails,
+`pnpm exec biome format --write .` and `pnpm exec biome lint --write .` fix most of it.
 
 ## Deploying
 
