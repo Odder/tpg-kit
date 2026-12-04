@@ -1,6 +1,8 @@
-# Deploys the site and its backend: production on a push to main, the preview when run by hand
-# (Actions, Deploy, Run workflow, from any branch). Each runs the whole gate first (`pnpm ci:local`), then
-# the deploy script (tooling/scripts/deploy.mjs), which checks again and stops at the first failure.
+# Deploys the site and its backend, only when run by hand (Actions, Deploy, Run workflow): the preview from any
+# branch, production from main. Nothing deploys on a push. The usual way to deploy is from your own machine
+# (`pnpm deploy:production`, after `pnpm ci:local`); this runs the same gate and script on GitHub, and takes far longer
+# there (the whole gate on a two-core runner). The deploy script (tooling/scripts/deploy.mjs) checks again and stops at
+# the first failure.
 #
 # Inactive until the repo has a remote and these three repository secrets
 # (Settings, Secrets and variables, Actions). Until all three are set, the job says so and runs nothing else.
@@ -20,16 +22,20 @@
 name: Deploy
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      target:
+        description: Where to deploy (production only from main)
+        type: choice
+        options: [preview, production]
+        default: preview
 
 permissions:
   contents: read
 
 # One deploy of each environment at a time; a newer one waits rather than cancel one half done.
 concurrency:
-  group: deploy-${{ github.event_name == 'push' && 'production' || 'preview' }}
+  group: deploy-${{ inputs.target }}
   cancel-in-progress: false
 
 jobs:
@@ -73,7 +79,7 @@ jobs:
         run: pnpm ci:local
 
       - name: Deploy production
-        if: steps.secrets.outputs.ready == 'true' && github.event_name == 'push'
+        if: steps.secrets.outputs.ready == 'true' && inputs.target == 'production' && github.ref == 'refs/heads/main'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -81,7 +87,7 @@ jobs:
         run: pnpm deploy:production
 
       - name: Deploy the preview
-        if: steps.secrets.outputs.ready == 'true' && github.event_name == 'workflow_dispatch'
+        if: steps.secrets.outputs.ready == 'true' && inputs.target == 'preview'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
