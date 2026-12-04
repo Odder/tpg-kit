@@ -2,6 +2,7 @@
   "name": "@tpg-kit/tool-proximity",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Proximity: Closest and Midpoint on one map with named setups, the classic pages it replaced, and the Hashed TPG (D59)",
   "type": "module",
   "exports": {

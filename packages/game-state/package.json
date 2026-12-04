@@ -2,6 +2,7 @@
   "name": "@tpg-kit/game-state",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The TPG Game-State Standard: its spec and example games, a parser that checks documents against it, and helpers for drawing a game",
   "type": "module",
   "sideEffects": false,

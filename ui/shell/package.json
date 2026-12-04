@@ -2,6 +2,7 @@
   "name": "@tpg-kit/shell",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The app frame: defineTool, defineSite, the tool registry, the site install with every platform slot, the feature flags, the Discord sign-in and the site's API client, the settings, alias map, tracker and player-source stores, the built Services and MapSettings, ShellApp and its frame (the nav, the sign-in gate and user chip, the mock login, the sign-in's return and the short links), link() and the base styles",
   "type": "module",
   "exports": {

@@ -2,6 +2,7 @@
   "name": "@tpg-kit/bracket",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "A single-elimination tournament read off Challonge, built into a tree and forecast exactly, with draw luck, match leverage, the seeding and results reads, and the tournament registry. The worker's message handler and its client",
   "type": "module",
   "sideEffects": false,

@@ -2,6 +2,7 @@
   "name": "@tpg-kit/host-db",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The host database: one record per context, id-addressed edits saved on the newest copy, commands, notices",
   "type": "module",
   "sideEffects": false,

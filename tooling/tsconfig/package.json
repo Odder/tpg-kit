@@ -2,6 +2,7 @@
   "name": "@tpg-kit/tsconfig",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The tsconfig bases, one per layer",
   "scripts": {
     "typecheck": "tsc -p core.json --skipLibCheck false"

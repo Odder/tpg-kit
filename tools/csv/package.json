@@ -2,6 +2,7 @@
   "name": "@tpg-kit/tool-csv",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "CSV: the dataset editor, your published CSV and the community's",
   "type": "module",
   "exports": {

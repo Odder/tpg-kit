@@ -2,6 +2,7 @@
   "name": "@tpg-kit/tool-gallery",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The component gallery: every component of the ui packages in each of its states, at desktop and phone width, and the browser run that shoots them",
   "type": "module",
   "exports": {

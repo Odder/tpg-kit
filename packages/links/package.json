@@ -2,6 +2,7 @@
   "name": "@tpg-kit/links",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The shareable link format (targets, filter, overlay, view, players and names in a URL), its small URL helpers, and where a generated \"open this in the tool\" link points",
   "type": "module",
   "sideEffects": false,

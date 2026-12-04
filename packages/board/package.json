@@ -2,6 +2,7 @@
   "name": "@tpg-kit/board",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The public board's engine: the baked, privacy-safe snapshot, public ids, the live round's feed and fold, the Scoring page's sandbox and score breakdowns, page meta, the seed pool, the field strength (strength, seeds and territory over the seed pool), and the analyse and Discord links; the community seasons' views, tables and tracker KML; and the games directory's scoring, display helpers and sheets parser",
   "type": "module",
   "sideEffects": false,

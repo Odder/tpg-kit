@@ -2,6 +2,7 @@
   "name": "@tpg-kit/vitest",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The ui packages' shared test tooling: the vitest preset, the jsdom setup, the equivalence harness, the goldens' record modes and the browser-build checks",
   "type": "module",
   "scripts": {

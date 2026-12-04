@@ -2,6 +2,7 @@
   "name": "@tpg-kit/explorer",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Tracker Explorer's engine: every tracked submission as one typed-array table, one query over it (players, games, area), the lenses, focus views, games search, per-row paint, URL state and CSV of a selection, and the tiler that cuts the submissions into vector tiles, with its worker's message handler",
   "type": "module",
   "sideEffects": false,

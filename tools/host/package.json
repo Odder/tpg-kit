@@ -2,6 +2,7 @@
   "name": "@tpg-kit/tool-host",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The Host tool: run a competition, from its setup and generators to the rounds, submissions, leaderboard and announcements",
   "type": "module",
   "exports": {

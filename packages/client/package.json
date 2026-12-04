@@ -2,6 +2,7 @@
   "name": "@tpg-kit/client",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "One typed client for the community Worker's API: community CSVs, published boards and their live round, the Host tool's cloud backups, Fair Draw contracts, short links and the auth refresh; and what the site reads beside it: the games (the official API and its sheets), the TPG bot, tournaments, the World Cup and the seasons, with the token, the Worker and fetch passed in",
   "type": "module",
   "exports": {

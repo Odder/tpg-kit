@@ -2,6 +2,7 @@
   "name": "@tpg-kit/fairdraw",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Provably fair round generation: a draw contract (canonical JSON, hashed) commits to a future drand round, whose randomness seeds the target generator, so anyone can re-run the draw and check it",
   "type": "module",
   "sideEffects": false,

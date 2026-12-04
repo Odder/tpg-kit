@@ -2,6 +2,7 @@
   "name": "@tpg-kit/tool-guide",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The Guide: how to use the tools, with a quick start and the features one by one",
   "type": "module",
   "exports": {

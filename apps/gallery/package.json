@@ -2,6 +2,7 @@
   "name": "gallery",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The component gallery's own site: tools/gallery on the mock backend, with the real tokens, styles, map and platform. Never deployed",
   "type": "module",
   "scripts": {

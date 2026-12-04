@@ -2,6 +2,7 @@
   "name": "@tpg-kit/maplibre",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The MapLibre adapter: the tpgradius://, tpgexplorer:// and tpghash:// protocol clients that serve the toolkit's tiles to a MapLibre map, over the Workers the app makes",
   "type": "module",
   "exports": {

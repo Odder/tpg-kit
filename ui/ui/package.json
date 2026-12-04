@@ -2,6 +2,7 @@
   "name": "@tpg-kit/ui",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The primitive components: Button, Card, Modal, Tabs, Switch, Input, Badge, VirtualList, CollapsibleSidebar, MobileSearchOverlay, SmartInput, ImagePreview, ViewModeToggle, ExportButtons, ScoreAsIcon and FlagText",
   "type": "module",
   "exports": {

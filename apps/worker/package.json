@@ -2,6 +2,7 @@
   "name": "worker",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The community Worker (the old workers/csv-share): community CSVs, published boards and their live round, the Host tool's cloud backups, short links, Fair Draw contracts, the passthroughs and the site's R2 data, on Cloudflare Workers with one R2 bucket",
   "type": "module",
   "scripts": {

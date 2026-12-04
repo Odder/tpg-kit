@@ -2,6 +2,7 @@
   "name": "@tpg-kit/geo-wasm",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The optional Rust/WebAssembly accelerator for @tpg-kit/geo: midpoints, closest distances, spherical Voronoi, contours, the group strategy and CSV parsing, plus the Delusional kernels",
   "type": "module",
   "exports": {
