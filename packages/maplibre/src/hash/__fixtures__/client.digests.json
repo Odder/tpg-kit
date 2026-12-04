@@ -1,0 +1,48 @@
+{
+  "GOLDEN": {
+    "Workers that fall over": [
+      28,
+      "oalpfncdnlomocceghpgnmnfgoiommiakoldbkppbigaklgogmdnppjjgnnehakj"
+    ],
+    "a navigator without a core count: no Workers, and calls that never end": [
+      2,
+      "jgiplkcofncamfpfmnepjpalkpeoonnljecadmealobflpfdbobkocapljjfpehf"
+    ],
+    "a pool of 1 (2 cores): tiles as pixels, drawn on the main thread": [
+      68,
+      "gfbnajegmiffhddepmolkmkfalafdimpkoaekempnoilamacdlohhpgiigeikdfa"
+    ],
+    "a pool of 3 (4 cores): tiles as ImageBitmaps, searches, the readout": [
+      70,
+      "gmagkmhbepkecffdmgncmndgbdbillipjiccglldnlihdffmijcdmebfhmgolkhb"
+    ],
+    "a pool of 4 (16 cores)": [
+      71,
+      "aiieklkhihpcgllflmobaajoaedlbhlmclgeobnkonccmgibnmnadffhjdmcnnle"
+    ],
+    "a pool that fails partway: the first call on the main thread, then 1 Worker": [
+      68,
+      "adkcgkbkeokjmpbaaonoenkmpmmdehddnnkcfkodooomicigaanaglhckceicale"
+    ],
+    "aborts with a pool of 1": [
+      44,
+      "ioglijgibngbkofefolelemhoagbohmkdaliddadncbnbjjjncpgcmkknihlhbjl"
+    ],
+    "aborts with a pool of 2": [
+      45,
+      "bieklnipeiihheiohaomhcjlihbniekcaplkhbfikhjnlbdoadfmbpifbaoanjpm"
+    ],
+    "evictions past 256 tiles": [
+      1585,
+      "ehapglggcljdnabgpmpaekjecilfepjeajdghhajlgfgilogcbghjemjojdadibb"
+    ],
+    "no Workers: everything on the main thread": [
+      51,
+      "gniodknnfjpjdlkmphhdhgbngoblghhljnemipgoddkfikkjdngmolmjmjjnofgb"
+    ],
+    "no navigator: a pool of 1": [
+      68,
+      "anmccgahdmnmnpphjfbfkbknbikbajgmgkffaijjigjmjpkllmmlhbeoiilohnlo"
+    ]
+  }
+}

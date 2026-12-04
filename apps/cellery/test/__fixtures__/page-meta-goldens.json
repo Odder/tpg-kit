@@ -1,0 +1,1463 @@
+{
+ "source": "tpg-kit apps/cellery/test/functions/page-meta.equivalence.test.ts @ 3dba00342e",
+ "recordedWith": {
+  "vitest": "4.0.16"
+ },
+ "tournament": {
+  "tournament: a bare link is the current tournament": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-tournament-preview",
+     "<tournament 0>"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>TPG Tournament — Season 3</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/closest/tournament\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"TPG Tournament — Season 3\">\n    <meta property=\"og:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/closest/tournament\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"TPG Tournament — Season 3\">\n    <meta name=\"twitter:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": []
+  },
+  "tournament: ?t= tournament 0": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-tournament-preview",
+     "<tournament 0>"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>TPG Tournament — Season 3</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/closest/tournament\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"TPG Tournament — Season 3\">\n    <meta property=\"og:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/closest/tournament\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"TPG Tournament — Season 3\">\n    <meta name=\"twitter:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": []
+  },
+  "tournament: ?t= tournament 1": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-tournament-preview",
+     "<tournament 1>"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>TPG Tournament — Season 2</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 2, worked out from each player's coverage.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/closest/tournament?t=<tournament 1>\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"TPG Tournament — Season 2\">\n    <meta property=\"og:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 2, worked out from each player's coverage.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/closest/tournament?t=<tournament 1>\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"TPG Tournament — Season 2\">\n    <meta name=\"twitter:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 2, worked out from each player's coverage.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": []
+  },
+  "tournament: an unknown ?t= is the current tournament": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-tournament-preview",
+     "<tournament 0>"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>TPG Tournament — Season 3</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/closest/tournament\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"TPG Tournament — Season 3\">\n    <meta property=\"og:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/closest/tournament\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"TPG Tournament — Season 3\">\n    <meta name=\"twitter:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": []
+  },
+  "tournament: an empty ?t=": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-tournament-preview",
+     "<tournament 0>"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>TPG Tournament — Season 3</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/closest/tournament\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"TPG Tournament — Season 3\">\n    <meta property=\"og:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/closest/tournament\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"TPG Tournament — Season 3\">\n    <meta name=\"twitter:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": []
+  },
+  "tournament: other query keys stay out of the canonical URL": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-tournament-preview",
+     "<tournament 1>"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>TPG Tournament — Season 2</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 2, worked out from each player's coverage.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/closest/tournament?t=<tournament 1>\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"TPG Tournament — Season 2\">\n    <meta property=\"og:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 2, worked out from each player's coverage.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/closest/tournament?t=<tournament 1>\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"TPG Tournament — Season 2\">\n    <meta name=\"twitter:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 2, worked out from each player's coverage.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": []
+  },
+  "tournament: a trailing slash": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-tournament-preview",
+     "<tournament 0>"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>TPG Tournament — Season 3</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/closest/tournament\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"TPG Tournament — Season 3\">\n    <meta property=\"og:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/closest/tournament\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"TPG Tournament — Season 3\">\n    <meta name=\"twitter:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": []
+  },
+  "tournament: HEAD is left alone": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "",
+   "outbound": []
+  },
+  "tournament: POST is left alone": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": []
+  },
+  "tournament: a non-HTML answer is left alone": {
+   "status": 200,
+   "headers": [
+    [
+     "content-type",
+     "application/json"
+    ]
+   ],
+   "body": "{\"a\":1}",
+   "outbound": []
+  },
+  "tournament: an HTML 404 is rewritten too": {
+   "status": 404,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-tournament-preview",
+     "<tournament 0>"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>TPG Tournament — Season 3</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/closest/tournament\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"TPG Tournament — Season 3\">\n    <meta property=\"og:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/closest/tournament\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"TPG Tournament — Season 3\">\n    <meta name=\"twitter:description\" content=\"Title odds, the full bracket and every matchup for TPG Tournament — Season 3, worked out from each player's coverage.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": []
+  },
+  "tournament: a page without the tags": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-tournament-preview",
+     "<tournament 0>"
+    ]
+   ],
+   "body": "<!DOCTYPE html><html><head></head><body></body></html>",
+   "outbound": []
+  },
+  "tournament: another page under /closest is not this Function": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": []
+  }
+ },
+ "board": {
+  "board: open-cup": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-board-preview",
+     "open-cup"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Open Cup — Overview</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"View the results of Open Cup.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/leaderboard/open-cup\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Open Cup — Overview\">\n    <meta property=\"og:description\" content=\"View the results of Open Cup.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/leaderboard/open-cup\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Open Cup — Overview\">\n    <meta name=\"twitter:description\" content=\"View the results of Open Cup.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/open-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: spring-cup": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/spring-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: autumn-cup": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/autumn-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: winter-cup": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/winter-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: hidden-cup": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/hidden-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: list-cup": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/list-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: pending-cup": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/pending-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: muted-cup": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/muted-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: open-cup, its map": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-board-preview",
+     "open-cup"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Open Cup — Map</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"View the targets and submissions of Open Cup on a map.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/leaderboard/open-cup/map\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Open Cup — Map\">\n    <meta property=\"og:description\" content=\"View the targets and submissions of Open Cup on a map.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/leaderboard/open-cup/map\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Open Cup — Map\">\n    <meta name=\"twitter:description\" content=\"View the targets and submissions of Open Cup on a map.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/open-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: spring-cup, its map": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/spring-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: autumn-cup, its map": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/autumn-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: winter-cup, its map": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/winter-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: hidden-cup, its map": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/hidden-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: list-cup, its map": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/list-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: pending-cup, its map": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/pending-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: muted-cup, its map": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/muted-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: open-cup, the rules": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-board-preview",
+     "open-cup"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Open Cup — Rules</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"View the rules of Open Cup.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/leaderboard/open-cup/rules\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Open Cup — Rules\">\n    <meta property=\"og:description\" content=\"View the rules of Open Cup.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/leaderboard/open-cup/rules\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Open Cup — Rules\">\n    <meta name=\"twitter:description\" content=\"View the rules of Open Cup.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/open-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: open-cup, an unknown tab is the overview": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-board-preview",
+     "open-cup"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Open Cup — Overview</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"View the results of Open Cup.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/leaderboard/open-cup/no-such-tab\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Open Cup — Overview\">\n    <meta property=\"og:description\" content=\"View the results of Open Cup.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/leaderboard/open-cup/no-such-tab\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Open Cup — Overview\">\n    <meta name=\"twitter:description\" content=\"View the results of Open Cup.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/open-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: open-cup, a deeper path": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-board-preview",
+     "open-cup"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Open Cup — Map</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"View the targets and submissions of Open Cup on a map.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/leaderboard/open-cup/map/full\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Open Cup — Map\">\n    <meta property=\"og:description\" content=\"View the targets and submissions of Open Cup on a map.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/leaderboard/open-cup/map/full\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Open Cup — Map\">\n    <meta name=\"twitter:description\" content=\"View the targets and submissions of Open Cup on a map.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/open-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: open-cup, a trailing slash": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-board-preview",
+     "open-cup"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Open Cup — Overview</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"View the results of Open Cup.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/leaderboard/open-cup/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Open Cup — Overview\">\n    <meta property=\"og:description\" content=\"View the results of Open Cup.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/leaderboard/open-cup/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Open Cup — Overview\">\n    <meta name=\"twitter:description\" content=\"View the results of Open Cup.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/open-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: open-cup, from the Pages variable": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-board-preview",
+     "open-cup"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Open Cup — Overview</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"View the results of Open Cup.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/leaderboard/open-cup\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Open Cup — Overview\">\n    <meta property=\"og:description\" content=\"View the results of Open Cup.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/leaderboard/open-cup\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Open Cup — Overview\">\n    <meta name=\"twitter:description\" content=\"View the results of Open Cup.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://worker.example.invalid/leaderboards/open-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: hidden-cup, from the Pages variable": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://worker.example.invalid/leaderboards/hidden-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: a board nobody published": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/player-a-board/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: an upper-case slug is no board (never fetched)": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": []
+  },
+  "board: a one-letter slug is no board (never fetched)": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": []
+  },
+  "board: /leaderboard alone": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": []
+  },
+  "board: an encoded slug": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-board-preview",
+     "open-cup"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Open Cup — Overview</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"View the results of Open Cup.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/leaderboard/open%2Dcup\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Open Cup — Overview\">\n    <meta property=\"og:description\" content=\"View the results of Open Cup.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/leaderboard/open%2Dcup\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Open Cup — Overview\">\n    <meta name=\"twitter:description\" content=\"View the results of Open Cup.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/open-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: the owner's token and a cookie on a private board's link": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/hidden-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: the owner's token and a cookie on a public board's link": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-board-preview",
+     "open-cup"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Open Cup — Overview</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"View the results of Open Cup.\">\n    <link rel=\"canonical\" href=\"https://site.example.invalid/leaderboard/open-cup\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Open Cup — Overview\">\n    <meta property=\"og:description\" content=\"View the results of Open Cup.\">\n    <meta property=\"og:url\" content=\"https://site.example.invalid/leaderboard/open-cup\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Open Cup — Overview\">\n    <meta name=\"twitter:description\" content=\"View the results of Open Cup.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/open-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: a member's token on a server board's link": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/spring-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: HEAD is left alone": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "",
+   "outbound": []
+  },
+  "board: POST is left alone": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": []
+  },
+  "board: a non-HTML answer is left alone (never fetched)": {
+   "status": 200,
+   "headers": [
+    [
+     "content-type",
+     "application/json"
+    ]
+   ],
+   "body": "{\"a\":1}",
+   "outbound": []
+  },
+  "board: a page without the tags": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "x-tpg-board-preview",
+     "open-cup"
+    ]
+   ],
+   "body": "<!DOCTYPE html><html><head></head><body></body></html>",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/open-cup/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: the Worker answers a 500": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/fault-500/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: the Worker answers a network failure": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/fault-network/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: the Worker answers an answer after 2.5 s (the Function waits 1.5 s)": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/fault-slow/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: the Worker answers a body that is not JSON": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/fault-not-json/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: the Worker answers JSON null": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/fault-null/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: the Worker answers JSON without a title": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/fault-no-title/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: the Worker answers a blank title": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/fault-blank-title/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  },
+  "board: the Worker answers a title that is a number": {
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=0, must-revalidate"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ],
+    [
+     "etag",
+     "\"shell-etag\""
+    ],
+    [
+     "last-modified",
+     "Wed, 01 Jan 2025 00:00:00 GMT"
+    ]
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n    <title>Cellery's TPG Tools — Geospatial tools for TPG</title>\n    <meta name=\"theme-color\" content=\"#0f0f1a\">\n    <meta name=\"description\" content=\"Geospatial analysis tools for the TPG community — find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards.\">\n    <link rel=\"canonical\" href=\"https://tpg.odder.dev/\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"Cellery's TPG Tools\">\n    <meta property=\"og:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta property=\"og:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta property=\"og:url\" content=\"https://tpg.odder.dev/\">\n    <meta property=\"og:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <meta property=\"og:image:width\" content=\"512\">\n    <meta property=\"og:image:height\" content=\"512\">\n    <meta property=\"og:image:alt\" content=\"Cellery's TPG Tools logo\">\n    <meta property=\"og:locale\" content=\"en_US\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <meta name=\"twitter:title\" content=\"Cellery's TPG Tools — Geospatial tools for TPG\">\n    <meta name=\"twitter:description\" content=\"Find optimal midpoints, closest distances, compare teams, host rounds, and browse leaderboards for the TPG community.\">\n    <meta name=\"twitter:image\" content=\"https://tpg.odder.dev/icons/icon-512.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"192x192\" href=\"/icons/icon-192.png\">\n    <link rel=\"apple-touch-icon\" sizes=\"512x512\" href=\"/icons/icon-512.png\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"TPG Tools\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+   "outbound": [
+    {
+     "method": "GET",
+     "url": "https://tpg-csv.odder.dev/leaderboards/fault-number-title/meta",
+     "accept": "application/json",
+     "authorization": false,
+     "cookie": false
+    }
+   ]
+  }
+ }
+}

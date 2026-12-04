@@ -1,0 +1,73 @@
+@tpg-kit/geodata: the licences of its files
+
+This package holds data from several sources, under different licences. Each file is listed
+under the licence that covers it.
+
+
+1. OpenStreetMap data, through Overture Maps (release 2026-10-21.0)
+
+   data/geocoding/territories.bin
+   data/geocoding/countries-4de37e4f05a5.bin
+   data/geocoding/countries.json (its land areas, "landKm2")
+   data/geocoding/land/ (index.json and every .bin file)
+
+   © OpenStreetMap contributors, Overture Maps Foundation.
+
+   These files are a Derivative Database of OpenStreetMap, built from Overture Maps' divisions
+   (division_area) and base (land) themes. They are made available under the Open Database
+   License (ODbL) v1.0:
+
+       https://opendatacommons.org/licenses/odbl/1-0/
+
+   Any rights in individual contents of the database are licensed under the Database Contents
+   License (DbCL) v1.0:
+
+       https://opendatacommons.org/licenses/dbcl/1-0/
+
+   OpenStreetMap: https://www.openstreetmap.org/copyright
+   Overture Maps: https://overturemaps.org
+
+
+2. Natural Earth (public domain)
+
+   data/ne_110m_land.geojson
+   data/countries-10m.geojson (its geometry, names, codes and continents)
+
+   Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com. Natural
+   Earth is in the public domain: https://www.naturalearthdata.com/about/terms-of-use/
+
+
+3. Country metrics
+
+   data/countries-10m.geojson (its 21 metric properties)
+   data/geocoding/countries.json (the same metrics, "metrics")
+
+   - The World Bank, World Development Indicators: https://data.worldbank.org
+     Licensed under Creative Commons Attribution 4.0 (CC BY 4.0).
+   - Cocoa production: Our World in Data, based on data from the Food and Agriculture
+     Organization of the United Nations (FAO): https://ourworldindata.org
+     Licensed under Creative Commons Attribution 4.0 (CC BY 4.0).
+   - Capital city population: Wikidata, https://www.wikidata.org
+     Dedicated to the public domain under Creative Commons CC0 1.0.
+
+   CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+   CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+
+4. The repository's code licence (pending, decision O2)
+
+   data/geocoding.geojson (the Delusional map: the project owner's own work)
+   scripts/ (the scripts that rebuild the data)
+
+
+5. Source unknown (D58)
+
+   data/city-data/ (cities.json, index.json and every grid_*.json)
+   data/city-data-full/ (cities.json, index.json and every grid_*.json)
+
+   These files come from the old site (team-tpg-tools, public/city-data/ and
+   public/city-data-full/), where they were from its first commit, with no source recorded.
+   Their source and licence are unknown. They are kept only so the classic Cities page keeps
+   working, and are rebuilt from GeoNames (CC BY 4.0, https://www.geonames.org), with its
+   attribution here and in DATA_LICENSES.md, before the repository goes public (D58). Nothing in
+   this file grants a licence to them.

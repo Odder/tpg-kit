@@ -1,0 +1,35 @@
+/* @tpg-kit/tokens: generated from src/themes.ts. Don't edit it; run `pnpm --filter @tpg-kit/tokens exec vitest run -u src/tokens-css.test.ts`. */
+
+/* Fonts: the same in every theme. */
+:where(:root) {
+  --tpg-font-sans: Inter, system-ui, sans-serif;
+  --tpg-font-mono: JetBrains Mono, Consolas, monospace;
+}
+
+/* Theme: dark, the default. A colour is its r g b channels: use it as rgb(var(--tpg-…) / <alpha>). */
+:where(:root),
+[data-theme="dark"] {
+  --tpg-surface-page: 15 15 26;
+  --tpg-surface-panel: 26 26 46;
+  --tpg-surface-raised: 37 37 69;
+  --tpg-text-primary: 241 245 249;
+  --tpg-text-secondary: 148 163 184;
+  --tpg-text-muted: 100 116 139;
+  --tpg-accent-blue: 59 130 246;
+  --tpg-accent-green: 34 197 94;
+  --tpg-accent-red: 239 68 68;
+  --tpg-accent-orange: 249 115 22;
+  --tpg-accent-purple: 168 85 247;
+  --tpg-accent-yellow: 234 179 8;
+  --tpg-accent-cyan: 6 182 212;
+}
+
+/* Roles name an accent. They are set on every theme root, so a themed subtree resolves them again. */
+:where(:root),
+[data-theme] {
+  --tpg-list-a: var(--tpg-accent-blue);
+  --tpg-list-b: var(--tpg-accent-purple);
+  --tpg-target: var(--tpg-accent-red);
+  --tpg-success: var(--tpg-accent-green);
+  --tpg-warning: var(--tpg-accent-orange);
+}

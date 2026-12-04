@@ -1,0 +1,38 @@
+{
+  "BUDGET": {
+    "10: 5 km": "jfkekpifcfdbhhjcfhlnedmjibdknodalimlhbpgeineedljmbamebcfpgomlmlb",
+    "1: 5 km": "dkimjkdkbomohhibmmogcmfehbdfanfaoiabidjkjgkhpekfpdaoahpobdmbmocc",
+    "2: 10 km": "jbkihcamjahgnceflapmmffchnjlehpjnmdhijicpogfpnhldbolmhcimclgoohf",
+    "3: 20 km": "cmjcjchdjhmeocabfjgpjoopmklbhaaobfifpkihdmjcfleknmnnlchchbikgmlh",
+    "4: 30 km": "daebomiidcdbadkmajdjeamghmojmihjidjblllibleebdijaghcokibfmcagpan",
+    "5: 40 km": "liojdmlgfifihnijngpnndgakfckbeklejckpfejepibbmhmfnhabbhhcffcgnma",
+    "6: 50 km": "jndaolilhehiajblfodffdacohjfbogehgomnmdekcoihkgjihdcdgmgffkdapch",
+    "7: 60 km": "cihcnlfpapbagnjpefpjlnfjgmampbgelodaolgjpbilchhmcdnagkodkklfafnb",
+    "8: 70 km": "gljacbpcnghofngnfdonppmhdojegkhpodpmdcaadooodkocmijfpendnbmmihcj",
+    "9: 80 km": "fnnogahcanpmbhgedjbgllmchckgbkahlgmdoijkneiacgdbgofpjgbhkjcapfmf"
+  },
+  "ENCODE": {
+    "cases 0-499": "pjbeefhoogfmbjhfhlipglpmjnfanbebcbbjaanaodolemcckbfnmiidfclbkeog",
+    "cases 1000-1499": "jnaejhljllkgdcapnolimelnkfjjgbmidelohhldjmiilobpdieniclpmicikecm",
+    "cases 1500-1999": "onofdknjfjjoijnoappljenfhiiilekeophffindgjfmeifbohpemiadjghjhdjn",
+    "cases 2000-2499": "bhmdadodegnikehkmlicojafnmjfemoahifelieabhjjdjhiponmenldclddbeam",
+    "cases 2500-2999": "bemkmcikonhgibapnooahkhjfjcpghhmhjnlpdeneeabbjjjhjbcefkcmkfnofbd",
+    "cases 500-999": "cjhonobncnmcemcihpeploaejlbgieajgaildfllkeoingcchpbnfoggnlclndai"
+  },
+  "SERVICE": {
+    "antimeridian": "alfmnngpomlapdhkmileeoghldkfhpcmiacdebbmdjocifdcccbjlfpjkdhfgmcm",
+    "clusters": "ebmaegcgdolkjohhocbioaacdiomdphgemfomnhaphafblmmkabokohgaabnkdld",
+    "duplicates": "ppockjfakalanmlikjfklakimoodoindpdeaidkdcacfpfifkkbdekeilgjaofhp",
+    "grid": "fkcomgjcobdijodhmfkgmcimmnonemonpneblemnehkihockicaoefemkgbfogfo",
+    "poles": "cpdbjgfipjoabgfbonnilkfmodggppgmapekjeefgadjogpaedahakhpmbbhejpf",
+    "ring": "baamkjdefpmkoikngajjfbakiakelbfnhefeggfanajohhcgfjkcjjenlagldilm",
+    "sphere1": "ikadfddagekadjenbhbgeifpafadhmcdioiiekdjjfoafeiddijdbegihcmfhfeg",
+    "sphere10": "mhldhncbkedhbidcckffjhphkglfmhnbjfcconmkllghamaphgdfklonmiamfhii",
+    "sphere2": "diblglnigfejldopliophbcmhmpcpbfpecdfabnfegkhfnmcnnndmblphifhijdk",
+    "sphere3": "kdebnbnllkgpmjnhfbgenccfnloncihfackfckjikkomdifgodnfpibbdemaocok",
+    "sphere3000": "dcbjeffdkogecnfpfimbejplpbmnjhdimmlebpmbljacdbflfphddpbjnikbgpnf",
+    "sphere400": "jeogclhdokgjaeonboopmomnegkdbkgcbkjnghhegaiacmnehophlonacppaahef",
+    "sphere60": "loeajpdhbngkidbepipaajieadincellidekedhfgmopfdbbhjaekckkichginkd",
+    "tight": "fhebhnfbbbmmponnfobnppncpfbgndiaiigkddbfjbbalokckhohnjnfgkkcandp"
+  }
+}

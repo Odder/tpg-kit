@@ -1,0 +1,40 @@
+// The defaults of a generator's settings. Line Heat's presets build their settings on it.
+import type { GenerationSettings } from './types';
+
+export function defaultGeneration(overrides: Partial<GenerationSettings> = {}): GenerationSettings {
+  return {
+    area: 'world',
+    countryCodes: [],
+    customGeoJson: '',
+    customGeoJsonName: '',
+    targetMode: 'point',
+    targetCount: 1,
+    minSeparationKm: 0,
+    maxSeparationKm: 0,
+    samplingMode: 'area',
+    excludedRegions: [],
+    regionWeights: [],
+    exclusions: [],
+    minRegionsTouched: 0,
+    maxRegionsTouched: 0,
+    sampleOutside: false,
+    datasetScope: 'inside',
+    circleRadiusKm: 500,
+    minLineLengthKm: 0,
+    maxLineLengthKm: 0,
+    minLineLandKm: 0,
+    lineKeepWithinRegions: false,
+    lineNoIntersect: false,
+    lineAnchor: 'endpoints',
+    lineAnchorPoints: [],
+    lineIntersectCount: 1,
+    biasMode: 'none',
+    biasProperty: '',
+    biasStrength: 1,
+    biasScale: 'linear',
+    biasFloor: 0.05,
+    biasClamp: false,
+    biasInvert: false,
+    ...overrides,
+  };
+}

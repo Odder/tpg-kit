@@ -1,0 +1,32 @@
+// The stores' start-up (D47), in two places:
+//
+// 1. Before the first render. The site install runs it after the sign-in's start (so the session is
+//    restored before any store reads it), in this order (aliases, settings, tracker): the alias map
+//    warmed from its cache, the stored settings and their migrations, then the tracker's stored
+//    sheet and selections. installSite runs inside ShellApp, so this runs inside its reactive owner.
+// 2. Once the layout is on screen (its onMount): the tracker dataset's load and then the daily
+//    background import, and the idle copy of the old editor's files, on every page but a standalone
+//    one. ShellApp's frame runs startPage() in its own onMount.
+
+import { migrateLegacyFiles } from '@tpg-kit/browser/datasets';
+import { startAliases } from './aliases/aliases';
+import { siteApi } from './api/site-api';
+import { startSettings } from './settings/settings';
+import { initTracker, maybeAutoUpdateTracker, startTracker } from './tracker/tracker';
+import type { SiteConfig } from './types';
+
+/** The stores' start-up before the first render (installSite, after startSiteAuth). */
+export function startStores(site: Pick<SiteConfig, 'tracker'>): void {
+  startAliases();
+  startSettings();
+  startTracker({ defaultSheetUrl: site.tracker?.defaultSheetUrl ?? '', apiBaseUrl: siteApi().baseUrl });
+}
+
+/** The start-up once the layout is on screen, on a page that isn't standalone. */
+export function startPage(): void {
+  void initTracker().then(maybeAutoUpdateTracker);
+  // The CSV editor keeps datasets in IndexedDB now; copy files from the old
+  // editor over once, wherever someone lands, so every dataset picker sees them.
+  const idle = (window as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1500));
+  idle(() => void migrateLegacyFiles());
+}

@@ -1,0 +1,190 @@
+{
+  "GOLDEN": {
+    "100 A refined: phase 2 past one workgroup": [
+      63,
+      10,
+      100,
+      "ndkpcjkocndjeoakgdgodgeglcndedmgfppipdijdpodppeakclejcnonbgjbifk"
+    ],
+    "64 and 128 A refined: phase 2 on exactly one and two workgroups": [
+      120,
+      17,
+      192,
+      "popcohmbhmnjglnlegnoadhcnodbcahdldipecnggcbnjklnldcoenpccfiijoib"
+    ],
+    "a limit above the combinations": [
+      63,
+      10,
+      400,
+      "ogphblomapcbachohddibahifnceendbaokmgaeooijdghpjoggcngcfefgpomcl"
+    ],
+    "a lost device, then init again: a new device and new pipelines": [
+      126,
+      21,
+      10,
+      "phnijpnfkdafmenjkcdhfbdbfolicheggbbhpnnlacgbamddodmblpighmpjlnkk"
+    ],
+    "a map that fails in phase 1 (the second map)": [
+      53,
+      4,
+      0,
+      "lakjbpmhekhinaghppcbpniflahobenhdanogddphlkpialdgdaieekpnalekmgh"
+    ],
+    "a map that fails in phase 2": [
+      60,
+      6,
+      0,
+      "doifalkinijkglgpieomiacboliafbdjcdlkcenffblpgpnelodndlicglccdici"
+    ],
+    "a minimum distance past half the circumference (30,000 km)": [
+      63,
+      10,
+      10,
+      "pfjhjejodbabcnmbojpaekjfbhhdldjclldpcoealdmncipdjifceobhndimeoeo"
+    ],
+    "a search before init": [
+      0,
+      0,
+      0,
+      "jopiijhacachbcieiehjjpacpcpbjcgkamkmcmefnapbdogemeegdijacaagbkmh"
+    ],
+    "across the antimeridian": [
+      63,
+      10,
+      20,
+      "obaeimamjnblglmklkeedhepgahfcepgifcneaamfcmmichkmjnbigbfefkjmdim"
+    ],
+    "an A with no valid B in any tile (every pair excluded; one A among others)": [
+      116,
+      17,
+      10,
+      "ccohcdigfcglkhikomglbcbbgjinidpgpikamecmcomajfelpjiloefnmojaglgb"
+    ],
+    "antipodal and identical pairs, the target near the north pole": [
+      63,
+      10,
+      30,
+      "nbehdnfkmeogcefcbkjjghamoamgchibgdcaccflehmfbganhomldeonlhjpohjk"
+    ],
+    "clustered around the target (f32 ties, the adaptive expansion)": [
+      63,
+      10,
+      25,
+      "lkdnimodnigacplcmhheepmmedcdbficlkpfbadpafdhphnflopbhkpnpakpbkpm"
+    ],
+    "concurrent inits share one adapter request": [
+      2,
+      3,
+      0,
+      "lcckeamcohejknbmocemlfpipibghkglocfkefajeaafpfmlgpcpfhipgiapohml"
+    ],
+    "limit 0": [
+      40,
+      10,
+      0,
+      "dglkkkeofhebfdjpcoaboldkohmbibfhcpndbebebmmapjppepicikkaiejopmcn"
+    ],
+    "limit 1": [
+      63,
+      10,
+      1,
+      "dddmcnpophddbgaiikjibcfnffnpjanhhhfakhhhgjekbaejlnecnendcmkpfohn"
+    ],
+    "maps that resolve on a later task": [
+      63,
+      10,
+      20,
+      "nkmehngoemeemifmbkbjbpfgmpfnjbedmimfigppfkofhhccgepadhiaknggpkea"
+    ],
+    "no A points": [
+      17,
+      10,
+      0,
+      "efmeegchpadofapolinadiehbjigibllmdfmogkligficdnmdckgnmlbmgaibhlf"
+    ],
+    "no B points": [
+      21,
+      10,
+      0,
+      "bceboncjjkejigmnijghalaihgmekkdnhfhkkbmednjdefdhinchhlcijppibhhj"
+    ],
+    "no adapter, and the failure sticks": [
+      1,
+      2,
+      0,
+      "mmbcpiabnpgojkfgoifjnihmlofnhenjmbnhdilclijlifajakldcpgainmomkdl"
+    ],
+    "no navigator.gpu": [
+      0,
+      2,
+      0,
+      "fkkbhffhcdiodfkcfpehpankhnebmcoamejbjpdgocjeabmbgphoijeklkadimep"
+    ],
+    "one A past a chunk (8,193)": [
+      86,
+      10,
+      20,
+      "jmmnopefdjplcdmkhjefkhcppaknclpdobkbphicaaomkkoajnbfnbbcknainolp"
+    ],
+    "one B past a tile (16,385), one A past a workgroup (65)": [
+      98,
+      10,
+      20,
+      "kjflikdkahgkamkbofkafobcgpbmannmkljmphlickhlbhmhanmpljjefnejgncj"
+    ],
+    "one full A chunk (8,192)": [
+      63,
+      10,
+      20,
+      "aofcloclfnlcnfeaccokifgokneejnbbplemocdnikbaocigokokjbgieffejpbe"
+    ],
+    "one full B tile (16,384)": [
+      63,
+      10,
+      20,
+      "ickkonhpgllkgmmbnnmmhlkkoalnmccjpokabmdmdlocoekhpfpailnkcloilfag"
+    ],
+    "requestDevice rejects": [
+      2,
+      3,
+      0,
+      "ommendkijmljmpgfllnbjedeijigepeindnhcdkfgkjoifjbkhdkaagcpgaakdih"
+    ],
+    "small, 500 km minimum, and the default minimum": [
+      120,
+      17,
+      20,
+      "dnmffbkjhlpiiggnijamjnncojkheaokimileocponomckdehhhkcohhdnoniabn"
+    ],
+    "small, no minimum distance": [
+      63,
+      10,
+      10,
+      "gjmnfhjmajaibcafannpnmheggfepofkkgkceolaldjmgdmplajhkbjbiffiecbh"
+    ],
+    "the adapter's limits asked of the device": [
+      2,
+      3,
+      0,
+      "kmkcenjnmeldmickhpebbhniijinfjgalngedhiajamebinoicmgblekpalamdoa"
+    ],
+    "the pipelines kept across calls on one device": [
+      120,
+      17,
+      40,
+      "jekjedgdmfffilfofplfbbcfdkjkgkbjfapgjppgpbopplaacnjokfnncnacobid"
+    ],
+    "the target on the south pole, points with descriptions": [
+      63,
+      10,
+      15,
+      "eefhbphdafljekeckfbcdllnpplfjmceebamlgomklglfmdfjconkdmmgbdemdab"
+    ],
+    "two A chunks by two B tiles": [
+      137,
+      10,
+      50,
+      "aahkpanpaibmjpamdkmgljkkdfgadlmdigkbmpbphkhfdciipmohoibedciofjfk"
+    ]
+  }
+}

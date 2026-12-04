@@ -1,0 +1,89 @@
+/* Rendered-Markdown styling for the Pinpoint "show me the maths" modal.
+   Mirrors the leaderboard's prose styles, tuned for the modal's dark surface,
+   with wide katex display equations allowed to scroll rather than overflow. */
+
+.pp-prose {
+  color: var(--color-text-secondary, rgba(255, 255, 255, 0.82));
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.pp-prose > :first-child { margin-top: 0; }
+.pp-prose > :last-child { margin-bottom: 0; }
+
+.pp-prose h2,
+.pp-prose h3,
+.pp-prose h4 {
+  color: var(--color-text-primary, #fff);
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 1.4em 0 0.5em;
+}
+.pp-prose h2 { font-size: 1.15rem; }
+.pp-prose h3 { font-size: 1.02rem; }
+.pp-prose h4 { font-size: 0.92rem; color: var(--color-text-secondary, rgba(255, 255, 255, 0.82)); }
+
+.pp-prose p { margin: 0.7em 0; }
+.pp-prose a {
+  color: #7dd3fc;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.pp-prose a:hover { color: #bae6fd; }
+.pp-prose strong { color: var(--color-text-primary, #fff); font-weight: 650; }
+.pp-prose em { font-style: italic; }
+
+.pp-prose ul,
+.pp-prose ol { margin: 0.6em 0; padding-left: 1.4em; }
+.pp-prose ul { list-style: disc; }
+.pp-prose ol { list-style: decimal; }
+.pp-prose li { margin: 0.25em 0; }
+.pp-prose li::marker { color: rgba(255, 255, 255, 0.4); }
+
+.pp-prose code {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 0.85em;
+  background: rgba(255, 255, 255, 0.07);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+
+.pp-prose hr {
+  margin: 1.4em 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.pp-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.9em 0;
+  font-size: 0.82rem;
+}
+.pp-prose th,
+.pp-prose td {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.35em 0.6em;
+  text-align: left;
+}
+.pp-prose th {
+  background: rgba(255, 255, 255, 0.04);
+  font-weight: 600;
+  color: var(--color-text-primary, #fff);
+}
+
+/* Display equations can be wider than the modal — let them scroll. */
+.pp-prose .katex-display {
+  margin: 0.9em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25em 0;
+}
+.pp-prose .katex { font-size: 1.02em; }
+
+/* A soft callout for the "why it matters" asides. */
+.pp-prose blockquote {
+  margin: 1em 0;
+  padding: 0.4em 0 0.4em 0.9em;
+  border-left: 3px solid rgba(56, 189, 248, 0.45);
+  color: var(--color-text-secondary, rgba(255, 255, 255, 0.82));
+}

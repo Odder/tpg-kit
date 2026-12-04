@@ -1,0 +1,105 @@
+# TPG (Travel Picture Game) — game state
+# Mode: gauntlet | N line targets, decreasing each round | 1 player per team
+#
+# Shows multiple LINE targets per round, with the count decreasing as the
+# gauntlet progresses (3 -> 2 -> 1). A line target is an ordered `path` of
+# points; how it's scored (perpendicular distance, etc.) is up to the impl.
+
+tpgVersion: "0.2.0"
+
+id: "game_004"
+title: "Decreasing Lines Gauntlet TPG"
+mode: gauntlet
+season: 1
+subSeason: "A"
+
+createdAt: "2026-06-23T08:00:00Z"
+startsAt: "2026-06-23T08:30:00Z"
+endsAt: null
+
+participants:
+  - id: "player-a"
+    name: "Player A"
+  - id: "player-b"
+    name: "Player B"
+  - id: "player-c"
+    name: "Player C"
+
+rounds:
+  - id: "r1"
+    title: "Round 1 — Three Lines"
+    startsAt: "2026-06-23T08:30:00Z"
+    endsAt: "2026-06-23T08:50:00Z"
+
+    targets:
+      - type: line
+        path:
+          - { lat: 12.0, lon: 13.0 }
+          - { lat: 12.5, lon: 13.4 }
+      - type: line
+        path:
+          - { lat: 13.0, lon: 14.0 }
+          - { lat: 13.6, lon: 14.2 }
+      - type: line
+        path:
+          - { lat: 11.0, lon: 12.0 }
+          - { lat: 11.4, lon: 12.6 }
+
+    submissions:
+      - by: "player-a"
+        photos:
+          - url: "https://cdn.example.com/r1/player-a.jpg"
+            at: { lat: 12.3, lon: 13.2 }
+        score: 80
+      - by: "player-b"
+        photos:
+          - url: "https://cdn.example.com/r1/player-b.jpg"
+            at: { lat: 13.1, lon: 14.05 }
+        score: 77
+      - by: "player-c"
+        photos:
+          - url: "https://cdn.example.com/r1/player-c.jpg"
+            at: { lat: 9.0, lon: 9.0 }
+        score: 12
+
+  - id: "r2"
+    title: "Round 2 — Two Lines"
+    startsAt: "2026-06-23T09:00:00Z"
+    endsAt: "2026-06-23T09:20:00Z"
+
+    targets:
+      - type: line
+        path:
+          - { lat: 14.0, lon: 15.0 }
+          - { lat: 14.5, lon: 15.5 }
+      - type: line
+        path:
+          - { lat: 15.0, lon: 16.0 }
+          - { lat: 15.4, lon: 16.3 }
+
+    # Only the people who submitted this round appear. The standard just
+    # reflects who submitted — nothing about why someone didn't.
+    submissions:
+      - by: "player-a"
+        photos:
+          - url: "https://cdn.example.com/r2/player-a.jpg"
+            at: { lat: 14.2, lon: 15.2 }
+        score: 85
+      - by: "player-b"
+        photos:
+          - url: "https://cdn.example.com/r2/player-b.jpg"
+            at: { lat: 15.1, lon: 16.1 }
+        score: 88
+
+  - id: "r3"
+    title: "Round 3 — One Line"
+    startsAt: null
+    endsAt: null
+    targets:
+      - type: line
+        path:
+          - { lat: 16.0, lon: 17.0 }
+          - { lat: 16.5, lon: 17.4 }
+    submissions: []
+
+ext: {}

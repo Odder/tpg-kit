@@ -1,0 +1,4337 @@
+{
+ "source": "tpg-kit apps/worker/test/router.equivalence.test.ts @ 3dba00342e",
+ "recordedWith": {
+  "vitest": "4.0.16"
+ },
+ "GET /auth/refresh": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /auth/refresh": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /auth/refresh": {
+  "status": 299,
+  "body": {
+   "handler": "handleAuthRefresh",
+   "args": [
+    "<request>",
+    "<env>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleAuthRefresh",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /auth/refresh": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /auth/refresh": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /auth/refresh": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /auth/refresh": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /me": {
+  "status": 299,
+  "body": {
+   "handler": "handleMe",
+   "args": [
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleMe",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /me": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /me": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /me": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /me": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /me": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /me": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /aliases": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetAliases",
+   "args": [
+    "<request>",
+    "<env>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetAliases",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /aliases": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /aliases": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /aliases": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /aliases": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /aliases": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /aliases": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /csvs": {
+  "status": 299,
+  "body": {
+   "handler": "handleListCsvs",
+   "args": [
+    "<env>",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleListCsvs",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /csvs": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /csvs": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /csvs": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /csvs": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /csvs": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /csvs": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /s": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /s": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /s": {
+  "status": 299,
+  "body": {
+   "handler": "handleCreateShortLink",
+   "args": [
+    "<request>",
+    "<env>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleCreateShortLink",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /s": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /s": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /s": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /s": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /s/code-1": {
+  "status": 299,
+  "body": {
+   "handler": "handleResolveShortLink",
+   "args": [
+    "<env>",
+    "code-1"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleResolveShortLink",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /s/code-1": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /s/code-1": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /s/code-1": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /s/code-1": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /s/code-1": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /s/code-1": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /fairdraw": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /fairdraw": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /fairdraw": {
+  "status": 299,
+  "body": {
+   "handler": "handleCreateFairDraw",
+   "args": [
+    "<request>",
+    "<env>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleCreateFairDraw",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /fairdraw": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /fairdraw": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /fairdraw": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /fairdraw": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /fairdraw/code-1": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetFairDraw",
+   "args": [
+    "<env>",
+    "code-1"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetFairDraw",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /fairdraw/code-1": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /fairdraw/code-1": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /fairdraw/code-1": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /fairdraw/code-1": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /fairdraw/code-1": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /fairdraw/code-1": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /official/games": {
+  "status": 299,
+  "body": {
+   "handler": "handleOfficialProxy",
+   "args": [
+    "games",
+    ""
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleOfficialProxy",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /official/games": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /official/games": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /official/games": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /official/games": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /official/games": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /official/games": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /sheets/sheet-a1/0": {
+  "status": 299,
+  "body": {
+   "handler": "handleSheetsProxy",
+   "args": [
+    "sheet-a1",
+    "0"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleSheetsProxy",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /sheets/sheet-a1/0": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /sheets/sheet-a1/0": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /sheets/sheet-a1/0": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /sheets/sheet-a1/0": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /sheets/sheet-a1/0": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /sheets/sheet-a1/0": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /csvs/me": {
+  "status": 405,
+  "body": "Method not allowed",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /csvs/me": {
+  "status": 405,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /csvs/me": {
+  "status": 405,
+  "body": "Method not allowed",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /csvs/me": {
+  "status": 299,
+  "body": {
+   "handler": "handleUploadCsv",
+   "args": [
+    "<request>",
+    "<env>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleUploadCsv",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /csvs/me": {
+  "status": 299,
+  "body": {
+   "handler": "handlePatchMeta",
+   "args": [
+    "<request>",
+    "<env>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handlePatchMeta",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /csvs/me": {
+  "status": 299,
+  "body": {
+   "handler": "handleDeleteCsv",
+   "args": [
+    "<request>",
+    "<env>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleDeleteCsv",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /csvs/me": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /csvs/id-a/meta": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetMeta",
+   "args": [
+    "<env>",
+    "id-a",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetMeta",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /csvs/id-a/meta": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /csvs/id-a/meta": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /csvs/id-a/meta": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /csvs/id-a/meta": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /csvs/id-a/meta": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /csvs/id-a/meta": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /csvs/id-a": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetCsv",
+   "args": [
+    "<env>",
+    "id-a",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetCsv",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /csvs/id-a": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /csvs/id-a": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /csvs/id-a": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /csvs/id-a": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /csvs/id-a": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /csvs/id-a": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /backups/me/contexts": {
+  "status": 299,
+  "body": {
+   "handler": "handleListBackups",
+   "args": [
+    "<request>",
+    "<env>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleListBackups",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /backups/me/contexts": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /backups/me/contexts": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /backups/me/contexts": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /backups/me/contexts": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /backups/me/contexts": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /backups/me/contexts": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /backups/me/contexts/ctx-a": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetBackupManifest",
+   "args": [
+    "<request>",
+    "<env>",
+    "ctx-a"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetBackupManifest",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /backups/me/contexts/ctx-a": {
+  "status": 405,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /backups/me/contexts/ctx-a": {
+  "status": 405,
+  "body": "Method not allowed",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /backups/me/contexts/ctx-a": {
+  "status": 299,
+  "body": {
+   "handler": "handlePutBackupManifest",
+   "args": [
+    "<request>",
+    "<env>",
+    "ctx-a"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handlePutBackupManifest",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /backups/me/contexts/ctx-a": {
+  "status": 405,
+  "body": "Method not allowed",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /backups/me/contexts/ctx-a": {
+  "status": 299,
+  "body": {
+   "handler": "handleDeleteBackup",
+   "args": [
+    "<request>",
+    "<env>",
+    "ctx-a"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleDeleteBackup",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /backups/me/contexts/ctx-a": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /backups/me/blobs/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetBlob",
+   "args": [
+    "<request>",
+    "<env>",
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetBlob",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /backups/me/blobs/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef": {
+  "status": 299,
+  "body": "",
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleHeadBlob",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /backups/me/blobs/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef": {
+  "status": 405,
+  "body": "Method not allowed",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /backups/me/blobs/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef": {
+  "status": 299,
+  "body": {
+   "handler": "handlePutBlob",
+   "args": [
+    "<request>",
+    "<env>",
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handlePutBlob",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /backups/me/blobs/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef": {
+  "status": 405,
+  "body": "Method not allowed",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /backups/me/blobs/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef": {
+  "status": 405,
+  "body": "Method not allowed",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /backups/me/blobs/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /seasons/season-a.kml": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetSeasonKml",
+   "args": [
+    "<env>",
+    "season-a",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetSeasonKml",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /seasons/season-a.kml": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /seasons/season-a.kml": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /seasons/season-a.kml": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /seasons/season-a.kml": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /seasons/season-a.kml": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /seasons/season-a.kml": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /tournaments/cup-a.json": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetTournament",
+   "args": [
+    "<env>",
+    "cup-a",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetTournament",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /tournaments/cup-a.json": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /tournaments/cup-a.json": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /tournaments/cup-a.json": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /tournaments/cup-a.json": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /tournaments/cup-a.json": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /tournaments/cup-a.json": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /worldcup/config": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetWorldCupConfig",
+   "args": [
+    "<env>",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetWorldCupConfig",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /worldcup/config": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /worldcup/config": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /worldcup/config": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /worldcup/config": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /worldcup/config": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /worldcup/config": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /seasons/season-a/files.json": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetSeasonFiles",
+   "args": [
+    "<env>",
+    "season-a",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetSeasonFiles",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /seasons/season-a/files.json": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /seasons/season-a/files.json": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /seasons/season-a/files.json": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /seasons/season-a/files.json": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /seasons/season-a/files.json": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /seasons/season-a/files.json": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /seasons/season-a/files/rounds.csv": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetSeasonFile",
+   "args": [
+    "<env>",
+    "season-a",
+    "rounds.csv",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetSeasonFile",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /seasons/season-a/files/rounds.csv": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /seasons/season-a/files/rounds.csv": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /seasons/season-a/files/rounds.csv": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /seasons/season-a/files/rounds.csv": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /seasons/season-a/files/rounds.csv": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /seasons/season-a/files/rounds.csv": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /seasons/season-a.json": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetSeason",
+   "args": [
+    "<env>",
+    "season-a",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetSeason",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /seasons/season-a.json": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /seasons/season-a.json": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /seasons/season-a.json": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /seasons/season-a.json": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /seasons/season-a.json": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /seasons/season-a.json": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /games-directory": {
+  "status": 299,
+  "body": {
+   "handler": "handleGamesDirectory",
+   "args": [
+    "<request>",
+    "<env>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGamesDirectory",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /games-directory": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /games-directory": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /games-directory": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /games-directory": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /games-directory": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /games-directory": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /admin/listing": {
+  "status": 299,
+  "body": {
+   "handler": "handleAdminListing",
+   "args": [
+    "<request>",
+    "<env>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleAdminListing",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /admin/listing": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /admin/listing": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /admin/listing": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /admin/listing": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /admin/listing": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /admin/listing": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /admin/leaderboards/board-a/status": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /admin/leaderboards/board-a/status": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /admin/leaderboards/board-a/status": {
+  "status": 299,
+  "body": {
+   "handler": "handleAdminSetStatus",
+   "args": [
+    "<request>",
+    "<env>",
+    "board-a"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleAdminSetStatus",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /admin/leaderboards/board-a/status": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /admin/leaderboards/board-a/status": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /admin/leaderboards/board-a/status": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /admin/leaderboards/board-a/status": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /admin/listing/board-a": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /admin/listing/board-a": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /admin/listing/board-a": {
+  "status": 299,
+  "body": {
+   "handler": "handleModerateListing",
+   "args": [
+    "<request>",
+    "<env>",
+    "board-a"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleModerateListing",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /admin/listing/board-a": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /admin/listing/board-a": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /admin/listing/board-a": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /admin/listing/board-a": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /leaderboards/board-a/listing": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /leaderboards/board-a/listing": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /leaderboards/board-a/listing": {
+  "status": 299,
+  "body": {
+   "handler": "handleSetListing",
+   "args": [
+    "<request>",
+    "<env>",
+    "board-a"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleSetListing",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /leaderboards/board-a/listing": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /leaderboards/board-a/listing": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /leaderboards/board-a/listing": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /leaderboards/board-a/listing": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /leaderboards/board-a/meta": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetLeaderboardMeta",
+   "args": [
+    "<env>",
+    "board-a",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetLeaderboardMeta",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /leaderboards/board-a/meta": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /leaderboards/board-a/meta": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /leaderboards/board-a/meta": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /leaderboards/board-a/meta": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /leaderboards/board-a/meta": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /leaderboards/board-a/meta": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /leaderboards/board-a.kml": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetLeaderboardKml",
+   "args": [
+    "<env>",
+    "board-a",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetLeaderboardKml",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /leaderboards/board-a.kml": {
+  "status": 405,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /leaderboards/board-a.kml": {
+  "status": 405,
+  "body": "Method not allowed",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /leaderboards/board-a.kml": {
+  "status": 299,
+  "body": {
+   "handler": "handlePublishLeaderboard",
+   "args": [
+    "<request>",
+    "<env>",
+    "board-a.kml"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handlePublishLeaderboard",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /leaderboards/board-a.kml": {
+  "status": 405,
+  "body": "Method not allowed",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /leaderboards/board-a.kml": {
+  "status": 299,
+  "body": {
+   "handler": "handleDeleteLeaderboard",
+   "args": [
+    "<request>",
+    "<env>",
+    "board-a.kml"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleDeleteLeaderboard",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /leaderboards/board-a.kml": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /leaderboards/board-a/rename": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /leaderboards/board-a/rename": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /leaderboards/board-a/rename": {
+  "status": 299,
+  "body": {
+   "handler": "handleRenameLeaderboard",
+   "args": [
+    "<request>",
+    "<env>",
+    "board-a"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleRenameLeaderboard",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /leaderboards/board-a/rename": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /leaderboards/board-a/rename": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /leaderboards/board-a/rename": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /leaderboards/board-a/rename": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /leaderboards/board-a/live": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetLive",
+   "args": [
+    "<env>",
+    "board-a",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetLive",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /leaderboards/board-a/live": {
+  "status": 405,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /leaderboards/board-a/live": {
+  "status": 405,
+  "body": "Method not allowed",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /leaderboards/board-a/live": {
+  "status": 299,
+  "body": {
+   "handler": "handlePutLive",
+   "args": [
+    "<request>",
+    "<env>",
+    "board-a"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handlePutLive",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /leaderboards/board-a/live": {
+  "status": 405,
+  "body": "Method not allowed",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /leaderboards/board-a/live": {
+  "status": 299,
+  "body": {
+   "handler": "handleDeleteLive",
+   "args": [
+    "<request>",
+    "<env>",
+    "board-a"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleDeleteLive",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /leaderboards/board-a/live": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /leaderboards/board-a": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetLeaderboard",
+   "args": [
+    "<env>",
+    "board-a",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetLeaderboard",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /leaderboards/board-a": {
+  "status": 405,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /leaderboards/board-a": {
+  "status": 405,
+  "body": "Method not allowed",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /leaderboards/board-a": {
+  "status": 299,
+  "body": {
+   "handler": "handlePublishLeaderboard",
+   "args": [
+    "<request>",
+    "<env>",
+    "board-a"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handlePublishLeaderboard",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /leaderboards/board-a": {
+  "status": 405,
+  "body": "Method not allowed",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /leaderboards/board-a": {
+  "status": 299,
+  "body": {
+   "handler": "handleDeleteLeaderboard",
+   "args": [
+    "<request>",
+    "<env>",
+    "board-a"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleDeleteLeaderboard",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /leaderboards/board-a": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /no-such-route": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "HEAD /no-such-route": {
+  "status": 404,
+  "body": "",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "POST /no-such-route": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /no-such-route": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PATCH /no-such-route": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "DELETE /no-such-route": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "OPTIONS /no-such-route": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /csvs/me/meta": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetMeta",
+   "args": [
+    "<env>",
+    "me",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetMeta",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /csvs/me/meta": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /csvs/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /csvs/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /csvs/a%20b/meta": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetMeta",
+   "args": [
+    "<env>",
+    "a%20b",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetMeta",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /csvs/a%20b/meta": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /csvs/a/b": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /csvs/a/b": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /ME": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /ME": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /me/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /me/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /s/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /s/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /s/a/b": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /s/a/b": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /official/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /official/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /official/rounds/1?page=2": {
+  "status": 299,
+  "body": {
+   "handler": "handleOfficialProxy",
+   "args": [
+    "rounds/1",
+    "?page=2"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleOfficialProxy",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /official/rounds/1?page=2": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /sheets/abc/notdigits": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /sheets/abc/notdigits": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /sheets/a.b/0": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /sheets/a.b/0": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /sheets/abc/0/x": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /sheets/abc/0/x": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /backups/me/blobs/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /backups/me/blobs/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /backups/me/blobs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /backups/me/blobs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /backups/me/contexts/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /backups/me/contexts/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /backups/me/contexts/a/b": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /backups/me/contexts/a/b": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /seasons/x.kml/y": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /seasons/x.kml/y": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /seasons/x/files.json/y": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /seasons/x/files.json/y": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /seasons/x/files/a/b": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /seasons/x/files/a/b": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /seasons/x/files/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /seasons/x/files/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /tournaments/x.kml": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /tournaments/x.kml": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /tournaments/.json": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /tournaments/.json": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /worldcup/config/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /worldcup/config/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /worldcup": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /worldcup": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /leaderboards/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /leaderboards/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /leaderboards/a.json": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetLeaderboard",
+   "args": [
+    "<env>",
+    "a.json",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetLeaderboard",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /leaderboards/a.json": {
+  "status": 299,
+  "body": {
+   "handler": "handlePublishLeaderboard",
+   "args": [
+    "<request>",
+    "<env>",
+    "a.json"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handlePublishLeaderboard",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /leaderboards/a/b": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /leaderboards/a/b": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /leaderboards/a.kml/meta": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetLeaderboardMeta",
+   "args": [
+    "<env>",
+    "a.kml",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetLeaderboardMeta",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /leaderboards/a.kml/meta": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /admin/listing/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /admin/listing/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /admin/leaderboards/a/status/x": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /admin/leaderboards/a/status/x": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /auth/refresh/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "PUT /auth/refresh/": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /csvs (no Origin)": {
+  "status": 299,
+  "body": {
+   "handler": "handleListCsvs",
+   "args": [
+    "<env>",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleListCsvs",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin"
+  }
+ },
+ "OPTIONS /csvs (no Origin)": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin"
+  }
+ },
+ "GET /csvs (another origin)": {
+  "status": 299,
+  "body": {
+   "handler": "handleListCsvs",
+   "args": [
+    "<env>",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleListCsvs",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin"
+  }
+ },
+ "OPTIONS /csvs (another origin)": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin"
+  }
+ },
+ "GET /no-such-route (no Origin)": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin"
+  }
+ },
+ "OPTIONS /no-such-route (no Origin)": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin"
+  }
+ },
+ "GET /no-such-route (another origin)": {
+  "status": 404,
+  "body": "Not found",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin"
+  }
+ },
+ "OPTIONS /no-such-route (another origin)": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin"
+  }
+ },
+ "GET /leaderboards/board-a (no Origin)": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetLeaderboard",
+   "args": [
+    "<env>",
+    "board-a",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetLeaderboard",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin"
+  }
+ },
+ "OPTIONS /leaderboards/board-a (no Origin)": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin"
+  }
+ },
+ "GET /leaderboards/board-a (another origin)": {
+  "status": 299,
+  "body": {
+   "handler": "handleGetLeaderboard",
+   "args": [
+    "<env>",
+    "board-a",
+    "<request>"
+   ]
+  },
+  "headers": {
+   "content-type": "application/json",
+   "x-handler": "handleGetLeaderboard",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin"
+  }
+ },
+ "OPTIONS /leaderboards/board-a (another origin)": {
+  "status": 204,
+  "body": "",
+  "headers": {
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin"
+  }
+ },
+ "GET /csvs/throw-here": {
+  "status": 500,
+  "body": "Internal error",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin",
+   "access-control-allow-origin": "http://site.localhost:4114",
+   "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+   "access-control-allow-headers": "Authorization, Content-Type",
+   "access-control-max-age": "86400"
+  }
+ },
+ "GET /csvs/throw-here (no Origin)": {
+  "status": 500,
+  "body": "Internal error",
+  "headers": {
+   "content-type": "text/plain;charset=UTF-8",
+   "vary": "Origin",
+   "cross-origin-resource-policy": "cross-origin"
+  }
+ }
+}

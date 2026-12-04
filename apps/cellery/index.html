@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <!-- The title, the description, the icons and the share tags come from the site config
+         (src/site.meta.ts), written into the head by vite/site-head.ts. -->
+
+    <!-- Stale-shell rescue.
+         Every deploy renames the hashed files under /assets. If an old shell is
+         still around — a service worker that hasn't rotated, or an HTML copy in
+         the browser's cache — it asks for asset names this deploy no longer has
+         and the app never boots. Nothing inside the bundle can fix that, since
+         the bundle is the thing that failed to load, so this has to live in the
+         shell as a classic script, registered before the module it rescues.
+         Resource load errors don't bubble, hence the capture phase. -->
+    <script>
+      window.addEventListener(
+        'error',
+        function (event) {
+          var el = event.target;
+          if (!el || !el.tagName) return;
+          if (el.tagName !== 'SCRIPT' && el.tagName !== 'LINK') return;
+          if ((el.src || el.href || '').indexOf('/assets/') === -1) return;
+          // Once per tab. If a reload doesn't fix it the cause is something
+          // else, and looping would only bury the real error.
+          try {
+            if (sessionStorage.getItem('tpg-stale-shell')) return;
+            sessionStorage.setItem('tpg-stale-shell', '1');
+          } catch (e) {}
+          // Unregister only — never clear Cache Storage. The old worker keeps
+          // controlling this page until it unloads, so deleting the precache
+          // underneath it leaves it serving navigations from a cache that is no
+          // longer there: ERR_FAILED on every soft reload, fine on a hard one.
+          // Dropping the registration is enough; a fresh worker precaches again
+          // on the way back up.
+          //
+          // The browser's own cache needs separate handling. A dead asset used
+          // to come back as the app shell with a year of immutable caching
+          // stamped on it, so the wrong answer could be pinned to that URL for
+          // a year — which is why refreshing did nothing and only a private
+          // window looked healthy. Re-fetching past the cache replaces those
+          // entries before we reload. (The server no longer answers that way,
+          // but browsers that already believed it still need convincing.)
+          var reload = function () {
+            location.reload();
+          };
+          var bust = function (u) {
+            try {
+              return fetch(u, { cache: 'reload' }).catch(function () {});
+            } catch (e) {
+              return Promise.resolve();
+            }
+          };
+          var unregister =
+            navigator.serviceWorker && navigator.serviceWorker.getRegistrations
+              ? navigator.serviceWorker.getRegistrations().then(function (regs) {
+                  return Promise.all(
+                    regs.map(function (r) {
+                      return r.unregister();
+                    })
+                  );
+                })
+              : Promise.resolve();
+          unregister
+            .then(function () {
+              return Promise.all([bust(location.href), bust(el.src || el.href)]);
+            })
+            .then(reload, reload);
+        },
+        true
+      );
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Big+Shoulders+Display:wght@600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

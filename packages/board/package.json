@@ -1,0 +1,33 @@
+{
+  "name": "@tpg-kit/board",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The public board's engine: the baked, privacy-safe snapshot, public ids, the live round's feed and fold, the Scoring page's sandbox and score breakdowns, page meta, the seed pool, the field strength (strength, seeds and territory over the seed pool), and the analyse and Discord links; the community seasons' views, tables and tracker KML; and the games directory's scoring, display helpers and sheets parser",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./live-feed": "./src/live-feed.ts",
+    "./season-kml": "./src/season/kml.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/format": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/import": "workspace:*",
+    "@tpg-kit/kml": "workspace:*",
+    "@tpg-kit/links": "workspace:*",
+    "@tpg-kit/scoring": "workspace:*",
+    "@tpg-kit/targets": "workspace:*",
+    "@tpg-kit/worldcup": "workspace:*"
+  },
+  "devDependencies": {
+    "@tpg-kit/tracker": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

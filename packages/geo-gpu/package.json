@@ -1,0 +1,24 @@
+{
+  "name": "@tpg-kit/geo-gpu",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The optional WebGPU accelerator for @tpg-kit/geo: the two-phase midpoint search between two lists, ranked on the GPU in f32 and finished on the CPU in f64",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@webgpu/types": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

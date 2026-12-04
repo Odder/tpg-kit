@@ -1,0 +1,27 @@
+{
+  "name": "@tpg-kit/explorer",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tracker Explorer's engine: every tracked submission as one typed-array table, one query over it (players, games, area), the lenses, focus views, games search, per-row paint, URL state and CSV of a selection, and the tiler that cuts the submissions into vector tiles, with its worker's message handler",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/tracker": "workspace:*"
+  },
+  "devDependencies": {
+    "@mapbox/vector-tile": "catalog:",
+    "@tpg-kit/import": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "pbf": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

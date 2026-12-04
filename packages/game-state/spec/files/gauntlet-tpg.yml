@@ -1,0 +1,65 @@
+# TPG (Travel Picture Game) — game state
+# Mode: gauntlet | 1 point target | 1 player per team
+#
+# Same structure as standard-tpg.yml. Gauntlet typically runs many rounds with
+# elimination, but the standard says NOTHING about how elimination works —
+# that's the implementation's job. Mode-specific data (if any) lives in `ext`.
+
+tpgVersion: "0.2.0"
+
+id: "game_002"
+title: "Gauntlet TPG"
+mode: gauntlet
+season: 1
+subSeason: "A"
+
+# Timestamps are ISO-8601, always UTC. Use null for what hasn't happened yet.
+createdAt: "2026-06-21T09:00:00Z"
+startsAt: "2026-06-21T09:30:00Z"
+endsAt: null              # game still in progress
+
+participants:
+  - id: "player-a"
+    name: "Player A"
+  - id: "player-b"
+    name: "Player B"
+  - id: "player-c"
+    name: "Player C"
+
+rounds:
+  - id: "r1"
+    title: "Round 1"
+    startsAt: "2026-06-21T09:30:00Z"
+    endsAt: "2026-06-21T09:50:00Z"
+
+    targets:
+      - type: point
+        at: { lat: 12.0, lon: 13.0 }
+
+    submissions:
+      - by: "player-a"
+        photos:
+          - url: "https://cdn.example.com/r1/player-a.jpg"
+            at: { lat: 12.3, lon: 13.2 }
+        score: 71
+      - by: "player-b"
+        photos:
+          - url: "https://cdn.example.com/r1/player-b.jpg"
+            at: { lat: 12.1, lon: 13.05 }
+        score: 90
+      - by: "player-c"
+        photos:
+          - url: "https://cdn.example.com/r1/player-c.jpg"
+            at: { lat: 13.4, lon: 14.0 }
+        score: 22
+
+  - id: "r2"
+    title: "Round 2"
+    startsAt: null            # not started
+    endsAt: null
+    targets:
+      - type: point
+        at: { lat: 15.0, lon: 16.0 }
+    submissions: []           # not played yet
+
+ext: {}

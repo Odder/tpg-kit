@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "@tpg-kit/tsconfig/ui.json",
+  "include": ["src"],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/**/*.test-utils.ts",
+    "src/**/*.test-utils.tsx",
+    "src/test-setup.ts",
+    "src/__fixtures__"
+  ]
+}

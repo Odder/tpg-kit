@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dist-labs/
+.wrangler/
+coverage/
+*.log
+*.tsbuildinfo
+.env*
+!.env.example
+.DS_Store
+
+# The private repo's checkout (docs/architecture.md#the-private-checkout)
+/private/
+.idea/
+
+# The gallery's browser run writes its screenshots here (tools/gallery/scripts/shoot.mjs): artefacts, never goldens.
+/.gallery-shots/

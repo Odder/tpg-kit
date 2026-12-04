@@ -1,0 +1,4 @@
+# The geocoding build's downloads and scratch (scripts/build-geocoding.py, check-geocoding.py,
+# geocoding-inspect.ts). About 1.6 GB: never committed.
+.cache/
+__pycache__/

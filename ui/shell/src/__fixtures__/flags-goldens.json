@@ -1,0 +1,1021 @@
+{
+ "source": "tpg-kit ui/shell/src/flags/flags.equivalence.test.ts @ 3dba00342e",
+ "recordedWith": {
+  "vitest": "4.0.16"
+ },
+ "search 0": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1"
+ ],
+ "search 1": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1"
+ ],
+ "search 2": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 1"
+ ],
+ "search 3": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 1"
+ ],
+ "search 4": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false}\"]] memo true runs 1"
+ ],
+ "search 5": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"analysisLinks\\\":false}\"]] memo true runs 1"
+ ],
+ "search 6": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true}\"]] memo false runs 1"
+ ],
+ "search 7": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 1"
+ ],
+ "search 8": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1"
+ ],
+ "search 9": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true}\"]] memo false runs 1"
+ ],
+ "search 10": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"botHook\\\":true}\"]] memo false runs 1"
+ ],
+ "search 11": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1"
+ ],
+ "search 12": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1"
+ ],
+ "search 13": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1"
+ ],
+ "search 14": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1"
+ ],
+ "search 15": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 1"
+ ],
+ "search 16": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":true}\"]] memo false runs 1"
+ ],
+ "stored 0": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1"
+ ],
+ "stored 1": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 1"
+ ],
+ "stored 2": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 1"
+ ],
+ "stored 3": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"not json\"]] memo false runs 1"
+ ],
+ "stored 4": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"[]\"]] memo false runs 1"
+ ],
+ "stored 5": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"[true]\"]] memo false runs 1"
+ ],
+ "stored 6": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"unknown\\\":true,\\\"botHook\\\":true}\"]] memo false runs 1"
+ ],
+ "stored 7": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo false runs 1"
+ ],
+ "stored 8": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":false}\"]] memo false runs 1"
+ ],
+ "stored 9": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"botHook\\\":false,\\\"analysisLinks\\\":true}\"]] memo false runs 1"
+ ],
+ "stored 10": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"null\"]] memo false runs 1"
+ ],
+ "stored 11": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"5\"]] memo false runs 1"
+ ],
+ "stored 12": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"\\\"str\\\"\"]] memo false runs 1"
+ ],
+ "stored 13": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{}\"]] memo false runs 1"
+ ],
+ "stored 14": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"__proto__\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 1"
+ ],
+ "storage none": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [] memo true runs 1",
+  "set botHook true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [true,false,false,true] stored [] memo true runs 2",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [] memo false runs 3"
+ ],
+ "storage throws": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [] memo true runs 1",
+  "set botHook true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [true,false,false,true] stored [] memo true runs 2",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [] memo false runs 3"
+ ],
+ "storage full": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [] memo true runs 1",
+  "set botHook true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [true,false,false,true] stored [] memo true runs 2",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [] memo false runs 3"
+ ],
+ "no window": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 1",
+  "parse null -> null",
+  "parse \"\" -> {}",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 2"
+ ],
+ "a space after the minus": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 1",
+  "parse \"- botHook\" -> {\"botHook\":false}",
+  "parse \" - analysisLinks ,-  pairingFormats\" -> {\"analysisLinks\":false,\"pairingFormats\":false}",
+  "parse \"- \" -> {}"
+ ],
+ "seeded 0": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"[true]\"]] memo false runs 1",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false}\"]] memo false runs 2",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true}\"]] memo false runs 3",
+  "set botHook true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":true} enabled [false,false,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"botHook\\\":true}\"]] memo false runs 4",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":true} enabled [false,false,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"botHook\\\":true}\"]] memo false runs 5"
+ ],
+ "seeded 1": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true}\"]] memo false runs 1",
+  "parse \" botHook \" -> {\"botHook\":true}",
+  "parse \" botHook ,toString,nope\" -> {\"botHook\":true,\"toString\":true}",
+  "parse \"fairDraw,pairingFormats,pairingFormats\" -> {\"fairDraw\":true,\"pairingFormats\":true}",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":true}\"]] memo false runs 2",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":true}\"]] memo false runs 3",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":true}\"]] memo false runs 4"
+ ],
+ "seeded 2": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 1",
+  "parse null -> null",
+  "parse null -> null",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 2",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 3",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"pairingFormats\\\":true}\"]] memo false runs 4"
+ ],
+ "seeded 3": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 1"
+ ],
+ "seeded 4": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 1",
+  "parse \"-analysisLinks,-analysisLinks,-analysisLinks\" -> {\"analysisLinks\":false}",
+  "parse \",,\" -> {}",
+  "parse \"FAIRDRAW,\" -> {}",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"fairDraw\\\":false,\\\"botHook\\\":false}\"]] memo false runs 2",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"fairDraw\\\":false,\\\"botHook\\\":false,\\\"analysisLinks\\\":false}\"]] memo false runs 3",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"fairDraw\\\":false,\\\"botHook\\\":false,\\\"analysisLinks\\\":true}\"]] memo false runs 4",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"fairDraw\\\":false,\\\"botHook\\\":false,\\\"analysisLinks\\\":true}\"]] memo false runs 5",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"fairDraw\\\":false,\\\"botHook\\\":false,\\\"analysisLinks\\\":true}\"]] memo false runs 6",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"fairDraw\\\":false,\\\"botHook\\\":false,\\\"analysisLinks\\\":true}\"]] memo false runs 7"
+ ],
+ "seeded 5": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo false runs 1"
+ ],
+ "seeded 6": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 1",
+  "parse null -> null",
+  "parse \"\" -> {}",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 2",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo false runs 3",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"botHook\\\":false}\"]] memo false runs 4",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"botHook\\\":false,\\\"pairingFormats\\\":false}\"]] memo false runs 5",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"botHook\\\":false,\\\"pairingFormats\\\":false}\"]] memo false runs 6"
+ ],
+ "seeded 7": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false}\"]] memo true runs 1",
+  "parse \"\" -> {}",
+  "set botHook false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false}\"]] memo true runs 2",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"botHook\\\":false}\"]] memo false runs 3"
+ ],
+ "seeded 8": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \"\" -> {}",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 2",
+  "set analysisLinks null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 3",
+  "set pairingFormats null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 4",
+  "set botHook null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 5",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 6"
+ ],
+ "seeded 9": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false}\"]] memo false runs 2"
+ ],
+ "seeded 10": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \"\" -> {}",
+  "parse \"-\" -> {}",
+  "parse \"fairDraw,-analysisLinks\" -> {\"fairDraw\":true,\"analysisLinks\":false}",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false}\"]] memo false runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true}\"]] memo false runs 3",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true}\"]] memo false runs 4",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 5",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 6"
+ ],
+ "seeded 11": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \"FAIRDRAW,-fairDraw\" -> {\"fairDraw\":false}",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true}\"]] memo false runs 3",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true}\"]] memo false runs 4",
+  "set botHook true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":true} enabled [false,true,false,true] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true,\\\"botHook\\\":true}\"]] memo false runs 5",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true,\\\"botHook\\\":true,\\\"analysisLinks\\\":true}\"]] memo false runs 6"
+ ],
+ "seeded 12": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true}\"]] memo false runs 1",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":false}\"]] memo false runs 2"
+ ],
+ "seeded 13": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":false}\"]] memo true runs 1",
+  "parse \"\" -> {}",
+  "parse \"-analysisLinks,-fairDraw\" -> {\"analysisLinks\":false,\"fairDraw\":false}",
+  "set pairingFormats null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":false}\"]] memo true runs 2",
+  "set analysisLinks true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [true,false,true,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":false}\"]] memo true runs 3",
+  "set analysisLinks null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":false}\"]] memo true runs 4"
+ ],
+ "seeded 14": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 1",
+  "parse \"-analysisLinks,pairingFormats\" -> {\"analysisLinks\":false,\"pairingFormats\":true}",
+  "parse \"-\" -> {}",
+  "parse null -> null",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 2",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 3",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 4",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 5",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 6",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 7"
+ ],
+ "seeded 15": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":true}\"]] memo false runs 1",
+  "parse \"fairDraw\" -> {\"fairDraw\":true}",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":true}\"]] memo false runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":true}\"]] memo false runs 3"
+ ],
+ "seeded 16": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":true}\"]] memo false runs 1",
+  "parse \"-analysisLinks\" -> {\"analysisLinks\":false}",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":false}\"]] memo false runs 2"
+ ],
+ "seeded 17": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \", ,\" -> {}",
+  "parse \"--botHook,-fairDraw,toString\" -> {\"fairDraw\":false,\"toString\":true}",
+  "parse null -> null",
+  "set botHook true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"botHook\\\":true}\"]] memo false runs 2"
+ ],
+ "seeded 18": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 1",
+  "parse \"\" -> {}",
+  "parse \"\" -> {}",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"analysisLinks\\\":true}\"]] memo false runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true}\"]] memo false runs 3",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":false}\"]] memo false runs 4",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"analysisLinks\\\":true,\\\"botHook\\\":false}\"]] memo false runs 5",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"botHook\\\":false}\"]] memo false runs 6"
+ ],
+ "seeded 19": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 1",
+  "parse \"pairingFormats\" -> {\"pairingFormats\":true}",
+  "parse \"\" -> {}",
+  "set pairingFormats false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"pairingFormats\\\":false}\"]] memo true runs 2",
+  "set analysisLinks null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"pairingFormats\\\":false}\"]] memo true runs 3",
+  "set pairingFormats false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"pairingFormats\\\":false}\"]] memo true runs 4",
+  "set botHook false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"pairingFormats\\\":false,\\\"botHook\\\":false}\"]] memo true runs 5",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"pairingFormats\\\":false,\\\"botHook\\\":false}\"]] memo true runs 6"
+ ],
+ "seeded 20": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"not json\"]] memo false runs 1",
+  "parse \"fairDraw\" -> {\"fairDraw\":true}",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"not json\"]] memo false runs 2"
+ ],
+ "seeded 21": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \"fairDraw\" -> {\"fairDraw\":true}",
+  "parse null -> null",
+  "parse \"pairingFormats\" -> {\"pairingFormats\":true}",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [] memo false runs 2",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [] memo false runs 3",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [] memo false runs 4",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [] memo false runs 5",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [true,true,false,false] stored [] memo true runs 6"
+ ],
+ "seeded 22": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"null\"]] memo false runs 1",
+  "parse \" botHook , \" -> {\"botHook\":true}",
+  "parse \"fairDraw, \" -> {\"fairDraw\":true}",
+  "parse \" botHook ,--botHook\" -> {\"botHook\":true}",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"null\"]] memo false runs 2",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"null\"]] memo false runs 3"
+ ],
+ "seeded 23": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 2"
+ ],
+ "seeded 24": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":true}\"]] memo false runs 1",
+  "parse \"--botHook,,-fairDraw\" -> {\"fairDraw\":false}",
+  "parse \" \" -> {}",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":true} enabled [false,true,false,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false,\\\"pairingFormats\\\":true,\\\"botHook\\\":true}\"]] memo false runs 2",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":true} enabled [false,true,false,true] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true,\\\"botHook\\\":true}\"]] memo false runs 3",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false,\\\"botHook\\\":true}\"]] memo false runs 4",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [true,false,false,true] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false,\\\"botHook\\\":true,\\\"fairDraw\\\":true}\"]] memo true runs 5",
+  "set analysisLinks null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [true,false,false,true] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false,\\\"botHook\\\":true,\\\"fairDraw\\\":true}\"]] memo true runs 6"
+ ],
+ "seeded 25": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"__proto__\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 1",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"__proto__\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 2",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"__proto__\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 3",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"__proto__\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 4",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"__proto__\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 5",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"__proto__\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 6"
+ ],
+ "seeded 26": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \"nope\" -> {}",
+  "parse null -> null",
+  "parse \"-fairDraw,-\" -> {\"fairDraw\":false}",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true}\"]] memo false runs 2",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [true,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"fairDraw\\\":true}\"]] memo true runs 3",
+  "set pairingFormats null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [true,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"fairDraw\\\":true}\"]] memo true runs 4",
+  "set analysisLinks true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [true,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"fairDraw\\\":true}\"]] memo true runs 5",
+  "set pairingFormats true snapshot {\"fairDraw\":true,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [true,true,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"fairDraw\\\":true,\\\"pairingFormats\\\":true}\"]] memo true runs 6"
+ ],
+ "seeded 27": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true}\"]] memo false runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true}\"]] memo false runs 3",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true}\"]] memo false runs 4"
+ ],
+ "seeded 28": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true}\"]] memo false runs 1",
+  "parse \"nope\" -> {}",
+  "parse \"--botHook\" -> {}",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"analysisLinks\\\":true}\"]] memo false runs 2"
+ ],
+ "seeded 29": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"pairingFormats\\\":true}\"]] memo false runs 3",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":true}\"]] memo false runs 4"
+ ],
+ "seeded 30": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \",toString\" -> {\"toString\":true}",
+  "parse null -> null",
+  "parse \" botHook \" -> {\"botHook\":true}",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 2",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"botHook\\\":false}\"]] memo false runs 3",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 4",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 5",
+  "set botHook false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false}\"]] memo true runs 6",
+  "set botHook null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 7"
+ ],
+ "seeded 31": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"botHook\\\":true}\"]] memo false runs 1",
+  "parse \"\" -> {}",
+  "parse \"nope\" -> {}",
+  "parse \"toString, \" -> {\"toString\":true}",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"botHook\\\":true}\"]] memo false runs 2",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"botHook\\\":true}\"]] memo false runs 3"
+ ],
+ "seeded 32": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"\\\"str\\\"\"]] memo false runs 1",
+  "parse \" ,toString\" -> {\"toString\":true}",
+  "parse \"--botHook,--botHook\" -> {}",
+  "parse \",FAIRDRAW\" -> {}",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"\\\"str\\\"\"]] memo false runs 2",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [true,true,true,false] stored [[\"tpg_flags\",\"\\\"str\\\"\"]] memo true runs 3"
+ ],
+ "seeded 33": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo false runs 1"
+ ],
+ "seeded 34": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \" botHook ,--botHook,toString\" -> {\"botHook\":true,\"toString\":true}",
+  "parse \"fairDraw,-analysisLinks,-\" -> {\"fairDraw\":true,\"analysisLinks\":false}",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 2",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 3",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 4"
+ ],
+ "seeded 35": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"[]\"]] memo true runs 1",
+  "parse \"-fairDraw,toString\" -> {\"fairDraw\":false,\"toString\":true}",
+  "parse \"\" -> {}",
+  "set pairingFormats false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"[]\"]] memo true runs 2",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"[]\"]] memo true runs 3",
+  "set analysisLinks null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"[]\"]] memo true runs 4",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"[]\"]] memo true runs 5",
+  "set botHook true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [true,false,false,true] stored [[\"tpg_flags\",\"[]\"]] memo true runs 6",
+  "set botHook false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"[]\"]] memo true runs 7"
+ ],
+ "seeded 36": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo false runs 1",
+  "parse \"pairingFormats,fairDraw, \" -> {\"pairingFormats\":true,\"fairDraw\":true}",
+  "parse \" ,-\" -> {}",
+  "parse \"--botHook\" -> {}",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo false runs 2",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo false runs 3",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo false runs 4"
+ ],
+ "seeded 37": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo false runs 1",
+  "parse \", botHook \" -> {\"botHook\":true}",
+  "parse null -> null",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo false runs 2",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo false runs 3",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo false runs 4",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo false runs 5"
+ ],
+ "seeded 38": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \"-fairDraw\" -> {\"fairDraw\":false}"
+ ],
+ "seeded 39": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false}\"]] memo false runs 2",
+  "set botHook true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false,\\\"botHook\\\":true}\"]] memo false runs 3",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false,\\\"botHook\\\":false}\"]] memo false runs 4"
+ ],
+ "seeded 40": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 1",
+  "parse \"toString,toString\" -> {\"toString\":true}",
+  "set botHook false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false}\"]] memo true runs 2",
+  "set pairingFormats null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false}\"]] memo true runs 3",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"botHook\\\":false}\"]] memo false runs 4",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"botHook\\\":false}\"]] memo false runs 5",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"botHook\\\":false,\\\"analysisLinks\\\":true}\"]] memo false runs 6",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"analysisLinks\\\":true}\"]] memo false runs 7"
+ ],
+ "seeded 41": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \" ,nope,-fairDraw\" -> {\"fairDraw\":false}",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true}\"]] memo false runs 2",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true}\"]] memo false runs 3"
+ ],
+ "seeded 42": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 1",
+  "parse null -> null",
+  "parse \"nope,-\" -> {}",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"pairingFormats\\\":true}\"]] memo false runs 2",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"pairingFormats\\\":true}\"]] memo false runs 3",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":true}\"]] memo false runs 4",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":true}\"]] memo false runs 5",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"analysisLinks\\\":true}\"]] memo false runs 6",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"analysisLinks\\\":true}\"]] memo false runs 7"
+ ],
+ "seeded 43": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"__proto__\\\":true,\\\"fairDraw\\\":false}\"]] memo true runs 1",
+  "parse \"\" -> {}",
+  "parse null -> null",
+  "parse \"-fairDraw,-fairDraw\" -> {\"fairDraw\":false}",
+  "set botHook true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [true,false,false,true] stored [[\"tpg_flags\",\"{\\\"__proto__\\\":true,\\\"fairDraw\\\":false}\"]] memo true runs 2",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"__proto__\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 3",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [true,false,false,true] stored [[\"tpg_flags\",\"{\\\"__proto__\\\":true,\\\"fairDraw\\\":false}\"]] memo true runs 4",
+  "set analysisLinks true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":true} enabled [true,false,true,true] stored [[\"tpg_flags\",\"{\\\"__proto__\\\":true,\\\"fairDraw\\\":false}\"]] memo true runs 5"
+ ],
+ "seeded 44": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":false}\"]] memo false runs 1",
+  "parse \"pairingFormats, ,-fairDraw\" -> {\"pairingFormats\":true,\"fairDraw\":false}",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":false,\\\"pairingFormats\\\":false}\"]] memo false runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":false,\\\"pairingFormats\\\":true}\"]] memo false runs 3",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":false,\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":false}\"]] memo false runs 4"
+ ],
+ "seeded 45": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"botHook\\\":true}\"]] memo false runs 1",
+  "parse \"\" -> {}",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [true,false,false,true] stored [[\"tpg_flags\",\"{\\\"botHook\\\":true,\\\"fairDraw\\\":true}\"]] memo true runs 2",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"botHook\\\":true}\"]] memo false runs 3"
+ ],
+ "seeded 46": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false}\"]] memo true runs 1",
+  "parse null -> null",
+  "parse \"fairDraw,--botHook, botHook \" -> {\"fairDraw\":true,\"botHook\":true}",
+  "parse \"fairDraw\" -> {\"fairDraw\":true}"
+ ],
+ "seeded 47": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"null\"]] memo false runs 1",
+  "parse \"-fairDraw, ,pairingFormats\" -> {\"fairDraw\":false,\"pairingFormats\":true}",
+  "set botHook true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"null\"]] memo false runs 2",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"null\"]] memo false runs 3",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":true} enabled [false,true,false,true] stored [[\"tpg_flags\",\"null\"]] memo false runs 4",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":true} enabled [false,true,false,true] stored [[\"tpg_flags\",\"null\"]] memo false runs 5",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"null\"]] memo false runs 6",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"null\"]] memo false runs 7"
+ ],
+ "seeded 48": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse null -> null",
+  "parse \"\" -> {}",
+  "parse \"-analysisLinks\" -> {\"analysisLinks\":false}",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 2",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [] memo true runs 3",
+  "set botHook true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [true,false,false,true] stored [] memo true runs 4",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [true,false,false,true] stored [] memo true runs 5",
+  "set pairingFormats true snapshot {\"fairDraw\":true,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":true} enabled [true,true,false,true] stored [] memo true runs 6",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":true} enabled [false,true,false,true] stored [] memo false runs 7"
+ ],
+ "seeded 49": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 1",
+  "parse \"--botHook\" -> {}",
+  "parse \" , botHook \" -> {\"botHook\":true}",
+  "parse \"\" -> {}"
+ ],
+ "seeded 50": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false}\"]] memo true runs 1",
+  "parse \" botHook ,,pairingFormats\" -> {\"botHook\":true,\"pairingFormats\":true}",
+  "parse null -> null",
+  "parse \"\" -> {}"
+ ],
+ "seeded 51": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"[]\"]] memo false runs 1",
+  "parse \"-fairDraw,toString\" -> {\"fairDraw\":false,\"toString\":true}",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true}\"]] memo false runs 2"
+ ],
+ "seeded 52": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"analysisLinks\\\":false}\"]] memo true runs 1"
+ ],
+ "seeded 53": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \"fairDraw,--botHook\" -> {\"fairDraw\":true}",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 2",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 3"
+ ],
+ "seeded 54": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo false runs 1",
+  "parse \"\" -> {}",
+  "parse \"toString,--botHook,\" -> {\"toString\":true}",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo false runs 2"
+ ],
+ "seeded 55": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true}\"]] memo false runs 1",
+  "parse \" ,,--botHook\" -> {}",
+  "parse \"-analysisLinks, botHook ,pairingFormats\" -> {\"analysisLinks\":false,\"botHook\":true,\"pairingFormats\":true}",
+  "parse \"-fairDraw,FAIRDRAW\" -> {\"fairDraw\":false}",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"analysisLinks\\\":false}\"]] memo false runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"analysisLinks\\\":false,\\\"pairingFormats\\\":true}\"]] memo false runs 3",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"analysisLinks\\\":false,\\\"pairingFormats\\\":false}\"]] memo false runs 4",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"analysisLinks\\\":false,\\\"pairingFormats\\\":false,\\\"fairDraw\\\":false}\"]] memo false runs 5"
+ ],
+ "seeded 56": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo false runs 1",
+  "parse \"nope,toString\" -> {\"toString\":true}",
+  "parse \"\" -> {}",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [true,true,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 2",
+  "set pairingFormats false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 3"
+ ],
+ "seeded 57": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true}\"]] memo false runs 1",
+  "parse \",pairingFormats\" -> {\"pairingFormats\":true}",
+  "parse \"-fairDraw,-fairDraw\" -> {\"fairDraw\":false}",
+  "parse \"fairDraw\" -> {\"fairDraw\":true}"
+ ],
+ "seeded 58": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true}\"]] memo false runs 1",
+  "parse \"pairingFormats,toString\" -> {\"pairingFormats\":true,\"toString\":true}",
+  "parse \"fairDraw,-,nope\" -> {\"fairDraw\":true}",
+  "parse \"\" -> {}",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true}\"]] memo false runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":true}\"]] memo false runs 3",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":true}\"]] memo false runs 4",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":true}\"]] memo false runs 5",
+  "set botHook true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":true,\\\"botHook\\\":true}\"]] memo false runs 6",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":true} enabled [false,true,false,true] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":false,\\\"botHook\\\":true}\"]] memo false runs 7"
+ ],
+ "seeded 59": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \"toString\" -> {\"toString\":true}",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true}\"]] memo false runs 2",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":false}\"]] memo false runs 3",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true}\"]] memo false runs 4",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":true}\"]] memo false runs 5",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":true}\"]] memo false runs 6",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [true,true,true,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":true,\\\"fairDraw\\\":true}\"]] memo true runs 7"
+ ],
+ "seeded 60": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false}\"]] memo false runs 2"
+ ],
+ "seeded 61": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{}\"]] memo false runs 1",
+  "parse \"\" -> {}",
+  "parse \"\" -> {}",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false}\"]] memo false runs 2",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false,\\\"analysisLinks\\\":false}\"]] memo false runs 3",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false,\\\"analysisLinks\\\":false}\"]] memo false runs 4",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":false}\"]] memo false runs 5",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":false,\\\"botHook\\\":false}\"]] memo false runs 6",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":false,\\\"botHook\\\":false,\\\"fairDraw\\\":false}\"]] memo false runs 7"
+ ],
+ "seeded 62": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"\\\"str\\\"\"]] memo false runs 1",
+  "parse \"\" -> {}"
+ ],
+ "seeded 63": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \"\" -> {}",
+  "parse \"\" -> {}",
+  "parse \" ,-,pairingFormats\" -> {\"pairingFormats\":true}",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 2"
+ ],
+ "seeded 64": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true}\"]] memo false runs 3",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":false}\"]] memo false runs 4",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":false,\\\"botHook\\\":false}\"]] memo false runs 5",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false,\\\"botHook\\\":false}\"]] memo false runs 6",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"botHook\\\":false}\"]] memo false runs 7"
+ ],
+ "seeded 65": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":true}\"]] memo false runs 1",
+  "parse \"-,-analysisLinks,nope\" -> {\"analysisLinks\":false}",
+  "parse \"toString,-, \" -> {\"toString\":true}",
+  "parse \"\" -> {}",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":true}\"]] memo false runs 2",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":true} enabled [false,false,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":false,\\\"botHook\\\":true}\"]] memo false runs 3",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":true} enabled [false,false,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":false,\\\"botHook\\\":true}\"]] memo false runs 4",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":false,\\\"botHook\\\":false}\"]] memo false runs 5",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":false,\\\"botHook\\\":false}\"]] memo false runs 6"
+ ],
+ "seeded 66": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"5\"]] memo true runs 1",
+  "parse \" botHook ,-fairDraw\" -> {\"botHook\":true,\"fairDraw\":false}",
+  "parse \"toString,FAIRDRAW,FAIRDRAW\" -> {\"toString\":true}",
+  "set analysisLinks null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"5\"]] memo true runs 2",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"5\"]] memo false runs 3",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"5\"]] memo false runs 4",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"5\"]] memo true runs 5",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"5\"]] memo true runs 6"
+ ],
+ "seeded 67": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false}\"]] memo true runs 1",
+  "parse \"-analysisLinks,nope\" -> {\"analysisLinks\":false}",
+  "parse \"nope\" -> {}",
+  "set pairingFormats null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false}\"]] memo true runs 2",
+  "set analysisLinks true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [true,false,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false,\\\"analysisLinks\\\":true}\"]] memo true runs 3"
+ ],
+ "seeded 68": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo false runs 1",
+  "parse \" \" -> {}",
+  "parse \"\" -> {}",
+  "parse \"\" -> {}",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"botHook\\\":false}\"]] memo false runs 2"
+ ],
+ "seeded 69": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"analysisLinks\\\":false}\"]] memo true runs 1",
+  "parse \"toString\" -> {\"toString\":true}",
+  "parse \" botHook \" -> {\"botHook\":true}",
+  "parse null -> null"
+ ],
+ "seeded 70": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":false}\"]] memo true runs 1",
+  "parse null -> null"
+ ],
+ "seeded 71": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 2",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 3",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 4"
+ ],
+ "seeded 72": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":true}\"]] memo false runs 1",
+  "parse \"toString,\" -> {\"toString\":true}",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 2",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":true} enabled [false,false,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":false,\\\"botHook\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 3"
+ ],
+ "seeded 73": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [] memo false runs 1",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [] memo false runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":true} enabled [false,true,false,true] stored [] memo false runs 3",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":true} enabled [true,true,false,true] stored [] memo true runs 4",
+  "set pairingFormats false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [true,false,false,true] stored [] memo true runs 5"
+ ],
+ "seeded 74": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false}\"]] memo true runs 1"
+ ],
+ "seeded 75": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \"-,\" -> {}",
+  "parse null -> null",
+  "parse \"pairingFormats,nope\" -> {\"pairingFormats\":true}",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false}\"]] memo false runs 2",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false,\\\"fairDraw\\\":true}\"]] memo true runs 3",
+  "set analysisLinks true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [true,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"fairDraw\\\":true}\"]] memo true runs 4",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true}\"]] memo false runs 5",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":false}\"]] memo false runs 6",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false}\"]] memo false runs 7"
+ ],
+ "seeded 76": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"analysisLinks\\\":false}\"]] memo true runs 1",
+  "parse \"fairDraw,FAIRDRAW,-analysisLinks\" -> {\"fairDraw\":true,\"analysisLinks\":false}",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false}\"]] memo false runs 2",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false}\"]] memo false runs 3",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false}\"]] memo false runs 4"
+ ],
+ "seeded 77": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"__proto__\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 1",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"pairingFormats\\\":false}\"]] memo false runs 2",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 3",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"analysisLinks\\\":false}\"]] memo false runs 4",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"analysisLinks\\\":false}\"]] memo false runs 5",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"analysisLinks\\\":false}\"]] memo false runs 6",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"analysisLinks\\\":false}\"]] memo true runs 7"
+ ],
+ "seeded 78": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \"\" -> {}",
+  "parse \"FAIRDRAW,nope,nope\" -> {}",
+  "parse \"fairDraw,--botHook, \" -> {\"fairDraw\":true}",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 2",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 3",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true}\"]] memo false runs 4"
+ ],
+ "seeded 79": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \",nope,fairDraw\" -> {\"fairDraw\":true}",
+  "parse \"-analysisLinks\" -> {\"analysisLinks\":false}",
+  "set botHook true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"botHook\\\":true}\"]] memo false runs 2"
+ ],
+ "seeded 80": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"[]\"]] memo false runs 1"
+ ],
+ "seeded 81": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \"-fairDraw,nope, botHook \" -> {\"fairDraw\":false,\"botHook\":true}",
+  "parse null -> null",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 2",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 3"
+ ],
+ "seeded 82": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 1",
+  "parse \"\" -> {}",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 2"
+ ],
+ "seeded 83": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 1",
+  "parse \"-,toString,-fairDraw\" -> {\"toString\":true,\"fairDraw\":false}",
+  "set analysisLinks null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 2"
+ ],
+ "seeded 84": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"unknown\\\":true,\\\"botHook\\\":true}\"]] memo false runs 1",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"unknown\\\":true,\\\"botHook\\\":true}\"]] memo false runs 2",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"unknown\\\":true,\\\"botHook\\\":true}\"]] memo false runs 3"
+ ],
+ "seeded 85": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"analysisLinks\\\":false}\"]] memo true runs 1",
+  "parse \"pairingFormats,pairingFormats\" -> {\"pairingFormats\":true}",
+  "parse \"-fairDraw\" -> {\"fairDraw\":false}",
+  "parse \"nope,\" -> {}",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false}\"]] memo false runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false,\\\"pairingFormats\\\":true}\"]] memo false runs 3",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false,\\\"pairingFormats\\\":true}\"]] memo false runs 4",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false,\\\"pairingFormats\\\":true}\"]] memo false runs 5",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false,\\\"pairingFormats\\\":true}\"]] memo false runs 6"
+ ],
+ "seeded 86": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":true}\"]] memo false runs 1",
+  "parse \"FAIRDRAW,pairingFormats\" -> {\"pairingFormats\":true}"
+ ],
+ "seeded 87": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 1",
+  "parse \"\" -> {}",
+  "parse \"\" -> {}",
+  "parse \"\" -> {}",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 2",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 3",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 4",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 5",
+  "set analysisLinks null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 6",
+  "set pairingFormats null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 7"
+ ],
+ "seeded 88": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \" botHook \" -> {\"botHook\":true}"
+ ],
+ "seeded 89": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo false runs 1",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [true,false,false,true] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo true runs 2",
+  "set botHook false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo true runs 3",
+  "set botHook false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo true runs 4",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo false runs 5",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true}\"]] memo true runs 6"
+ ],
+ "seeded 90": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \"--botHook\" -> {}",
+  "parse null -> null",
+  "parse \"--botHook,nope,pairingFormats\" -> {\"pairingFormats\":true}",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 2",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 3",
+  "set botHook true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"botHook\\\":true}\"]] memo false runs 4"
+ ],
+ "seeded 91": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"null\"]] memo false runs 1",
+  "parse \" \" -> {}",
+  "parse \"\" -> {}",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"null\"]] memo false runs 2",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"null\"]] memo false runs 3"
+ ],
+ "seeded 92": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 1",
+  "parse \"\" -> {}",
+  "parse \"nope,, \" -> {}",
+  "parse \"pairingFormats,--botHook,--botHook\" -> {\"pairingFormats\":true}",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 2",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 3",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 4",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 5",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 6"
+ ],
+ "seeded 93": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true}\"]] memo false runs 1",
+  "parse \" botHook ,FAIRDRAW, \" -> {\"botHook\":true}"
+ ],
+ "seeded 94": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true}\"]] memo false runs 1",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":false}\"]] memo false runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":true}\"]] memo false runs 3",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":true}\"]] memo false runs 4",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":false}\"]] memo false runs 5",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":false}\"]] memo false runs 6"
+ ],
+ "seeded 95": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":true}\"]] memo false runs 1",
+  "parse \"-fairDraw,,-analysisLinks\" -> {\"fairDraw\":false,\"analysisLinks\":false}",
+  "parse \",\" -> {}",
+  "parse \" ,pairingFormats, \" -> {\"pairingFormats\":true}"
+ ],
+ "seeded 96": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{}\"]] memo false runs 1",
+  "parse \"toString\" -> {\"toString\":true}",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":true} enabled [false,true,false,true] stored [[\"tpg_flags\",\"{}\"]] memo false runs 2"
+ ],
+ "seeded 97": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false}\"]] memo false runs 2",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false}\"]] memo false runs 3",
+  "set botHook true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false,\\\"botHook\\\":true}\"]] memo false runs 4",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false,\\\"botHook\\\":true}\"]] memo false runs 5"
+ ],
+ "seeded 98": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{}\"]] memo false runs 1",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{}\"]] memo false runs 2"
+ ],
+ "seeded 99": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 2",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false}\"]] memo false runs 3",
+  "set botHook true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false,\\\"botHook\\\":true}\"]] memo false runs 4",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":true} enabled [false,false,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"botHook\\\":true}\"]] memo false runs 5",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true}\"]] memo false runs 6"
+ ],
+ "seeded 100": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"pairingFormats\\\":true,\\\"botHook\\\":true}\"]] memo false runs 1",
+  "parse \"toString\" -> {\"toString\":true}",
+  "parse \"--botHook,, botHook \" -> {\"botHook\":true}",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":true} enabled [false,false,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"botHook\\\":true}\"]] memo false runs 2"
+ ],
+ "seeded 101": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"5\"]] memo false runs 1",
+  "parse \"\" -> {}",
+  "parse \"pairingFormats\" -> {\"pairingFormats\":true}",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"5\"]] memo false runs 2",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"5\"]] memo false runs 3"
+ ],
+ "seeded 102": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true}\"]] memo false runs 1",
+  "parse \" \" -> {}",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":false} enabled [false,true,true,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":true}\"]] memo false runs 2",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false,\\\"analysisLinks\\\":true}\"]] memo false runs 3",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true}\"]] memo false runs 4",
+  "set botHook true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":true} enabled [false,false,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"botHook\\\":true}\"]] memo false runs 5",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":true} enabled [true,false,true,true] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true,\\\"botHook\\\":true,\\\"fairDraw\\\":true}\"]] memo true runs 6"
+ ],
+ "seeded 103": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \"pairingFormats,-analysisLinks\" -> {\"pairingFormats\":true,\"analysisLinks\":false}",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":true}\"]] memo false runs 2"
+ ],
+ "seeded 104": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"analysisLinks\\\":false}\"]] memo true runs 1",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false}\"]] memo false runs 2",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false,\\\"pairingFormats\\\":false}\"]] memo false runs 3",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false}\"]] memo false runs 4",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false,\\\"fairDraw\\\":false}\"]] memo false runs 5",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false,\\\"fairDraw\\\":false}\"]] memo false runs 6"
+ ],
+ "seeded 105": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \"\" -> {}",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false}\"]] memo false runs 2",
+  "set botHook true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"pairingFormats\\\":false,\\\"botHook\\\":true}\"]] memo false runs 3",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"botHook\\\":true}\"]] memo false runs 4"
+ ],
+ "seeded 106": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 1",
+  "set pairingFormats null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 2",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 3",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"botHook\\\":false}\"]] memo false runs 4",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"botHook\\\":false}\"]] memo false runs 5",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false}\"]] memo true runs 6"
+ ],
+ "seeded 107": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false}\"]] memo true runs 1",
+  "parse \"fairDraw,fairDraw,FAIRDRAW\" -> {\"fairDraw\":true}",
+  "parse null -> null",
+  "set pairingFormats false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false,\\\"pairingFormats\\\":false}\"]] memo true runs 2",
+  "set botHook false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":false,\\\"pairingFormats\\\":false}\"]] memo true runs 3",
+  "set botHook true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [true,false,false,true] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"botHook\\\":true,\\\"pairingFormats\\\":false}\"]] memo true runs 4",
+  "set fairDraw false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"botHook\\\":true,\\\"pairingFormats\\\":false}\"]] memo false runs 5",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":true} enabled [false,true,false,true] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"botHook\\\":true,\\\"pairingFormats\\\":true}\"]] memo false runs 6"
+ ],
+ "seeded 108": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "parse \" ,,nope\" -> {}",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 2",
+  "set analysisLinks false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"analysisLinks\\\":false}\"]] memo true runs 3",
+  "set botHook null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"analysisLinks\\\":false}\"]] memo true runs 4",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false}\"]] memo false runs 5"
+ ],
+ "seeded 109": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 1",
+  "parse \" botHook \" -> {\"botHook\":true}",
+  "parse \"nope\" -> {}",
+  "parse \"\" -> {}",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 3",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 4",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":true,\"botHook\":true} enabled [false,true,true,true] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":\\\"yes\\\"}\"]] memo false runs 5"
+ ],
+ "seeded 110": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "set botHook true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"botHook\\\":true}\"]] memo false runs 2",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [false,false,false,true] stored [[\"tpg_flags\",\"{\\\"botHook\\\":true}\"]] memo false runs 3",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":true} enabled [true,false,false,true] stored [[\"tpg_flags\",\"{\\\"botHook\\\":true,\\\"fairDraw\\\":true}\"]] memo true runs 4",
+  "set botHook null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 5",
+  "set pairingFormats false snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"pairingFormats\\\":false}\"]] memo true runs 6",
+  "set analysisLinks true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [true,false,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"pairingFormats\\\":false,\\\"analysisLinks\\\":true}\"]] memo true runs 7"
+ ],
+ "seeded 111": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"constructor\\\":true,\\\"fairDraw\\\":false}\"]] memo false runs 1",
+  "parse \"--botHook,-analysisLinks,--botHook\" -> {\"analysisLinks\":false}",
+  "parse \"nope,--botHook,toString\" -> {\"toString\":true}"
+ ],
+ "seeded 112": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":false}\"]] memo false runs 1",
+  "parse \"-analysisLinks\" -> {\"analysisLinks\":false}",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":false}\"]] memo false runs 2",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":false,\\\"analysisLinks\\\":false}\"]] memo false runs 3",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":false,\\\"analysisLinks\\\":false}\"]] memo false runs 4",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":false,\\\"analysisLinks\\\":false,\\\"pairingFormats\\\":true}\"]] memo false runs 5"
+ ],
+ "seeded 113": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{}\"]] memo false runs 1",
+  "parse \"-\" -> {}",
+  "set botHook null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{}\"]] memo false runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{}\"]] memo false runs 3",
+  "set pairingFormats true snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{}\"]] memo false runs 4",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [false,true,false,false] stored [[\"tpg_flags\",\"{}\"]] memo false runs 5"
+ ],
+ "seeded 114": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 1",
+  "parse \"pairingFormats,nope,\" -> {\"pairingFormats\":true}",
+  "parse \"-fairDraw\" -> {\"fairDraw\":false}",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"analysisLinks\\\":false}\"]] memo false runs 2",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"analysisLinks\\\":false}\"]] memo false runs 3"
+ ],
+ "seeded 115": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 2",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false}\"]] memo false runs 3",
+  "set fairDraw null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false}\"]] memo false runs 4",
+  "set botHook false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false,\\\"botHook\\\":false}\"]] memo false runs 5",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"analysisLinks\\\":false,\\\"botHook\\\":false}\"]] memo false runs 6"
+ ],
+ "seeded 116": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 1",
+  "parse \"nope\" -> {}",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"pairingFormats\\\":false}\"]] memo false runs 2",
+  "set analysisLinks null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"pairingFormats\\\":false}\"]] memo false runs 3",
+  "set analysisLinks true snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"pairingFormats\\\":false,\\\"analysisLinks\\\":true}\"]] memo false runs 4",
+  "set pairingFormats null snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":true,\"botHook\":false} enabled [false,false,true,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"analysisLinks\\\":true}\"]] memo false runs 5"
+ ],
+ "seeded 117": [
+  "load snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 1",
+  "parse \"fairDraw\" -> {\"fairDraw\":true}",
+  "parse \"\" -> {}",
+  "parse \"-,--botHook\" -> {}",
+  "set analysisLinks null snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true}\"]] memo true runs 2",
+  "set pairingFormats true snapshot {\"fairDraw\":true,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [true,true,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"pairingFormats\\\":true}\"]] memo true runs 3",
+  "set analysisLinks false snapshot {\"fairDraw\":true,\"pairingFormats\":true,\"analysisLinks\":false,\"botHook\":false} enabled [true,true,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":true,\\\"pairingFormats\\\":true,\\\"analysisLinks\\\":false}\"]] memo true runs 4"
+ ],
+ "seeded 118": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false}\"]] memo false runs 1",
+  "parse \"toString,fairDraw\" -> {\"toString\":true,\"fairDraw\":true}",
+  "parse \"-fairDraw,FAIRDRAW\" -> {\"fairDraw\":false}",
+  "parse \",-fairDraw,-\" -> {\"fairDraw\":false}",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"fairDraw\\\":false,\\\"analysisLinks\\\":false}\"]] memo false runs 2"
+ ],
+ "seeded 119": [
+  "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true}\"]] memo false runs 1",
+  "set pairingFormats false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":false}\"]] memo false runs 2",
+  "set analysisLinks false snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":false,\\\"analysisLinks\\\":false}\"]] memo false runs 3",
+  "set fairDraw true snapshot {\"fairDraw\":true,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [true,false,false,false] stored [[\"tpg_flags\",\"{\\\"toString\\\":true,\\\"pairingFormats\\\":false,\\\"analysisLinks\\\":false,\\\"fairDraw\\\":true}\"]] memo true runs 4"
+ ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "@tpg-kit/map",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The map components: <Map>, its context, every layer, DraggableMarker, the context menu, InfoPopup, MapDisplayOptions and MapTools, over MapLibre, with site-wide settings through MapSettingsProvider (D46)",
+  "type": "module",
+  "sideEffects": ["**/*.css"],
+  "exports": {
+    ".": "./src/index.ts",
+    "./mock": "./src/mock/index.ts",
+    "./map.css": "./src/map.css",
+    "./gallery": "./src/gallery.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/browser": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/geo-wasm": "workspace:*",
+    "@tpg-kit/import": "workspace:*",
+    "@tpg-kit/links": "workspace:*",
+    "@tpg-kit/maplibre": "workspace:*",
+    "@tpg-kit/solid": "workspace:*",
+    "@tpg-kit/tokens": "workspace:*",
+    "@tpg-kit/ui": "workspace:*",
+    "@types/geojson": "catalog:",
+    "maplibre-gl": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/geocoder": "workspace:*",
+    "@tpg-kit/geodata": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "jsdom": "catalog:",
+    "postcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plugin-solid": "catalog:",
+    "vitest": "catalog:"
+  }
+}

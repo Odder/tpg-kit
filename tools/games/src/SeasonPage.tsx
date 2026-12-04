@@ -1,0 +1,315 @@
+import { Show, Suspense, createMemo, createResource, createSignal } from 'solid-js';
+import { A, useParams } from '@solidjs/router';
+import { CountryFlag } from '@tpg-kit/ui';
+import { getDistance } from '@tpg-kit/geo';
+import { usePageTitle } from '@tpg-kit/solid';
+import { installedSite, toolLinkOptions } from '@tpg-kit/shell';
+import { Hero, StandingsTable, RoundLeaderboard, RoundSelector, GamesMap, LiveBadge, type MapField, type RoundSelection } from '@tpg-kit/widgets';
+import { roundsInSeason, isLiveRound, type SeasonProgress } from '@tpg-kit/client';
+import { normalizeName, formatRoundDate, flagCode, type ScoredSubmission } from '@tpg-kit/board';
+import { roundTargetLink, roundFieldLink } from '@tpg-kit/links';
+import { siteApi } from '@tpg-kit/shell/api';
+
+export function SeasonPage() {
+  const params = useParams();
+  const gameId = () => Number(params.id);
+  const season = () => Number(params.season);
+
+  const [games] = createResource(() => siteApi().games.fetchGames());
+  const game = () => games()?.find((g) => g.id === gameId());
+  usePageTitle(() => `${game()?.name ?? `Game ${gameId()}`} · Season ${season()}`, installedSite().name);
+  const [names] = createResource(() => siteApi().games.fetchPlayerNames());
+  const [summary] = createResource(gameId, (id) => siteApi().games.loadGameSummary(id));
+
+  const seasonRounds = createMemo(() => (summary() ? roundsInSeason(summary()!.rounds, season()) : []));
+  const activeRoundOfSeason = createMemo(() => {
+    const a = summary()?.active;
+    return a && a.season === season() ? a : null;
+  });
+
+  // Standings — official sheet when we have one, else reconstructed from the API
+  // (the API path fans out a request per round, hence the progress callback).
+  const [progress, setProgress] = createSignal<SeasonProgress | null>(null);
+  const [standings] = createResource(
+    () => ({ g: gameId(), s: season() }),
+    (src) => {
+      setProgress(null);
+      return siteApi().games.loadStandings(src.g, src.s, setProgress);
+    },
+  );
+
+  // "All" = season standings (map shows the latest round); a number = that round.
+  const [selected, setSelected] = createSignal<RoundSelection>('all');
+  const displayRound = createMemo(() => {
+    const rounds = seasonRounds(); // newest first
+    if (rounds.length === 0) return null;
+    if (selected() === 'all') return rounds.find((r) => isLiveRound(r)) ?? rounds[0];
+    return rounds.find((r) => r.number === selected()) ?? null;
+  });
+  const displayIsLive = createMemo(() => {
+    const r = displayRound();
+    return !!r && isLiveRound(r);
+  });
+
+  const [field] = createResource(
+    () => {
+      const r = displayRound();
+      return r ? ({ g: gameId(), r } as const) : null;
+    },
+    (src) => siteApi().games.loadRoundField(src.g, src.r),
+  );
+
+  // Active-round breakdown (submitted vs pending) for the live round.
+  const [active] = createResource(
+    () => (activeRoundOfSeason() ? gameId() : null),
+    (g) => siteApi().games.loadActiveRound(g),
+  );
+  const pendingOnDisplay = createMemo(() => (displayIsLive() ? (active()?.pendingList ?? []) : []));
+
+  // True when the shown round's points come from the official sheet.
+  const roundOfficial = createMemo(() => {
+    const r = displayRound();
+    const st = standings();
+    return !!(st?.source === 'sheet' && r && st.roundPoints?.has(r.number));
+  });
+
+  // The round leaderboard: API field for geometry/distance, the official
+  // per-round points overlaid (and re-ranked) when the sheet has them, plus
+  // pending (unscored) submissions appended on the live round.
+  const roundFieldDisplay = createMemo<ScoredSubmission[]>(() => {
+    const r = displayRound();
+    const st = standings();
+    const nm = names();
+    const sheetPts = st?.source === 'sheet' && r ? st.roundPoints?.get(r.number) : undefined;
+
+    const list: ScoredSubmission[] = (field() ?? []).map((s) => {
+      const key = normalizeName(nm?.get(s.discordId) ?? s.discordId);
+      const p = sheetPts?.get(key);
+      return p === undefined ? { ...s } : { ...s, points: { distance: 0, ranking: 0, bonus: 0, total: p } };
+    });
+
+    if (displayIsLive() && r) {
+      for (const p of pendingOnDisplay()) {
+        const coord = { lat: p.latitude, lng: p.longitude };
+        list.push({
+          discordId: p.player,
+          coord,
+          place: 0,
+          isTie: false,
+          is5k: false,
+          isAntipode5k: false,
+          distanceKm: getDistance(coord, r.target),
+          points: { distance: 0, ranking: 0, bonus: 0, total: 0 },
+          pending: true,
+        });
+      }
+    }
+
+    // Scored first (points desc), then pending (distance asc).
+    list.sort((a, b) => (a.pending !== b.pending ? (a.pending ? 1 : -1) : a.pending ? a.distanceKm - b.distanceKm : b.points.total - a.points.total));
+    let place = 0;
+    let prev: number | null = null;
+    list.forEach((s, i) => {
+      if (s.pending) {
+        s.place = 0;
+        return;
+      }
+      if (prev === null || s.points.total < prev - 1e-6) place = i + 1;
+      s.place = place;
+      prev = s.points.total;
+    });
+    return list;
+  });
+
+  // Map field derived from the round leaderboard (so the map and list agree),
+  // carrying the submitter name for the right-click popup.
+  const mapField = createMemo<MapField[]>(() => {
+    const nm = names();
+    return roundFieldDisplay().map((s) => ({
+      coord: s.coord,
+      place: s.place,
+      pending: s.pending,
+      name: nm?.get(s.discordId) || s.discordId,
+      points: s.pending ? undefined : s.points.total,
+      distanceKm: s.distanceKm,
+    }));
+  });
+
+  // Deep-link field entries (named) — scored + pending for the live round.
+  const deepLinkField = createMemo(() => {
+    const nm = names();
+    const named = (field() ?? []).map((f) => ({
+      name: nm?.get(f.discordId) || f.discordId,
+      coord: f.coord,
+    }));
+    for (const p of pendingOnDisplay()) {
+      named.push({ name: nm?.get(p.player) || p.player, coord: { lat: p.latitude, lng: p.longitude } });
+    }
+    return named;
+  });
+
+  return (
+    <div class="h-full overflow-y-auto bg-bg-primary">
+      <Hero
+        backHref={`/games/${gameId()}`}
+        backLabel={game()?.name ?? 'Game'}
+        eyebrow={game()?.name ?? 'Season'}
+        title={`Season ${season()}`}
+        subtitle={<span>{seasonRounds().length} rounds</span>}
+        right={
+          <Show when={activeRoundOfSeason()}>
+            <LiveBadge />
+          </Show>
+        }
+      />
+
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid gap-6 lg:grid-cols-[1fr_minmax(360px,42%)]">
+        {/* Leaderboard — season standings ("All") or a single round's results */}
+        <section class="min-w-0 order-2 lg:order-1">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-text-muted">
+              <Show when={selected() === 'all'} fallback={<span>Round {typeof selected() === 'number' ? selected() : ''} results</span>}>
+                Standings
+              </Show>
+            </h2>
+            <Show when={standings()?.source === 'sheet'}>
+              <span class="text-[11px] text-accent-green/90 flex items-center gap-1" title="Points read from the official leaderboard sheet">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Official
+              </span>
+            </Show>
+            <Show when={selected() === 'all' && standings()?.roundsFailed}>
+              <span class="text-[11px] text-accent-orange" title="Some rounds failed to load">
+                {standings()!.roundsFailed} round(s) unavailable
+              </span>
+            </Show>
+          </div>
+
+          <Show
+            when={selected() === 'all'}
+            fallback={
+              <Show when={!field.loading} fallback={<div class="text-text-muted text-sm py-10 text-center">Loading round…</div>}>
+                <Show
+                  when={roundFieldDisplay().length > 0}
+                  fallback={<div class="text-text-muted text-sm py-10 text-center">No submissions for this round yet.</div>}
+                >
+                  <RoundLeaderboard field={roundFieldDisplay()} names={names()} live={displayIsLive()} estimate={!roundOfficial()} />
+                </Show>
+              </Show>
+            }
+          >
+            <Suspense>
+              <Show when={!standings.loading && standings()} fallback={<StandingsLoading progress={progress()} />}>
+                <Show
+                  when={standings()!.standings.length > 0}
+                  fallback={<div class="text-text-muted text-sm py-10 text-center">No standings yet for this season.</div>}
+                >
+                  <StandingsTable standings={standings()!.standings} estimate={standings()!.source === 'api'} />
+                </Show>
+              </Show>
+            </Suspense>
+          </Show>
+        </section>
+
+        {/* Round map + selector + deep links */}
+        <aside class="order-1 lg:order-2 lg:sticky lg:top-4 self-start space-y-3">
+          <Show when={seasonRounds().length > 0}>
+            <RoundSelector rounds={seasonRounds()} selected={selected()} onSelect={setSelected} />
+          </Show>
+
+          <div
+            class="rounded-2xl border border-white/10 bg-bg-secondary/50 overflow-hidden"
+            style={{ 'border-left': `3px solid ${displayIsLive() ? '#f97316' : '#eab308'}` }}
+          >
+            <div
+              class="flex items-center justify-between px-4 py-2.5 border-b border-white/10"
+              style={{ background: `linear-gradient(90deg, ${displayIsLive() ? 'rgba(249,115,22,0.14)' : 'rgba(234,179,8,0.10)'}, transparent 70%)` }}
+            >
+              <div class="text-sm font-semibold text-text-primary flex items-center gap-2">
+                <Show when={displayRound()} fallback="Round">
+                  <span class="flex items-center gap-1.5">
+                    Round {displayRound()!.number}
+                    <CountryFlag code={flagCode(displayRound()!.country)} />
+                  </span>
+                </Show>
+                <Show when={displayIsLive()}>
+                  <LiveBadge />
+                </Show>
+              </div>
+              <Show when={displayRound()?.endTs}>
+                <span class="text-xs text-text-muted">{formatRoundDate(displayRound()!.endTs)}</span>
+              </Show>
+            </div>
+
+            <div class="h-64 sm:h-72">
+              <GamesMap target={displayRound()?.target ?? null} field={mapField()} arcsForTop={3} />
+            </div>
+
+            {/* Live submitted/pending breakdown */}
+            <Show when={displayIsLive() && active()}>
+              <div class="flex items-center gap-4 px-4 py-2.5 border-t border-white/10 text-xs">
+                <span class="flex items-center gap-1.5 text-text-secondary">
+                  <span class="w-2 h-2 rounded-full bg-accent-blue" /> {active()!.submitted} submitted
+                </span>
+                <span class="flex items-center gap-1.5 text-text-secondary">
+                  <span class="w-2 h-2 rounded-full bg-accent-orange" /> {active()!.pending} pending
+                </span>
+              </div>
+            </Show>
+
+            {/* Deep links into Analysis (target = the round shown above) */}
+            <div class="grid grid-cols-2 gap-2 p-3 border-t border-white/10">
+              <A
+                href={displayRound() ? roundTargetLink(displayRound()!.target, toolLinkOptions()) : '#'}
+                class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white/[0.04] text-text-secondary hover:text-text-primary hover:bg-white/[0.08] border border-white/10 transition-all"
+              >
+                Analyse · Target
+              </A>
+              <A
+                href={displayRound() ? roundFieldLink(displayRound()!.target, deepLinkField(), toolLinkOptions()) : '#'}
+                class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-accent-yellow/15 text-accent-yellow hover:bg-accent-yellow/25 border border-accent-yellow/30 transition-all"
+              >
+                Analyse · Whole field
+              </A>
+            </div>
+          </div>
+          <p class="text-[11px] text-text-muted px-1">
+            Pick a round to see its map, distances and points; "All" shows the season standings. "Analyse" opens the shown round in Analysis — just its target,
+            in the setup you're in, or the whole field as a setup of its own.
+          </p>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function StandingsLoading(props: { progress: SeasonProgress | null }) {
+  const pct = () => {
+    const p = props.progress;
+    if (!p || p.total === 0) return 0;
+    return Math.round(((p.loaded + p.failed) / p.total) * 100);
+  };
+  return (
+    <div class="py-10 space-y-3">
+      <div class="flex items-center gap-3 text-sm text-text-secondary">
+        <div class="w-5 h-5 border-2 border-accent-yellow border-t-transparent rounded-full animate-spin" />
+        <span>
+          Computing standings…
+          <Show when={props.progress}>
+            {' '}
+            <span class="text-text-muted">
+              {props.progress!.loaded + props.progress!.failed}/{props.progress!.total} rounds
+            </span>
+          </Show>
+        </span>
+      </div>
+      <div class="h-1.5 rounded-full bg-white/5 overflow-hidden">
+        <div class="h-full bg-accent-yellow/70 transition-all duration-300" style={{ width: `${pct()}%` }} />
+      </div>
+    </div>
+  );
+}
+
+export default SeasonPage;

@@ -1,0 +1,393 @@
+{
+ "source": "tpg-kit apps/cellery/test/functions/fake-context.equivalence.test.ts @ 3dba00342e",
+ "recordedWith": {
+  "vitest": "4.0.16"
+ },
+ "assets": {
+  "a JS asset passes": {
+   "passedThrough": true,
+   "status": 200,
+   "headers": [
+    [
+     "content-type",
+     "text/javascript"
+    ]
+   ],
+   "body": "export const a = 1;"
+  },
+  "a CSS asset passes": {
+   "passedThrough": true,
+   "status": 200,
+   "headers": [
+    [
+     "content-type",
+     "text/css; charset=utf-8"
+    ]
+   ],
+   "body": "body{margin:0}"
+  },
+  "a WASM asset passes": {
+   "passedThrough": true,
+   "status": 200,
+   "headers": [
+    [
+     "content-type",
+     "application/wasm"
+    ]
+   ],
+   "body": "wasm"
+  },
+  "a font passes": {
+   "passedThrough": true,
+   "status": 200,
+   "headers": [
+    [
+     "content-type",
+     "font/woff2"
+    ]
+   ],
+   "body": "woff2"
+  },
+  "an image passes": {
+   "passedThrough": true,
+   "status": 200,
+   "headers": [
+    [
+     "content-type",
+     "image/png"
+    ]
+   ],
+   "body": "png"
+  },
+  "an answer without a content type passes": {
+   "passedThrough": true,
+   "status": 200,
+   "headers": [],
+   "body": "bytes"
+  },
+  "the SPA rewrite's HTML becomes a 404": {
+   "passedThrough": false,
+   "status": 404,
+   "headers": [
+    [
+     "cache-control",
+     "no-store"
+    ],
+    [
+     "content-type",
+     "text/plain; charset=utf-8"
+    ]
+   ],
+   "body": "Not found"
+  },
+  "plain text/html becomes a 404": {
+   "passedThrough": false,
+   "status": 404,
+   "headers": [
+    [
+     "cache-control",
+     "no-store"
+    ],
+    [
+     "content-type",
+     "text/plain; charset=utf-8"
+    ]
+   ],
+   "body": "Not found"
+  },
+  "an upper-case TEXT/HTML passes (the check is case-sensitive)": {
+   "passedThrough": true,
+   "status": 200,
+   "headers": [
+    [
+     "content-type",
+     "TEXT/HTML"
+    ]
+   ],
+   "body": "<html></html>"
+  },
+  "XHTML passes": {
+   "passedThrough": true,
+   "status": 200,
+   "headers": [
+    [
+     "content-type",
+     "application/xhtml+xml"
+    ]
+   ],
+   "body": "<html></html>"
+  },
+  "a 404 HTML page passes": {
+   "passedThrough": true,
+   "status": 404,
+   "headers": [
+    [
+     "content-type",
+     "text/html"
+    ]
+   ],
+   "body": "Not here"
+  },
+  "a 304 passes": {
+   "passedThrough": true,
+   "status": 304,
+   "headers": [
+    [
+     "content-type",
+     "text/html"
+    ]
+   ],
+   "body": ""
+  },
+  "a 500 passes": {
+   "passedThrough": true,
+   "status": 500,
+   "headers": [
+    [
+     "content-type",
+     "text/plain"
+    ]
+   ],
+   "body": "a server error"
+  }
+ },
+ "challonge": {
+  "tournament 0: relayed": {
+   "fetched": [
+    {
+     "url": "https://challonge.com/<tournament 0>/module",
+     "headers": [
+      [
+       "accept",
+       "text/html"
+      ]
+     ]
+    }
+   ],
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=60"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ]
+   ],
+   "body": "<html><body>the module page of https://challonge.com/<tournament 0>/module</body></html>"
+  },
+  "tournament 1: relayed": {
+   "fetched": [
+    {
+     "url": "https://challonge.com/<tournament 1>/module",
+     "headers": [
+      [
+       "accept",
+       "text/html"
+      ]
+     ]
+    }
+   ],
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=60"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ]
+   ],
+   "body": "<html><body>the module page of https://challonge.com/<tournament 1>/module</body></html>"
+  },
+  "tournament 0: the slug as an array, the first one counts": {
+   "fetched": [
+    {
+     "url": "https://challonge.com/<tournament 0>/module",
+     "headers": [
+      [
+       "accept",
+       "text/html"
+      ]
+     ]
+    }
+   ],
+   "status": 200,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=60"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ]
+   ],
+   "body": "<html><body>the module page of https://challonge.com/<tournament 0>/module</body></html>"
+  },
+  "tournament 0: a 404 upstream is relayed": {
+   "fetched": [
+    {
+     "url": "https://challonge.com/<tournament 0>/module",
+     "headers": [
+      [
+       "accept",
+       "text/html"
+      ]
+     ]
+    }
+   ],
+   "status": 404,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=60"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ]
+   ],
+   "body": "Not Found"
+  },
+  "tournament 0: a 500 upstream is relayed": {
+   "fetched": [
+    {
+     "url": "https://challonge.com/<tournament 0>/module",
+     "headers": [
+      [
+       "accept",
+       "text/html"
+      ]
+     ]
+    }
+   ],
+   "status": 500,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=60"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ]
+   ],
+   "body": "Server error"
+  },
+  "tournament 0: a 429 upstream is relayed": {
+   "fetched": [
+    {
+     "url": "https://challonge.com/<tournament 0>/module",
+     "headers": [
+      [
+       "accept",
+       "text/html"
+      ]
+     ]
+    }
+   ],
+   "status": 429,
+   "headers": [
+    [
+     "cache-control",
+     "public, max-age=60"
+    ],
+    [
+     "content-type",
+     "text/html; charset=utf-8"
+    ]
+   ],
+   "body": ""
+  },
+  "tournament 0: a network failure is a 502": {
+   "fetched": [
+    {
+     "url": "https://challonge.com/<tournament 0>/module",
+     "headers": [
+      [
+       "accept",
+       "text/html"
+      ]
+     ]
+    }
+   ],
+   "status": 502,
+   "headers": [
+    [
+     "content-type",
+     "text/plain;charset=UTF-8"
+    ]
+   ],
+   "body": "Upstream fetch failed"
+  },
+  "a slug not on the list is a 404, never fetched": {
+   "fetched": [],
+   "status": 404,
+   "headers": [
+    [
+     "content-type",
+     "text/plain;charset=UTF-8"
+    ]
+   ],
+   "body": "Not found"
+  },
+  "an upper-case copy of a listed slug is a 404": {
+   "fetched": [],
+   "status": 404,
+   "headers": [
+    [
+     "content-type",
+     "text/plain;charset=UTF-8"
+    ]
+   ],
+   "body": "Not found"
+  },
+  "a path is a 404": {
+   "fetched": [],
+   "status": 404,
+   "headers": [
+    [
+     "content-type",
+     "text/plain;charset=UTF-8"
+    ]
+   ],
+   "body": "Not found"
+  },
+  "no slug is a 404": {
+   "fetched": [],
+   "status": 404,
+   "headers": [
+    [
+     "content-type",
+     "text/plain;charset=UTF-8"
+    ]
+   ],
+   "body": "Not found"
+  },
+  "an empty slug is a 404": {
+   "fetched": [],
+   "status": 404,
+   "headers": [
+    [
+     "content-type",
+     "text/plain;charset=UTF-8"
+    ]
+   ],
+   "body": "Not found"
+  },
+  "an empty array is a 404": {
+   "fetched": [],
+   "status": 404,
+   "headers": [
+    [
+     "content-type",
+     "text/plain;charset=UTF-8"
+    ]
+   ],
+   "body": "Not found"
+  }
+ }
+}

@@ -1,0 +1,217 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   World Cup broadcast package — champagne gold on midnight.
+   Scoped: every class is wc-prefixed; nothing leaks into the rest of the app.
+   ────────────────────────────────────────────────────────────────────────── */
+
+.wc-display {
+  font-family: 'Big Shoulders Display', 'Inter', sans-serif;
+}
+
+/* Page atmosphere: gold studio glow top-right, cool wash left, faint dot grid */
+.wc-page {
+  background:
+    radial-gradient(1100px 480px at 75% -160px, rgba(212, 175, 55, 0.08), transparent 60%),
+    radial-gradient(900px 520px at -10% 12%, rgba(59, 130, 246, 0.05), transparent 55%),
+    radial-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 22px 22px,
+    #0f0f1a;
+}
+
+/* ── Entrances ── */
+@keyframes wc-reveal {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.wc-reveal {
+  animation: wc-reveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--wc-delay, 0ms);
+}
+
+/* Gauges sweep in from zero */
+@keyframes wc-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.wc-grow {
+  transform-origin: left center;
+  animation: wc-grow-x 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--wc-delay, 150ms);
+}
+
+/* ── Gold ── */
+@keyframes wc-sheen {
+  to { background-position: -200% center; }
+}
+.wc-gold-text {
+  background: linear-gradient(
+    105deg,
+    #f7e08b 0%,
+    #d4af37 30%,
+    #8a6d1f 50%,
+    #d4af37 70%,
+    #f7e08b 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: wc-sheen 7s linear infinite;
+}
+
+/* Masthead rule with a light sweep, like a lower-third coming online */
+.wc-rule {
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #d4af37, rgba(212, 175, 55, 0.06) 70%, transparent);
+  position: relative;
+  overflow: hidden;
+}
+.wc-rule::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 90px;
+  background: linear-gradient(90deg, transparent, rgba(255, 240, 190, 0.9), transparent);
+  animation: wc-scan 3.8s ease-in-out infinite;
+}
+@keyframes wc-scan {
+  0% { left: -15%; }
+  60%, 100% { left: 105%; }
+}
+
+/* ── Live indicator ── */
+.wc-live {
+  position: relative;
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: #22c55e;
+  flex-shrink: 0;
+}
+.wc-live::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: #22c55e;
+  animation: wc-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes wc-ping {
+  0% { transform: scale(1); opacity: 0.6; }
+  75%, 100% { transform: scale(2.6); opacity: 0; }
+}
+
+/* ── Panels ── */
+.wc-panel {
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.wc-panel:hover {
+  transform: translateY(-2px);
+  border-color: rgba(212, 175, 55, 0.28);
+  box-shadow:
+    0 10px 36px -14px rgba(212, 175, 55, 0.18),
+    0 6px 24px -10px rgba(0, 0, 0, 0.55);
+}
+.wc-panel-title {
+  font-family: 'Big Shoulders Display', 'Inter', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.wc-tick {
+  display: inline-block;
+  width: 0.3rem;
+  height: 0.95rem;
+  margin-right: 0.55rem;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f1d77d, #b8860b);
+  vertical-align: -12%;
+  box-shadow: 0 0 8px rgba(212, 175, 55, 0.45);
+}
+
+/* ── Trophy ── */
+@keyframes wc-trophy {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(212, 175, 55, 0.5)); transform: rotate(0deg); }
+  50% { filter: drop-shadow(0 0 13px rgba(212, 175, 55, 0.85)); transform: rotate(-3deg); }
+}
+.wc-trophy {
+  color: #d4af37;
+  animation: wc-trophy 3.2s ease-in-out infinite;
+}
+
+/* ── Champion gold pulse ── */
+@keyframes wc-gold-pulse {
+  0%, 100% { box-shadow: 0 0 10px -2px rgba(212, 175, 55, 0.35); }
+  50% { box-shadow: 0 0 28px -2px rgba(212, 175, 55, 0.6); }
+}
+.wc-champion {
+  animation: wc-gold-pulse 2.6s ease-in-out infinite;
+}
+
+/* ── Bribe Tracker: under active investigation ── */
+@keyframes wc-alert {
+  0%, 100% { border-left-color: rgba(239, 68, 68, 0.85); }
+  50% { border-left-color: rgba(239, 68, 68, 0.2); }
+}
+.wc-investigation {
+  border-left: 2px solid rgba(239, 68, 68, 0.85);
+  animation: wc-alert 1.6s ease-in-out infinite;
+}
+
+/* ── Tab strip: gold active pill, scoreboard type ── */
+.wc-tabs button {
+  font-family: 'Big Shoulders Display', 'Inter', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  font-size: 0.82rem !important;
+}
+.wc-tabs button.bg-accent-blue {
+  background: linear-gradient(135deg, #e8c860, #b8860b) !important;
+  color: #14130c !important;
+  box-shadow: 0 2px 14px -4px rgba(212, 175, 55, 0.55);
+}
+
+/* Cross-tab links: gold on hover, everywhere */
+.wc-link {
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.wc-link:hover {
+  color: #e8c860 !important;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Flash a group card after a toGroup() jump */
+@keyframes wc-flash {
+  0% { box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.9), 0 0 30px -4px rgba(212, 175, 55, 0.6); }
+  100% { box-shadow: 0 0 0 2px rgba(212, 175, 55, 0), 0 0 30px -4px rgba(212, 175, 55, 0); }
+}
+.wc-flash {
+  animation: wc-flash 1.8s ease-out 1;
+}
+
+/* Broadcast chips in the masthead */
+.wc-chip {
+  background: rgba(26, 26, 46, 0.8);
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  border-radius: 9999px;
+  padding: 0.25rem 0.75rem;
+}
+
+/* ── Accessibility ── */
+@media (prefers-reduced-motion: reduce) {
+  .wc-reveal,
+  .wc-grow,
+  .wc-gold-text,
+  .wc-rule::after,
+  .wc-live::after,
+  .wc-champion,
+  .wc-investigation,
+  .wc-trophy {
+    animation: none !important;
+  }
+}

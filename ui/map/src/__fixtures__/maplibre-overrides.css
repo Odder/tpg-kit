@@ -1,0 +1,69 @@
+/* MapLibre overrides - attribution control */
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background-color: rgba(26, 26, 46, 0.95) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: #94a3b8 !important;
+  font-size: 11px !important;
+  padding: 6px 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  margin: 0 8px 8px 0 !important;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: #f1f5f9 !important;
+  text-decoration: none !important;
+}
+
+.maplibregl-ctrl-attrib a:hover {
+  color: #ffffff !important;
+  text-decoration: underline !important;
+}
+
+/* Compact mode (collapsed attribution) */
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background-color: rgba(26, 26, 46, 0.95) !important;
+  color: #94a3b8 !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  min-height: 24px !important;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact-show {
+  padding: 6px 32px 6px 10px !important;
+}
+
+/* Attribution toggle button */
+.maplibregl-ctrl-attrib-button {
+  background-color: rgba(26, 26, 46, 0.95) !important;
+  border-radius: 8px !important;
+  width: 24px !important;
+  height: 24px !important;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
+  background-color: rgba(59, 130, 246, 0.2) !important;
+}
+
+/* Mobile: force compact attribution, hide default nav controls, lift above bottom sheet */
+@media (max-width: 767px) {
+  .maplibregl-ctrl-bottom-right {
+    bottom: 4.5rem !important;
+  }
+
+  /* Hide default zoom/compass controls (we have our own) */
+  .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
+    display: none !important;
+  }
+
+  /* Attribution: collapsed by default, only (i) button visible */
+  .maplibregl-ctrl.maplibregl-ctrl-attrib {
+    padding: 0 !important;
+  }
+
+  .maplibregl-ctrl-attrib.maplibregl-compact-show {
+    padding: 6px 32px 6px 10px !important;
+    max-width: calc(100vw - 16px) !important;
+  }
+}

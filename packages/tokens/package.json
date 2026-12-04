@@ -1,0 +1,23 @@
+{
+  "name": "@tpg-kit/tokens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The design tokens: the theme as CSS variables (tokens.css), a Tailwind preset, and the same values as TS constants",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tailwind": "./src/tailwind.ts",
+    "./tokens.css": "./tokens.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "postcss": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,89 @@
+# Deploys the site and its backend: production on a push to main, the preview when run by hand
+# (Actions, Deploy, Run workflow, from any branch). Each runs the whole gate first (`pnpm ci:local`), then
+# the deploy script (tooling/scripts/deploy.mjs), which checks again and stops at the first failure.
+#
+# Inactive until the repo has a remote and these three repository secrets
+# (Settings, Secrets and variables, Actions). Until all three are set, the job says so and runs nothing else.
+#   CLOUDFLARE_API_TOKEN   an API token for the Cloudflare account: the "Edit Cloudflare Workers" template
+#                          (the Worker, its routes and custom domains on the site's zone) plus
+#                          Account, Cloudflare Pages, Edit
+#   CLOUDFLARE_ACCOUNT_ID  the account's id
+#   VITE_GOOGLE_MAPS_KEY   the site's Google Maps key (on the owner's machine, the key file the script reads)
+# The secrets go to the deploy step only, never to the gate. CI has no private/ checkout, so the gate's
+# private steps print their skip lines, as in ci.yml.
+#
+# Once the remote exists, protect production with GitHub Environments (Settings, Environments): a
+# `production` environment that only main may deploy to (and, if wanted, a reviewer), holding the secrets
+# as its own, and a `preview` one for the rest; then give each deploy step's job its `environment:`.
+# Repository secrets, as here, are open to a workflow run from any branch, a manual run of the preview's
+# included. Not set up yet.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy of each environment at a time; a newer one waits rather than cancel one half done.
+concurrency:
+  group: deploy-${{ github.event_name == 'push' && 'production' || 'preview' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # The gate and the deploy take well under this; GitHub's default is 6 hours.
+    timeout-minutes: 90
+    steps:
+      - name: Check the secrets are set
+        id: secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_GOOGLE_MAPS_KEY: ${{ secrets.VITE_GOOGLE_MAPS_KEY }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ -n "$VITE_GOOGLE_MAPS_KEY" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Nothing deployed: set CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and VITE_GOOGLE_MAPS_KEY first (the header of .github/workflows/deploy.yml)."
+          fi
+
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # The whole history: the gate's privacy sweep checks every commit, not just the tip.
+          fetch-depth: 0
+
+      # No `version`: it comes from "packageManager" in package.json.
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: pnpm/action-setup@v6
+
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # The whole gate, ci.yml's steps in one (they're the same script).
+      - if: steps.secrets.outputs.ready == 'true'
+        run: pnpm ci:local
+
+      - name: Deploy production
+        if: steps.secrets.outputs.ready == 'true' && github.event_name == 'push'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_GOOGLE_MAPS_KEY: ${{ secrets.VITE_GOOGLE_MAPS_KEY }}
+        run: pnpm deploy:production
+
+      - name: Deploy the preview
+        if: steps.secrets.outputs.ready == 'true' && github.event_name == 'workflow_dispatch'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_GOOGLE_MAPS_KEY: ${{ secrets.VITE_GOOGLE_MAPS_KEY }}
+        run: pnpm deploy:preview

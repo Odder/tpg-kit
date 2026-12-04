@@ -1,0 +1,46 @@
+{
+  "name": "@tpg-kit/widgets",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The TPG components: TargetCard, DataSourcePicker, the dataset cards, leaderboard items, the Simulator, Games and community cards, the Fair Draw badges and the board's CSS, reading site-wide state through useServices() (D45)",
+  "type": "module",
+  "sideEffects": ["**/*.css"],
+  "exports": {
+    ".": "./src/index.ts",
+    "./mock": "./src/mock/index.ts",
+    "./leaderboard.css": "./src/leaderboard.css",
+    "./gallery": "./src/gallery.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@solidjs/router": "catalog:",
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/board": "workspace:*",
+    "@tpg-kit/browser": "workspace:*",
+    "@tpg-kit/client": "workspace:*",
+    "@tpg-kit/fairdraw": "workspace:*",
+    "@tpg-kit/format": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/import": "workspace:*",
+    "@tpg-kit/links": "workspace:*",
+    "@tpg-kit/map": "workspace:*",
+    "@tpg-kit/solid": "workspace:*",
+    "@tpg-kit/tokens": "workspace:*",
+    "@tpg-kit/ui": "workspace:*",
+    "@types/geojson": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/geocoder": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "jsdom": "catalog:",
+    "maplibre-gl": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plugin-solid": "catalog:",
+    "vitest": "catalog:"
+  }
+}

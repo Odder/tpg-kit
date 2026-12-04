@@ -1,0 +1,22 @@
+{
+  "name": "@tpg-kit/geodata",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The map data: Natural Earth countries and land, the OpenStreetMap country map and coastline tiles, the Delusional map, and the scripts that rebuild them",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./data/*": "./data/*"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@tpg-kit/targets": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

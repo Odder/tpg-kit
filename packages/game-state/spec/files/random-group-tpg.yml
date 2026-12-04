@@ -1,0 +1,87 @@
+# TPG (Travel Picture Game) — game state
+# Mode: standard | each round a DIFFERENT target type | 1 photo per team |
+# teams of 4
+#
+# Shows the three geometry types across rounds: point, line, area.
+#   point -> `at`   (single coordinate)
+#   line  -> `path` (ordered list of coordinates)
+#   area  -> `area` (closed ring of coordinates; first need not repeat last)
+
+tpgVersion: "0.2.0"
+
+id: "game_005"
+title: "Random Group TPG"
+mode: standard
+season: 1
+subSeason: "A"
+
+createdAt: "2026-06-24T12:00:00Z"
+startsAt: "2026-06-24T12:30:00Z"
+endsAt: "2026-06-24T13:30:00Z"
+
+# A participant is whoever submits — a person OR a team. Teams list their
+# people in `members`; solo players omit it. Here, everyone is a team of four.
+participants:
+  - id: "alpha"
+    name: "Alpha"
+    members: ["player-a", "player-b", "player-c", "player-d"]
+  - id: "bravo"
+    name: "Bravo"
+    members: ["player-e", "player-f", "player-g", "player-h"]
+
+rounds:
+  - id: "r1"
+    title: "Round 1 — Point"
+    startsAt: "2026-06-24T12:30:00Z"
+    endsAt: "2026-06-24T12:50:00Z"
+    targets:
+      - type: point
+        at: { lat: 12.0, lon: 13.0 }
+    submissions:
+      - by: "alpha"
+        photos:
+          - url: "https://cdn.example.com/r1/alpha.jpg"
+            at: { lat: 12.2, lon: 13.1 }
+        score: 84
+      - by: "bravo"
+        photos:
+          - url: "https://cdn.example.com/r1/bravo.jpg"
+            at: { lat: 12.6, lon: 13.4 }
+        score: 61
+
+  - id: "r2"
+    title: "Round 2 — Line"
+    startsAt: "2026-06-24T13:00:00Z"
+    endsAt: "2026-06-24T13:20:00Z"
+    targets:
+      - type: line
+        path:
+          - { lat: 13.0, lon: 14.0 }
+          - { lat: 13.5, lon: 14.4 }
+          - { lat: 14.0, lon: 14.9 }
+    submissions:
+      - by: "alpha"
+        photos:
+          - url: "https://cdn.example.com/r2/alpha.jpg"
+            at: { lat: 13.4, lon: 14.3 }
+        score: 79
+      - by: "bravo"
+        photos:
+          - url: "https://cdn.example.com/r2/bravo.jpg"
+            at: { lat: 13.6, lon: 14.5 }
+        score: 82
+
+  - id: "r3"
+    title: "Round 3 — Area"
+    startsAt: null
+    endsAt: null
+    targets:
+      - type: area
+        area:
+          - { lat: 15.0, lon: 16.0 }
+          - { lat: 15.0, lon: 16.5 }
+          - { lat: 15.5, lon: 16.5 }
+          - { lat: 15.5, lon: 16.0 }
+    submissions: []
+
+ext: {}

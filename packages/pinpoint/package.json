@@ -1,0 +1,24 @@
+{
+  "name": "@tpg-kit/pinpoint",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Where a photo was taken, from its landmarks: the solver, photo geometry, and EXIF, lens and sensor logic",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/base": "workspace:*",
+    "exifr": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

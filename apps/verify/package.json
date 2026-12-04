@@ -1,0 +1,39 @@
+{
+  "name": "verify",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The offline Fair Draw verifier: one self-contained verify.html that checks a draw without the site, which the site hands out beside a draw's proof (the old verify/)",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "check:offline": "vitest run --config vitest.browser.config.ts",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/client": "workspace:*",
+    "@tpg-kit/fairdraw": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/shell": "workspace:*",
+    "@tpg-kit/targets": "workspace:*",
+    "@tpg-kit/tokens": "workspace:*",
+    "@tpg-kit/widgets": "workspace:*",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@tpg-kit/geodata": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "autoprefixer": "catalog:",
+    "jsdom": "catalog:",
+    "postcss": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plugin-singlefile": "catalog:",
+    "vite-plugin-solid": "catalog:",
+    "vitest": "catalog:"
+  }
+}

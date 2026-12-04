@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fair Draw — Local Verifier</title>
+    <meta name="description" content="Independently verify a TPG Fair Draw round from public drand randomness. This page's code is frozen at download." />
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- Filled when downloaded from a verify page: the draw's contract, and —
+         for draws that sample within country boundaries — the exact boundaries
+         dataset. The saved file then needs no network beyond drand. -->
+    <script id="fairdraw-contract" type="application/json">null</script>
+    <script id="fairdraw-dataset" type="application/json">null</script>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,73 @@
+// Renders ShellApp in jsdom for the frame's tests (start-up.test.tsx, providers.test.tsx): a site on a
+// stubbed Worker (example.invalid; every fetch answers 503, so nothing reaches a network), at a path.
+//
+// Solid comes from the module graph ShellApp loads in (dynamic imports), never a static import here:
+// after vi.resetModules a test's static `solid-js` is another copy, under which ShellApp's own
+// computations would have no owner. The pages are plain DOM, so they need no Solid of their own.
+import type { Owner } from 'solid-js';
+import { vi } from 'vitest';
+import type { SiteConfig, ToolManifest } from './types';
+
+export const WORKER = 'https://api.example.invalid';
+
+/** A page: a <p data-page="name">, made with the DOM (no Solid copy of its own). */
+export function page(name: string, onRender?: () => void): () => Node {
+  return () => {
+    onRender?.();
+    const p = document.createElement('p');
+    p.dataset.page = name;
+    p.textContent = `the ${name} page`;
+    return p;
+  };
+}
+
+/** A site with one tool whose pages are the given components (each at /<key>; `board…` ones standalone), on the stubbed Worker. */
+export function siteWith(pages: Record<string, () => unknown>, rest: Partial<SiteConfig> = {}, tool: Partial<ToolManifest> = {}): SiteConfig {
+  const routes = Object.entries(pages).map(([key, Page]) => ({
+    path: `/${key}`,
+    component: () => Promise.resolve({ default: Page as never }),
+    ...(key.startsWith('board') ? { standalone: true } : {}),
+  }));
+  return {
+    name: 'Test site',
+    description: 'A site for the tests.',
+    home: routes[0]?.path ?? '/',
+    nav: [],
+    tools: [{ id: 'probe', title: 'Probe', description: 'Probe pages.', status: 'stable', routes, ...tool }],
+    backend: { kind: 'worker', url: WORKER, discordClientId: 'test-client-id' },
+    ...rest,
+  };
+}
+
+/** Is the page named `name` on screen? */
+export const shown = (name: string) => () => document.querySelector(`[data-page="${name}"]`) !== null;
+
+/** Render ShellApp (as the current module graph has it) at `path`; resolves once `ready` holds. */
+export async function renderShell(site: SiteConfig, path: string, ready: () => boolean) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response('', { status: 503 }))),
+  );
+  window.history.replaceState({}, '', path);
+  const solid = await import('solid-js');
+  const { render } = await import('solid-js/web');
+  const { ShellApp } = await import('./ShellApp');
+  const container = document.createElement('div');
+  document.body.append(container);
+  let rootOwner: Owner | null = null;
+  const dispose = render(() => {
+    rootOwner = solid.getOwner();
+    return solid.createComponent(ShellApp, { site });
+  }, container);
+  await vi.waitFor(() => {
+    if (!ready()) throw new Error('not ready yet');
+  });
+  return {
+    container,
+    rootOwner: rootOwner as Owner | null,
+    dispose() {
+      dispose();
+      container.remove();
+    },
+  };
+}

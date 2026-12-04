@@ -1,0 +1,37 @@
+{
+  "name": "tpg-kit",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter cellery dev",
+    "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present run typecheck",
+    "typecheck:private": "node -e \"const fs=require('node:fs');if(!fs.existsSync('private/package.json')){console.log('typecheck:private: skipped, no private/ checkout');process.exit(0)}const r=require('node:child_process').spawnSync('pnpm',['-C','private','run','typecheck'],{stdio:'inherit',shell:true});process.exit(r.status??1)\"",
+    "test:private": "node -e \"const fs=require('node:fs');if(!fs.existsSync('private/package.json')){console.log('test:private: skipped, no private/ checkout');process.exit(0)}const r=require('node:child_process').spawnSync('pnpm',['-C','private','run','test'],{stdio:'inherit',shell:true});process.exit(r.status??1)\"",
+    "check:core-types": "node tooling/scripts/check-core-types.mjs",
+    "test": "vitest run",
+    "test:tooling": "node --test \"tooling/scripts/*.test.mjs\"",
+    "depcruise": "depcruise --config tooling/depcruise.cjs .",
+    "check:packages": "node tooling/scripts/check-packages.mjs",
+    "check:lint": "biome lint --error-on-warnings .",
+    "check:format": "biome format .",
+    "build": "pnpm -r --if-present run build",
+    "check:links": "node tooling/scripts/check-links.mjs",
+    "check:privacy": "node tooling/scripts/privacy-sweep.mjs",
+    "ci:local": "pnpm install --frozen-lockfile && pnpm check:format && pnpm check:lint && pnpm typecheck && pnpm typecheck:private && pnpm test:private && pnpm check:core-types && pnpm test && pnpm test:tooling && pnpm depcruise && pnpm check:packages && pnpm check:links && pnpm check:privacy && pnpm build",
+    "deploy:preview": "node tooling/scripts/deploy.mjs preview",
+    "deploy:production": "node tooling/scripts/deploy.mjs production",
+    "deploy:rollback": "node tooling/scripts/deploy.mjs rollback"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "@types/node": "catalog:",
+    "dependency-cruiser": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "yaml": "catalog:"
+  }
+}

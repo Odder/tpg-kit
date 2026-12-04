@@ -1,0 +1,27 @@
+{
+  "name": "@tpg-kit/geocoder",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reverse geocoding and land or sea from the OpenStreetMap maps in @tpg-kit/geodata, and the maps the target generator draws countries and land from",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@types/geojson": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/geodata": "workspace:*",
+    "@tpg-kit/targets": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

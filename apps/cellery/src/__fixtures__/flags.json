@@ -1,0 +1,26 @@
+[
+  {
+    "id": "fairDraw",
+    "default": false,
+    "note": "Fair Draw — provably-fair round generation in the host tool: commit the round's settings up front, then let the coordinates draw themselves from drand's public randomness at the committed moment.\n\nOff since 2026-07-26. Nothing is broken; it's hidden until we want it back. What the flag covers: the host's Fair Draw card and its commit/draw path, the pending-draw countdown published to boards, and the {verify} chip in the announcement palette.\n\nWhat it deliberately does NOT cover: /verify, and the proof links on rounds that were already drawn. Those are driven by published data — a board that promised verifiability has to keep it, flag or no flag.",
+    "old": "src/lib/flags.ts L30-41"
+  },
+  {
+    "id": "pairingFormats",
+    "default": false,
+    "note": "Pairing formats — the three competition modes where competitors are drawn against each other rather than all scored on one leaderboard: Tournament (single-elim bracket), Swiss and Group stage.\n\nOff since 2026-08-22. The engine is written and tested (lib/host/formats.ts, the RoundMatch plumbing, the Swiss/Group standings tables) — what's missing is the hosting experience around it, so a host who picks one today ends up somewhere half-built. Standard and Gauntlet are the two supported formats.\n\nWhat the flag covers: which modes the Setup page's Competition picker lets you CHOOSE (isFormatActive in lib/host/rounds.ts). Turning it on brings the three back, with their bracket/seeding/rounds settings.\n\nWhat it deliberately does NOT cover: a context that is already on one of these formats. Its rounds, matches and standings keep working, and its mode stays selected in the picker — the flag gates picking a pairing format, not honouring a competition already being played as one.",
+    "old": "src/lib/flags.ts L46-62"
+  },
+  {
+    "id": "analysisLinks",
+    "default": false,
+    "note": "Analysis links — where a generated \"open this in the tool\" link points: the leaderboard's Analyse/Open-round/coverage buttons, the Games pages' round links, and the host announcement's {maplink}.\n\nOff since 2026-09-28. /analysis/proximity IS the default tool in the nav, but a link posted to Discord lands on whatever it points at, and we don't want to move everyone onto the new page mid-season. Off, every generated link opens the matching classic page (Closest/Midpoint, single or multi) exactly as it did before. On, they all open Analysis, which reads the same link format plus the scoring mode (sc=).\n\nWhat it deliberately does NOT cover: links a person follows on purpose — the \"Open this there →\" note on the classic pages, and Analysis's own share links (?s=), which only exist because someone shared a setup.",
+    "old": "src/lib/flags.ts L67-80"
+  },
+  {
+    "id": "botHook",
+    "default": false,
+    "note": "The TPG bot: a Host competition takes its submissions from a game on the bot, with nothing to paste, and review decisions go back to it.\n\nOff since 2026-11-06, while it's built and tried on a test server. The hook needs the bot's API, and real rounds need the bot's backups and hardening done first (tpg-bot's docs/decisions.md). What the flag covers: the Setup page's \"TPG bot\" card (connecting a game), the round bar's bot steps (start, end, post results), what Communications sends through the bot, and the sync behind it all. On, a host can connect a game. Off, the round bar walks the paste-and-copy way, as for any competition that isn't on the bot.\n\nWhat it deliberately does NOT cover: rows already in a round. A context that was linked keeps its posts and rulings with the flag off, and just stops updating. Bot rows still render in Review, using their stored data.",
+    "old": "src/lib/flags.ts L85-98"
+  }
+]

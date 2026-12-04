@@ -1,0 +1,870 @@
+{
+ "source": "tpg-kit apps/cellery/test/sw/sw.equivalence.test.ts @ 3dba00342e",
+ "recordedWith": {
+  "vitest": "4.0.16"
+ },
+ "worker": {
+  "startUp": {
+   "calls": [
+    "self.skipWaiting",
+    "clientsClaim",
+    "self.addEventListener(fetch)",
+    "precacheAndRoute",
+    "cleanupOutdatedCaches",
+    "self.addEventListener(activate)",
+    "registerRoute",
+    "registerRoute",
+    "registerRoute",
+    "registerRoute",
+    "registerRoute",
+    "registerRoute",
+    "registerRoute"
+   ],
+   "precached": [
+    {
+     "url": "index.html",
+     "revision": "r-index"
+    },
+    {
+     "url": "assets/index-abcdef.js",
+     "revision": null
+    },
+    {
+     "url": "assets/index-abcdef.css",
+     "revision": null
+    },
+    {
+     "url": "registerSW.js",
+     "revision": "r-register"
+    }
+   ]
+  },
+  "listeners": {
+   "fetch": 1,
+   "activate": 1
+  },
+  "routes": {
+   "GET https://site.example.invalid/index.html": {
+    "route": 0,
+    "rule": {
+     "strategy": "precache"
+    }
+   },
+   "GET https://site.example.invalid/": {
+    "route": 0,
+    "rule": {
+     "strategy": "precache"
+    }
+   },
+   "GET https://site.example.invalid/assets/index-abcdef.js": {
+    "route": 0,
+    "rule": {
+     "strategy": "precache"
+    }
+   },
+   "GET https://site.example.invalid/assets/index-OLD.js": {
+    "route": null
+   },
+   "GET https://elsewhere.example.invalid/assets/index-abcdef.js": {
+    "route": null
+   },
+   "GET https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap": {
+    "route": 1,
+    "rule": {
+     "strategy": "StaleWhileRevalidate",
+     "cacheName": "tpg-font-stylesheets"
+    }
+   },
+   "GET https://fonts.gstatic.com/s/inter/v13/abc.woff2": {
+    "route": 2,
+    "rule": {
+     "strategy": "CacheFirst",
+     "cacheName": "tpg-font-files",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 30,
+       "maxAgeSeconds": 31536000
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        0,
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://unpkg.com/maplibre-gl@5.15.0/dist/maplibre-gl.css": {
+    "route": 3,
+    "rule": {
+     "strategy": "CacheFirst",
+     "cacheName": "tpg-maplibre-css",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 5,
+       "maxAgeSeconds": 2592000
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        0,
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://unpkg.com/solid-js@1.9.10/dist/solid.js": {
+    "route": null
+   },
+   "GET https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json": {
+    "route": 4,
+    "rule": {
+     "strategy": "NetworkFirst",
+     "cacheName": "tpg-map-styles",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 10,
+       "maxAgeSeconds": 604800
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        0,
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://basemaps.cartocdn.com/gl/dark-matter-gl-style/sprite.png": {
+    "route": 4,
+    "rule": {
+     "strategy": "NetworkFirst",
+     "cacheName": "tpg-map-styles",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 10,
+       "maxAgeSeconds": 604800
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        0,
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://site.example.invalid/styles/style.json": {
+    "route": 4,
+    "rule": {
+     "strategy": "NetworkFirst",
+     "cacheName": "tpg-map-styles",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 10,
+       "maxAgeSeconds": 604800
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        0,
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://tile.openstreetmap.org/3/4/2.png": {
+    "route": 5,
+    "rule": {
+     "strategy": "CacheFirst",
+     "cacheName": "tpg-map-tiles",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 600,
+       "maxAgeSeconds": 2592000
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        0,
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://a.basemaps.cartocdn.com/dark_all/3/4/2.png": {
+    "route": 5,
+    "rule": {
+     "strategy": "CacheFirst",
+     "cacheName": "tpg-map-tiles",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 600,
+       "maxAgeSeconds": 2592000
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        0,
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://tiles.basemaps.cartocdn.com/vectortiles/carto.streets/v1/3/4/2.mvt": {
+    "route": 5,
+    "rule": {
+     "strategy": "CacheFirst",
+     "cacheName": "tpg-map-tiles",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 600,
+       "maxAgeSeconds": 2592000
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        0,
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/3/2/4": {
+    "route": 5,
+    "rule": {
+     "strategy": "CacheFirst",
+     "cacheName": "tpg-map-tiles",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 600,
+       "maxAgeSeconds": 2592000
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        0,
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://tiles.example.invalid/3/4/2.pbf": {
+    "route": 5,
+    "rule": {
+     "strategy": "CacheFirst",
+     "cacheName": "tpg-map-tiles",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 600,
+       "maxAgeSeconds": 2592000
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        0,
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://tiles.example.invalid/3/4/2.webp?key=k": {
+    "route": 5,
+    "rule": {
+     "strategy": "CacheFirst",
+     "cacheName": "tpg-map-tiles",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 600,
+       "maxAgeSeconds": 2592000
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        0,
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://site.example.invalid/tiles/3/4/2.mvt": {
+    "route": 5,
+    "rule": {
+     "strategy": "CacheFirst",
+     "cacheName": "tpg-map-tiles",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 600,
+       "maxAgeSeconds": 2592000
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        0,
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://tpg-csv.odder.dev/csvs": {
+    "route": 6,
+    "rule": {
+     "strategy": "NetworkFirst",
+     "cacheName": "tpg-community-api",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 100,
+       "maxAgeSeconds": 604800
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://tpg-csv.odder.dev/csvs/csv-a": {
+    "route": 6,
+    "rule": {
+     "strategy": "NetworkFirst",
+     "cacheName": "tpg-community-api",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 100,
+       "maxAgeSeconds": 604800
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://tpg-csv.odder.dev/csvs/csv-a (signed in)": {
+    "route": null
+   },
+   "HEAD https://tpg-csv.odder.dev/csvs/csv-a": {
+    "route": null
+   },
+   "PUT https://tpg-csv.odder.dev/csvs/csv-a": {
+    "route": null
+   },
+   "DELETE https://tpg-csv.odder.dev/csvs/csv-a": {
+    "route": null
+   },
+   "GET https://tpg-csv.odder.dev/leaderboards": {
+    "route": 6,
+    "rule": {
+     "strategy": "NetworkFirst",
+     "cacheName": "tpg-community-api",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 100,
+       "maxAgeSeconds": 604800
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://tpg-csv.odder.dev/leaderboards/open-cup": {
+    "route": 6,
+    "rule": {
+     "strategy": "NetworkFirst",
+     "cacheName": "tpg-community-api",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 100,
+       "maxAgeSeconds": 604800
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://tpg-csv.odder.dev/leaderboards/open-cup/meta": {
+    "route": 6,
+    "rule": {
+     "strategy": "NetworkFirst",
+     "cacheName": "tpg-community-api",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 100,
+       "maxAgeSeconds": 604800
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://tpg-csv.odder.dev/leaderboards/open-cup/live": {
+    "route": 6,
+    "rule": {
+     "strategy": "NetworkFirst",
+     "cacheName": "tpg-community-api",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 100,
+       "maxAgeSeconds": 604800
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://tpg-csv.odder.dev/leaderboards/hidden-cup (signed in)": {
+    "route": null
+   },
+   "PUT https://tpg-csv.odder.dev/leaderboards/open-cup (signed in)": {
+    "route": null
+   },
+   "GET https://tpg-csv.odder.dev/me (signed in)": {
+    "route": null
+   },
+   "GET https://tpg-csv.odder.dev/aliases (signed in)": {
+    "route": null
+   },
+   "GET https://tpg-csv.odder.dev/backup (signed in)": {
+    "route": null
+   },
+   "GET https://tpg-csv.odder.dev/seasons/season-a.kml (signed in)": {
+    "route": null
+   },
+   "GET https://tpg-csv.odder.dev/seasons/season-a.json": {
+    "route": 6,
+    "rule": {
+     "strategy": "NetworkFirst",
+     "cacheName": "tpg-community-api",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 100,
+       "maxAgeSeconds": 604800
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://tpg-csv.odder.dev/tournaments/tournament-a.json": {
+    "route": 6,
+    "rule": {
+     "strategy": "NetworkFirst",
+     "cacheName": "tpg-community-api",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 100,
+       "maxAgeSeconds": 604800
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://tpg-csv.odder.dev/worldcup/config": {
+    "route": 6,
+    "rule": {
+     "strategy": "NetworkFirst",
+     "cacheName": "tpg-community-api",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 100,
+       "maxAgeSeconds": 604800
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "GET https://tpg-csv.odder.dev/s/abcdef": {
+    "route": 6,
+    "rule": {
+     "strategy": "NetworkFirst",
+     "cacheName": "tpg-community-api",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 100,
+       "maxAgeSeconds": 604800
+      },
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        200
+       ]
+      }
+     ]
+    }
+   },
+   "POST https://tpg-csv.odder.dev/auth/refresh": {
+    "route": null
+   },
+   "GET https://api.tpg-csv.odder.dev/csvs": {
+    "route": null
+   },
+   "GET https://tpg-csv.odder.dev.example.invalid/csvs": {
+    "route": null
+   },
+   "GET https://preview-worker.example.invalid/csvs": {
+    "route": null
+   },
+   "GET https://tpgbot.odder.dev/games": {
+    "route": null
+   },
+   "GET https://discord.com/api/users/@me (signed in)": {
+    "route": null
+   },
+   "GET https://site.example.invalid/data/countries.json": {
+    "route": 7,
+    "rule": {
+     "strategy": "CacheFirst",
+     "cacheName": "tpg-local-data",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 50,
+       "maxAgeSeconds": 2592000
+      }
+     ]
+    }
+   },
+   "GET https://site.example.invalid/data/geocoding/cells.bin": {
+    "route": 7,
+    "rule": {
+     "strategy": "CacheFirst",
+     "cacheName": "tpg-local-data",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 50,
+       "maxAgeSeconds": 2592000
+      }
+     ]
+    }
+   },
+   "GET https://site.example.invalid/csv/points.csv": {
+    "route": 7,
+    "rule": {
+     "strategy": "CacheFirst",
+     "cacheName": "tpg-local-data",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 50,
+       "maxAgeSeconds": 2592000
+      }
+     ]
+    }
+   },
+   "GET https://site.example.invalid/city-data/cities.json": {
+    "route": 7,
+    "rule": {
+     "strategy": "CacheFirst",
+     "cacheName": "tpg-local-data",
+     "plugins": [
+      {
+       "plugin": "ExpirationPlugin",
+       "maxEntries": 50,
+       "maxAgeSeconds": 2592000
+      }
+     ]
+    }
+   },
+   "GET https://elsewhere.example.invalid/data/countries.json": {
+    "route": null
+   },
+   "GET https://site.example.invalid/challonge/tournament-a": {
+    "route": null
+   },
+   "GET https://site.example.invalid/s/abcdef": {
+    "route": null
+   },
+   "GET https://site.example.invalid/favicon.svg": {
+    "route": null
+   }
+  },
+  "activate": {
+   "listeners": 1,
+   "waitUntil": 1,
+   "caches": [
+    [
+     "delete",
+     "tpg-navigations"
+    ],
+    [
+     "delete",
+     "tpg-api"
+    ]
+   ]
+  },
+  "navigation": {
+   "the precached shell first": {
+    "status": 200,
+    "type": "text/html",
+    "body": "the precached shell",
+    "matchPrecache": [
+     "/index.html"
+    ],
+    "fetched": [],
+    "caches": []
+   },
+   "no precached shell: the network": {
+    "status": 200,
+    "type": "text/plain;charset=UTF-8",
+    "body": "the shell from the network",
+    "matchPrecache": [
+     "/index.html"
+    ],
+    "fetched": [
+     "https://site.example.invalid/leaderboard/open-cup?tab=map"
+    ],
+    "caches": []
+   },
+   "the precache throws: the network": {
+    "status": 200,
+    "type": "text/plain;charset=UTF-8",
+    "body": "the shell from the network",
+    "matchPrecache": [
+     "/index.html"
+    ],
+    "fetched": [
+     "https://site.example.invalid/leaderboard/open-cup?tab=map"
+    ],
+    "caches": []
+   },
+   "no precache, the network answers 404: Cache Storage": {
+    "status": 200,
+    "type": "text/html",
+    "body": "the shell from Cache Storage",
+    "matchPrecache": [
+     "/index.html"
+    ],
+    "fetched": [
+     "https://site.example.invalid/leaderboard/open-cup?tab=map"
+    ],
+    "caches": [
+     [
+      "match",
+      "/index.html",
+      {
+       "ignoreSearch": true
+      }
+     ]
+    ]
+   },
+   "no precache, the network answers 500: Cache Storage": {
+    "status": 200,
+    "type": "text/html",
+    "body": "the shell from Cache Storage",
+    "matchPrecache": [
+     "/index.html"
+    ],
+    "fetched": [
+     "https://site.example.invalid/leaderboard/open-cup?tab=map"
+    ],
+    "caches": [
+     [
+      "match",
+      "/index.html",
+      {
+       "ignoreSearch": true
+      }
+     ]
+    ]
+   },
+   "no precache, offline: Cache Storage": {
+    "status": 200,
+    "type": "text/html",
+    "body": "the shell from Cache Storage",
+    "matchPrecache": [
+     "/index.html"
+    ],
+    "fetched": [
+     "https://site.example.invalid/leaderboard/open-cup?tab=map"
+    ],
+    "caches": [
+     [
+      "match",
+      "/index.html",
+      {
+       "ignoreSearch": true
+      }
+     ]
+    ]
+   },
+   "nothing anywhere: the offline page": {
+    "status": 503,
+    "type": "text/html; charset=utf-8",
+    "body": "<!doctype html><meta charset=\"utf-8\"><title>Offline</title><p style=\"font:16px system-ui;padding:2rem\">You are offline and this page hasn't been cached yet. Reconnect and reload.",
+    "matchPrecache": [
+     "/index.html"
+    ],
+    "fetched": [
+     "https://site.example.invalid/leaderboard/open-cup?tab=map"
+    ],
+    "caches": [
+     [
+      "match",
+      "/index.html",
+      {
+       "ignoreSearch": true
+      }
+     ]
+    ]
+   },
+   "everything throws: the offline page": {
+    "status": 503,
+    "type": "text/html; charset=utf-8",
+    "body": "<!doctype html><meta charset=\"utf-8\"><title>Offline</title><p style=\"font:16px system-ui;padding:2rem\">You are offline and this page hasn't been cached yet. Reconnect and reload.",
+    "matchPrecache": [
+     "/index.html"
+    ],
+    "fetched": [
+     "https://site.example.invalid/leaderboard/open-cup?tab=map"
+    ],
+    "caches": [
+     [
+      "match",
+      "/index.html",
+      {
+       "ignoreSearch": true
+      }
+     ]
+    ]
+   },
+   "a 404 and nothing held: the offline page": {
+    "status": 503,
+    "type": "text/html; charset=utf-8",
+    "body": "<!doctype html><meta charset=\"utf-8\"><title>Offline</title><p style=\"font:16px system-ui;padding:2rem\">You are offline and this page hasn't been cached yet. Reconnect and reload.",
+    "matchPrecache": [
+     "/index.html"
+    ],
+    "fetched": [
+     "https://site.example.invalid/leaderboard/open-cup?tab=map"
+    ],
+    "caches": [
+     [
+      "match",
+      "/index.html",
+      {
+       "ignoreSearch": true
+      }
+     ]
+    ]
+   },
+   "a request that is not a navigation": {
+    "responded": false
+   }
+  }
+ },
+ "pwa": {
+  "registerType": "autoUpdate",
+  "strategies": "injectManifest",
+  "srcDir": "src",
+  "filename": "sw.ts",
+  "injectManifest": {
+   "maximumFileSizeToCacheInBytes": 5242880
+  },
+  "manifest": {
+   "name": "Cellery's TPG Tools",
+   "short_name": "TPG Tools",
+   "description": "Geospatial analysis tools for the TPG community — midpoints, closest distances, team comparisons",
+   "start_url": "/midpoint/single",
+   "display": "standalone",
+   "background_color": "#0f0f1a",
+   "theme_color": "#0f0f1a",
+   "orientation": "any",
+   "icons": [
+    {
+     "src": "/favicon.svg",
+     "sizes": "any",
+     "type": "image/svg+xml",
+     "purpose": "any"
+    },
+    {
+     "src": "/icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    },
+    {
+     "src": "/icons/icon-512.png",
+     "sizes": "512x512",
+     "type": "image/png"
+    }
+   ],
+   "categories": [
+    "utilities",
+    "navigation"
+   ],
+   "scope": "/",
+   "lang": "en"
+  },
+  "devOptions": {
+   "enabled": false
+  }
+ }
+}

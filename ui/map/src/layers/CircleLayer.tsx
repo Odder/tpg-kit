@@ -1,0 +1,222 @@
+import { createEffect, onCleanup } from 'solid-js';
+import { useMapContext } from '../MapContext';
+import type { Point } from '@tpg-kit/geo';
+import { startTimer, detectExcessiveCalls } from '@tpg-kit/base';
+
+// On touch devices, pad interactive circles with a transparent stroke to enlarge the hit target
+const MOBILE_HIT_PAD = 4; // extra px of invisible stroke on each side
+const isTouchDevice = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+
+interface CircleLayerProps {
+  id: string;
+  points: Point[];
+  color: string;
+  opacity?: number;
+  radiusScale?: number; // Scale factor for radius (default 1)
+  minPixelRadius?: number; // Minimum radius in pixels for visibility/interactivity (default 4)
+  strokeWidth?: number; // Stroke width in pixels (default 1)
+  onClick?: (point: Point, screenPos: { x: number; y: number }) => void;
+  onContextMenu?: (point: Point, screenPos: { x: number; y: number }) => void;
+}
+
+function toGeoJSON(points: Point[]) {
+  return {
+    type: 'FeatureCollection' as const,
+    features: points.map((point, index) => ({
+      type: 'Feature' as const,
+      id: index,
+      geometry: {
+        type: 'Point' as const,
+        coordinates: [point.lng, point.lat],
+      },
+      properties: {
+        index,
+        radius: (point.radius ?? 10) * 1000, // km to meters
+        description: point.description ?? '',
+      },
+    })),
+  };
+}
+
+// Generate a signature for points array to detect actual changes
+function getPointsSignature(points: Point[]): string {
+  if (points.length === 0) return '';
+  // Sample points for large arrays to keep signature fast
+  const sampleSize = Math.min(points.length, 100);
+  const step = Math.max(1, Math.floor(points.length / sampleSize));
+  let sig = `${points.length}:`;
+  for (let i = 0; i < points.length; i += step) {
+    const p = points[i];
+    sig += `${p.lat.toFixed(5)},${p.lng.toFixed(5)};`;
+  }
+  return sig;
+}
+
+export function CircleLayer(props: CircleLayerProps) {
+  const { map, isReady } = useMapContext();
+  let clickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
+  let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
+  let lastPointsSignature = '';
+
+  createEffect(() => {
+    const effectTimer = startTimer('EFFECT', `CircleLayer:update:${props.id}`);
+    detectExcessiveCalls(`CircleLayer:effect:${props.id}`, 10);
+
+    const m = map();
+    if (!m || !isReady()) {
+      effectTimer.stop({ status: 'not_ready' });
+      return;
+    }
+
+    const sourceId = `${props.id}-source`;
+    const layerId = `${props.id}-layer`;
+    const isInteractive = !!(props.onClick || props.onContextMenu);
+    const minRadius = props.minPixelRadius ?? 4;
+    // On touch devices, use transparent stroke to expand hit target without changing visual size
+    const hitPad = isTouchDevice && isInteractive ? MOBILE_HIT_PAD : 0;
+
+    // Check if points actually changed before updating
+    const newSignature = getPointsSignature(props.points);
+    const pointsChanged = newSignature !== lastPointsSignature;
+
+    const baseStrokeW = props.strokeWidth ?? 1;
+    const strokeW = hitPad > 0 ? Math.max(baseStrokeW, hitPad) : baseStrokeW;
+    const strokeOpacity = hitPad > 0 && baseStrokeW === 0 ? 0 : 0.8;
+
+    // Check if source exists
+    const existingSource = m.getSource(sourceId);
+    if (existingSource) {
+      // Only update if points actually changed
+      if (pointsChanged) {
+        lastPointsSignature = newSignature;
+        const data = toGeoJSON(props.points);
+        (existingSource as maplibregl.GeoJSONSource).setData(data);
+      }
+      // Always update paint properties reactively
+      if (m.getLayer(layerId)) {
+        m.setPaintProperty(layerId, 'circle-radius', ['interpolate', ['linear'], ['zoom'], 0, minRadius, 8, minRadius, 12, minRadius + 2, 16, minRadius + 4]);
+        m.setPaintProperty(layerId, 'circle-color', props.color);
+        m.setPaintProperty(layerId, 'circle-opacity', props.opacity ?? 1);
+        m.setPaintProperty(layerId, 'circle-stroke-width', strokeW);
+        m.setPaintProperty(layerId, 'circle-stroke-color', props.color);
+        m.setPaintProperty(layerId, 'circle-stroke-opacity', strokeOpacity);
+      }
+      effectTimer.stop({ points: props.points.length, isUpdate: true });
+    } else {
+      lastPointsSignature = newSignature;
+      const data = toGeoJSON(props.points);
+      // Add new source and layer
+      m.addSource(sourceId, {
+        type: 'geojson',
+        data,
+      });
+
+      m.addLayer({
+        id: layerId,
+        type: 'circle',
+        source: sourceId,
+        paint: {
+          // Use interpolate with zoom at top level, ensuring minimum size at all zoom levels
+          'circle-radius': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            0,
+            minRadius, // Minimum size at low zoom
+            8,
+            minRadius, // Keep minimum until zoom 8
+            12,
+            minRadius + 2, // Slightly larger at medium zoom
+            16,
+            minRadius + 4, // Larger at high zoom for easier clicking
+          ],
+          'circle-color': props.color,
+          'circle-opacity': props.opacity ?? 1,
+          'circle-stroke-width': strokeW,
+          'circle-stroke-color': props.color,
+          'circle-stroke-opacity': strokeOpacity,
+        },
+      });
+
+      // Context menu handler — right-click on points (and taps, when the
+      // layer has no click action of its own).
+      if (props.onContextMenu) {
+        const handleContextAction = (e: maplibregl.MapMouseEvent) => {
+          const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
+          if (features.length > 0) {
+            (e.originalEvent as any)._layerHandled = true;
+            const feature = features[0];
+            const index = feature.properties?.index ?? feature.id ?? 0;
+            const point = props.points[index as number];
+            if (point) {
+              props.onContextMenu!(point, { x: e.originalEvent.clientX, y: e.originalEvent.clientY });
+            }
+          }
+        };
+        contextMenuHandler = handleContextAction;
+        m.on('contextmenu', layerId, contextMenuHandler);
+        // Touch has no right-click: a tap summons the menu — but only when
+        // the layer doesn't use taps for its own click action.
+        if (isTouchDevice && !props.onClick) {
+          clickHandler = handleContextAction;
+          m.on('click', layerId, clickHandler);
+        }
+      }
+      // Click handler — independent of the context menu, so a layer can have
+      // BOTH (left-click selects, right-click opens the menu).
+      if (props.onClick) {
+        clickHandler = (e: maplibregl.MapMouseEvent) => {
+          const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
+          if (features.length > 0) {
+            // Marks the click as consumed so Map's background click skips it.
+            (e.originalEvent as any)._layerHandled = true;
+            e.originalEvent.stopPropagation();
+            const feature = features[0];
+            const index = feature.properties?.index ?? feature.id ?? 0;
+            const point = props.points[index as number];
+            if (point) {
+              props.onClick!(point, { x: e.point.x, y: e.point.y });
+            }
+          }
+        };
+        m.on('click', layerId, clickHandler);
+      }
+
+      // Change cursor on hover if interactive
+      if (props.onClick || props.onContextMenu) {
+        m.on('mouseenter', layerId, () => {
+          m.getCanvas().style.cursor = 'pointer';
+        });
+        m.on('mouseleave', layerId, () => {
+          m.getCanvas().style.cursor = '';
+        });
+      }
+
+      effectTimer.stop({ points: props.points.length, isUpdate: false });
+    }
+  });
+
+  onCleanup(() => {
+    const m = map();
+    if (!m) return;
+
+    const sourceId = `${props.id}-source`;
+    const layerId = `${props.id}-layer`;
+
+    if (clickHandler && m.getLayer(layerId)) {
+      m.off('click', layerId, clickHandler);
+    }
+    if (contextMenuHandler && m.getLayer(layerId)) {
+      m.off('contextmenu', layerId, contextMenuHandler);
+    }
+
+    if (m.getLayer(layerId)) {
+      m.removeLayer(layerId);
+    }
+    if (m.getSource(sourceId)) {
+      m.removeSource(sourceId);
+    }
+  });
+
+  return null;
+}

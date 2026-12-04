@@ -1,0 +1,16 @@
+{
+  "GOLDEN": {
+    "a Worker that falls over while calls wait, and is kept": [
+      16,
+      "objcceiinochgcndgajemddggeemefjalldhbobccnpgcpoadijgemigdbphjima"
+    ],
+    "no Worker: tiles cut on the main thread": [
+      69,
+      "eideihjhjaleagfafjdakohogjhjkklkmdcdenkgnhlijjbfkcppndenffedfndb"
+    ],
+    "points, paints and tiles through the Worker": [
+      124,
+      "bcmpegkpjkajepkjhehlgokficgfahdbpehcjlglnfipclhillbfceaienbpmiam"
+    ]
+  }
+}

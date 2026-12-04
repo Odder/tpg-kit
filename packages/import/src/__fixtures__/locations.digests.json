@@ -1,0 +1,76 @@
+{
+  "GOLDEN": {
+    "counts": {
+      "all": {
+        "one": 44984,
+        "points": 105742,
+        "sea": 57725,
+        "several": 2972,
+        "unclaimed": 61
+      },
+      "borders": {
+        "one": 7923,
+        "points": 12000,
+        "sea": 4044,
+        "several": 30,
+        "unclaimed": 3
+      },
+      "delusional": {
+        "one": 7325,
+        "points": 20000,
+        "sea": 12675,
+        "several": 0,
+        "unclaimed": 0
+      },
+      "disputed": {
+        "one": 2083,
+        "points": 5994,
+        "sea": 925,
+        "several": 2929,
+        "unclaimed": 57
+      }
+    },
+    "sections": {
+      "delusional": [
+        122974,
+        "bdpkdkdmdejgnjcijfffbckoidepcikhbelpfommbipemoedfclhpkhfgddefcpl"
+      ],
+      "failing": [
+        54,
+        "fkomjdbfeieadkmhiconehkjaonnbabgcpiboebnkkcjkgfmhkjglnhnojlafonm"
+      ],
+      "osm.batch": [
+        97478,
+        "bnhompodbehjnlbgadiofeojaocooohdhfobimchmpagkkfciindmdcbmpjihpja"
+      ],
+      "osm.enrich": [
+        30005,
+        "gikggdnmbghodbdehffejdknjgppojfklhbpbmhbfcncoeofmaebdkfkaollpljg"
+      ],
+      "osm.load": [
+        14,
+        "hjeamdofpdbleomjohfoejpdiehdmgfddpcfepbbnmgjgahahcgfmgbeicblhoho"
+      ],
+      "osm.names": [
+        228,
+        "ilijnohhajbnblplfbciefnemepeedaaipofphcknmgbcdgicpegmbihohabejkg"
+      ],
+      "osm.order": [
+        491,
+        "mndapejpjimmfedenhnlahjfioijnpeedeggnokndebcighodbkkjnhldmjbkeip"
+      ],
+      "osm.points": [
+        12079,
+        "njokdjkidmifgnejplbedmfffajahffkjpfdgjdmnlhpejjjldjpilbeekdkglmg"
+      ],
+      "osm.single": [
+        105743,
+        "cdichcnlneldmbpmigkfnlimkmgclpknljbmfonleajflofiioonladgfemgkioh"
+      ],
+      "osm.template": [
+        4812,
+        "poffbbboafakemfofblheippabcmlmkphnogpnhjdmngnnmgibkjgkbpfajlikmp"
+      ]
+    }
+  }
+}

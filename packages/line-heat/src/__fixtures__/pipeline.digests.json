@@ -1,0 +1,24 @@
+{
+  "GOLDEN": {
+    "European Lines (60 lines), 2 Workers, 6 rounds": [
+      "onGrid onSums onSums onDone",
+      "ebilknnhoonjlfpgcdpckeknofannjecmfaljihgdbekmggnhjadneknbogjpmbg"
+    ],
+    "an error (no GeoJSON)": [
+      "onError",
+      "cinkcaodgmkmnhbphkljfdcnbbjhbhccggaeibohkciaoocomdaomlemfeakcgko"
+    ],
+    "custom GeoJSON, 1 Worker, 7 rounds": [
+      "onGrid onSums onSums onSums onDone",
+      "oemedaeogmocdjlmiikddpkekbdochhhkedefacdfffbmlabmbnmcgdihnnfalia"
+    ],
+    "pairs anchoring, 6 Workers, 5 rounds (one idle)": [
+      "onGrid onSums onSums onSums onSums onSums onDone",
+      "fngemaonofikchdnoldkolkdpffkjpbmlahpeeobhikmmefpgaelbmlgiajbmpbh"
+    ],
+    "world lines, 3 Workers, 12 rounds": [
+      "onGrid onSums onSums onSums onSums onSums onSums onDone",
+      "igpdnbnlbllpneofjlonjppgmonpedbaklpllcelhkfoaendapnnlpkbnmhgknla"
+    ]
+  }
+}

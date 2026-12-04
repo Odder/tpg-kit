@@ -1,0 +1,84 @@
+{
+  "GOLDEN": {
+    "European Lines, 12 lines, a small grid": [
+      "1:sums×2 1:sums(done)",
+      "ilakkbocnehknkmjfonbgcaecgmkidmbpkkpidibbchloohonepbggimaloljiga"
+    ],
+    "European Lines, 60 lines: pilot, then run on its box": [
+      "1:pilot 1:sums(done)",
+      "glcdckdakakgmnjhjcigpgeommghbfikdehmnahecfcfdcdihlfaafhamiklcgld"
+    ],
+    "a cancel, then a run": [
+      "2:sums 2:sums(done)",
+      "dmedimdfdejafikmokmdnopdnkggcmogaimmheopfapnchkckhnficiidlkfhofb"
+    ],
+    "a newer run supersedes the first": [
+      "1:sums 2:sums 2:sums(done)",
+      "gocllnlhcbnjdgfnoopcgnfgajaeacehmcjoalnbofmfhdpccogkodddilehmbgd"
+    ],
+    "an error after a cancel is dropped": [
+      "",
+      "odlameecjipmbmbejkplpemijjgpljcechkoeboegejljdemkejfjjblhifcliff"
+    ],
+    "an error on a missing grid (a TypeError)": [
+      "1:error",
+      "ooiihbjnllhdjeaadijmjndoajoiomceafomjpklnogcjkdoliiibfcnapkdfoll"
+    ],
+    "an error while drawing (pairs with one point)": [
+      "1:error 2:error",
+      "hdncebaidpheilgjcakolikpjfdhadlpmgdgggilodlmlimoibfhdefgkhjncbbf"
+    ],
+    "an error while preparing (no GeoJSON)": [
+      "1:error 2:error",
+      "ikmpncppgfgakigphgghfamolllnoklmgcogmbjheejbabbeadmidnhgekahhjec"
+    ],
+    "cancel after the first post": [
+      "1:sums",
+      "pdcmlnkfnffkipaiokkjcffendacaeeimjnbncomfanlohmjolpjmeifhhhejnjl"
+    ],
+    "custom GeoJSON, kept within, no crossings: an odd grid": [
+      "1:sums 1:sums(done)",
+      "dolokomfdcchooenbjbaiebpidenkbobabffphcmkgddcjlhnabfboajldplmiao"
+    ],
+    "intersect anchoring: pilot, then run on its box": [
+      "1:pilot 1:sums 1:sums(done)",
+      "glkgggjblhogbgjcnnaeoopjeapikkkhliamfgjccbnjeaeiibicjlgfpbhaklmi"
+    ],
+    "land lines, a wide grid": [
+      "1:sums 1:sums(done)",
+      "ddobagoipkgfjmaljhkdbmakgmnbpgcjifdnoicogejeldmclajmmnhneejcdhkd"
+    ],
+    "one after another": [
+      "1:pilot 1:sums 1:sums(done) 2:pilot 2:sums(done)",
+      "denlkablejbaeccbdekpalhdilddchaamdkcigbgiflbchjahcfklfgbnnhimdlj"
+    ],
+    "pairs anchoring, a coarse grid": [
+      "1:sums 1:sums(done)",
+      "clmnnlcimhpbnipdkldldilahchpaklcfpegnckakmcfchgibjipoiahepkeheid"
+    ],
+    "pilot, then run on its box (the whole world)": [
+      "1:pilot 1:sums 1:sums(done)",
+      "flnjdoidajlhnoaifklpagofnncbkafnhpcgepdbhbpfpkipiimklaaonngadfjh"
+    ],
+    "pilot: world lines": [
+      "1:pilot",
+      "fpkofagdpepjknekildmipmilgflgiodadfmogdmmbfmkioedndpjfmdhadnakmi"
+    ],
+    "points only (no lines): pilot, then run": [
+      "1:pilot 1:sums(done)",
+      "idndpphdnleggonlhocklcdookolkippggfcffbecdlhlgafalbjfginkhahikap"
+    ],
+    "two pilots at once: only the second answers": [
+      "2:pilot",
+      "bjlphmbloiihhdmhglakampkinojihmkgblojmnoipamdngooeggafahmbdlbkfm"
+    ],
+    "wrapped lines: pilot, then run on the whole world": [
+      "1:pilot 1:sums 1:sums(done)",
+      "phgolhfljbncmpfjccbfpmmecocopfcflmocelbcdmfcacbeicjgbcoonlmnfebe"
+    ],
+    "zero rounds posts nothing": [
+      "",
+      "odlameecjipmbmbejkplpemijjgpljcechkoeboegejljdemkejfjjblhifcliff"
+    ]
+  }
+}

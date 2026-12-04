@@ -1,0 +1,12 @@
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+
+# Content-hashed build assets never change for a given URL — cache them hard.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The service worker must always be revalidated so a new deploy is picked up
+# promptly (and a fixed SW can heal a client stuck on a stale shell).
+/sw.js
+  Cache-Control: no-cache

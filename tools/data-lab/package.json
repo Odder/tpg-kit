@@ -1,0 +1,36 @@
+{
+  "name": "@tpg-kit/tool-data-lab",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Data Lab: a fairness audit of the official rounds (is the draw random?)",
+  "type": "module",
+  "exports": {
+    ".": "./src/tool.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@tpg-kit/board": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/map": "workspace:*",
+    "@tpg-kit/shell": "workspace:*",
+    "@tpg-kit/solid": "workspace:*",
+    "@tpg-kit/targets": "workspace:*",
+    "@tpg-kit/ui": "workspace:*",
+    "@turf/turf": "catalog:",
+    "@types/geojson": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/geocoder": "workspace:*",
+    "@tpg-kit/geodata": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vite-plugin-solid": "catalog:",
+    "vitest": "catalog:"
+  }
+}

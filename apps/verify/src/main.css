@@ -1,0 +1,9 @@
+/* The verifier's one stylesheet, inlined into the file: the tokens, Tailwind with the tokens preset
+   (tailwind.config.ts) and the shell's base styles, in apps/cellery/src/main.css's order. Not
+   MapLibre's CSS or the map's overrides: the verifier draws no MapLibre map. Every part is
+   an @import, so Vite inlines them into one stylesheet before Tailwind runs. */
+@import '@tpg-kit/tokens/tokens.css';
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+@import '@tpg-kit/shell/base.css';

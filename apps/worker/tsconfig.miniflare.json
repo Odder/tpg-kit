@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "@tpg-kit/tsconfig/adapter-test.json",
+  "compilerOptions": {
+    "allowJs": true
+  },
+  "include": ["test/miniflare", "test/mock"]
+}

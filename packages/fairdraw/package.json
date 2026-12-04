@@ -1,0 +1,25 @@
+{
+  "name": "@tpg-kit/fairdraw",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Provably fair round generation: a draw contract (canonical JSON, hashed) commits to a future drand round, whose randomness seeds the target generator, so anyone can re-run the draw and check it",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@noble/hashes": "catalog:",
+    "@tpg-kit/targets": "workspace:*"
+  },
+  "devDependencies": {
+    "@tpg-kit/geodata": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

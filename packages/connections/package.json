@@ -1,0 +1,24 @@
+{
+  "name": "@tpg-kit/connections",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The \"crossed paths\" graph: players linked when two of their submissions lie within a threshold (unit-sphere grid), islands, shortest chains, bit-parallel all-pairs statistics and the exact ranking of key connectors, with the worker's message handler and its client",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/import": "workspace:*",
+    "@tpg-kit/tracker": "workspace:*"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

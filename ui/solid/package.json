@@ -1,0 +1,25 @@
+{
+  "name": "@tpg-kit/solid",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Solid bindings: a Readable as a signal, the host database as a store, small hooks",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/host-db": "workspace:*",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "fake-indexeddb": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

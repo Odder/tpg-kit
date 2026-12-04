@@ -1,0 +1,46 @@
+{
+  "name": "@tpg-kit/tool-tracker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Tracker: import the community trackers, then explore every tracked submission, the connections, game states and aliases",
+  "type": "module",
+  "exports": {
+    ".": "./src/tool.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@solidjs/router": "catalog:",
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/browser": "workspace:*",
+    "@tpg-kit/connections": "workspace:*",
+    "@tpg-kit/explorer": "workspace:*",
+    "@tpg-kit/game-state": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/geocoder": "workspace:*",
+    "@tpg-kit/import": "workspace:*",
+    "@tpg-kit/links": "workspace:*",
+    "@tpg-kit/map": "workspace:*",
+    "@tpg-kit/maplibre": "workspace:*",
+    "@tpg-kit/shell": "workspace:*",
+    "@tpg-kit/solid": "workspace:*",
+    "@tpg-kit/tracker": "workspace:*",
+    "@tpg-kit/ui": "workspace:*",
+    "@tpg-kit/widgets": "workspace:*",
+    "@types/geojson": "catalog:",
+    "d3-force": "catalog:",
+    "maplibre-gl": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "@types/d3-force": "catalog:",
+    "@types/node": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vite-plugin-solid": "catalog:",
+    "vitest": "catalog:"
+  }
+}

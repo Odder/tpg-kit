@@ -1,0 +1,77 @@
+# The community Worker (D70). The top level is local only: `pnpm dev` (wrangler dev) runs it on a
+# local R2 simulation, under a name no deploy uses. A deploy names its environment, preview or
+# production, and goes through `pnpm run deploy -- --env <name>` (scripts/deploy.mjs), which refuses
+# one that doesn't. (A top level that was production by name and bucket would let a plain
+# `wrangler deploy` replace it without its routes.) Production keeps its Worker's name, bucket,
+# domain and routes, so its secrets stay with it. Environments inherit main and the compatibility
+# settings, never the bindings or vars: each one lists its own.
+name = "tpg-kit-worker-local"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+compatibility_flags = ["global_fetch_strictly_public"]
+# This checkout's wrangler runs send Cloudflare no usage metrics.
+send_metrics = false
+
+[dev]
+# Reserved for this Worker by Orchestrator (http://tpg-kit-worker.localhost).
+port = 4119
+
+[observability]
+enabled = true
+
+[[r2_buckets]]
+binding = "CSV_BUCKET"
+# wrangler dev's local simulation: never a real bucket.
+bucket_name = "tpg-kit-local"
+
+[vars]
+# The CORS and open-redirect allow-list, comma-separated origins (D71). Local dev's origins are
+# *.localhost and 127.0.0.1, which lib/cors.ts allows on its own.
+ALLOWED_ORIGINS = ""
+
+# The preview (D69): the production bucket behind READ_ONLY (index.ts answers every write 403 before
+# routing, and the bucket refuses put, delete and multipart), with no secrets: no admin ids (nobody
+# moderates), no Discord client secret (POST /auth/refresh answers 503), no live key (live boards say
+# paused, so the bot is never read), no webhook, no service keys. On workers.dev, no routes.
+[env.preview]
+name = "tpg-csv-preview"
+workers_dev = true
+# The preview's own hostname on the site's zone (the owner, 2026-11-27): the workers.dev address names the account.
+routes = [{ pattern = "tpg-csv-preview.odder.dev", custom_domain = true }]
+
+[[env.preview.r2_buckets]]
+binding = "CSV_BUCKET"
+bucket_name = "tpg-csv"
+
+[env.preview.vars]
+READ_ONLY = "1"
+# The preview site's origin, once its Pages project exists.
+ALLOWED_ORIGINS = "https://tpg-kit-preview.pages.dev"
+# The site's Discord app, as production's (D73): the preview's sign-in, and D74's check.
+DISCORD_CLIENT_ID = "1492121181019574443"
+
+# Production: its Worker's name, routes (its custom domain, and the site's /s/* for short links)
+# and bucket. Its secrets (ADMIN_DISCORD_IDS, DISCORD_CLIENT_SECRET, LIVE_KEY_SECRET,
+# LISTING_WEBHOOK_URL, SERVICE_KEY_<NAME>) stay set on the Worker; none is in this file.
+[env.production]
+name = "tpg-csv"
+# As production is today (checked 2026-11-27: its workers.dev address answers 404), so the first wrangler 4
+# deploy changes neither: wrangler 4 would otherwise decide them itself (the runbook's step 10).
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "tpg-csv.odder.dev", custom_domain = true },
+  { pattern = "tpg.odder.dev/s/*", zone_name = "odder.dev" }
+]
+
+[[env.production.r2_buckets]]
+binding = "CSV_BUCKET"
+bucket_name = "tpg-csv"
+
+[env.production.vars]
+# The site's one allowed origin.
+ALLOWED_ORIGINS = "https://tpg.odder.dev"
+BOT_API = "https://tpgbot.odder.dev"
+# The Discord OAuth app's client id (D73: public, allowed here by the privacy allowlist's entry): with it,
+# a sign-in token must be this app's (D74, lib/auth.ts), and scripts/deploy.mjs refuses production without it.
+DISCORD_CLIENT_ID = "1492121181019574443"

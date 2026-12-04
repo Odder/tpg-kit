@@ -1,0 +1,44 @@
+{
+  "name": "@tpg-kit/browser",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The browser adapter: localStorage and IndexedDB stores, the host's storage stack, the CSV editor's datasets, downloads, the clipboard, the Maps loader, the Discord HTML paste, the player data, the caches, and Pinpoint's photos and their Worker code",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./storage": "./src/storage/index.ts",
+    "./host": "./src/host/index.ts",
+    "./datasets": "./src/datasets/index.ts",
+    "./players": "./src/players/index.ts",
+    "./caches": "./src/caches/index.ts",
+    "./photos": "./src/photos/index.ts",
+    "./workers": "./src/workers/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json && tsc -p tsconfig.worker.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tmcw/togeojson": "catalog:",
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/board": "workspace:*",
+    "@tpg-kit/format": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/host-db": "workspace:*",
+    "@tpg-kit/import": "workspace:*",
+    "@tpg-kit/pinpoint": "workspace:*",
+    "@tpg-kit/scoring": "workspace:*",
+    "@tpg-kit/sky": "workspace:*",
+    "@tpg-kit/targets": "workspace:*",
+    "@tpg-kit/tracker": "workspace:*",
+    "@tpg-kit/worldcup": "workspace:*",
+    "@types/geojson": "catalog:",
+    "utif": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "fake-indexeddb": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "GOLDEN": {
+    "script 1: 2 entrants, none played": [
+      "1:result 2:progress×4 2:result 3:progress×2 4:progress 5:result 4:progress 4:result 6:error 7:progress×40 7:result",
+      "iafaanjekgokobihabcnmbcdooljeolmbimecmhbjllnfnmakddgibncagenjeap"
+    ],
+    "script 2: 23 entrants, none played": [
+      "1:result 2:progress×4 2:result 3:progress×2 4:progress 5:result 4:progress 4:result 6:error 7:progress×40 7:result",
+      "bjbdfhienodaifpmgbfkgbofgdbhgkagonlciidlcadomajfkleecgkeahikihhp"
+    ],
+    "script 3: 81 entrants, none played": [
+      "1:result 2:progress×4 2:result 3:progress×2 4:progress 5:result 4:progress 4:result 6:error",
+      "gplokodbbapggbpdmddplhhicjikhgahhcehkbeejbdmfcognlbnjmdeckdjdiag"
+    ],
+    "script 4: 86 entrants, 30% played, the next open": [
+      "1:result 2:progress×4 2:result 3:progress×2 4:progress 5:result 4:progress 4:result 6:error",
+      "pahaabofnmckpjgoncbldgaedfnckjiligcbkchdijjahhaoimalmehkffjjedba"
+    ],
+    "script 5: 86 entrants, all played": [
+      "1:result 2:progress×4 2:result 3:progress×2 4:progress 5:result 4:progress 4:result 6:error",
+      "pjeaddjlcfmejffabpdgnbionlbofcgodibjdokidkbfbdecghodjkhpigifehpi"
+    ]
+  }
+}

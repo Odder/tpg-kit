@@ -1,0 +1,154 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Tournament — arena package: cold electric blue, one bracket, no second
+   chances. Deliberately not the World Cup's champagne gold; the two pages sit
+   next to each other in the nav and shouldn't be mistaken for each other.
+
+   The structural kit (panels, reveals, tick marks, tab strip) is the World
+   Cup's — worldcup.css is imported alongside this file and every class there
+   is wc-prefixed. Everything below either adds a tt- class or re-tints a wc-
+   one *inside .tt-page*, so nothing leaks back the other way.
+   ────────────────────────────────────────────────────────────────────────── */
+
+.tt-page {
+  --tt-edge: #38bdf8;
+  --tt-deep: #6366f1;
+  --tt-gold: #f1d77d;
+  background:
+    radial-gradient(1100px 460px at 78% -170px, rgba(56, 189, 248, 0.09), transparent 60%),
+    radial-gradient(900px 520px at -8% 10%, rgba(99, 102, 241, 0.07), transparent 55%),
+    radial-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px) 0 0 / 22px 22px,
+    #0f0f1a;
+}
+
+/* ── Masthead ── */
+.tt-display {
+  font-family: 'Big Shoulders Display', 'Inter', sans-serif;
+}
+@keyframes tt-sheen {
+  to { background-position: -200% center; }
+}
+.tt-edge-text {
+  background: linear-gradient(105deg, #bae6fd 0%, #38bdf8 32%, #4f46e5 52%, #38bdf8 72%, #bae6fd 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: tt-sheen 8s linear infinite;
+}
+.tt-page .wc-rule {
+  background: linear-gradient(90deg, var(--tt-edge), rgba(99, 102, 241, 0.08) 70%, transparent);
+}
+.tt-page .wc-rule::after {
+  background: linear-gradient(90deg, transparent, rgba(186, 230, 253, 0.85), transparent);
+}
+.tt-page .wc-chip {
+  border-color: rgba(56, 189, 248, 0.24);
+}
+
+/* ── Panels & tabs, re-tinted ── */
+.tt-page .wc-panel:hover {
+  border-color: rgba(56, 189, 248, 0.3);
+  box-shadow:
+    0 10px 36px -14px rgba(56, 189, 248, 0.2),
+    0 6px 24px -10px rgba(0, 0, 0, 0.55);
+}
+.tt-page .wc-tick {
+  background: linear-gradient(180deg, #7dd3fc, #4338ca);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+}
+.tt-page .wc-tabs button.bg-accent-blue {
+  background: linear-gradient(135deg, #7dd3fc, #4338ca) !important;
+  color: #06121f !important;
+  box-shadow: 0 2px 14px -4px rgba(56, 189, 248, 0.6);
+}
+.tt-page .wc-link:hover {
+  color: #7dd3fc !important;
+}
+
+/* ── The trophy still gets to be gold ── */
+.tt-gold-text {
+  background: linear-gradient(105deg, #f7e08b, #d4af37 40%, #f7e08b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ── Bracket ── */
+/* A match box. The left edge carries the state: decided, live, or waiting. */
+.tt-box {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 2px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 15, 26, 0.55);
+  border-radius: 0.5rem;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+.tt-box:hover {
+  border-color: rgba(56, 189, 248, 0.35);
+  background: rgba(26, 26, 46, 0.7);
+}
+.tt-box-open {
+  border-left-color: #22c55e;
+}
+.tt-box-done {
+  border-left-color: rgba(56, 189, 248, 0.55);
+}
+/* Every box on the highlighted player's route. */
+.tt-box-path {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.06);
+}
+.tt-box-final {
+  border-left-color: var(--tt-gold);
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.12), rgba(212, 175, 55, 0.03));
+}
+
+/* A round's column. The dashed spine between columns is the only connector a
+   bracket this wide can carry without turning into spaghetti. */
+.tt-col + .tt-col {
+  border-left: 1px dashed rgba(255, 255, 255, 0.08);
+  padding-left: 0.7rem;
+}
+
+/* ── Odds bar behind a name ── */
+.tt-oddsbar {
+  position: relative;
+  isolation: isolate;
+}
+.tt-oddsbar::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--tt-p, 0%);
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.28), rgba(99, 102, 241, 0.1));
+  border-radius: 0.25rem;
+  z-index: -1;
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Champion plate ── */
+@keyframes tt-crown {
+  0%, 100% { box-shadow: 0 0 12px -2px rgba(212, 175, 55, 0.35); }
+  50% { box-shadow: 0 0 30px -2px rgba(212, 175, 55, 0.6); }
+}
+.tt-crown {
+  animation: tt-crown 2.8s ease-in-out infinite;
+}
+
+/* ── Elimination strip: where a player's tournament ends ── */
+.tt-exit {
+  display: flex;
+  height: 0.5rem;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: #252545;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-edge-text,
+  .tt-crown {
+    animation: none !important;
+  }
+  .tt-oddsbar::before {
+    transition: none;
+  }
+}

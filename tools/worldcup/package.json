@@ -1,0 +1,38 @@
+{
+  "name": "@tpg-kit/tool-worldcup",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The World Cup forecast and the TPG Tournament's bracket: two tools that share their pages' pieces (D59)",
+  "type": "module",
+  "exports": {
+    ".": "./src/tool.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@solidjs/router": "catalog:",
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/bracket": "workspace:*",
+    "@tpg-kit/browser": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/geo-wasm": "workspace:*",
+    "@tpg-kit/import": "workspace:*",
+    "@tpg-kit/shell": "workspace:*",
+    "@tpg-kit/solid": "workspace:*",
+    "@tpg-kit/targets": "workspace:*",
+    "@tpg-kit/ui": "workspace:*",
+    "@tpg-kit/widgets": "workspace:*",
+    "@tpg-kit/worldcup": "workspace:*",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vite-plugin-solid": "catalog:",
+    "vitest": "catalog:"
+  }
+}

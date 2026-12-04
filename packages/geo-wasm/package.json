@@ -1,0 +1,27 @@
+{
+  "name": "@tpg-kit/geo-wasm",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The optional Rust/WebAssembly accelerator for @tpg-kit/geo: midpoints, closest distances, spherical Voronoi, contours, the group strategy and CSV parsing, plus the Delusional kernels",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@delusional/midpoint-proximity": "catalog:",
+    "@delusional/point-proximity": "catalog:",
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@types/geojson": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/import": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

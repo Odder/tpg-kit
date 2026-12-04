@@ -1,0 +1,50 @@
+{
+  "BRIBES": {
+    "40% of the groups played, one no-data player, twins, ties, organiser: host-a": "hhagibddpombnkfjnoeddfoghnlngenkhianmnpplphlbaijcfljiplhcdgaaefa",
+    "40% of the groups played, one no-data player, twins, ties, organiser: the default": "dgfofhingjkjidllbjjnlamcgoalobkjpegmpcjikiafapigdogfgblnbaaemeal",
+    "70% of the groups played, three no-data players, organiser: host-a": "edgaaleffpmbmjfpkokmiokbidihfifaddgmhcifhgminjehpdldenbbfoanacpf",
+    "70% of the groups played, three no-data players, organiser: the default": "gomjaoidnojbflfpammbminjbggnogganbiggjhmeaomhfcjnfnmnoekmbbcfcfg",
+    "coarse ties everywhere, organiser: host-a": "aoncbkdeokbiecoldmbdgplgphdjpnnhjkllaandcalhhmejbomfedficcmcehli",
+    "coarse ties everywhere, organiser: the default": "fnpkpojceahffpmjojkeadomjbphpdbakocoppclmkinlkbjccoiikdipaglephd",
+    "everything played, organiser: host-a": "dbakpijkcihinefogbokkjfmjefplmfebkmilkaclfbphophdioaljbkocbcefgi",
+    "everything played, organiser: the default": "lfaflfephjogmoaokpbifobnpkkhniaaflbaclbdjmmmonjagopcldnbphnnjgpp",
+    "nothing played, organiser: host-a": "acefiejfopmimcfpngeefhlhollkccdkjkafopoleelpadaecocmanhjpfbbfijb",
+    "nothing played, organiser: the default": "ccblhpacjcfdiegpidcjmkcndeefplaefemohaofaglgpglhblbiljgdamfgdhna",
+    "the groups played, half the knockouts, organiser: host-a": "kcbcmcobnmigeeekleodloohhnkmphihdblbokhcffahgckeloiepggnkjcpgang",
+    "the groups played, half the knockouts, organiser: the default": "nipajehglmppomcnacmicjbacalafckngpmpeegieflmkheajkgfdphfbbfdgokg"
+  },
+  "CSV": {
+    "constants": "ajdpleknakemhfelgelgkbmaelmlegkbhoooinahaolencekgpafecaidbfnlhed",
+    "csv: 40% of the groups played, one no-data player, twins, ties": "hkeafidpjcfgjfcidgcfebaegkkkmbgdkapdihhobhphkkpdkdoghpnajkcpnmmh",
+    "csv: 70% of the groups played, three no-data players": "iipjfjbmmgbdkhllccfghopjjfaahhhepbbnamaplmjncollghhnenobdehplpah",
+    "csv: a header and nothing else": "enpbdjicklnajkfjjkgjcgnkjmfhodmdkoecjmcnifkofcbakfgjfgepcmahiodo",
+    "csv: an empty file": "enpbdjicklnajkfjjkgjcgnkjmfhodmdkoecjmcnifkofcbakfgjfgepcmahiodo",
+    "csv: coarse ties everywhere": "pfdbenceemhomgbhpfocmbkngiddkdjddhoonlhapeipoimgkehmohleobfbcjfg",
+    "csv: everything played": "mbmdobagionlbfkmckgnggphcknhhjhnhjacbapphjjdaeenjakoblccholanckk",
+    "csv: no Date or score columns": "lcaekkcpghbbfgjdkihofnkimjdnoebocpbooeohghibaecgicefgdmmnhfnchhg",
+    "csv: nothing played": "plppkjiplnpngcggpgedoggnalkdkinekhfagaknehocdajobmcofhjdfohddkhf",
+    "csv: the groups played, half the knockouts": "bgabkfeggakobjbnjbnebfdccijcphgpnjknoeicnpiigbdhppgdojdakpegemom",
+    "csv: the wrong header": "nmpeflnmbdjegebkoaeimdnlhjahfjegomdpejlobjkpighggfgpcdghfdihcaje",
+    "match outcomes": "jggfehiihcijefjgcknfikfllgkiagnkjbmipefddhecjldkjjediflhjjlakpae",
+    "match start times": "nmanoompcmfipkmjdofkagegmlapgjlifeoglfhledekdjfphbfofcdpmcnkglmj",
+    "matchups at the edges": "onpcbnbjpjolnflmipgkhnengclpnljafhhcnbldjchiochkcekkdglhoonmmidk",
+    "normal cdf and quantile": "cbcnghgdgfamaiodjiphnnccpicdhkddlclgdmcnckcdjgdoomjlfimlbogodelh",
+    "territory colours": "bodboichnmehlmdjhmnlbgeemdobipbknaffigebpefgfklicijcbnjnnghnfcpm"
+  },
+  "DISTANCE_ROWS": "caanegkkkbfoomoaocchmogklikfkfdngnfeclhdlkgcoeaiilepeehnkaiccpif",
+  "ENGINE": {
+    "40% of the groups played, one no-data player, twins, ties": "ppamdbfbnflhilheblecohpkdohmlbimiajgmbpgbkjemgkccbcccfaekoigdpbi",
+    "70% of the groups played, three no-data players": "lankcjplepogdfeepngjfogcjfldcmoiaibdhgfdhjjedjkenjdmpgefgnhjpfii",
+    "coarse ties everywhere": "ambklpmcbdblhdbkadaopgjgckpkafjnlibdoldjbikhicfkjnjoanlokdeplfph",
+    "everything played": "cfkapngfgaflkgfecigbfjcpgnjfoepbncolmbbndmnceccejkmlhbcfgdpaamcg",
+    "nothing played": "efbbjlnpnlhfjhcoogecpfkbjkjphihlpefceoihakiekadglpelnllnelcpoekl",
+    "the groups played, half the knockouts": "dolfjokjlammmgjjdmebmflianhedkpgfnecmapeafkiianegneidndhnpgjhdad"
+  },
+  "MATCHING": {
+    "identity keys": "linmocpkjpcebdkpaidigffakkeklcpnlabljkfjpeiabajfmhnkbjfnfggelanc",
+    "no overrides, no alias map": "hnhnocoolgpnnplfaaejcofjimbhebcplkabkjnfafhmhakooaaklbjbloahppof",
+    "no users": "cmadmpchbpchgneighaofdjklloddjpdhfacjfkchjpkdeeodcmhgemdjibbldig",
+    "normalised names": "pokhagmjmcbhahmnnkndhobgccednmipdclakgjcgioajddncepjdjkmafnhnfep",
+    "overrides and an alias map": "bjhonffnflamadalppnnopekjbdafglgoljopgojjbfdampcalgafebbhggcnhec"
+  }
+}

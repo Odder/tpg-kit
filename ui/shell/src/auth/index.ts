@@ -1,0 +1,28 @@
+// @tpg-kit/shell/auth: the Discord sign-in (D47). The site install starts it.
+
+export {
+  type AuthState,
+  authState,
+  currentUser,
+  accessToken,
+  authError,
+  userGuilds,
+  needsGuildReconnect,
+  guildsFetchedAt,
+  guildsRefreshing,
+  isAuthenticated,
+  hasGuildData,
+  userGuildIds,
+  isInServer,
+  memberServerLabel,
+  myTpgServers,
+  consumeReturnTo,
+  refreshGuilds,
+  ensureGuilds,
+  mockLogin,
+  login,
+  handleCallback,
+  logout,
+  ensureFreshToken,
+  refreshAccessToken,
+} from './community-auth';

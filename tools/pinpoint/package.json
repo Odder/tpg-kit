@@ -1,0 +1,34 @@
+{
+  "name": "@tpg-kit/tool-pinpoint",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pinpoint: where a photo was taken, from its landmarks",
+  "type": "module",
+  "exports": {
+    ".": "./src/tool.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/browser": "workspace:*",
+    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/map": "workspace:*",
+    "@tpg-kit/pinpoint": "workspace:*",
+    "@tpg-kit/shell": "workspace:*",
+    "@tpg-kit/ui": "workspace:*",
+    "@types/geojson": "catalog:",
+    "maplibre-gl": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vite-plugin-solid": "catalog:",
+    "vitest": "catalog:"
+  }
+}

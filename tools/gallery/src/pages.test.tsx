@@ -1,0 +1,219 @@
+// The three pages, on a smoke entry list (ui's ./gallery replaced; the other packages' are real):
+// the solo page's whole sequence and its failures, the entry page's iframes, and the index with its
+// search and the browser run's list. jsdom loads no iframe, so the iframes are checked by their src.
+import { createMemoryHistory, MemoryRouter, Route } from '@solidjs/router';
+import type { GalleryEntry } from '@tpg-kit/ui';
+import type { Component } from 'solid-js';
+import { render } from 'solid-js/web';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const SMOKE: GalleryEntry[] = [
+  {
+    id: 'ui/smoke',
+    title: 'Smoke',
+    covers: [],
+    notes: 'A test entry.',
+    frame: 'block',
+    states: [
+      { id: 'plain', title: 'plain', golden: 'Smoke plain', render: () => <p class="hello">Hello</p> },
+      {
+        id: 'played',
+        title: 'played',
+        render: () => <button type="button">Press</button>,
+        play: async (root) => {
+          await Promise.resolve();
+          (root.querySelector('button') as HTMLButtonElement).textContent = 'Pressed';
+        },
+      },
+      {
+        id: 'setup-fails',
+        title: 'setup fails',
+        setup: () => {
+          throw new Error('no setup today');
+        },
+        render: () => <p class="never">never</p>,
+      },
+      {
+        id: 'render-fails',
+        title: 'render fails',
+        render: () => {
+          throw new Error('no render today');
+        },
+      },
+    ],
+  },
+  {
+    id: 'ui/tall',
+    title: 'Tall',
+    covers: ['Tall'],
+    frame: 'fill',
+    height: 300,
+    states: [{ id: 'one', title: 'one', widths: ['phone'], render: () => <div class="tall" /> }],
+  },
+];
+
+vi.mock('@tpg-kit/ui/gallery', () => ({ gallery: SMOKE }));
+// The solo page keeps the installed site's Twemoji folder; here there's no site to install.
+vi.mock('@tpg-kit/shell', () => ({ installedSite: () => ({ platform: { twemojiBaseUrl: 'twemoji/' } }) }));
+
+const { default: GalleryIndex } = await import('./GalleryIndex');
+const { default: GalleryEntryPage } = await import('./GalleryEntryPage');
+const { default: GallerySolo } = await import('./GallerySolo');
+
+let disposers: (() => void)[] = [];
+afterEach(() => {
+  for (const d of disposers) d();
+  disposers = [];
+  document.body.innerHTML = '';
+  for (const a of ['data-gallery-ready', 'data-gallery-error', 'data-gallery-solo', 'style']) document.documentElement.removeAttribute(a);
+  delete window.__gallery;
+});
+
+function mount(path: string, pattern: string, Page: Component): HTMLElement {
+  const history = createMemoryHistory();
+  history.set({ value: path });
+  const root = document.createElement('div');
+  root.id = 'root';
+  document.body.append(root);
+  disposers.push(
+    render(
+      () => (
+        <MemoryRouter history={history}>
+          <Route path={pattern} component={Page} />
+        </MemoryRouter>
+      ),
+      root,
+    ),
+  );
+  return root;
+}
+
+const html = document.documentElement;
+// Under the test timeout (120 s, vitest.config.ts), so a page that never settles says so. The index
+// loads all four packages' entries: 3-6 s alone, but past 25 s in a loaded workspace run with other
+// tasks' tests beside it (2026-11-19).
+const SETTLE_MS = 90_000;
+async function until(ready: () => boolean, what: string): Promise<void> {
+  const started = Date.now();
+  while (!ready()) {
+    if (Date.now() - started > SETTLE_MS) throw new Error(`timed out waiting for ${what}`);
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
+const settled = () => until(() => html.hasAttribute('data-gallery-ready') || html.hasAttribute('data-gallery-error'), 'the page to settle');
+
+describe('the solo page', () => {
+  const solo = (path: string) => mount(path, '/gallery/:pkg/:entry/:state', GallerySolo);
+
+  it('renders the state in its frame, lets the document scroll, and marks it ready', async () => {
+    const root = solo('/gallery/ui/smoke/plain');
+    await settled();
+    expect(html.getAttribute('data-gallery-error')).toBeNull();
+    expect(root.querySelector('[data-gallery-frame] p.hello')?.textContent).toBe('Hello');
+    expect(html.hasAttribute('data-gallery-solo')).toBe(true);
+    expect([html.style.height, document.body.style.height, root.style.height]).toEqual(['auto', 'auto', 'auto']);
+  });
+
+  it('runs play on the frame before it says ready', async () => {
+    const root = solo('/gallery/ui/smoke/played');
+    await settled();
+    expect(html.hasAttribute('data-gallery-ready')).toBe(true);
+    expect(root.querySelector('[data-gallery-frame] button')?.textContent).toBe('Pressed');
+  });
+
+  it('a fill frame takes the entry’s height', async () => {
+    const root = solo('/gallery/ui/tall/one');
+    await settled();
+    expect((root.querySelector('[data-gallery-frame]') as HTMLElement).style.height).toBe('300px');
+  });
+
+  it('a failing setup, a failing render and an unknown state mark the page failed, with the message', async () => {
+    const cases: [string, string][] = [
+      ['/gallery/ui/smoke/setup-fails', 'no setup today'],
+      ['/gallery/ui/smoke/render-fails', 'no render today'],
+      ['/gallery/ui/smoke/nope', 'ui/smoke has no state “nope”.'],
+      ['/gallery/ui/nothing/plain', 'ui has no entry “nothing”.'],
+      ['/gallery/tools/x/y', "There's no package “tools” in the gallery."],
+    ];
+    for (const [path, message] of cases) {
+      const root = solo(path);
+      await settled();
+      expect([path, html.getAttribute('data-gallery-error')]).toEqual([path, message]);
+      expect(html.hasAttribute('data-gallery-ready')).toBe(false);
+      expect(root.querySelector('[role="alert"]')?.textContent).toBe(message);
+      expect(root.querySelector('.never')).toBeNull();
+      for (const d of disposers) d();
+      disposers = [];
+      document.body.innerHTML = '';
+      html.removeAttribute('data-gallery-error');
+    }
+  });
+});
+
+describe('the entry page', () => {
+  it('shows each state with its golden, an Open alone link and an iframe per width', async () => {
+    const root = mount('/gallery/ui/smoke', '/gallery/:pkg/:entry', GalleryEntryPage);
+    await settled();
+    expect(root.querySelector('h1')?.textContent).toBe('Smoke');
+    expect([...root.querySelectorAll('section h2')].map((h) => h.textContent)).toEqual(['plain', 'played', 'setup fails', 'render fails']);
+    expect(root.textContent).toContain('Golden case: Smoke plain');
+    expect([...root.querySelectorAll('a')].filter((a) => a.textContent?.trim() === 'Open alone').map((a) => a.getAttribute('href'))).toEqual([
+      '/gallery/ui/smoke/plain',
+      '/gallery/ui/smoke/played',
+      '/gallery/ui/smoke/setup-fails',
+      '/gallery/ui/smoke/render-fails',
+    ]);
+    const frames = [...root.querySelectorAll('iframe')];
+    expect(frames.map((f) => [f.getAttribute('src'), f.style.width])).toEqual(
+      ['plain', 'played', 'setup-fails', 'render-fails'].flatMap((s) => [
+        [`/gallery/ui/smoke/${s}`, '1280px'],
+        [`/gallery/ui/smoke/${s}`, '390px'],
+      ]),
+    );
+    expect(frames.every((f) => f.getAttribute('loading') === 'lazy')).toBe(true);
+  });
+
+  it('a fill frame’s iframe has the entry’s height, at the state’s widths only', async () => {
+    const root = mount('/gallery/ui/tall', '/gallery/:pkg/:entry', GalleryEntryPage);
+    await settled();
+    expect([...root.querySelectorAll('iframe')].map((f) => [f.getAttribute('src'), f.style.width, f.style.height])).toEqual([
+      ['/gallery/ui/tall/one', '390px', '300px'],
+    ]);
+  });
+
+  it('an unknown entry says so', async () => {
+    const root = mount('/gallery/ui/nothing', '/gallery/:pkg/:entry', GalleryEntryPage);
+    await settled();
+    expect(html.getAttribute('data-gallery-error')).toBe('ui has no entry “nothing”.');
+    expect(root.textContent).toContain('ui has no entry “nothing”.');
+  });
+});
+
+describe('the index', () => {
+  it('lists every package, sets the browser run’s list, and searches', async () => {
+    const root = mount('/gallery', '/gallery', GalleryIndex);
+    await settled();
+    expect([...root.querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['@tpg-kit/ui', '@tpg-kit/map', '@tpg-kit/widgets', '@tpg-kit/shell']);
+    expect(window.__gallery?.filter((s) => s.entry.startsWith('ui/')).map((s) => s.path)).toEqual([
+      '/gallery/ui/smoke/plain',
+      '/gallery/ui/smoke/played',
+      '/gallery/ui/smoke/setup-fails',
+      '/gallery/ui/smoke/render-fails',
+      '/gallery/ui/tall/one',
+    ]);
+    expect(window.__gallery?.find((s) => s.path === '/gallery/ui/tall/one')?.widths).toEqual(['phone']);
+    expect(root.querySelector('a[href="/gallery/ui/smoke"]')?.textContent).toContain('A test entry.');
+
+    // "/" focuses the search; typing filters, keeping the grouping.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+    const input = root.querySelector('input[type="search"]') as HTMLInputElement;
+    expect(document.activeElement).toBe(input);
+    input.value = 'smoke plain';
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    expect([...root.querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['@tpg-kit/ui']);
+    expect([...root.querySelectorAll('a[href^="/gallery/"]')].map((a) => a.getAttribute('href'))).toEqual(['/gallery/ui/smoke']);
+    input.value = 'nothing like this';
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    expect(root.textContent).toContain('Nothing matches “nothing like this”.');
+  });
+});

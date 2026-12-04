@@ -1,0 +1,27 @@
+{
+  "name": "@tpg-kit/line-heat",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Line Heat: where a lines TPG's lines go. Rounds drawn with the real generator in a pool of Workers, added up on a grid: line traffic, the odds of a line within r and the typical gap. The worker's message handler, its client, the grid, the statistics and the presets",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/targets": "workspace:*"
+  },
+  "devDependencies": {
+    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/geocoder": "workspace:*",
+    "@tpg-kit/geodata": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
