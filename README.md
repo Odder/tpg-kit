@@ -78,6 +78,11 @@ and prints how to roll back. It needs the site's maps key and Cloudflare account
 - [docs/decisions.md](docs/decisions.md): the decisions made so far, each with its reason
 - [CLAUDE.md](CLAUDE.md): the working rules, written for AI agents but true for everyone
 
+## Contributing
+
+Ideas, bug reports and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how. Please be kind
+([CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)), and report security problems privately ([SECURITY.md](SECURITY.md)).
+
 ## Licence
 
-The licence isn't decided yet, so there's no LICENSE file for now.
+[MIT](LICENSE).

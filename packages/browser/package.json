@@ -2,6 +2,7 @@
   "name": "@tpg-kit/browser",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The browser adapter: localStorage and IndexedDB stores, the host's storage stack, the CSV editor's datasets, downloads, the clipboard, the Maps loader, the Discord HTML paste, the player data, the caches, and Pinpoint's photos and their Worker code",
   "type": "module",
   "exports": {

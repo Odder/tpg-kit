@@ -2,6 +2,7 @@
   "name": "@tpg-kit/import",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Reads the outside world into TPG data: CSV, Excel and Discord pastes, the lossless datasets engine with its Google Sheet and tracker links, and the host's thread and submission parsers",
   "type": "module",
   "sideEffects": false,

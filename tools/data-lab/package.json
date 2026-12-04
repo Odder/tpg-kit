@@ -2,6 +2,7 @@
   "name": "@tpg-kit/tool-data-lab",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The Data Lab: a fairness audit of the official rounds (is the draw random?)",
   "type": "module",
   "exports": {

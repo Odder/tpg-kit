@@ -639,3 +639,9 @@ D76 starts the public repo from one fresh commit. The working repo does the same
 history held machine paths and an author name the repo doesn't carry any more, and every privacy check reads the whole
 history. So the history is one commit, authored by `odder.dev`, the name and address the repo's own git config sets for
 every commit from here on. The history before it is kept as a git bundle outside the repo until the owner deletes it.
+
+### D80: MIT, our own code, the TPG name and the repo (2026-12-04, owner)
+- The code is MIT-licensed, packages and apps alike: `LICENSE`, and `"license": "MIT"` in every package.
+- FairDraw and Delusional (`@delusional/*`) are the owner's own work, so they need no third-party licence or credit.
+- Using the TPG name in the project is fine.
+- The public repo is `github.com/Odder/tpg-kit`.

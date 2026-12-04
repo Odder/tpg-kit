@@ -2,6 +2,7 @@
   "name": "@tpg-kit/base",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "What two or more packages need: Readable, perf timers, ids, the colour palette",
   "type": "module",
   "sideEffects": false,

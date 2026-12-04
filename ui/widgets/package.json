@@ -2,6 +2,7 @@
   "name": "@tpg-kit/widgets",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The TPG components: TargetCard, DataSourcePicker, the dataset cards, leaderboard items, the Simulator, Games and community cards, the Fair Draw badges and the board's CSS, reading site-wide state through useServices() (D45)",
   "type": "module",
   "sideEffects": ["**/*.css"],

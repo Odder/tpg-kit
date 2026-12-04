@@ -2,6 +2,7 @@
   "name": "@tpg-kit/tool-pinpoint",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Pinpoint: where a photo was taken, from its landmarks",
   "type": "module",
   "exports": {

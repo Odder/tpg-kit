@@ -2,6 +2,7 @@
   "name": "@tpg-kit/map",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The map components: <Map>, its context, every layer, DraggableMarker, the context menu, InfoPopup, MapDisplayOptions and MapTools, over MapLibre, with site-wide settings through MapSettingsProvider (D46)",
   "type": "module",
   "sideEffects": ["**/*.css"],

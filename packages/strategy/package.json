@@ -2,6 +2,7 @@
   "name": "@tpg-kit/strategy",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The closest-mode group strategy: where my team should submit, given the field. The worker's message handler, its client and the input precompute; the kernel comes from @tpg-kit/geo-wasm",
   "type": "module",
   "sideEffects": false,

@@ -1,0 +1,28 @@
+# Contributing
+
+Thanks for wanting to help! Bug reports, ideas and pull requests are all welcome.
+
+## Getting set up
+
+The [README](README.md#get-started) gets you from a clone to the running site in three commands.
+
+## Before you open a pull request
+
+- Keep it to one change. Small pull requests are much easier to review.
+- Add or update tests for what you change.
+- Run `pnpm ci:local` and make sure it passes. It's the same check CI runs.
+
+## A few house rules
+
+- **No real people in the code.** No real Discord names, ids or photos, not even in tests. Use made-up players.
+- **Code only depends downwards:** `packages/` ← `ui/` ← `tools/` ← `apps/`. `pnpm depcruise` tells you if it doesn't.
+- **Goldens change on purpose only.** If a recorded test fails because the behaviour changed on purpose, re-record it
+  (`TPG_RECORD_GOLDENS=1 pnpm exec vitest run <folder>`) and say in the pull request why the recording moved.
+
+[CLAUDE.md](CLAUDE.md) has the full set of working rules. It's written for AI agents, but it's true for everyone.
+
+## Questions, bugs and security
+
+Open an issue for bugs and ideas. For anything security-related, please read [SECURITY.md](SECURITY.md) first.
+
+By contributing, you agree that your work is shared under the [MIT licence](LICENSE), like the rest of the project.

@@ -2,6 +2,7 @@
   "name": "@tpg-kit/scoring",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The host's engine: rounds and competition formats, the scoring formula, score-as, stats, carry-over and the simulator, player identity and the roster matcher, the context YAML (the backup format) and the plain-English scoring explanations",
   "type": "module",
   "sideEffects": false,

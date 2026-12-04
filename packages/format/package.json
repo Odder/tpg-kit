@@ -2,6 +2,7 @@
   "name": "@tpg-kit/format",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Host data as text: the leaderboard export templates and their token registry, the Discord announcement templates, map links, the round KML, and the closest, midpoint and simulation leaderboards as Discord text and TSV",
   "type": "module",
   "sideEffects": false,

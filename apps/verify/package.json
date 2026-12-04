@@ -2,6 +2,7 @@
   "name": "verify",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The offline Fair Draw verifier: one self-contained verify.html that checks a draw without the site, which the site hands out beside a draw's proof (the old verify/)",
   "type": "module",
   "scripts": {

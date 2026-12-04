@@ -2,6 +2,7 @@
   "name": "@tpg-kit/worldcup",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The World Cup forecast: groups into a knockout by Monte Carlo over each player's coverage, with the standings, exact matchups, draw luck, analytics, territory and roster matching. The worker's message handler and its client",
   "type": "module",
   "sideEffects": false,

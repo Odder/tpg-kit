@@ -2,6 +2,7 @@
   "name": "@tpg-kit/geo",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Geographic maths: distances, midpoints, coordinate parsing, spherical polygons, radius and deadzone geometry, distance formatting and the Monte Carlo simulations",
   "type": "module",
   "sideEffects": false,

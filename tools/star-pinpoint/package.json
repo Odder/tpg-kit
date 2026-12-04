@@ -2,6 +2,7 @@
   "name": "@tpg-kit/tool-star-pinpoint",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Star Pinpoint: where a night-sky photo was taken, from its stars (parked)",
   "type": "module",
   "exports": {

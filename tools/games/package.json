@@ -2,6 +2,7 @@
   "name": "@tpg-kit/tool-games",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Games: the official TPG games and the community boards, by game, season and player",
   "type": "module",
   "exports": {

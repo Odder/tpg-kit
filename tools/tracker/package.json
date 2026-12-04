@@ -2,6 +2,7 @@
   "name": "@tpg-kit/tool-tracker",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The Tracker: import the community trackers, then explore every tracked submission, the connections, game states and aliases",
   "type": "module",
   "exports": {

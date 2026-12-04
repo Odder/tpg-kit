@@ -2,6 +2,7 @@
   "name": "@tpg-kit/tokens",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The design tokens: the theme as CSS variables (tokens.css), a Tailwind preset, and the same values as TS constants",
   "type": "module",
   "exports": {

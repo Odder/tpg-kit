@@ -2,6 +2,7 @@
   "name": "@tpg-kit/geocoder",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Reverse geocoding and land or sea from the OpenStreetMap maps in @tpg-kit/geodata, and the maps the target generator draws countries and land from",
   "type": "module",
   "sideEffects": false,

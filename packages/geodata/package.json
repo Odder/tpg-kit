@@ -2,6 +2,7 @@
   "name": "@tpg-kit/geodata",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The map data: Natural Earth countries and land, the OpenStreetMap country map and coastline tiles, the Delusional map, and the scripts that rebuild them",
   "type": "module",
   "sideEffects": false,

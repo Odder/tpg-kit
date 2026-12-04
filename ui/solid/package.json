@@ -2,6 +2,7 @@
   "name": "@tpg-kit/solid",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The Solid bindings: a Readable as a signal, the host database as a store, small hooks",
   "type": "module",
   "exports": {

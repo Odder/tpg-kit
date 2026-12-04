@@ -2,6 +2,7 @@
   "name": "@tpg-kit/pinpoint",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Where a photo was taken, from its landmarks: the solver, photo geometry, and EXIF, lens and sensor logic",
   "type": "module",
   "sideEffects": false,

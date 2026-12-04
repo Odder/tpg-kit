@@ -2,6 +2,7 @@
   "name": "@tpg-kit/targets",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Round targets: random points, lines and circles over the world, land, water, countries or custom GeoJSON, with the area and country machinery, the penalty field and the land seed pool",
   "type": "module",
   "sideEffects": false,

@@ -2,6 +2,7 @@
   "name": "@tpg-kit/hash",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Hashed TPG's engine: the sheet's hash cell for cell, its exact inversion, counts, searches, the fudge and the field",
   "type": "module",
   "sideEffects": false,
