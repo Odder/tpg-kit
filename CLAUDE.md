@@ -52,7 +52,7 @@ With the colon: a bare `pnpm deploy` is pnpm's own command. A deploy, as an agen
    rollback for whatever had gone out.
 
 The site's rollback is Pages' own: the project's Deployments in Cloudflare's dashboard, "Rollback to this deployment".
-`.github/workflows/deploy.yml` runs `ci:local` then `deploy:production` on a push to `main` (`deploy:preview` by hand),
+`.github/workflows/deploy.yml` deploys only when run by hand (Actions, Deploy, Run workflow: the preview, or production from `main`),
 once the repo has a remote and the three secrets its header names. More: [apps/worker/README.md](apps/worker/README.md#after-the-cut-over-2026-11-27-how-production-runs-now).
 
 ## Commands
