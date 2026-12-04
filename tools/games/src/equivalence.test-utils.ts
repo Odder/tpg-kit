@@ -61,11 +61,11 @@ export function equivalence(goldens: Goldens, all: Case[], recorder: GoldenRecor
     it('carry their source and the versions they were recorded with', () => {
       expectSource(goldens.source);
       expect(goldens.recordedWith).toEqual({
-        'solid-js': '1.9.10',
+        'solid-js': '1.9.20',
         jsdom: '25.0.1',
-        'vite-plugin-solid': '2.11.10',
-        vitest: '4.0.16',
-        'babel-preset-solid': '1.9.10',
+        'vite-plugin-solid': '2.11.17',
+        vitest: '4.1.12',
+        'babel-preset-solid': '1.9.19',
         '@solidjs/router': '0.15.4',
       });
     });
