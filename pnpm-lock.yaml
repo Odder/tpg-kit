@@ -88,8 +88,8 @@ catalogs:
       specifier: 25.0.1
       version: 25.0.1
     katex:
-      specifier: 0.17.0
-      version: 0.17.0
+      specifier: 0.18.2
+      version: 0.18.2
     maplibre-gl:
       specifier: 5.24.1
       version: 5.24.1
@@ -2361,13 +2361,13 @@ importers:
         version: 3.5.0
       katex:
         specifier: 'catalog:'
-        version: 0.17.0
+        version: 0.18.2
       marked:
         specifier: 'catalog:'
         version: 18.0.6
       marked-katex-extension:
         specifier: 'catalog:'
-        version: 5.1.10(katex@0.17.0)(marked@18.0.6)
+        version: 5.1.10(katex@0.18.2)(marked@18.0.6)
       solid-js:
         specifier: 'catalog:'
         version: 1.9.10
@@ -5272,8 +5272,8 @@ packages:
     resolution: {integrity: sha512-x2wSZHEBK20CY+Wy+BPE7MrFQHW6sIsdaGUMEqmGAio+3gFzQaBYPwLRonUfQf9Ak8pBieqj9tUofX1+WtAEIg==}
     engines: {node: '>= 12'}
 
-  katex@0.17.0:
-    resolution: {integrity: sha512-Vdw0ATsQ9V+LuegM/BTwQqV/6cTl5lbGcIrU+BCgLxyf6bo38ybOr372tuSIxir3CN720flu1meYR6XzNMwQnw==}
+  katex@0.18.2:
+    resolution: {integrity: sha512-3snve4y0SXTMequLim1FMiPvLGElySam0blN5xQZBqEY3lOJz1TnuaaiugnBZBqHzlSAGmFTYL7MCQkORuLKCA==}
     hasBin: true
 
   kdbush@4.1.0:
@@ -9809,7 +9809,7 @@ snapshots:
 
   jsts@2.7.1: {}
 
-  katex@0.17.0:
+  katex@0.18.2:
     dependencies:
       commander: 8.3.0
 
@@ -9863,9 +9863,9 @@ snapshots:
       quickselect: 3.0.0
       tinyqueue: 3.0.0
 
-  marked-katex-extension@5.1.10(katex@0.17.0)(marked@18.0.6):
+  marked-katex-extension@5.1.10(katex@0.18.2)(marked@18.0.6):
     dependencies:
-      katex: 0.17.0
+      katex: 0.18.2
       marked: 18.0.6
 
   marked@18.0.6: {}
