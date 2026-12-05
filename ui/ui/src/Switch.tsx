@@ -23,7 +23,7 @@ export function Switch(props: SwitchProps) {
       <button
         type="button"
         role="switch"
-        aria-checked={props.checked}
+        aria-checked={props.checked ? 'true' : 'false'}
         disabled={props.disabled}
         onClick={() => props.onChange(!props.checked)}
         class={`

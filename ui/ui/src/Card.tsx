@@ -45,8 +45,10 @@ export function setCardCollapsed(storageKey: string, collapsed: boolean): void {
 }
 
 export function Card(props: CardProps) {
-  const initialState = props.storageKey ? loadCollapseState(props.storageKey, props.defaultCollapsed ?? false) : (props.defaultCollapsed ?? false);
-  const [collapsed, setCollapsed] = createSignal(initialState);
+  // Seeded from what's remembered, or from the default: it follows those props until it's toggled.
+  const [collapsed, setCollapsed] = createSignal(() =>
+    props.storageKey ? loadCollapseState(props.storageKey, props.defaultCollapsed ?? false) : (props.defaultCollapsed ?? false),
+  );
 
   function toggleCollapse() {
     const newState = !collapsed();

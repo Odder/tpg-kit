@@ -119,7 +119,7 @@ function ModalState(props: { size?: 'sm' | 'md' | 'lg' | 'full'; title?: string 
       <Modal isOpen={open()} onClose={() => setOpen(false)} title={props.title} size={props.size}>
         <div class="px-4 md:px-6 py-4 space-y-3">
           <p class="text-sm text-text-secondary">Share this setup: anyone with the link sees the same targets and players.</p>
-          <Input label="Link" value="tpg-kit gallery · setup 1" readOnly />
+          <Input label="Link" value="tpg-kit gallery · setup 1" readonly />
           <div class="flex justify-end gap-2">
             <Button variant="secondary" size="sm" type="button" onClick={() => setOpen(false)}>
               Cancel
@@ -136,7 +136,7 @@ function ModalState(props: { size?: 'sm' | 'md' | 'lg' | 'full'; title?: string 
 
 /** MobileSearchOverlay's states: the parent keeps the query; rows are the parent's too. */
 function OverlayState(props: { query: string; ringClass?: string; action?: JSX.Element }) {
-  const [q, setQ] = createSignal(props.query);
+  const [q, setQ] = createSignal(() => props.query);
   const rows = () => ['player-a', 'player-b', 'player-c'].filter((name) => name.includes(q().trim()));
   return (
     <MobileSearchOverlay open onClose={() => {}} placeholder="Search players" query={q()} onInput={setQ} ringClass={props.ringClass} action={props.action}>

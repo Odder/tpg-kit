@@ -1,5 +1,5 @@
 import { type JSX, Portal } from '@solidjs/web';
-import { createEffect, onCleanup, Show } from 'solid-js';
+import { createEffect, Show } from 'solid-js';
 import { useIsMobile } from '@tpg-kit/solid';
 
 interface ModalProps {
@@ -22,23 +22,26 @@ export function Modal(props: ModalProps) {
   const isMobile = useIsMobile();
 
   // Handle escape key
-  createEffect(() => {
-    if (!props.isOpen) return;
+  createEffect(
+    () => props.isOpen,
+    (isOpen) => {
+      if (!isOpen) return;
 
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        props.onClose();
-      }
-    };
+      const handleEscape = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          props.onClose();
+        }
+      };
 
-    document.addEventListener('keydown', handleEscape);
-    document.body.style.overflow = 'hidden';
+      document.addEventListener('keydown', handleEscape);
+      document.body.style.overflow = 'hidden';
 
-    onCleanup(() => {
-      document.removeEventListener('keydown', handleEscape);
-      document.body.style.overflow = '';
-    });
-  });
+      return () => {
+        document.removeEventListener('keydown', handleEscape);
+        document.body.style.overflow = '';
+      };
+    },
+  );
 
   return (
     <Show when={props.isOpen}>

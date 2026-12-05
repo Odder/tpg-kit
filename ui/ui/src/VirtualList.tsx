@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, onCleanup, onMount } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onSettled } from 'solid-js';
 
 /**
  * Fixed-row-height virtual list: renders only the rows in view (plus a little
@@ -21,11 +21,11 @@ export function VirtualList(props: {
   const [scrollTop, setScrollTop] = createSignal(0);
   const [height, setHeight] = createSignal(600);
 
-  onMount(() => {
+  onSettled(() => {
     setHeight(el.clientHeight || 600);
     const ro = new ResizeObserver(() => setHeight(el.clientHeight));
     ro.observe(el);
-    onCleanup(() => ro.disconnect());
+    return () => ro.disconnect();
   });
 
   const range = createMemo(() => {
@@ -42,19 +42,23 @@ export function VirtualList(props: {
     return out;
   });
 
-  createEffect(() => {
-    const { start, end } = range();
-    props.onRange?.(start, end);
-  });
+  createEffect(
+    () => [range(), props.onRange] as const,
+    ([{ start, end }, onRange]) => {
+      onRange?.(start, end);
+    },
+  );
 
-  createEffect(() => {
-    const i = props.scrollToIndex;
-    if (i == null || i < 0 || !el) return;
-    const top = i * props.rowHeight;
-    const bottom = top + props.rowHeight;
-    if (top < el.scrollTop) el.scrollTop = top;
-    else if (bottom > el.scrollTop + el.clientHeight) el.scrollTop = bottom - el.clientHeight;
-  });
+  createEffect(
+    () => [props.scrollToIndex, props.rowHeight] as const,
+    ([i, rowHeight]) => {
+      if (i == null || i < 0 || !el) return;
+      const top = i * rowHeight;
+      const bottom = top + rowHeight;
+      if (top < el.scrollTop) el.scrollTop = top;
+      else if (bottom > el.scrollTop + el.clientHeight) el.scrollTop = bottom - el.clientHeight;
+    },
+  );
 
   return (
     <div

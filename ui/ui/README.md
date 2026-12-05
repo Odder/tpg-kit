@@ -53,8 +53,9 @@ setUiPlatform({ storage: localStorage, twemojiBaseUrl: 'https://cdn.jsdelivr.net
    CC-BY 4.0, so a site that shows them credits them; a site that would rather not load them leaves
    `twemojiBaseUrl` out.
 5. **Room for the layers.** Modal, SmartInput's dropdown and MobileSearchOverlay render through a
-   Solid `Portal` into `document.body`. The stacking: the phone bottom sheet is `z-40`, Modal
-   `z-50`, SmartInput's dropdown and MobileSearchOverlay `z-[9999]`.
+   Solid `Portal` into `document.body` (as its direct children: Solid 2's Portal adds no wrapper).
+   The stacking: the phone bottom sheet is `z-40`, Modal `z-50`, SmartInput's dropdown and
+   MobileSearchOverlay `z-[9999]`.
 
 ## The platform: `setUiPlatform`
 
@@ -74,7 +75,8 @@ setUiPlatform(platform: UiPlatform | null): void;  // null removes it
   `'false'`. A site that passes `localStorage` keeps everyone's remembered states, and the Storage
   tab's "Panels & layout" rule (`@tpg-kit/browser/storage`) still finds them. Calls go straight
   through: Card swallows a storage error; CollapsibleSidebar doesn't (it has no try/catch), so a
-  storage that throws makes it throw.
+  storage that throws makes it throw. In Solid 2 an error nothing catches is a crash: Solid hands it
+  to `reportError` and stops every update on the page.
 - **`twemojiBaseUrl`**: where the flag components load images on Windows, which draws no flag
   emoji. A flag becomes `<img src="<base>/<codepoints>.svg">` (`🇳🇴` → `<base>/1f1f3-1f1f4.svg`).
 
@@ -127,7 +129,7 @@ ScoreAsIcon). There are no image files and no icon library.
 ## Tests
 
 Every test runs in vitest's **jsdom** environment (jsdom 31.0.1) on Solid's **browser** build,
-through vite-plugin-solid, with Solid's own `render` and plain DOM events ([D44](../../docs/decisions.md)).
+through @solidjs/vite-plugin, with Solid's own `render` and plain DOM events ([D44](../../docs/decisions.md)).
 The ui packages' shared vitest preset (`tooling/vitest/solid.ts`) sets up what jsdom lacks before
 every test file (`tooling/vitest/jsdom.test-utils.ts`; `src/viewport.test-utils.ts` hands its
 controls to the tests): `matchMedia` (driven by a viewport width, so a test can switch a mounted

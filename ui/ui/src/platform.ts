@@ -4,7 +4,7 @@
 // - `storage`: where Card and CollapsibleSidebar remember whether they're collapsed. The keys are
 //   `tpg_collapse_<storageKey>` and `tpg_sidebar_<storageKey>`, so a site that passes
 //   `localStorage` keeps everyone's remembered states. Calls go straight through to it: Card
-//   swallows a storage error, and CollapsibleSidebar doesn't.
+//   swallows a storage error, and CollapsibleSidebar doesn't (an uncaught error halts Solid 2).
 // - `twemojiBaseUrl`: the folder FlagText, FlagName and CountryFlag load flag images from on
 //   Windows, which draws no flag emoji (`<base>/<codepoints>.svg`). Cellery passes jsDelivr's
 //   Twemoji folder (see the README).

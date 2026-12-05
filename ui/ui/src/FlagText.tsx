@@ -63,7 +63,7 @@ export function CountryFlag(props: { code?: string; class?: string }) {
         when={twemoji()}
         fallback={<span class={props.class}>{String.fromCodePoint(...[...props.code!.toUpperCase()].map((c) => 127397 + c.charCodeAt(0)))}</span>}
       >
-        <img src={countryCodeToTwemojiUrl(props.code!)} alt={props.code} style={FLAG_IMG_STYLE} class={props.class} draggable={false} />
+        <img src={countryCodeToTwemojiUrl(props.code!)} alt={props.code} style={FLAG_IMG_STYLE} class={props.class} draggable="false" />
       </Show>
     </Show>
   );
@@ -96,7 +96,7 @@ export function FlagText(props: { text?: string; class?: string }) {
       {(p) => (
         <span class={props.class} style={{ display: 'inline-flex', 'align-items': 'baseline', gap: '0.25em' }}>
           <span style={{ display: 'inline-flex', gap: '0.15em' }}>
-            <For each={p().codes}>{(code) => <img src={countryCodeToTwemojiUrl(code)} alt={code} style={FLAG_IMG_STYLE} draggable={false} />}</For>
+            <For each={p().codes}>{(code) => <img src={countryCodeToTwemojiUrl(code)} alt={code} style={FLAG_IMG_STYLE} draggable="false" />}</For>
           </span>
           {p().rest}
         </span>
@@ -173,7 +173,7 @@ export function FlagName(props: { text?: string; class?: string; style?: JSX.CSS
       {(segs) => (
         <span class={props.class} style={props.style}>
           <For each={segs()}>
-            {(seg) => (seg.flag ? <img src={countryCodeToTwemojiUrl(seg.code)} alt={seg.code} style={FLAG_IMG_INLINE} draggable={false} /> : seg.text)}
+            {(seg) => (seg.flag ? <img src={countryCodeToTwemojiUrl(seg.code)} alt={seg.code} style={FLAG_IMG_INLINE} draggable="false" /> : seg.text)}
           </For>
         </span>
       )}

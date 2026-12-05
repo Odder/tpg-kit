@@ -3,7 +3,8 @@
 // the slot itself, and what Card and CollapsibleSidebar do without a platform or with a storage
 // that fails. (The flags without a folder: equivalence-windows.test.tsx.)
 import { render } from '@solidjs/web';
-import { afterEach, describe, expect, it } from 'vitest';
+import { flush, resetErrorHalt } from 'solid-js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cases } from './cases.test-utils';
 import { $, type Case, click, play, type Run } from './equiv.test-utils';
 import { Card, CollapsibleSidebar, setCardCollapsed } from './index';
@@ -155,25 +156,39 @@ describe('a storage that fails', () => {
       );
       expect(root.textContent).not.toContain('body');
       click($('h3')?.parentElement?.parentElement ?? null);
+      flush(); // the fold shows at the flush after the click
       expect(root.textContent).toContain('body');
       expect(() => setCardCollapsed('targets', true)).not.toThrow();
       dispose();
     });
 
   for (const [name, storage] of Object.entries(STORAGES))
-    it(`CollapsibleSidebar lets it through (${name}; it has no try/catch)`, () => {
+    it(`CollapsibleSidebar lets it through (${name}; it has no try/catch), and Solid halts`, () => {
+      // An error nothing catches is a crash in Solid 2: render throws it, as before, and Solid also
+      // hands it to reportError and stops every update on the page for good (REACTIVITY_HALTED).
       memory.clear();
       setUiPlatform({ storage });
-      expect(() =>
-        render(
-          () => (
-            <CollapsibleSidebar storageKey="proximity">
-              <p>controls</p>
-            </CollapsibleSidebar>
+      const reported = vi.spyOn(globalThis, 'reportError').mockImplementation(() => {});
+      const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        expect(() =>
+          render(
+            () => (
+              <CollapsibleSidebar storageKey="proximity">
+                <p>controls</p>
+              </CollapsibleSidebar>
+            ),
+            mountIn(),
           ),
-          mountIn(),
-        ),
-      ).toThrow('storage denied');
+        ).toThrow('storage denied');
+        expect(reported.mock.calls.map(([e]) => (e as Error).message)).toEqual(['storage denied']);
+        expect(String(said.mock.calls[0]?.[0])).toContain('[REACTIVITY_HALTED]');
+      } finally {
+        // The halt is for the page's life: lift it, so the tests after this one run on a live Solid.
+        resetErrorHalt();
+        reported.mockRestore();
+        said.mockRestore();
+      }
     });
 
   it('CollapsibleSidebar without a storageKey never asks', () => {

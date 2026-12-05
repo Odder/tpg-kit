@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createSignal, onSettled, Show } from 'solid-js';
 import { useIsMobile } from '@tpg-kit/solid';
 import { uiStorage } from './platform';
 
@@ -30,13 +30,17 @@ export function CollapsibleSidebar(props: CollapsibleSidebarProps) {
     return props.defaultCollapsed ?? false;
   };
 
-  const [collapsed, setCollapsed] = createSignal(getInitialState());
+  // Seeded from what's remembered, or from the default: it follows those props until it's toggled.
+  const [collapsed, setCollapsed] = createSignal(getInitialState);
 
-  createEffect(() => {
-    if (props.storageKey) {
-      uiStorage.setItem(`tpg_sidebar_${props.storageKey}`, String(collapsed()));
-    }
-  });
+  createEffect(
+    () => [props.storageKey, collapsed()] as const,
+    ([storageKey, isCollapsed]) => {
+      if (storageKey) {
+        uiStorage.setItem(`tpg_sidebar_${storageKey}`, String(isCollapsed));
+      }
+    },
+  );
 
   // ─── Mobile bottom sheet state ───
   const [sheetHeight, setSheetHeight] = createSignal(SNAP_PEEK);
@@ -83,16 +87,16 @@ export function CollapsibleSidebar(props: CollapsibleSidebarProps) {
     snapTo(nearest);
   };
 
-  onMount(() => {
+  onSettled(() => {
     // Attach touch listeners to document for drag continuity
     const moveHandler = (e: TouchEvent) => handleTouchMove(e);
     const endHandler = () => handleTouchEnd();
     document.addEventListener('touchmove', moveHandler, { passive: false });
     document.addEventListener('touchend', endHandler);
-    onCleanup(() => {
+    return () => {
       document.removeEventListener('touchmove', moveHandler);
       document.removeEventListener('touchend', endHandler);
-    });
+    };
   });
 
   const isPeeking = () => sheetHeight() <= SNAP_PEEK + 0.02;

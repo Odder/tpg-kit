@@ -49,3 +49,6 @@ export const kit: Kit = {
 
 /** Cellery's platform, as its shell installs it. */
 export const installOldSite = () => setUiPlatform({ storage: localStorage, twemojiBaseUrl: PINNED_SITE_TWEMOJI });
+
+/** The packages the goldens name in `recordedWith`: Solid, its DOM runtime and compiler, jsdom and vitest. */
+export const RECORDED_WITH = ['solid-js', 'jsdom', '@solidjs/vite-plugin', 'vitest', '@solidjs/web'] as const;

@@ -4,7 +4,7 @@
 //
 // Every name and label here is synthetic (D24).
 import type { JSX } from '@solidjs/web';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { $, $$, type Case, click, key, mousedown, paste, type Step, touch, typeInto } from './equiv.test-utils';
 import { setViewport } from './viewport.test-utils';
 
@@ -629,6 +629,7 @@ export function cases(k: Kit): Case[] {
         name: 'scrollToIndex',
         act: (log) => {
           click($('#to'));
+          flush(); // the list scrolls at the flush after the click, and this step reads where it got to
           log(`scrollTop:${($('[data-virtual-list]') as HTMLElement).scrollTop}`);
         },
       },
