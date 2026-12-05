@@ -22,6 +22,9 @@ database's store) show a write when Solid flushes, a microtask later. There is n
   from several signals, computes from the values it has.
 - An external engine is current at once: `db.engine.view.get()` has an edit as soon as `edit` returns, `db.state` at the
   next flush.
+- The shell's stores are the same: `setSettings`, `setFlagOverride`, `mockLogin` and the rest return before their
+  accessors show the change. A change from the previous value goes through the setter's updater (`set((prev) => …)`),
+  which sees writes that haven't flushed yet.
 - `flush()` is for tests, and for the rare place that must hand a settled DOM to code outside Solid (a measurement
   straight after a write). Each use outside a test says why beside it.
 - In a test, flush before asserting: `setCount(1); flush(); expect(count()).toBe(1)`. A test that awaits anything has
@@ -138,7 +141,8 @@ not used for host data.
   provider, so a `useX` wrapper that only threw is gone. An optional context holds `null`, never `undefined`.
 - `<For>` gives the item and an index accessor; `<For keyed={false}>` (the old `<Index>`) an item accessor and a plain
   index. Read an accessor in JSX or a memo, not at the top of the callback. `<Show>` and `<Match>` function children
-  get accessors.
+  get accessors. Under `<Show when={x()}>`, content that reads `x()!` throws as the condition turns false (it runs once
+  more): take the value from the function child, `{(v) => … v() …}`.
 - Conditional classes are `class={['card', { active: isActive() }]}`. There is no `classList`.
 - Attributes are HTML's, lowercase (`tabindex`, `readonly`); events stay camelCase (`onClick`). A boolean attribute is
   there or not.
@@ -163,7 +167,9 @@ request) is caught where it happens or sits under an `<Errored>`, and a page nev
   attributes. The active link is CSS: `[aria-current="page"]` (this exact page) and `[data-active]` (this page or
   under it).
 - A redirect while rendering is `useNavigate()` called in the component's setup.
-- Tests mount with `createRouter({ routes, history: memoryHistory('/start') })`.
+- Tests mount with `createRouter({ routes, history: memoryHistory('/start') })`: one router per mount, a new one per
+  test, never one inside another.
+- Route params arrive decoded.
 - A test that mounts something to see it throw mounts it under an `<Errored>` and rethrows what that caught
   (`mounting()` in `ui/widgets/src/throws.test-utils.tsx`): an uncaught throw would stop Solid for the rest of the file.
 
