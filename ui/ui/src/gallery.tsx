@@ -7,7 +7,8 @@
 // solo page installs a fresh in-memory UI storage before a state's setup, so a setup that seeds a
 // remembered state writes into that one (through `uiStorage`, the components' own slot). Every name
 // and label is synthetic (D24): the mock's cast (player-a …), "Place 1", made-up places.
-import { createSignal, For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For } from 'solid-js';
 import { Badge } from './Badge';
 import { Button } from './Button';
 import { Card } from './Card';

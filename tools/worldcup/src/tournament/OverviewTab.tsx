@@ -5,7 +5,7 @@
 // method — is folded away until asked for; it's all interesting, but not all
 // at once.
 
-import { For, Show, createMemo } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import { chalkReport, seedAgreement, seedCheck, sectionStrengths } from '@tpg-kit/bracket';
 import {
   Panel,

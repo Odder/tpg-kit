@@ -19,8 +19,7 @@
 // The viewport is the shared jsdom setup's (jsdom.test-utils.ts, next to this file), the module the
 // preset (solid.ts) sets up before every test file, so `play` drives the same `matchMedia` the
 // components read.
-import type { JSX } from 'solid-js';
-import { render } from '@solidjs/web';
+import { type JSX, render } from '@solidjs/web';
 import type { GoldenFormat } from './goldens.test-utils';
 import { setViewport } from './jsdom.test-utils';
 

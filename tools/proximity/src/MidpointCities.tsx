@@ -1,4 +1,4 @@
-import { createSignal, createEffect, createMemo, onMount } from 'solid-js';
+import { createEffect, createMemo, createSignal, onMount } from 'solid-js';
 import { TargetCard } from '@tpg-kit/widgets';
 import { CollapsibleSidebar } from '@tpg-kit/ui';
 import { usePageTitle } from '@tpg-kit/solid';

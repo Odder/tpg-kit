@@ -30,7 +30,7 @@
  * rules, polygon filter, pickers, roster) is keyed by the setup; layer
  * toggles and ignored points stay global.
  */
-import { createSignal, createMemo, createEffect, For, Show, onMount, onCleanup } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { TargetCard } from '@tpg-kit/widgets';
 import { DataSourcePicker } from '@tpg-kit/widgets';
 import { AddPointDialog, type AddPointDestination } from './analysis/AddPointDialog';

@@ -2,8 +2,8 @@
 // target (a "5K"), plotted on a world map and ranked closest-first. Hover or
 // click a hit to spotlight it on the map (and vice-versa).
 
-import { createSignal, createMemo, createEffect, createResource, onCleanup, For, Show, type Accessor } from 'solid-js';
 import { Portal } from '@solidjs/web';
+import { type Accessor, createEffect, createMemo, createResource, createSignal, For, onCleanup, Show } from 'solid-js';
 import { colorMapOf, type LeaderboardSnapshot } from '@tpg-kit/board';
 import { Map as MapView } from '@tpg-kit/map';
 import { BatchedCircleLayer, type CircleGroup } from '@tpg-kit/map';

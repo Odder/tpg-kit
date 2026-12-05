@@ -11,8 +11,8 @@
 // browser leaves for Discord. An open menu closes when the session ends (D53).
 
 import { A } from '@solidjs/router';
-import { createEffect, createSignal, For, on, onCleanup, Show } from 'solid-js';
 import { Dynamic } from '@solidjs/web';
+import { createEffect, createSignal, For, on, onCleanup, Show } from 'solid-js';
 import { siteApi } from '../api/site-api';
 import {
   authError,

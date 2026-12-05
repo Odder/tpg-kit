@@ -3,7 +3,8 @@
 // from them when it records. A case may only use props and events.
 //
 // Every name and label here is synthetic (D24).
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import { $, $$, type Case, click, key, mousedown, paste, type Step, touch, typeInto } from './equiv.test-utils';
 import { setViewport } from './viewport.test-utils';
 

@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup, type Accessor } from 'solid-js';
+import { type Accessor, createEffect, createSignal, onCleanup } from 'solid-js';
 import { computeRadiusOutline, type OutlineInfo } from './radius-client';
 import type { Coordinate } from '@tpg-kit/geo';
 

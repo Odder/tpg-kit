@@ -1,4 +1,5 @@
-import { onCleanup, onMount, Show, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { onCleanup, onMount, Show } from 'solid-js';
 
 /** The Analysis Lab's glass panel and micro-caps label — same look, same numbers. */
 export const PANEL = 'bg-bg-secondary/90 backdrop-blur-md border border-white/10 rounded-xl shadow-2xl';

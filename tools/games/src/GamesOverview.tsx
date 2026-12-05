@@ -1,4 +1,5 @@
-import { For, Show, Suspense, createMemo, createResource, onMount, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createResource, For, onMount, Show, Suspense } from 'solid-js';
 import { A, useLocation } from '@solidjs/router';
 import { Hero, GameCard, OverviewCard, Stat, LiveBadge, SoonBadge, PreGamePanel, SubmissionTag, type SubStatus } from '@tpg-kit/widgets';
 import { CountryFlag, FlagName, splitFlags } from '@tpg-kit/ui';

@@ -5,8 +5,8 @@
 //
 // The component tests mean something only on Solid's browser build, in a document. On the server
 // build `isServer` is true, a memo computes once and an effect never runs.
-import { createEffect, createRoot, createSignal, getOwner } from 'solid-js';
 import { isServer, render } from '@solidjs/web';
+import { createEffect, createRoot, createSignal, getOwner } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 
 /** Registers the checks, under "the test environment", in the test file that calls it. */

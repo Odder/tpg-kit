@@ -24,8 +24,8 @@
 // shown through toLocaleString() reaches 1,000.
 import { MemoryRouter } from '@solidjs/router';
 import type { ClosestGroup, ClosestGroupMember, ClosestPlayer, PlayerData, Point, Team } from '@tpg-kit/geo';
-import { createSignal, type JSX, onCleanup } from 'solid-js';
-import { createStore } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, createStore, onCleanup } from 'solid-js';
 import { $, $$, type Case, click, key, type Log, paste, typeInto } from './equiv.test-utils';
 import type { createMockServices as CreateMockServices, MockDataset, MockPlayer, MockServicesControl, MockServicesOptions } from './mock';
 import type { Services } from './services';

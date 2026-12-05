@@ -4,7 +4,7 @@
 // into, the furthest-apart pairs, and the people who hold it all together.
 // Everything is computed live from the tracker data in this browser.
 
-import { Match, Show, Switch, createEffect, createSignal, on, onMount } from 'solid-js';
+import { createEffect, createSignal, Match, on, onMount, Show, Switch } from 'solid-js';
 import { A, useSearchParams } from '@solidjs/router';
 import { Card, Tabs, CollapsibleSidebar } from '@tpg-kit/ui';
 import { installedSite } from '@tpg-kit/shell';

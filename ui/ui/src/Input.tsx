@@ -1,4 +1,5 @@
-import { type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { splitProps } from 'solid-js';
 
 interface InputProps extends JSX.InputHTMLAttributes<HTMLInputElement> {
   label?: string;

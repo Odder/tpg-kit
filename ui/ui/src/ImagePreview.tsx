@@ -1,4 +1,4 @@
-import { createSignal, createEffect, Show } from 'solid-js';
+import { createEffect, createSignal, Show } from 'solid-js';
 
 export interface ImagePreviewProps {
   url: string;

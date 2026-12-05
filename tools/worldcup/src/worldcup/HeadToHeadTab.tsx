@@ -1,5 +1,4 @@
-import { For, Show, createMemo } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createMemo, For, Show } from 'solid-js';
 import { computeMatchupStats, percentileDistance } from '@tpg-kit/worldcup';
 import { formatDistance } from '@tpg-kit/shell/settings';
 import { type WCViewProps, Panel, PlayerLink, TriBar, WinMap, fmtPct, COLOR_A, COLOR_B, COLOR_DRAW } from './shared';

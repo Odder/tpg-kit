@@ -1,4 +1,4 @@
-import { Show, createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, Show } from 'solid-js';
 import { Map as MapCanvas, type ClickedPoint, type TargetLabel } from '@tpg-kit/map';
 import { BatchedCircleLayer, type CircleGroup } from '@tpg-kit/map';
 import { MarkerLayer } from '@tpg-kit/map';

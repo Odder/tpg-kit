@@ -14,7 +14,8 @@
 // a flight) is a line in the case's log; its view is a fixed box over Europe until "map: show the
 // world" moves it.
 import { createHash } from 'node:crypto';
-import { For, type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, splitProps } from 'solid-js';
 import { DATASETS, log, userPoints } from './analysis.world.test-utils';
 
 // biome-ignore lint/suspicious/noExplicitAny: the probes take the props the page passes

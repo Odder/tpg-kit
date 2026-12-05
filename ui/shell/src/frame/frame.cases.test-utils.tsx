@@ -15,7 +15,8 @@
 // Everything is synthetic (D24): player-a and player-b with short ids, the servers of
 // frame.stubs.test-utils.tsx, example.invalid. Date is frozen at CLOCK by each side's test file.
 import { createMemoryHistory, MemoryRouter, Route, useLocation } from '@solidjs/router';
-import type { Component, JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Component } from 'solid-js';
 import { setViewport } from '../../../../tooling/vitest/jsdom.test-utils';
 import { $, $$, type Case, click, key, type Log, mousedown, play, type Run } from '../equiv.test-utils';
 

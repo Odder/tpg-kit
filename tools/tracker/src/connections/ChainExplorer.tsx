@@ -3,7 +3,7 @@
 // still one link. Per hop: who could stand there and how many chains run
 // through them (pin to narrow); below, the chains themselves, a page at a time.
 
-import { For, Show, createEffect, createMemo, createSignal, on } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { useConnections } from './state';
 import { formatCount } from './format';

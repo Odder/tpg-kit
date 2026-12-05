@@ -11,7 +11,7 @@
 // links, and no navigation reaches it (its host doesn't exist), so the page asks it: its 302 is
 // where the browser goes, and anything else is a link that doesn't exist.
 
-import { onMount, createSignal, Show } from 'solid-js';
+import { createSignal, onMount, Show } from 'solid-js';
 import { useParams } from '@solidjs/router';
 import { siteApi, siteMockBackend } from '../api/site-api';
 

@@ -1,4 +1,4 @@
-import { createSignal, createEffect, type Accessor } from 'solid-js';
+import { type Accessor, createEffect, createSignal } from 'solid-js';
 
 /**
  * Progressive loading hook for leaderboard lists.

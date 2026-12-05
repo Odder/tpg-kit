@@ -1,4 +1,4 @@
-import { Show, type Accessor } from 'solid-js';
+import { type Accessor, Show } from 'solid-js';
 import { Map as MapComponent } from '@tpg-kit/map';
 import { MarkerLayer, CircleLayer, ArcLayer } from '@tpg-kit/map';
 import { mapTheme } from '@tpg-kit/shell/settings';

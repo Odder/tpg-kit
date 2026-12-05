@@ -8,7 +8,8 @@
 // The probe keeps the latest props in `probe`, so a case can do what a person does on the map: click
 // it (onMapClick) or pick a right-click menu entry (contextMenuExtraOptions' actions). The
 // equivalence test makes one over @tpg-kit/map's MapContext provider.
-import { type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { splitProps } from 'solid-js';
 import { FakeMap } from './maplibre.test-utils';
 
 type Coord = { lat: number; lng: number };

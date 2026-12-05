@@ -16,7 +16,8 @@
 //   `received`, and the equivalence test checks they are the stores' modules.
 // midpoint.equivalence.test.tsx puts these in for @tpg-kit/map's and @tpg-kit/widgets' names.
 import { createHash } from 'node:crypto';
-import { type JSX, onCleanup, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { onCleanup, splitProps } from 'solid-js';
 
 const LONG = 40;
 

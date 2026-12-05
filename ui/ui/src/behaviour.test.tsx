@@ -3,8 +3,8 @@
 // switch between the desktop and phone layouts, focus inside the opening tap (iOS shows the keyboard
 // only then), the keyboard inset, and ExportButtons' 2-second tick.
 import { useIsMobile } from '@tpg-kit/solid';
-import { createSignal, type JSX } from 'solid-js';
-import { render } from '@solidjs/web';
+import { type JSX, render } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { $, click, key } from './equiv.test-utils';
 import { CollapsibleSidebar, ExportButtons, MobileSearchOverlay, Modal, SmartInput, VirtualList } from './index';

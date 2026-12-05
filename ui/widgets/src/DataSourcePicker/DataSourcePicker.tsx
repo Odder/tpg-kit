@@ -11,8 +11,8 @@
  * when the query is empty. Uploads are excluded from recents because their
  * content is persisted per-picker and can't reliably reload elsewhere.
  */
-import { createSignal, createEffect, createMemo, For, Show, onCleanup, onMount, type JSX } from 'solid-js';
-import { Portal } from '@solidjs/web';
+import { type JSX, Portal } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { InternalLink } from '../InternalLink';
 import { useIsMobile } from '@tpg-kit/solid';
 import { MobileSearchOverlay } from '@tpg-kit/ui';

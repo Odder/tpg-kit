@@ -15,8 +15,8 @@
  * outside-close is detected on *mousedown* (a row click may swap the dropdown
  * content and detach the clicked node before a click listener runs).
  */
-import { createSignal, createMemo, createEffect, For, Show, onCleanup, type JSX } from 'solid-js';
-import { Portal } from '@solidjs/web';
+import { type JSX, Portal } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { FlagText } from './FlagText';
 import { MobileSearchOverlay } from './MobileSearchOverlay';
 import { useIsMobile } from '@tpg-kit/solid';

@@ -18,7 +18,8 @@
 // A tool's own map state (the KML overlay, the polygon filter) isn't here: it comes in as an
 // argument (getKmlLayerOption(kml), getPolygonFilterLayerOption(filter)).
 import type * as maplibregl from 'maplibre-gl';
-import { type Accessor, createContext, type JSX, useContext } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createContext, useContext } from 'solid-js';
 
 export interface MapSettings {
   /** The user's settings. The map reads one field: the "Copy TPG string" template (ContextMenu). */

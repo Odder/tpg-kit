@@ -5,7 +5,8 @@
 // game or place otherwise. Proximity's layout: the map full-bleed, the panel
 // in a right rail; a top bar and a bottom sheet on phones.
 
-import { For, Show, createEffect, createMemo, createRoot, createSignal, on, onMount, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createRoot, createSignal, For, on, onMount, Show } from 'solid-js';
 import { A } from '@solidjs/router';
 import { Map as MapComponent, MapDisplayOptions, LayerIcons } from '@tpg-kit/map';
 import { BatchedArcLayer, PinLayer } from '@tpg-kit/map';

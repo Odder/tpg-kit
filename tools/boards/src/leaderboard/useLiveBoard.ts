@@ -2,7 +2,7 @@
 // feed and the board's version together, right away, then every half a minute
 // while the tab is visible, and straight away when it's looked at again.
 
-import { createEffect, createMemo, createSignal, onCleanup, untrack, type Accessor } from 'solid-js';
+import { type Accessor, createEffect, createMemo, createSignal, onCleanup, untrack } from 'solid-js';
 import type { LiveFeed } from '@tpg-kit/board';
 import type { LiveFeedResult } from '@tpg-kit/client';
 import type { LeaderboardSnapshot } from '@tpg-kit/board';

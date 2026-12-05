@@ -1,4 +1,4 @@
-import { For, Show, createMemo } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import { CONTINENTS, continentColor, isTopQuarter, placementPct } from '@tpg-kit/board';
 import type { SeasonFile } from '@tpg-kit/board';
 import { type ExplorerView, FINDER_COLOR, SUBMISSION_COLOR, BEST_COLOR } from './state';

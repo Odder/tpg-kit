@@ -8,7 +8,8 @@
 // the map would (a click on the bare map, the point menu closing).
 //
 // The tests make one over @tpg-kit/map's MapContext provider (boards.mocks.test-utils.ts' mapMock).
-import { type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { splitProps } from 'solid-js';
 import { FakeMap, type Hit, markers, mouse, resetTrace, trace } from '../../../ui/map/src/fake-maplibre.test-utils';
 
 // biome-ignore lint/suspicious/noExplicitAny: the MapContext provider, taken as it is.

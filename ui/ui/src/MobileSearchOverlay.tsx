@@ -15,8 +15,8 @@
  * opening tap handler: Solid mounts the Portal synchronously, and iOS only
  * shows the keyboard for focus calls made within a user gesture.
  */
-import { createSignal, createEffect, onCleanup, Show, type JSX } from 'solid-js';
-import { Portal } from '@solidjs/web';
+import { type JSX, Portal } from '@solidjs/web';
+import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
 
 export interface MobileSearchOverlayProps {
   open: boolean;

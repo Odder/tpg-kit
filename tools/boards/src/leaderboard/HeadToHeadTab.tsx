@@ -4,7 +4,7 @@
 // wins where. The coverage parts reuse the shared field analysis; the record
 // works even when no coverage data matched.
 
-import { createMemo, createSignal, For, Show, type Accessor } from 'solid-js';
+import { type Accessor, createMemo, createSignal, For, Show } from 'solid-js';
 import { rowKey, type LeaderboardSnapshot } from '@tpg-kit/board';
 import { rowOf, poolBounds, type FieldState, type FieldStrength } from '@tpg-kit/board';
 import { computeMatchupStats, percentileDistance } from '@tpg-kit/worldcup';

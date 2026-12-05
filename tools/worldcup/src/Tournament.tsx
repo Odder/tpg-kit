@@ -7,7 +7,7 @@
 // exactly, in a couple of milliseconds, which is what makes the leverage and
 // rooting-interest views possible at all.
 
-import { createMemo, createSignal, createEffect, onMount, Show, Switch, Match } from 'solid-js';
+import { createEffect, createMemo, createSignal, Match, onMount, Show, Switch } from 'solid-js';
 import { useSearchParams } from '@solidjs/router';
 import type { Coordinate, Point } from '@tpg-kit/geo';
 import type { User } from '@tpg-kit/import';

@@ -5,8 +5,7 @@
 // Each slot shows what's actually known — the two names when a match is set
 // (with the odds for it), the likeliest occupants when it isn't.
 
-import { For, Show, createEffect, createMemo } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createEffect, createMemo, For, Show } from 'solid-js';
 import type { Bracket, Forecast, TMatch } from '@tpg-kit/bracket';
 import { knownEntrants } from '@tpg-kit/bracket';
 import { Panel, PlayerName, SlotCandidates, fmtPct, type TTNav, type TTViewProps } from './shared';

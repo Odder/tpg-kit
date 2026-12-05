@@ -1,4 +1,4 @@
-import { For, Show, Suspense, createMemo, createResource, createSignal, createEffect, onCleanup } from 'solid-js';
+import { createEffect, createMemo, createResource, createSignal, For, onCleanup, Show, Suspense } from 'solid-js';
 import { Navigate, useParams } from '@solidjs/router';
 import { CountryFlag } from '@tpg-kit/ui';
 import { Hero, SeasonCard, GamesMap, LiveBadge, type SeasonWinner, type MapField } from '@tpg-kit/widgets';

@@ -21,7 +21,8 @@
 // - navigator.onLine, and a deterministic crypto.getRandomValues for the example draw.
 // Each case puts back what it replaced when it unmounts. Date is frozen at CLOCK by the test file.
 import { contractRounds, DEFAULT_RELAYS, type FairDrawContract, QUICKNET } from '@tpg-kit/fairdraw';
-import { type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { onCleanup } from 'solid-js';
 import { $, $$, type Case, click, type Log, type Run, typeInto } from '../../../tooling/vitest/equiv.test-utils';
 import {
   ALGO_DRAWS,

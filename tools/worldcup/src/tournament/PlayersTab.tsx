@@ -4,8 +4,7 @@
 // because the individual's numbers and map deserve the top of a page rather
 // than the bottom of an eighty-row table.
 
-import { For, Show, createMemo, createSignal } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createMemo, createSignal, For, Show } from 'solid-js';
 import { powerRanks } from '@tpg-kit/bracket';
 import { Panel, SortHeader, NoDataIcon, bySort, fmtPct, fmtSigned, fmtStrength, luckChip, type TTViewProps } from './shared';
 

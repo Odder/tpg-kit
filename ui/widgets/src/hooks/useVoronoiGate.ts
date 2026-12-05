@@ -1,4 +1,4 @@
-import { createSignal, type Accessor } from 'solid-js';
+import { type Accessor, createSignal } from 'solid-js';
 
 /** Above this many points, voronoi never turns on by itself — the user has to
  * confirm a slow-build warning first (once per session). */

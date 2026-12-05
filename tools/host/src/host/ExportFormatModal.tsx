@@ -1,4 +1,4 @@
-import { createSignal, createMemo, For, Show, type Accessor } from 'solid-js';
+import { type Accessor, createMemo, createSignal, For, Show } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import { TemplateEditor, type ChipFormatGroup } from './TemplateEditor';

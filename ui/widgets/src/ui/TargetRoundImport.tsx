@@ -11,7 +11,7 @@
  * resolve a game's CURRENT round at open time); `ProvenanceBar` renders the
  * "imported from …" line above the chips with ◀ ▶ round stepping.
  */
-import { createSignal, createMemo, createResource, createEffect, Show, type Accessor } from 'solid-js';
+import { type Accessor, createEffect, createMemo, createResource, createSignal, Show } from 'solid-js';
 import { seasonsOf, isLiveRound, ongoingRound, type ApiClient } from '@tpg-kit/client';
 import type { Round } from '@tpg-kit/board';
 import { useServices } from '../services';

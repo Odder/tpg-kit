@@ -1,4 +1,4 @@
-import { For, Show, type Accessor } from 'solid-js';
+import { type Accessor, For, Show } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { formatDistance } from '@tpg-kit/shell/settings';
 import type { ClosestGroup } from '@tpg-kit/geo';

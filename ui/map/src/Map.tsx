@@ -1,6 +1,7 @@
 // The worker file's import below is declared in this file, for every program that loads Map.tsx as source.
 /// <reference path="./maplibre-worker.d.ts" />
-import { createSignal, createEffect, onMount, onCleanup, type JSX, Show, For } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type { Coordinate, Point } from '@tpg-kit/geo';

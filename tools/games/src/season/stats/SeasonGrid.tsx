@@ -2,7 +2,7 @@
 // each cell shaded on one blue ramp by the metric picked, with gold for finds
 // and 5Ks and a red ring on the round someone went out.
 
-import { For, Show, createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { A } from '@solidjs/router';
 import { FlagName } from '@tpg-kit/ui';
 import { fmtDist } from '@tpg-kit/board';

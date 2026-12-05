@@ -14,7 +14,7 @@
  * baseline — Street View coverage alone breaks it — and the copy says so every
  * time it reports a rejection.
  */
-import { createSignal, createMemo, createEffect, onCleanup, For, Show, onMount } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { Map as MapComponent, MapDisplayOptions, LayerIcons } from '@tpg-kit/map';
 import { BatchedCircleLayer, BatchedArcLayer, GeoJsonAreaLayer, type CircleGroup } from '@tpg-kit/map';
 import { Modal } from '@tpg-kit/ui';

@@ -1,6 +1,7 @@
 // Small cell pieces the stat tables share.
 
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { A } from '@solidjs/router';
 import { FlagName } from '@tpg-kit/ui';
 import { continentColor } from '@tpg-kit/board';

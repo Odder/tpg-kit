@@ -1,4 +1,5 @@
-import { createEffect, createMemo, createSignal, For, onCleanup, onMount, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount } from 'solid-js';
 
 /**
  * Fixed-row-height virtual list: renders only the rows in view (plus a little

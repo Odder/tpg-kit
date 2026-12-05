@@ -1,7 +1,7 @@
 // The top of the panel: one search box for players, games and places, a back
 // arrow that goes up a level, and the chips that say where you are.
 
-import { For, Show, createMemo } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import { SmartInput, type SmartInputRow } from '@tpg-kit/ui';
 import { FlagText } from '@tpg-kit/ui';
 import { searchTracker } from '@tpg-kit/shell/tracker';

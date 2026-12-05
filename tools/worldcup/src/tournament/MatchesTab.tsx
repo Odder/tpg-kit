@@ -5,8 +5,7 @@
 // known want the odds and what they'd do to the title race, and everything
 // else wants its most likely occupants.
 
-import { For, Show, createMemo, createSignal } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createMemo, createSignal, For, Show } from 'solid-js';
 import type { TMatch } from '@tpg-kit/bracket';
 import { knownEntrants } from '@tpg-kit/bracket';
 import { Panel, PlayerName, SlotCandidates, Badge, NoDataIcon, fmtPct, fmtPP, COLOR_A, COLOR_B, type TTViewProps } from './shared';

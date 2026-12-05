@@ -3,7 +3,7 @@
 // round" behind a small link, and what's changed on the bot since a round was
 // locked (with the way to act on it). Connecting a game lives on Setup.
 
-import { For, Show, createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { botLink, botRoundsInUse, claimContext, currentRound, setBotRound, unlockRound, viewedRound } from '../stores/host';
 import { botSeasonRounds, botSyncState, syncBotNow } from '../stores/host-bot';
 

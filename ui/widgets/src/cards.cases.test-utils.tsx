@@ -23,7 +23,8 @@
 // example.invalid. No number shown through toLocaleString() reaches 1,000.
 import { MemoryRouter, useLocation } from '@solidjs/router';
 import type { Game, Round, ScoredSubmission, SeasonStanding } from '@tpg-kit/board';
-import { createSignal, type JSX, onCleanup, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, onCleanup, Show } from 'solid-js';
 import { $, $$, type Case, click, key, type Log, typeInto } from './equiv.test-utils';
 import type { createMockServices as CreateMockServices, MockDataset, MockServicesControl, MockServicesOptions } from './mock';
 import type { Services } from './services';

@@ -1,4 +1,4 @@
-import { Show, For, type Accessor, type Setter } from 'solid-js';
+import { type Accessor, For, type Setter, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { ExportButtons } from '@tpg-kit/ui';
 import { DatasetsPlayers } from '@tpg-kit/widgets';

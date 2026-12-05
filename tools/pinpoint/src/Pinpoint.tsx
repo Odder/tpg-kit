@@ -7,8 +7,7 @@
  * the conclusion is easy to share and check.
  */
 
-import { createSignal, createMemo, createEffect, onMount, onCleanup, Show, For } from 'solid-js';
-import { createStore } from 'solid-js';
+import { createEffect, createMemo, createSignal, createStore, For, onCleanup, onMount, Show } from 'solid-js';
 import { Map } from '@tpg-kit/map';
 import { useMapContext } from '@tpg-kit/map';
 import { Button } from '@tpg-kit/ui';

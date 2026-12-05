@@ -10,7 +10,8 @@
 // submissions.equivalence.test.tsx makes one over @tpg-kit/map's MapContext provider. Each tab is a fresh module
 // registry, and the cases module isn't in it, so what the cases read (the map on screen, its props, the
 // trace and the markers) is kept on globalThis.
-import { type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { splitProps } from 'solid-js';
 import { FakeMap, markers, trace } from '../../../ui/map/src/fake-maplibre.test-utils';
 
 // biome-ignore lint/suspicious/noExplicitAny: the MapContext provider, taken as it is.

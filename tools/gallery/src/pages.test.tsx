@@ -3,8 +3,8 @@
 // search and the browser run's list. jsdom loads no iframe, so the iframes are checked by their src.
 import { createMemoryHistory, MemoryRouter, Route } from '@solidjs/router';
 import type { GalleryEntry } from '@tpg-kit/ui';
-import type { Component } from 'solid-js';
 import { render } from '@solidjs/web';
+import type { Component } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const SMOKE: GalleryEntry[] = [

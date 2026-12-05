@@ -14,7 +14,7 @@
 // feel as the source points on Closest > Single, so people aren't surprised
 // by a different render in the embed.
 
-import { Show, createMemo } from 'solid-js';
+import { createMemo, Show } from 'solid-js';
 import { Map as MapComponent } from '@tpg-kit/map';
 import { CircleLayer } from '@tpg-kit/map';
 import { useServices } from '../services';

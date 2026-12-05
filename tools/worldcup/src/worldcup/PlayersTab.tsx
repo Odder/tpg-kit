@@ -1,5 +1,4 @@
-import { For, Show, createMemo, createSignal } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createMemo, createSignal, For, Show } from 'solid-js';
 import {
   pairOdds,
   distancePercentileOf,

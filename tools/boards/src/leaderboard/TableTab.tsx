@@ -3,8 +3,8 @@
 // pinned while the rounds scroll horizontally, and the whole thing can take
 // over the screen for competitions with many rounds.
 
-import { createMemo, createSignal, For, Show, onCleanup } from 'solid-js';
 import { Portal } from '@solidjs/web';
+import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { isTargetOnly, rowKey, type LeaderboardSnapshot, type SnapshotRound, type SnapshotRow } from '@tpg-kit/board';
 import { FlagName } from '@tpg-kit/ui';
 import { SectionLabel, UnverifiedMark } from './parts';

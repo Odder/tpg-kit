@@ -1,4 +1,4 @@
-import { createSignal, createMemo, Show, For, Switch, Match } from 'solid-js';
+import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
 import { Tabs } from '@tpg-kit/ui';
 import { rounds, lockedRounds, competitionFormat, teams, working, playerName } from '../stores/host';
 import { computeStandings, formatLabel, type Standings } from '@tpg-kit/scoring';

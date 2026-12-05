@@ -6,7 +6,7 @@
 // the diff dialog, snapshots the local context to kv for Undo, and only then
 // overwrites via replaceContextFromBackup.
 
-import { For, Show, createResource, createSignal } from 'solid-js';
+import { createResource, createSignal, For, Show } from 'solid-js';
 import { Button } from '@tpg-kit/ui';
 import { MockLoginForm } from '@tpg-kit/shell';
 import { siteApi } from '@tpg-kit/shell/api';

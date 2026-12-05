@@ -1,4 +1,5 @@
-import { type JSX, Show, createSignal } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 import { useServices, type WidgetStorage } from '../../services';
 
 function load(key: string | undefined, dflt: boolean, storage: WidgetStorage): boolean {

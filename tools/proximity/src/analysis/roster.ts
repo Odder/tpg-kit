@@ -10,8 +10,7 @@
  * IndexedDB (a roster per TPG would crowd localStorage's ~5 MB budget); the
  * pre-setups localStorage slot is read once and moved over.
  */
-import { createSignal } from 'solid-js';
-import { createStore } from 'solid-js';
+import { createSignal, createStore } from 'solid-js';
 import { getColor } from '@tpg-kit/base';
 import { kvGet, kvSet } from '@tpg-kit/browser/storage';
 import type { Point } from '@tpg-kit/geo';

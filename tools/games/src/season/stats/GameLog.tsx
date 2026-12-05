@@ -1,7 +1,7 @@
 // One player's season, round by round: where they placed, how far off they
 // were, whether they found it, when they posted and where the race left them.
 
-import { For, Show, createMemo } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import { A } from '@solidjs/router';
 import { PlayerCombobox } from '@tpg-kit/widgets';
 import { fmtDist } from '@tpg-kit/board';

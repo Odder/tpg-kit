@@ -16,7 +16,7 @@
 // to old editor files (`editorFileId`) follow that file's dataset copy.
 // Arriving with ?dataset=<id> opens the picker with that dataset first.
 
-import { Show, createSignal, onMount, onCleanup, createEffect } from 'solid-js';
+import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { isAuthenticated, currentUser, accessToken, ensureFreshToken, refreshAccessToken, logout, myTpgServers } from '@tpg-kit/shell/auth';
 import { ServerSelect } from '@tpg-kit/widgets';
 import { siteApi, siteFetch } from '@tpg-kit/shell/api';

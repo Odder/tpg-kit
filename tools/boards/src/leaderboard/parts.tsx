@@ -1,4 +1,5 @@
-import { createContext, Show, useContext, type Accessor, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createContext, Show, useContext } from 'solid-js';
 import { fiveKLabel } from '@tpg-kit/scoring';
 import { downloadBlob } from '@tpg-kit/browser';
 import { slugify } from '@tpg-kit/client';

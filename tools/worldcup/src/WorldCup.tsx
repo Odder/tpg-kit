@@ -5,7 +5,7 @@
 // their tracker coverage, and Monte-Carlos the rest of the tournament to
 // answer "what are the odds?" for every player, group and match.
 
-import { createMemo, createSignal, createEffect, onMount, Show, Switch, Match } from 'solid-js';
+import { createEffect, createMemo, createSignal, Match, onMount, Show, Switch } from 'solid-js';
 import type { Coordinate, Point } from '@tpg-kit/geo';
 import type { User } from '@tpg-kit/import';
 import { Tabs } from '@tpg-kit/ui';

@@ -1,4 +1,5 @@
-import { createContext, useContext, createSignal, onMount, onCleanup, Show, type Accessor, type Setter, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createContext, createSignal, onCleanup, onMount, type Setter, Show, useContext } from 'solid-js';
 import { useIsMobile } from '@tpg-kit/solid';
 import { useServices, type WidgetStorage } from '../../services';
 

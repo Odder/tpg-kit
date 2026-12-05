@@ -15,7 +15,8 @@
 import { MemoryRouter, createMemoryHistory } from '@solidjs/router';
 import type { Point } from '@tpg-kit/geo';
 import type { User } from '@tpg-kit/import';
-import { type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { onCleanup } from 'solid-js';
 import { cupCsv, syntheticCup } from '../../../packages/worldcup/src/golden.test-utils';
 import { MOCK_WORLDCUP } from '../../../packages/client/src/mock/seed';
 import { $, $$, type Case, click, type Log, type Run, typeInto } from '../../../tooling/vitest/equiv.test-utils';

@@ -7,7 +7,7 @@
 // The shell's own route at exactly /auth/callback (D47). Its inputs are the shell's sign-in
 // (../auth); with no page to return to it lands on the site's `auth.home` (else its home).
 
-import { Show, createSignal, onMount } from 'solid-js';
+import { createSignal, onMount, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { authState, authError, handleCallback, consumeReturnTo, login } from '../auth/community-auth';
 import { installedSite } from '../site';

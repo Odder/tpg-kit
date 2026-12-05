@@ -1,4 +1,4 @@
-import { createSignal, createMemo, type Accessor } from 'solid-js';
+import { type Accessor, createMemo, createSignal } from 'solid-js';
 import { parseGeoFile, fetchMyMapsGeoJson } from './my-maps';
 import { extractPolygons, buildPolygonIndex, classifyPoints, filterPointsByInsideSet, type PolygonIndex } from '@tpg-kit/geo';
 import type { Point } from '@tpg-kit/geo';

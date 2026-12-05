@@ -34,7 +34,7 @@
  * setups or share links (those round coordinates to 5 decimals), no midpoint.
  */
 import type * as maplibregl from 'maplibre-gl';
-import { createSignal, createMemo, createEffect, For, Show, onMount, onCleanup } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { TargetCard } from '@tpg-kit/widgets';
 import { DataSourcePicker } from '@tpg-kit/widgets';
 import { AddPointDialog, type AddPointDestination } from './analysis/AddPointDialog';

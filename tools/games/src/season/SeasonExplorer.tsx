@@ -1,4 +1,4 @@
-import { Match, Show, Switch as Branch, createMemo, createResource, createSignal, onCleanup } from 'solid-js';
+import { createMemo, createResource, createSignal, Match, onCleanup, Show, Switch as Branch } from 'solid-js';
 import { useLocation, useSearchParams } from '@solidjs/router';
 import { siteApi } from '@tpg-kit/shell/api';
 import { roundByN } from '@tpg-kit/board';

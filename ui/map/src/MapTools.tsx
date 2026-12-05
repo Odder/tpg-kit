@@ -1,4 +1,4 @@
-import { createSignal, createMemo, createEffect, onMount, onCleanup, Show, For, type Accessor } from 'solid-js';
+import { type Accessor, createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import type { Coordinate } from '@tpg-kit/geo';
 import { useMapSettings } from './settings';
 import { circleRing, getDistance } from '@tpg-kit/geo';

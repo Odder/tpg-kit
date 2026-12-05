@@ -1,4 +1,4 @@
-import { For, Show, createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { medianDistance } from '@tpg-kit/worldcup';
 import { formatDistance } from '@tpg-kit/shell/settings';
 import { type WCViewProps, Panel, PctCell, PlayerLink, fmtStrength, groupLetter, NoDataIcon } from './shared';

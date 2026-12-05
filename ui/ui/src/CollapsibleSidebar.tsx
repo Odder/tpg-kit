@@ -1,4 +1,5 @@
-import { createSignal, createEffect, onCleanup, onMount, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { useIsMobile } from '@tpg-kit/solid';
 import { uiStorage } from './platform';
 

@@ -3,7 +3,7 @@
 // <Map> reports.
 import * as geo from '@tpg-kit/geo';
 import { DEFAULT_TPG_TEMPLATE } from '@tpg-kit/import';
-import { createRoot, createEffect } from 'solid-js';
+import { createEffect, createRoot } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 import { createMockMapSettings, DEFAULT_MAP_THEME } from './index';
 

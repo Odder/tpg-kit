@@ -1,4 +1,5 @@
-import { createSignal, createMemo, createEffect, onCleanup, Show, For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { useSearchParams } from '@solidjs/router';
 import { Map } from '@tpg-kit/map';
 import { BatchedMarkerLayer, type MarkerDefinition } from '@tpg-kit/map';

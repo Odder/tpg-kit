@@ -10,7 +10,7 @@
 // human label. Validation/canonicalization happens here so the host page
 // only ever receives a clean payload.
 
-import { Show, createSignal, onMount, onCleanup, For } from 'solid-js';
+import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { InternalLink } from '../InternalLink';
 import { validateCommunityCsv } from '@tpg-kit/import';
 import { pointsToPublishCsv } from '@tpg-kit/import';

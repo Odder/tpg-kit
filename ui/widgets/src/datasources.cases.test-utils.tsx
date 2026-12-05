@@ -18,7 +18,8 @@
 // All synthetic (D24): the mock's cast, datasets and CSVs; public landmarks for coordinates;
 // example.invalid. No number shown through toLocaleString() reaches 1,000.
 import { MemoryRouter } from '@solidjs/router';
-import { createSignal, type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, onCleanup } from 'solid-js';
 import { $, $$, type Case, click, key, type Log, type Step, typeInto } from './equiv.test-utils';
 import type { createMockServices as CreateMockServices, MockDataset, MockPlayer, MockServicesControl, MockServicesOptions } from './mock';
 import type { Services } from './services';

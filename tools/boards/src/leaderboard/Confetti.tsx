@@ -8,8 +8,8 @@
 // per page load per board (module-level guard, so hopping between tabs doesn't
 // re-explode) and never for viewers who asked for reduced motion.
 
-import { onCleanup, onMount } from 'solid-js';
 import { Portal } from '@solidjs/web';
+import { onCleanup, onMount } from 'solid-js';
 
 /** Site palette + gold — reads as celebration, not noise. */
 const COLORS = ['#fbbf24', '#f59e0b', '#3b82f6', '#a855f7', '#22c55e', '#ef4444', '#ec4899', '#eab308'];

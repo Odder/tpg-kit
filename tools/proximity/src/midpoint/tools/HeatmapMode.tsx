@@ -1,4 +1,4 @@
-import { Show, For, type Accessor, createSignal, createEffect, on } from 'solid-js';
+import { type Accessor, createEffect, createSignal, For, on, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { CoordinateInput } from '@tpg-kit/widgets';
 import { TargetCard } from '@tpg-kit/widgets';

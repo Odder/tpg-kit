@@ -1,4 +1,4 @@
-import { Switch, Match } from 'solid-js';
+import { Match, Switch } from 'solid-js';
 
 /** Whether the signed-in user has submitted the current round. */
 export type SubStatus = 'submitted' | 'missing' | 'none';

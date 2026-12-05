@@ -1,4 +1,4 @@
-import { createSignal, Show, createEffect, createMemo, onCleanup } from 'solid-js';
+import { createEffect, createMemo, createSignal, onCleanup, Show } from 'solid-js';
 import { formatCoordinate, parseCoordinate } from '@tpg-kit/geo';
 import type { Coordinate } from '@tpg-kit/geo';
 

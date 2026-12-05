@@ -1,5 +1,5 @@
-import { type JSX, Show, createEffect, onCleanup } from 'solid-js';
-import { Portal } from '@solidjs/web';
+import { type JSX, Portal } from '@solidjs/web';
+import { createEffect, onCleanup, Show } from 'solid-js';
 import { useIsMobile } from '@tpg-kit/solid';
 
 interface ModalProps {

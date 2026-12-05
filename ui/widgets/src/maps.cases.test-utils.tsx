@@ -28,7 +28,8 @@
 //
 // All synthetic (D24): the mock's cast, public landmarks, invented scores. No number shown through
 // toLocaleString() reaches 1,000.
-import { type JSX, createSignal, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, onCleanup } from 'solid-js';
 import type { MapSettings } from '@tpg-kit/map';
 import type { createMockMapSettings as CreateMockMapSettings } from '@tpg-kit/map/mock';
 import { type Hit, maps, mouse, resetTrace, trace } from '../../map/src/fake-maplibre.test-utils';

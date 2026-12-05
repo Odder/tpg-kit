@@ -2,7 +2,7 @@
 // hand-picked list built with the same player import the Mystery page uses —
 // paste names or a Discord thread, or add one player from any dataset.
 
-import { For, Show, createSignal, onCleanup } from 'solid-js';
+import { createSignal, For, onCleanup, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { DataSourcePicker } from '@tpg-kit/widgets';
 import { MAX_MIN_POINTS, useConnections } from './state';

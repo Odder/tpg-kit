@@ -1,8 +1,8 @@
 // MapSettingsProvider and useMapSettings (D46): the nearest provider wins, computations under a
 // component find it, it throws without one (naming the provider and the mock), the layers render
 // without one (they never ask), and <Map> hands every map to onMapCreated, in a production build too.
-import { createMemo, createRoot } from 'solid-js';
 import { render } from '@solidjs/web';
+import { createMemo, createRoot } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 import { FakeMap } from './fake-maplibre.test-utils';
 import { MapProvider } from './MapContext';

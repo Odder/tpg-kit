@@ -14,7 +14,8 @@
 // draw the field where it flew" the same over where the page last flew the map; its view is a fixed box
 // over Europe until "map: show the world" moves it.
 import { createHash } from 'node:crypto';
-import { createSignal, For, type JSX, Show, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For, Show, splitProps } from 'solid-js';
 import { askTile, log, PHOTOS, userPoints } from './hash.world.test-utils';
 
 export {

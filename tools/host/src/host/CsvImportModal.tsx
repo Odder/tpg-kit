@@ -1,4 +1,4 @@
-import { createSignal, createMemo, createEffect, Show, For, type Accessor } from 'solid-js';
+import { type Accessor, createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import { formatCoordinate } from '@tpg-kit/geo';

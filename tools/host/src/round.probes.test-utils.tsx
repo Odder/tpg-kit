@@ -10,7 +10,8 @@
 // first and a digest; a GeoJSON collection its feature count and a digest. Buttons call back what a
 // person would: a click on the map, "Set target here", a target typed or picked on the map.
 import { createHash } from 'node:crypto';
-import { For, type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, splitProps } from 'solid-js';
 
 // biome-ignore lint/suspicious/noExplicitAny: the probes take the props the pages pass
 type Props = Record<string, any>;

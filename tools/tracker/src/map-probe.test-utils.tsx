@@ -10,7 +10,8 @@
 // submission layer's swap runs when a case sends its tiles' sourcedata. The probe keeps the latest
 // props, so a case can do what a person does on the map: click it, pick a right-click menu entry,
 // close the menu. The tests make one over @tpg-kit/map's MapContext provider.
-import { type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { splitProps } from 'solid-js';
 import { FakeMap, type Hit, mouse, trace } from '../../../ui/map/src/fake-maplibre.test-utils';
 
 type Coord = { lat: number; lng: number };

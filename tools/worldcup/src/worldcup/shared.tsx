@@ -1,7 +1,7 @@
 // Shared bits for the World Cup analysis tab.
 
-import { type JSX, Show, createEffect } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createEffect, Show } from 'solid-js';
 import type { Coordinate } from '@tpg-kit/base';
 import { matchStartMs } from '@tpg-kit/worldcup';
 import { formatDate } from '@tpg-kit/shell/settings';

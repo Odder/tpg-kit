@@ -4,8 +4,7 @@
 // here is *their* numbers and *their* map, and those shouldn't be below the
 // fold of an eighty-row leaderboard.
 
-import { For, Show, createMemo } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createMemo, For, Show } from 'solid-js';
 import { computeTerritory, medianDistance } from '@tpg-kit/worldcup';
 import { formatDistance } from '@tpg-kit/shell/settings';
 import {

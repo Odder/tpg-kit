@@ -21,8 +21,8 @@
 
 import { A, useLocation } from '@solidjs/router';
 import { pageShareHandler, useIsMobile } from '@tpg-kit/solid';
-import { type Component, createEffect, createMemo, createSignal, For, lazy, onCleanup, Show } from 'solid-js';
 import { Dynamic, Portal } from '@solidjs/web';
+import { type Component, createEffect, createMemo, createSignal, For, lazy, onCleanup, Show } from 'solid-js';
 import { siteApi } from '../api/site-api';
 import { currentUser, isAuthenticated, login, logout } from '../auth/community-auth';
 import { flagEnabled } from '../flags/state';

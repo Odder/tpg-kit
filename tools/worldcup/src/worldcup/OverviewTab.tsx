@@ -1,5 +1,5 @@
-import { For, Show, createMemo, createSignal } from 'solid-js';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import {
   computeMatchupStats,
   matchOutcome,

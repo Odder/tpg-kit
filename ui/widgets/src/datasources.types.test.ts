@@ -5,7 +5,8 @@ import type { CommunityCsvListEntry } from '@tpg-kit/client';
 import type { Point } from '@tpg-kit/geo';
 import type { User } from '@tpg-kit/import';
 import type { PolygonFilterState } from '@tpg-kit/map';
-import type { Accessor, JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Accessor } from 'solid-js';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { DataSourcePicker, PolygonFilterProps, PolygonFilterWidgetState, TrackerPausedNotice, UserSearchProps } from './index';
 

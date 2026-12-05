@@ -1,4 +1,4 @@
-import { Show, For, createMemo } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { competitionFormat, currentPairings, pairingProgress, viewedRound, teams, working } from '../stores/host';
 import { isPairingMode } from '@tpg-kit/scoring';

@@ -2,7 +2,7 @@
 // themselves but never to anyone outside — one big continent, a scattering of
 // islands, and the loners who haven't crossed anyone's path yet.
 
-import { For, Show, createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { useConnections } from './state';
 import { islandColor } from './paint';

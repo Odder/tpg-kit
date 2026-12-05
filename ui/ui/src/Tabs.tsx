@@ -1,4 +1,5 @@
-import { For, type JSX, type Accessor } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, For } from 'solid-js';
 
 interface Tab {
   id: string;

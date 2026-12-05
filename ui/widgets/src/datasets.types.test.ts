@@ -3,8 +3,8 @@
 // the store's own names (`roster`, and the polygon filter as `polygonFilter`, D45), so the tool passes
 // the store module itself (`roster={closest}`).
 import type { ClosestGroup, ClosestGroupMember, ClosestPlayer, PlayerData, Point, Team } from '@tpg-kit/geo';
-import type { Accessor, JSX } from 'solid-js';
-import type { createStore } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Accessor, createStore } from 'solid-js';
 import { describe, expectTypeOf, it } from 'vitest';
 import type {
   DatasetsPlayers,

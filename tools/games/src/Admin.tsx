@@ -7,7 +7,7 @@
 // Clear forgets the decision. The add-by-slug row force-lists a board that
 // never requested (that's how the pre-directory boards were seeded).
 
-import { createSignal, createResource, Show, For, Switch, Match } from 'solid-js';
+import { createResource, createSignal, For, Match, Show, Switch } from 'solid-js';
 import { A } from '@solidjs/router';
 import { Button } from '@tpg-kit/ui';
 import { usePageTitle } from '@tpg-kit/solid';

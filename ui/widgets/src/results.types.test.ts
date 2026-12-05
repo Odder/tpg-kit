@@ -11,7 +11,8 @@ import type {
 } from '@tpg-kit/format';
 import type { ClosestGroup, ClosestGroupMember, Coordinate, Point } from '@tpg-kit/geo';
 import type { URLState } from '@tpg-kit/links';
-import type { Accessor, JSX, Setter } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Accessor, Setter } from 'solid-js';
 import { describe, expectTypeOf, it } from 'vitest';
 import type {
   AccentColor,

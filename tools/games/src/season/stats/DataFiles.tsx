@@ -1,7 +1,7 @@
 // Downloads: every data file the season is built from, each on its own or all
 // of them in one zip, with what every column means.
 
-import { For, Show, createResource, createSignal } from 'solid-js';
+import { createResource, createSignal, For, Show } from 'solid-js';
 import type { SeasonDownload } from '@tpg-kit/client';
 import { siteApi, siteFetch } from '@tpg-kit/shell/api';
 import { makeZip } from '@tpg-kit/tracker';

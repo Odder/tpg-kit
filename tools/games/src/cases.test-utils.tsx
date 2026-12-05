@@ -3,7 +3,8 @@
 // the way a person does, by their words. A case file uses only DOM events, the world and these; the
 // equivalence tests play them on the pages.
 import { createMemoryHistory, MemoryRouter, Route } from '@solidjs/router';
-import { ErrorBoundary, type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { ErrorBoundary, onCleanup } from 'solid-js';
 import type { Case, Log, Run, Step } from '../../../tooling/vitest/equiv.test-utils';
 import { resetTrace } from '../../../ui/map/src/fake-maplibre.test-utils';
 import { install, newRequests, quietly, type Setup, settle, type World } from './games.world.test-utils';

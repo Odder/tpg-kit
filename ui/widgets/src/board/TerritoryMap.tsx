@@ -5,8 +5,7 @@
 // theme's page colour, is the tokens' constant for it (`surface-page`: the same string; a canvas can't
 // read a CSS variable).
 
-import { createEffect } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createEffect } from 'solid-js';
 import type { Coordinate } from '@tpg-kit/geo';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 

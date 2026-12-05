@@ -1,4 +1,4 @@
-import { createSignal, Show, createMemo, onMount, createEffect, onCleanup } from 'solid-js';
+import { createEffect, createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { usePageTitle } from '@tpg-kit/solid';
 import { installedSite } from '@tpg-kit/shell';
 import { initWasm, isWasmReady, wasmComputeAllMidpointsFast, wasmFindTopMidpoints, type MidpointDataView } from '@tpg-kit/geo-wasm';

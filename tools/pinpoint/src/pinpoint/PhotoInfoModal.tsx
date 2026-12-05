@@ -4,7 +4,7 @@
  * reads are marked, so a surprising FOV can be traced back to its source.
  */
 
-import { For, Show, createMemo, createResource, createSignal } from 'solid-js';
+import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import { formatLabel } from '@tpg-kit/pinpoint';

@@ -17,7 +17,7 @@
 // path and waits until the page is still (`settle`) after each step.
 import { createMemoryHistory, MemoryRouter } from '@solidjs/router';
 import { encodeURLState, type URLState } from '@tpg-kit/links';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { $$, type Case, click, key, type Step, typeInto } from '../../../tooling/vitest/equiv.test-utils';
 import { call, live, the } from './midpoint.probes.test-utils';
 import { install, type Setup, settle, uninstall } from './midpoint.world.test-utils';

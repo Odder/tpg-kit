@@ -1,7 +1,7 @@
 // Players — individual stats plus the World-Cup strength + coverage analysis
 // (shared `field` analysis is computed once at the page level and passed in).
 
-import { createSignal, createMemo, createEffect, For, Show, type Accessor } from 'solid-js';
+import { type Accessor, createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import type { LeaderboardSnapshot } from '@tpg-kit/board';
 import { territoryFor, matchupsFor, strengthOf, poolBounds, type FieldState, type FieldStrength } from '@tpg-kit/board';
 import { TerritoryMap, fmtStrength } from '@tpg-kit/widgets';

@@ -11,8 +11,8 @@
  * Portaled + fixed like the Host context menu: the floating panels clip
  * overflow and the map paints over in-flow dropdowns.
  */
-import { createSignal, createMemo, For, Show, onCleanup } from 'solid-js';
 import { Portal } from '@solidjs/web';
+import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { FlagText } from '@tpg-kit/ui';
 import {
   setups,

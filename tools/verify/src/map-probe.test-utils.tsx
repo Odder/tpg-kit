@@ -3,7 +3,8 @@
 // The map itself is @tpg-kit/map's, with goldens of its own in ui/map (its frame and layers goldens);
 // here what matters is what the page draws: the targets' markers and arcs, their colours, where the
 // map flies, and nothing else.
-import { type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { splitProps } from 'solid-js';
 
 /** Every prop but the children, as JSON (each getter read, so the attribute follows it). */
 const json = (props: object) => JSON.stringify(props);

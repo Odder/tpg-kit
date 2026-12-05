@@ -5,7 +5,7 @@
 // person. The match link is the important bit: your next fixture, what it's
 // worth, and one click into the matchup.
 
-import { For, Show, createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { eliminators, knownEntrants, rootingInterest } from '@tpg-kit/bracket';
 import type { MeGuess } from '@tpg-kit/bracket';
 import { currentUser, isAuthenticated, login } from '@tpg-kit/shell/auth';

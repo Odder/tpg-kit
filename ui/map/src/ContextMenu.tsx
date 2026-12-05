@@ -1,5 +1,5 @@
-import { createSignal, Show, For, onCleanup, createEffect, type JSX } from 'solid-js';
-import { Portal } from '@solidjs/web';
+import { type JSX, Portal } from '@solidjs/web';
+import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
 import { formatCoordinate, googleMapsUrl } from '@tpg-kit/geo';
 import { copyToClipboard } from '@tpg-kit/browser';
 import { getDistance, getDistanceToTarget } from '@tpg-kit/geo';

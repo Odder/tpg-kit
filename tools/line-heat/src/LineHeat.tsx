@@ -17,7 +17,7 @@
  * generator in this browser's host contexts, or a context YAML.
  */
 import type * as maplibregl from 'maplibre-gl';
-import { createSignal, createMemo, createEffect, For, Show, onCleanup, onMount, batch } from 'solid-js';
+import { batch, createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { Map as MapComponent, useMapContext, type CoordinateStat } from '@tpg-kit/map';
 import { BatchedArcLayer } from '@tpg-kit/map';
 import { Card, CollapsibleSidebar } from '@tpg-kit/ui';

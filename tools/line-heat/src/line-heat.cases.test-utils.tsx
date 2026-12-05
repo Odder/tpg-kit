@@ -9,7 +9,8 @@
 // Each case writes its host data, then renders the page (its first step, so the page's first read
 // finds the data, and the mount is empty); its steps click, type and choose, and wait until the page is quiet (`settle`:
 // its re-run and repaint timers fired, the page still).
-import { createSignal, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 import { $, $$, type Case, click, type Log, type Step, typeInto } from '../../../tooling/vitest/equiv.test-utils';
 import { checkHostData, install, NOT_A_CONTEXT, type Setup, settle, world, yamlNoLines, yamlTwoGenerators } from './line-heat.world.test-utils';
 

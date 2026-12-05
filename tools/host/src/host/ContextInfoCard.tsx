@@ -7,7 +7,8 @@
 // A competition linked to a game on the TPG bot takes its season, server and
 // thread from there (botLinkedFields): those show read-only while the link holds.
 
-import { Show, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { ServerSelect } from '@tpg-kit/widgets';
 import { memberServerLabel } from '@tpg-kit/shell/auth';

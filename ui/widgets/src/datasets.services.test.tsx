@@ -11,9 +11,8 @@
 import { MemoryRouter } from '@solidjs/router';
 import type { ClosestGroup, ClosestPlayer, Team } from '@tpg-kit/geo';
 import type { User } from '@tpg-kit/import';
-import type { JSX } from 'solid-js';
+import { type JSX, render } from '@solidjs/web';
 import { createStore } from 'solid-js';
-import { render } from '@solidjs/web';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { deterministicIds } from './datasets.cases.test-utils';
 import { $$, click, key, paste, typeInto } from './equiv.test-utils';

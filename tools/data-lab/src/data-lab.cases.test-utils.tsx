@@ -10,7 +10,7 @@
 //
 // Each case renders the page over a fresh world; its steps click and choose, and wait until the
 // page is quiet (`settle`: no request out, no simulation running, the page still).
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { $, $$, type Case, click, type Log, type Step } from '../../../tooling/vitest/equiv.test-utils';
 import { install, type Setup, settle } from './data-lab.world.test-utils';
 

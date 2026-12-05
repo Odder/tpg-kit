@@ -22,7 +22,7 @@
 // `Save changes` is only visible when the working state differs from the
 // last-saved state.
 
-import { Show, For, createSignal, createMemo, createEffect, on, batch } from 'solid-js';
+import { batch, createEffect, createMemo, createSignal, For, on, Show } from 'solid-js';
 import type { User } from '@tpg-kit/import';
 import { UserSearch } from '../UserSearch';
 import type { Visibility } from '@tpg-kit/client';

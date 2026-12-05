@@ -1,4 +1,5 @@
-import { type JSX, Show, createSignal } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 import { uiStorage } from './platform';
 
 const COLLAPSE_STORAGE_PREFIX = 'tpg_collapse_';

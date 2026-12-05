@@ -8,7 +8,8 @@
 //   page's heat layer (HeatGridLayer, the page's own file, as it is) and its cursor probe do to it.
 // - BatchedArcLayer: its props as JSON (the arcs' count and a digest stand for the arcs).
 import { createHash } from 'node:crypto';
-import { type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { splitProps } from 'solid-js';
 import { world } from './line-heat.world.test-utils';
 
 const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);

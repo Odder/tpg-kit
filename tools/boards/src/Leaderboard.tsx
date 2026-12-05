@@ -12,7 +12,7 @@
 // geography), Players (individual stats), Head to head (coverage duel),
 // Seeds and the 5K tracker.
 
-import { createSignal, createMemo, createEffect, lazy, on, onMount, onCleanup, Show, Suspense, Switch, Match } from 'solid-js';
+import { createEffect, createMemo, createSignal, lazy, Match, on, onCleanup, onMount, Show, Suspense, Switch } from 'solid-js';
 import { useParams, useNavigate } from '@solidjs/router';
 import { Tabs } from '@tpg-kit/ui';
 import { AuthGate, installedSite } from '@tpg-kit/shell';

@@ -3,7 +3,8 @@
 // sideways, and a CSV of exactly what's shown. Styled as the public board's
 // results table (.lb-table) so the two read as one family.
 
-import { For, type JSX, Show, createMemo, createSignal } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { useSearchParams } from '@solidjs/router';
 import { toCsv } from '@tpg-kit/import';
 import { downloadFile } from '@tpg-kit/browser';

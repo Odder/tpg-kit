@@ -1,4 +1,5 @@
-import { createSignal, createMemo, For, Show, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import type { Coordinate } from '@tpg-kit/geo';
 import type { ScoreAs } from '@tpg-kit/import';
 import { parseCoordinate, formatCoordinate } from '@tpg-kit/geo';

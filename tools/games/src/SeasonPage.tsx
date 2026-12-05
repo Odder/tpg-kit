@@ -1,4 +1,4 @@
-import { Show, Suspense, createMemo, createResource, createSignal } from 'solid-js';
+import { createMemo, createResource, createSignal, Show, Suspense } from 'solid-js';
 import { A, useParams } from '@solidjs/router';
 import { CountryFlag } from '@tpg-kit/ui';
 import { getDistance } from '@tpg-kit/geo';

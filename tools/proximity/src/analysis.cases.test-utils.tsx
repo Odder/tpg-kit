@@ -19,7 +19,8 @@
 // choice read back, and a phone.
 import { encodeURLState } from '@tpg-kit/links';
 import { createMemoryHistory, MemoryRouter, Route, useLocation } from '@solidjs/router';
-import { createEffect, type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, onCleanup } from 'solid-js';
 import {
   $,
   $$,

@@ -11,7 +11,7 @@
 //   with no anchor for the link; a row or a card stays a div with the link's class, style and title.
 import { loadGeocoder, setGeocoderPlatform } from '@tpg-kit/geocoder';
 import { setUiPlatform } from '@tpg-kit/ui';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CLOCK, cases as cardCases } from './cards.cases.test-utils';
 import { kit as cardKit } from './cards.kit.test-utils';

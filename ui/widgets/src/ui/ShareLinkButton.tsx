@@ -8,7 +8,7 @@
 // back to copying the link to the clipboard everywhere else (desktop). The
 // label says which of the two you'll get, so nothing is a surprise.
 
-import { Show, createSignal } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 import { copyToClipboard } from '@tpg-kit/browser';
 
 interface ShareLinkButtonProps {

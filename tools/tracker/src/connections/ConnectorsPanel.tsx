@@ -2,7 +2,7 @@
 // out in turn and every pair is re-measured; the list ranks people by how much
 // further apart everyone else would end up. Exact, streamed as it settles.
 
-import { For, Show, createMemo } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { CONNECTOR_TOP, useConnections } from './state';
 import { IslandPicker } from './IslandPicker';

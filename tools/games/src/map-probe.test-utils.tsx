@@ -6,7 +6,8 @@
 // ui/map; what matters here is what the page asks of it.
 //
 // The tests make one over @tpg-kit/map's MapContext provider.
-import { type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { splitProps } from 'solid-js';
 import { FakeMap, type Hit, mouse, trace } from '../../../ui/map/src/fake-maplibre.test-utils';
 
 // biome-ignore lint/suspicious/noExplicitAny: the MapContext provider, taken as it is.

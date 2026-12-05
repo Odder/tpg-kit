@@ -4,7 +4,8 @@
 // case file uses only DOM events, the world, the probes and these; editor.equivalence.test.tsx plays
 // them on the page.
 import { createMemoryHistory, MemoryRouter } from '@solidjs/router';
-import { createSignal, type JSX, onCleanup, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, onCleanup, Show } from 'solid-js';
 import type { Case, Log, Run, Step } from '../../../tooling/vitest/equiv.test-utils';
 import { resetTrace } from '../../../ui/map/src/fake-maplibre.test-utils';
 // By its file: tools/csv doesn't depend on the tokens, and only these tests read them.

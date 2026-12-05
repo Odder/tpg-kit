@@ -1,4 +1,4 @@
-import { createSignal, createMemo, createEffect, onCleanup, on, Show, For, type Accessor } from 'solid-js';
+import { type Accessor, createEffect, createMemo, createSignal, For, on, onCleanup, Show } from 'solid-js';
 import { Map as MapComponent, MapDisplayOptions, LayerIcons, type TargetLabel, type ClickedPoint, type ContextMenuExtraOption, type CoordinateStat, type LayerOption } from '@tpg-kit/map';
 import {
   MarkerLayer,

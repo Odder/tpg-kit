@@ -22,7 +22,7 @@ import { createMockMapSettings } from '@tpg-kit/map/mock';
 import { installSite } from '@tpg-kit/shell';
 import { type Services, ServicesProvider } from '@tpg-kit/widgets';
 import { createMockServices } from '@tpg-kit/widgets/mock';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { COLOR_TOKENS, channels, DEFAULT_THEME, THEMES } from '../../../packages/tokens/src/index';
 import { firstDifference, fromGoldens, type Goldens, type Run, expectSource, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';

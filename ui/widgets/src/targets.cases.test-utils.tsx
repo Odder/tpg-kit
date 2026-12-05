@@ -16,8 +16,8 @@
 //
 // All synthetic (D24): the mock's cast, games and boards; public landmarks for coordinates. Nothing
 // here is shown through toLocaleString().
-import { createSignal, type JSX } from 'solid-js';
-import { createStore } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, createStore } from 'solid-js';
 import type { TargetMode } from '@tpg-kit/geo';
 import { $, $$, type Case, click, key, type Log, mousedown, paste, type Step, typeInto } from './equiv.test-utils';
 import type { createMockServices as CreateMockServices, MockServicesControl, MockServicesOptions } from './mock';

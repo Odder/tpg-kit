@@ -1,4 +1,5 @@
-import { Show, For, type Accessor, type Setter, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, For, type Setter, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { ExportButtons } from '@tpg-kit/ui';
 import { useServices } from '../../services';

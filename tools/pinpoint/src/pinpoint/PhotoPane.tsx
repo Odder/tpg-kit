@@ -10,7 +10,7 @@
  * turns drags into guide lines that solve the tilt exactly.
  */
 
-import { createSignal, createEffect, createMemo, onMount, onCleanup, Show, For } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { rectifyHomography, recenterH, applyH, invertH, cssMatrix3d, tiltFromVerticals, type PhotoSegment } from '@tpg-kit/pinpoint';
 import type { Landmark, LoadedPhoto } from './types';
 import { PHOTO_ACCEPT } from '@tpg-kit/pinpoint';

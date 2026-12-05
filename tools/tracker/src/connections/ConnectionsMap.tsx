@@ -1,7 +1,7 @@
 // The map workspace: every guess, coloured by whatever the tab is about —
 // islands, someone's ripple, a chain, or who a connector holds together.
 
-import { Show, createEffect, createMemo, createSignal, on } from 'solid-js';
+import { createEffect, createMemo, createSignal, on, Show } from 'solid-js';
 import { Map as MapComponent, BatchedCircleLayer, type CircleGroup } from '@tpg-kit/map';
 import { mapTheme } from '@tpg-kit/shell/settings';
 import type { Coordinate, Point } from '@tpg-kit/geo';

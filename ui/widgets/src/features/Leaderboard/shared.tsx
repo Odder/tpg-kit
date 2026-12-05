@@ -1,4 +1,5 @@
-import { Show, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { FlagText } from '@tpg-kit/ui';
 import { ImagePreview } from '@tpg-kit/ui';
 import { isUrl, isImageUrl } from '@tpg-kit/links';

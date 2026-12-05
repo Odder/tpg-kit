@@ -7,7 +7,8 @@
  * @see REFACTORING_ROADMAP.md Task 2.1
  */
 
-import { splitProps, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { splitProps } from 'solid-js';
 import { Input } from '@tpg-kit/ui';
 
 export interface CoordinateInputProps {

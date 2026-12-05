@@ -2,7 +2,7 @@
 // by game (game › season › round) and by place. Clicking a row narrows the
 // query to it; the + on a player adds them to the ones you're comparing.
 
-import { For, Show, createEffect, createMemo, createSignal, on } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js';
 import { FlagText } from '@tpg-kit/ui';
 import { countryCodeToFlag } from '@tpg-kit/geo';
 import { playersLens, gamesLens, placesLens, sortPlayers, seasonLabel, shortRound, type GameRef, type PlayerSort } from '@tpg-kit/explorer';

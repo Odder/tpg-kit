@@ -1,4 +1,5 @@
-import { createContext, useContext, type JSX, type Accessor } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createContext, useContext } from 'solid-js';
 import type * as maplibregl from 'maplibre-gl';
 
 interface MapContextValue {

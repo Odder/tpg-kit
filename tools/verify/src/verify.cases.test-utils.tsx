@@ -22,7 +22,8 @@
 import { createMemoryHistory, MemoryRouter } from '@solidjs/router';
 import { buildContract, bytesToHex, contractHash, contractRounds, DEFAULT_RELAYS, type FairDrawContract, QUICKNET, sha256, utf8 } from '@tpg-kit/fairdraw';
 import type { GenerationSettings } from '@tpg-kit/targets';
-import { type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { onCleanup } from 'solid-js';
 import { $, $$, type Case, click, type Log, type Run, typeInto } from '../../../tooling/vitest/equiv.test-utils';
 
 /** The stored draws, as the side's backend reads them. */

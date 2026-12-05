@@ -8,7 +8,7 @@
 // the Cyrillic "Лиса" (see translit.ts) so non-Latin names are reachable from a
 // Latin keyboard. Keyboard: ↑/↓ move, Enter picks, Esc closes.
 
-import { createMemo, createSignal, For, Show, onCleanup } from 'solid-js';
+import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { listKey, PICKER_KEYS } from '@tpg-kit/base';
 import { compareNames, nameMatches } from '@tpg-kit/board';
 import { FlagName } from '@tpg-kit/ui';

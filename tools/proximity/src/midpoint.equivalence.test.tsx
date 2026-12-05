@@ -16,7 +16,7 @@
 // folder was asked, and a test below pins that the pages asked only there.
 import { installSite } from '@tpg-kit/shell';
 import { createMockServices } from '@tpg-kit/widgets/mock';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { COLOR_TOKENS, channels, DEFAULT_THEME, THEMES } from '../../../packages/tokens/src/index';
 import {

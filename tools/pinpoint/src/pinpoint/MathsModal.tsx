@@ -8,7 +8,7 @@
  * the per-landmark tables. The whole thing copies as a plain-text report.
  */
 
-import { Show, For, createSignal, createMemo, createResource } from 'solid-js';
+import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import { formatCoordinate } from '@tpg-kit/geo';

@@ -1,4 +1,4 @@
-import { Show, For, createSignal } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 import { lockedRounds, competitionFormat, working, exportFormat } from '../stores/host';
 import type { Standings } from '@tpg-kit/scoring';
 import type { BracketStandings, SwissStandings, GroupStandings } from '@tpg-kit/scoring';

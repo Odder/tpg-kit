@@ -10,7 +10,8 @@
 // menu is a button per layer (clicking it toggles that layer, as the menu's switch does), and each
 // circle group a button per point (clicking it is a click on that target).
 import { createHash } from 'node:crypto';
-import { For, type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, splitProps } from 'solid-js';
 
 const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
 const json = (props: object) => JSON.stringify(props);

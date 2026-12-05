@@ -2,9 +2,8 @@
 // build (what the node condition picks) a memo computes once, an effect never runs and a store's
 // setter doesn't notify, so every other test here would prove nothing. If this fails, the
 // aliases or the inline setting in vitest.config.ts stopped working.
-import { createEffect, createMemo, createRoot, createSignal } from 'solid-js';
-import { createStore } from 'solid-js';
 import { isServer } from '@solidjs/web';
+import { createEffect, createMemo, createRoot, createSignal, createStore } from 'solid-js';
 import { expect, it } from 'vitest';
 
 it("runs on Solid's browser build: memos, effects and stores react", () => {

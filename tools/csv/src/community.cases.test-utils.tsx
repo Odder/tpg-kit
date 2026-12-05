@@ -14,7 +14,8 @@
 // The data is the mock's synthetic community (D24, D60).
 import { createMemoryHistory, MemoryRouter, Route, useLocation } from '@solidjs/router';
 import type { Point } from '@tpg-kit/geo';
-import { createSignal, type JSX, onCleanup, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, onCleanup, Show } from 'solid-js';
 import type { Case, Step } from '../../../tooling/vitest/equiv.test-utils';
 import { resetTrace } from '../../../ui/map/src/fake-maplibre.test-utils';
 import { button, choose, chooseFiles, field, find, type Handoff, later, step } from './cases.test-utils';

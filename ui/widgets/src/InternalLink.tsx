@@ -7,7 +7,8 @@
 // UserSearch and DatasetsPlayers; CommunityCsvCard's details; PublishFromEditorPicker's editor;
 // OverviewCard for GameCard; the player pages from RoundLeaderboard and StandingsTable (twice).
 import { A, type AnchorProps } from '@solidjs/router';
-import { type JSX, Show, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show, splitProps } from 'solid-js';
 
 export interface InternalLinkProps extends Omit<AnchorProps, 'href'> {
   /** The page's path, from `services.link(…)`; null when the site doesn't ship that tool. */

@@ -11,7 +11,8 @@
 //   writes its props into the DOM, and a case answers for it (`pickPoints`, `pickPlayer`), as the
 //   picker does when someone chooses.
 // The tests make the map over @tpg-kit/map's MapContext provider.
-import { type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { splitProps } from 'solid-js';
 import { FakeMap, markers, mouse, trace } from '../../../ui/map/src/fake-maplibre.test-utils';
 
 type Coord = { lat: number; lng: number };

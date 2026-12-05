@@ -7,7 +7,7 @@
  * @see REFACTORING_ROADMAP.md Task 2.2
  */
 
-import { For, type Accessor } from 'solid-js';
+import { type Accessor, For } from 'solid-js';
 
 export interface ViewMode {
   id: string;

@@ -1,5 +1,5 @@
-import { Show, For, createSignal, onMount, onCleanup } from 'solid-js';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { useIsMobile } from '@tpg-kit/solid';
 import { useMapSettings } from './settings';
 

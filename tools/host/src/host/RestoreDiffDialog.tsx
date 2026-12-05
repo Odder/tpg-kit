@@ -10,7 +10,7 @@
 // updatedAt (stamping one on every debounced sync would defeat the backup's
 // contentHash dirty check), so honest counts beat a fake timestamp.
 
-import { Show, createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, Show } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import type { HostConfig } from '@tpg-kit/scoring';

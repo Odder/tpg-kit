@@ -5,8 +5,7 @@
 // same humans under the same Discord names, and a correction made once should
 // hold everywhere.
 
-import { For, Show, createMemo, createSignal } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createMemo, createSignal, For, Show } from 'solid-js';
 import type { User } from '@tpg-kit/import';
 import type { Bracket, RosterMatch } from '@tpg-kit/bracket';
 import { Button } from '@tpg-kit/ui';

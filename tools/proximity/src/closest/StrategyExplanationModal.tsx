@@ -1,4 +1,5 @@
-import { createSignal, Show, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Tabs } from '@tpg-kit/ui';
 

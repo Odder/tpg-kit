@@ -1,4 +1,4 @@
-import { Show, For, createSignal, createEffect, type Accessor, type Setter } from 'solid-js';
+import { type Accessor, createEffect, createSignal, For, type Setter, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { SimulatorCard, SIMULATION_CONFIGS, type TPGResult, type CoverageResult, type DistanceResult, type GauntletResult } from '@tpg-kit/widgets';
 import { ExportButtons } from '@tpg-kit/ui';

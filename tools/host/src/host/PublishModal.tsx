@@ -1,4 +1,4 @@
-import { createEffect, createSignal, createMemo, on, Show, For } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import { botLink, competitionFormat, liveTeams as teams, playerName, players, lockedRounds, liveCurrentRound, working, setContextPublished, updateContextPublished, ensureBoardSalt, pendingFairDraw, currentBoardContentHash, claimContext, pushHostNotice } from '../stores/host';

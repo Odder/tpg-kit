@@ -1,4 +1,4 @@
-import { For, Match, Show, Switch, createMemo, createResource } from 'solid-js';
+import { createMemo, createResource, For, Match, Show, Switch } from 'solid-js';
 import { A, useSearchParams } from '@solidjs/router';
 import { siteApi } from '@tpg-kit/shell/api';
 import type { SeasonFile } from '@tpg-kit/board';

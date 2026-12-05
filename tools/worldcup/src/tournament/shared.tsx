@@ -5,8 +5,8 @@
 // and the tournament re-tints it rather than reinventing it. Everything here
 // is what a *bracket* needs and groups don't: seeds, routes, round labels.
 
-import { Show, type JSX } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, Show } from 'solid-js';
 import type { Coordinate } from '@tpg-kit/base';
 import type { Bracket, DrawLuck, Forecast, MatchLeverage, MeGuess, PlayedMatch, PlayerForm, RosterMatch, TMatch, TournamentData } from '@tpg-kit/bracket';
 

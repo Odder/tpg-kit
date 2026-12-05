@@ -1,7 +1,8 @@
 import { A, Navigate, type RouteDefinition, type RouteSectionProps, Router, useCurrentMatches, useLocation } from '@solidjs/router';
 import { MapSettingsProvider } from '@tpg-kit/map';
 import { ServicesProvider } from '@tpg-kit/widgets';
-import { type Component, type JSX, lazy, onMount, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Component, lazy, onMount, Show } from 'solid-js';
 import { AuthCallback } from './frame/AuthCallback';
 import { Nav } from './frame/Nav';
 import { RequireAuth } from './frame/RequireAuth';

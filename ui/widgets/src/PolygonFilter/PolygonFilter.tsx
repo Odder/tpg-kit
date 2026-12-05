@@ -8,7 +8,7 @@
  * Datasets/Players/Teams card as a subordinate row — it modifies the data
  * above it, it isn't a data source itself.
  */
-import { createSignal, For, Show, type Accessor } from 'solid-js';
+import { type Accessor, createSignal, For, Show } from 'solid-js';
 import { isMyMapsUrl } from '@tpg-kit/browser/datasets';
 import type { PolygonFilterState } from '@tpg-kit/map';
 

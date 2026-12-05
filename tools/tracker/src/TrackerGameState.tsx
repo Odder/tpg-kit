@@ -1,4 +1,4 @@
-import { For, Show, createSignal, createMemo, createEffect } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { Map as MapComponent, type ClickedPoint, type TargetLabel } from '@tpg-kit/map';
 import { MarkerLayer, BatchedMarkerLayer, BatchedArcLayer, KmlOverlayLayer, type MarkerDefinition, type ArcDefinition } from '@tpg-kit/map';
 import { Card, CollapsibleSidebar } from '@tpg-kit/ui';

@@ -3,7 +3,7 @@
 // curve; gauntlet projects the average finishing position from a survival
 // simulation. (Strength, shown alongside, is a single round vs the field.)
 
-import { createMemo, For, Show, type Accessor } from 'solid-js';
+import { type Accessor, createMemo, For, Show } from 'solid-js';
 import type { LeaderboardSnapshot } from '@tpg-kit/board';
 import { strengthOf, type FieldState, type FieldStrength } from '@tpg-kit/board';
 import { fmtStrength } from '@tpg-kit/widgets';

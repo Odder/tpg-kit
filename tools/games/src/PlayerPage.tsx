@@ -1,4 +1,4 @@
-import { For, Show, Suspense, createMemo, createResource } from 'solid-js';
+import { createMemo, createResource, For, Show, Suspense } from 'solid-js';
 import { A, useParams } from '@solidjs/router';
 import { CountryFlag } from '@tpg-kit/ui';
 import { Hero, Avatar, GamesMap, Collapsible, type MapField } from '@tpg-kit/widgets';

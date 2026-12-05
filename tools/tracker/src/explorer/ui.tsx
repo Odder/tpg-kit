@@ -2,7 +2,8 @@
 // label, one row style for every list, a view header, a stats line, country
 // and round names, and the small icons.
 
-import { Show, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { A } from '@solidjs/router';
 import { countryCodeToFlag } from '@tpg-kit/geo';
 import { FlagText } from '@tpg-kit/ui';

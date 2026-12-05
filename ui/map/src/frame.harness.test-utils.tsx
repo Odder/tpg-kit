@@ -17,8 +17,8 @@
 // 100 km and up with it, so the machine's locale would otherwise show), and the
 // viewport's width. Colours are folded to one spelling, so a D38 replacement compares equal to the
 // literal it replaced.
-import { type Accessor, createSignal, type JSX, type Setter } from 'solid-js';
-import { render } from '@solidjs/web';
+import { type JSX, render } from '@solidjs/web';
+import { type Accessor, createSignal, type Setter } from 'solid-js';
 import { vi } from 'vitest';
 import { serialise } from './equiv.test-utils';
 import { canon, FakeMap, type FakeMapGL, type Hit, maps, mouse, resetTrace, trace } from './fake-maplibre.test-utils';

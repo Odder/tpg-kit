@@ -27,11 +27,10 @@
  *     run once on the newest record and can refuse ("changed in another tab").
  */
 
-import { createSignal, createMemo, createRoot, createComputed, batch } from 'solid-js';
+import { batch, createComputed, createMemo, createRoot, createSignal, createStore, reconcile, unwrap } from 'solid-js';
 import { appMemo, createHostDbStore, type HostDbStore } from '@tpg-kit/solid';
 import { planBotRound, planIsEmpty } from '../lib/bot/adapter';
 import type { BotSubmission } from '@tpg-kit/client';
-import { createStore, reconcile, unwrap } from 'solid-js';
 import { toGeneratedTargets } from '@tpg-kit/targets';
 import {
   defaultContext,

@@ -1,4 +1,4 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 type BadgeVariant = 'default' | 'success' | 'warning' | 'danger' | 'info';
 

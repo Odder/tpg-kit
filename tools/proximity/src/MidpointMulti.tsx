@@ -1,4 +1,4 @@
-import { createSignal, createEffect, createMemo, onMount, untrack } from 'solid-js';
+import { createEffect, createMemo, createSignal, onMount, untrack } from 'solid-js';
 import { useLocation } from '@solidjs/router';
 import { usePageTitle } from '@tpg-kit/solid';
 import { installedSite } from '@tpg-kit/shell';

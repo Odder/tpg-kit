@@ -15,7 +15,8 @@
 // logged; pointer capture a no-op; timers of a second or more held. 'maplibre-gl' is ui/map's recording
 // fake, and after every step its new trace lines go into the log. Date is frozen at CLOCK by the test
 // file.
-import { type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { onCleanup } from 'solid-js';
 import { buildTiff, jpegSize, makeJpeg, type TiffEntry } from '../../../packages/browser/src/photos/photo-files.test-utils';
 import { resetTrace, trace } from '../../../ui/map/src/fake-maplibre.test-utils';
 import { $, $$, type Case, click, type Log } from '../../../tooling/vitest/equiv.test-utils';

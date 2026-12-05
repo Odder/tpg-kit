@@ -1,5 +1,5 @@
-import { createSignal, createMemo, createEffect, on, onCleanup, untrack, Show, For, Index } from 'solid-js';
 import { Portal } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, untrack } from 'solid-js';
 import { Button } from '@tpg-kit/ui';
 import { Map as MapComponent, type TargetLabel, type ContextMenuExtraOption } from '@tpg-kit/map';
 import { MarkerLayer, BatchedArcLayer, BatchedMarkerLayer, type ArcDefinition, type MarkerDefinition } from '@tpg-kit/map';
@@ -994,7 +994,7 @@ export function ReviewModal(props: ReviewModalProps) {
                           </Show>
                         </div>
                       </div>
-                      <Index each={message().entries}>
+                      <For keyed={false} each={message().entries}>
                         {(entry, entryIndex) => (
                           <div
                             class={`px-3 py-2 bg-bg-secondary rounded-lg border space-y-1.5 cursor-pointer transition-colors ${
@@ -1131,7 +1131,7 @@ export function ReviewModal(props: ReviewModalProps) {
                             />
                           </div>
                         )}
-                      </Index>
+                      </For>
                       <Show when={!isBot() || message().entries.length === 0}>
                         <AddEntryRow onAdd={addEntry} />
                       </Show>

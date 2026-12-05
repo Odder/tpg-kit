@@ -1,8 +1,8 @@
 // The services context (D45): a widget reads site-wide state only through useServices(), which
 // finds the nearest <ServicesProvider> and throws without one. Widgets that never call it (the
 // pilots) render without a provider.
-import { createEffect, createRoot } from 'solid-js';
 import { render } from '@solidjs/web';
+import { createEffect, createRoot } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AddPointModal, AirgapBadge, BackendSuggestionModal, EntropyProgress, ManualBeacon, VoronoiWarningModal } from './index';
 import { createMockServices } from './mock';

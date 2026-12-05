@@ -1,5 +1,5 @@
-import { createSignal, createMemo, createEffect, onCleanup, Show, For, type Accessor, lazy, Suspense } from 'solid-js';
 import { Dynamic } from '@solidjs/web';
+import { type Accessor, createEffect, createMemo, createSignal, For, lazy, onCleanup, Show, Suspense } from 'solid-js';
 import { A } from '@solidjs/router';
 import { Card } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';

@@ -19,7 +19,8 @@
 // - 'maplibre-gl' is ui/map's recording fake (maplibre.test-utils.ts) and the map the probe; after
 //   every step the fake's new trace lines and its markers go into the log.
 // Date is frozen at CLOCK by the test file.
-import { type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { onCleanup } from 'solid-js';
 import { cameraTiff, jpegSize, makeJpeg } from '../../../packages/browser/src/photos/photo-files.test-utils';
 import { $, $$, type Case, click, type Log, type Run, typeInto } from '../../../tooling/vitest/equiv.test-utils';
 import { clickMap, menuAction, probe } from './map-probe.test-utils';

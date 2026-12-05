@@ -2,7 +2,7 @@
 // who crossed paths between them — or pick one and see their ripple through
 // the community.
 
-import { For, Show, createMemo, createSignal, createEffect, on } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js';
 import { Card, FlagText } from '@tpg-kit/ui';
 import { identifyLocation } from '@tpg-kit/import';
 import { useConnections, type Hop } from './state';

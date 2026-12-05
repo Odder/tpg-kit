@@ -11,7 +11,8 @@
 // All synthetic (D24): the player-a… names, a made-up Cyrillic one, public landmarks. The picker
 // sorts with localeCompare: the labels are lowercase ASCII after romanizing, so the order is the same
 // in any locale.
-import { createSignal, type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, onCleanup } from 'solid-js';
 import { $, $$, type Case, click, key, type Log, mousedown, typeInto } from './equiv.test-utils';
 
 /** The components the cases play on (the Kit). */

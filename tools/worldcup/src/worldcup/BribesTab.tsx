@@ -1,5 +1,4 @@
-import { For, Show, createMemo } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createMemo, For, Show } from 'solid-js';
 import { computeBribeTracker } from '@tpg-kit/worldcup';
 import { type WCViewProps, Panel, groupLetter, luckChip } from './shared';
 

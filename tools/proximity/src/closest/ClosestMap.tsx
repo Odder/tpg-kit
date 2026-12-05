@@ -1,4 +1,4 @@
-import { Show, For, type Accessor, type Setter, createMemo, createEffect } from 'solid-js';
+import { type Accessor, createEffect, createMemo, For, type Setter, Show } from 'solid-js';
 import { Map as MapComponent, MapDisplayOptions, LayerIcons, type ClickedPoint, type ClickedVoronoiCell, type TargetLabel } from '@tpg-kit/map';
 import {
   MarkerLayer,

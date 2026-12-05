@@ -4,8 +4,8 @@
 // to highlight them in both places. Each round links out to the TPG analysis
 // tools via the standard share-URL format.
 
-import { createSignal, createMemo, createEffect, on, For, Show, onCleanup, type Accessor } from 'solid-js';
 import { Portal } from '@solidjs/web';
+import { type Accessor, createEffect, createMemo, createSignal, For, on, onCleanup, Show } from 'solid-js';
 import type { LeaderboardSnapshot, SnapshotRound } from '@tpg-kit/board';
 import { rowKey } from '@tpg-kit/board';
 import { analyseRoundUrl, type AnalyseLinkOptions } from '@tpg-kit/board';

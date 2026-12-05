@@ -1,4 +1,4 @@
-import { For, Show, createMemo } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import { InternalLink } from '../../InternalLink';
 import { useServices } from '../../services';
 import { Avatar } from './Avatar';

@@ -16,7 +16,8 @@
 // counts, rosters built by the search and by pastes, the hash check, a reload restoring the stored
 // roster, targets and choices, and a phone in miles.
 import { createMemoryHistory, MemoryRouter, Route, useLocation } from '@solidjs/router';
-import { createEffect, type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, onCleanup } from 'solid-js';
 import {
   $,
   $$,

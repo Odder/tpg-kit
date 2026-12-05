@@ -17,7 +17,8 @@
 // All synthetic (D24): the mock's cast (player-a …) and public landmarks. No number a component or
 // a formatter shows through toLocaleString() reaches 1,000 (distances included, in either unit), so
 // the recordings don't depend on the machine's locale.
-import { createSignal, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For, Show } from 'solid-js';
 import { $, $$, type Case, click, type Log, typeInto } from './equiv.test-utils';
 import type { createMockServices as CreateMockServices, MockServicesControl, MockServicesOptions } from './mock';
 import type { Services } from './services';

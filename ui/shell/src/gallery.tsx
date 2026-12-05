@@ -14,7 +14,8 @@ import { A, createMemoryHistory, MemoryRouter, Route, useLocation } from '@solid
 import type { CastKey } from '@tpg-kit/client/mock';
 import type { GalleryEntry } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
-import { type Component, createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Component, createSignal } from 'solid-js';
 import { siteMockBackend } from './api/site-api';
 import { handleCallback, isAuthenticated, logout, mockLogin } from './auth/community-auth';
 import type { MockBackend } from './auth/mock-discord';

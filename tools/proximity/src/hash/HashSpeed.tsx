@@ -1,4 +1,5 @@
-import { createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { countCells, hashSpeed, type CellCount, type HashSpeed, type SearchRun } from './hash-client';
 import { CELL_AREA_M2 } from '@tpg-kit/hash';
 import type { Work } from '@tpg-kit/hash';

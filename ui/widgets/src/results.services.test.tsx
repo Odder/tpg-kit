@@ -2,8 +2,8 @@
 // (there every case reads one mock): the leaderboard and its items, the import modal and the
 // Simulator's distance results need a provider, and each reads the NEAREST one; PointDetailRow,
 // useShowMore and the rest of the Simulator don't. And what no case reaches: the entry's exports.
-import { createSignal } from 'solid-js';
 import { render } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   ImportModal,

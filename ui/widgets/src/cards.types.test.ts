@@ -5,7 +5,8 @@
 // from @tpg-kit/board, TpgServer from the services (services.types.test.ts pins it).
 import type { Game, Round, ScoredSubmission, SeasonStanding } from '@tpg-kit/board';
 import type { CommunityCsvMeta, Visibility } from '@tpg-kit/client';
-import type { Accessor, JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Accessor } from 'solid-js';
 import { describe, expectTypeOf, it } from 'vitest';
 import type {
   Avatar,

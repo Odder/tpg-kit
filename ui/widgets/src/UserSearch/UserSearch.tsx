@@ -1,5 +1,5 @@
-import { createSignal, createEffect, createMemo, For, Show, onCleanup, onMount } from 'solid-js';
 import { Portal } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { InternalLink } from '../InternalLink';
 import { fuzzySearchPlayers, type User } from '@tpg-kit/import';
 import { LocalFolderError } from '@tpg-kit/browser/players';

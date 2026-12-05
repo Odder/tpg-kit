@@ -9,7 +9,7 @@
 // round tools (a round set up ahead, delete, discard, the bot's site…) sit in a
 // small overflow menu.
 
-import { For, Show, createMemo, createSignal, onCleanup } from 'solid-js';
+import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { useLocation, useNavigate } from '@solidjs/router';
 import { Button } from '@tpg-kit/ui';
 import { setCardCollapsed } from '@tpg-kit/ui';

@@ -6,7 +6,7 @@
 // away. Acquiring a context through ANY path retires the placeholder and
 // the splash disappears on its own (see hostOnboardingActive in the store).
 
-import { For, Show, createResource, createSignal } from 'solid-js';
+import { createResource, createSignal, For, Show } from 'solid-js';
 import { Button } from '@tpg-kit/ui';
 import { MockLoginForm } from '@tpg-kit/shell';
 import { siteApi } from '@tpg-kit/shell/api';

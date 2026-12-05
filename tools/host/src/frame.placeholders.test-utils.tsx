@@ -6,8 +6,7 @@
 // placeholders. The placeholder for the Discord preview (DiscordPreview, below) is here too, for the
 // round's and the submissions' cases.
 
-import { For } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, For } from 'solid-js';
 import type { LeaderboardResult } from '@tpg-kit/scoring';
 
 export function RoundMode(_props: object) {

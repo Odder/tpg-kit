@@ -14,7 +14,8 @@
 // equivalence test to check them. Buttons call back what a person would: a click on the map, a right-click on a
 // layer's first point, a layer switched in the menu, a target typed, a dataset loaded.
 import { createHash } from 'node:crypto';
-import { For, type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, splitProps } from 'solid-js';
 import { DATASETS, userPoints } from './closest.world.test-utils';
 
 // biome-ignore lint/suspicious/noExplicitAny: the probes take the props the page passes

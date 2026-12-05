@@ -1,7 +1,7 @@
 // The Settings modal's Storage tab. The inventory and the estimate are @tpg-kit/browser/storage's,
 // and scanStorage() takes the site's rules, the shell's and its tools' in order (siteStorageRules(),
 // ../site).
-import { Show, For, createSignal, onMount } from 'solid-js';
+import { createSignal, For, onMount, Show } from 'solid-js';
 import {
   scanStorage,
   clearKeys,

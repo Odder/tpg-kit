@@ -11,7 +11,7 @@
 // this browser shows, but can't be picked. When the linked season ends on the
 // bot, or the game goes, it says so, with the fix there is.
 
-import { For, Show, createMemo, createResource, createSignal } from 'solid-js';
+import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
 import { Button } from '@tpg-kit/ui';
 import { Card } from '@tpg-kit/ui';
 import { BotApiError } from '@tpg-kit/client';

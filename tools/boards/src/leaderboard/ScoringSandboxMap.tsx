@@ -2,7 +2,7 @@
 // draggable pin per example submission, and a line from each pin to where its
 // distance is measured. Clicking the map adds a submission there.
 
-import { createMemo, Index, on, Show, untrack } from 'solid-js';
+import { createMemo, For, on, Show, untrack } from 'solid-js';
 import { Map as MapView } from '@tpg-kit/map';
 import { DraggableMarker } from '@tpg-kit/map';
 import { MarkerLayer } from '@tpg-kit/map';
@@ -118,9 +118,9 @@ export function ScoringSandboxMap(props: {
       </Show>
       {/* By position, not identity: pins come in entry order, so a marker stays
           put while its numbers change instead of being torn down and rebuilt. */}
-      <Index each={props.pins}>
+      <For keyed={false} each={props.pins}>
         {(pin) => <DraggableMarker coord={pin().coord} color={pin().color} label={pin().name} swallowClicks onDragEnd={(c) => props.onMove(pin().id, c)} />}
-      </Index>
+      </For>
     </MapView>
   );
 }

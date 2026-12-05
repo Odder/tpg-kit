@@ -1,5 +1,5 @@
-import { Index, For, Show, createSignal, createMemo, createEffect } from 'solid-js';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { TokenInput, exportVocabulary, type TokenInputApi, type TokenVocabulary } from './TokenInput';
 import type { ScorerKind } from '@tpg-kit/scoring';
 
@@ -248,7 +248,7 @@ export function TemplateEditor(props: TemplateEditorProps) {
 
   return (
     <div class="space-y-3">
-      <Index each={props.fields}>
+      <For keyed={false} each={props.fields}>
         {field => (
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
@@ -373,7 +373,7 @@ export function TemplateEditor(props: TemplateEditorProps) {
             </Show>
           </div>
         )}
-      </Index>
+      </For>
 
       {/* Shared palette — inserts into whichever field was focused last */}
       <Show when={props.variables?.length}>

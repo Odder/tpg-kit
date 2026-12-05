@@ -1,7 +1,7 @@
 // Which island the analysis tabs look at: the continent by default, or any
 // island big enough to have a shape (three or more players).
 
-import { For, createMemo } from 'solid-js';
+import { createMemo, For } from 'solid-js';
 import { useConnections } from './state';
 
 export function IslandPicker() {

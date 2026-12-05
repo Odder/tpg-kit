@@ -5,8 +5,7 @@
 // The store takes the storage it keeps them in (`storage`, the services' WidgetStorage; the shell
 // passes localStorage). toGeneratedTargets is @tpg-kit/targets', and the page instances are the
 // tools' own.
-import { createSignal, createMemo } from 'solid-js';
-import { createStore } from 'solid-js';
+import { createMemo, createSignal, createStore } from 'solid-js';
 import { parseCoordinate, formatCoordinate } from '@tpg-kit/geo';
 import type { Coordinate, TargetMode } from '@tpg-kit/geo';
 import type { WidgetStorage } from '../services';

@@ -9,8 +9,8 @@
 // a signal of this registry's Solid (caseSite().user, read by the stand-ins), so a sign-in or sign-out
 // re-renders what reads it.
 import { createMemoryHistory, MemoryRouter } from '@solidjs/router';
-import { createSignal, type JSX } from 'solid-js';
-import { render } from '@solidjs/web';
+import { type JSX, render } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import { type CaseUser, caseSite } from './site-cases.test-utils';
 
 // biome-ignore lint/suspicious/noExplicitAny: the pages' components are taken as they are

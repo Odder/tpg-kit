@@ -7,8 +7,8 @@
 // The numbers come from lib/leaderboard/breakdown (a replay through the real
 // engine). No data → the score renders exactly as before.
 
-import { createEffect, createSignal, For, onCleanup, Show, type JSX } from 'solid-js';
-import { Portal } from '@solidjs/web';
+import { type JSX, Portal } from '@solidjs/web';
+import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
 import { useNavigate, useParams } from '@solidjs/router';
 import type { Breakdown } from '@tpg-kit/board';
 import { fmtNum, signed } from '@tpg-kit/scoring';

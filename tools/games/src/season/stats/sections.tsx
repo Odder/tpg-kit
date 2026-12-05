@@ -1,7 +1,7 @@
 // The stat book's sections. Each is a heading, a line on what it measures, and
 // one or two sortable tables over the season file.
 
-import { For, Show, createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { A } from '@solidjs/router';
 import { fmtDist } from '@tpg-kit/board';
 import { ordinal } from '@tpg-kit/format';

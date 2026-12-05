@@ -14,7 +14,7 @@
 // it through the registry, and hands `onChange` the whole server for the caller
 // to store its own way.
 
-import { For, Show, createEffect, onMount } from 'solid-js';
+import { createEffect, For, onMount, Show } from 'solid-js';
 import { type TpgServer, useServices } from '../services';
 
 interface ServerSelectProps {

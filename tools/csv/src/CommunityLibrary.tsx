@@ -7,7 +7,7 @@
 // is wired up in Phase 4 when the DataSourcePicker learns about community
 // CSVs as a third source type.
 
-import { Show, For, createSignal, createMemo, createEffect } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { siteApi } from '@tpg-kit/shell/api';
 import { usePageTitle } from '@tpg-kit/solid';
 import { installedSite } from '@tpg-kit/shell';

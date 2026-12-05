@@ -9,7 +9,8 @@ import { useParams } from '@solidjs/router';
 import { installedSite } from '@tpg-kit/shell';
 import type { GalleryEntry, GalleryState, UiStorage } from '@tpg-kit/ui';
 import { setUiPlatform } from '@tpg-kit/ui';
-import { ErrorBoundary, type JSX, onMount, Show, createSignal } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, ErrorBoundary, onMount, Show } from 'solid-js';
 import { fillHeight, isPackage, loadPackage, markError, markReady, PHONE_MAX_PX } from './entries';
 
 interface Shown {

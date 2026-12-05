@@ -6,7 +6,8 @@
 // time in plain words, a round it closes first), anything worth knowing as a
 // warning, and, when it can't go at all, why — with the button off.
 
-import { For, Show, createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For, Show } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import { splitDiscordMessages } from '@tpg-kit/format';

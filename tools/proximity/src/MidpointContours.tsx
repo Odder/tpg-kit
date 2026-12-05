@@ -1,4 +1,4 @@
-import { createSignal, Show, createMemo, onMount, createEffect } from 'solid-js';
+import { createEffect, createMemo, createSignal, onMount, Show } from 'solid-js';
 import { initWasm } from '@tpg-kit/geo-wasm';
 import { loadGeocoder } from '@tpg-kit/geocoder';
 import { usePageTitle } from '@tpg-kit/solid';

@@ -21,8 +21,8 @@
  * bind a target store; legacy pages (Cities/Heatmap/Contours) pass
  * value/onInput and get a single chip ↔ live input.
  */
-import { type Accessor, createSignal, createMemo, Show, For, createEffect, onCleanup } from 'solid-js';
 import { Portal } from '@solidjs/web';
+import { type Accessor, createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { MobileSearchOverlay } from '@tpg-kit/ui';
 import { useIsMobile } from '@tpg-kit/solid';

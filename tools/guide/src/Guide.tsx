@@ -1,4 +1,4 @@
-import { createSignal, onMount, onCleanup, For } from 'solid-js';
+import { createSignal, For, onCleanup, onMount } from 'solid-js';
 import { QuickStartSection } from './guide/QuickStartSection';
 import { FeaturesSection } from './guide/FeaturesSection';
 import { usePageTitle } from '@tpg-kit/solid';

@@ -1,4 +1,4 @@
-import { onMount, createEffect, Show, createSignal } from 'solid-js';
+import { createEffect, createSignal, onMount, Show } from 'solid-js';
 import { isKnownVariable, describeToken } from '@tpg-kit/format';
 import type { ScorerKind } from '@tpg-kit/scoring';
 

@@ -12,7 +12,8 @@
 // overlay), and every display choice read back from storage.
 import { encodeURLState } from '@tpg-kit/links';
 import { createMemoryHistory, MemoryRouter } from '@solidjs/router';
-import { type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { onCleanup } from 'solid-js';
 import { $, $$, type Case, click, key, type Log, play, type Run, type SerialiseOptions, type Step, typeInto } from '../../../tooling/vitest/equiv.test-utils';
 import {
   AREA_MID,

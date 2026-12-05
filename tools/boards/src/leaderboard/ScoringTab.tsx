@@ -7,7 +7,8 @@
 // `scoring` (the host didn't hide the page, and the board was published after
 // it existed).
 
-import { createEffect, createMemo, createSignal, For, Index, on, Show, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js';
 import type { LeaderboardSnapshot, SnapshotFormatRules, SnapshotRound, SnapshotScoring } from '@tpg-kit/board';
 import {
   bearingOf,
@@ -161,9 +162,9 @@ export function ScoringTab(props: { snapshot: LeaderboardSnapshot }) {
 
       {/* ── Every rule, in order ── */}
       <div class="lb-sc-rules">
-        <Index each={terms()}>
+        <For keyed={false} each={terms()}>
           {(term, i) => <RuleCard term={term()} index={i} color={colors()[i]} env={env()} />}
-        </Index>
+        </For>
       </div>
 
       {/* ── The fine print: one-liners, details on demand ── */}
@@ -731,9 +732,9 @@ function Sandbox(props: {
                       </Show>
                       <td class="lb-sc-td-bar">
                         <div class="lb-sc-bar" role="img" aria-label={`${row.name}: ${row.breakdown.map(b => fmtNum(b.points)).join(' + ')}`}>
-                          <Index each={row.breakdown}>
+                          <For keyed={false} each={row.breakdown}>
                             {(b, i) => <div style={{ width: `${(Math.max(0, b().points) / scale()) * 100}%`, background: colors()[i] }} />}
-                          </Index>
+                          </For>
                         </div>
                       </td>
                       <td class="lb-sc-total">
@@ -776,9 +777,9 @@ function Sandbox(props: {
 
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="lb-sc-legend">
-          <Index each={rules().formula.terms}>
+          <For keyed={false} each={rules().formula.terms}>
             {(t, i) => <span><i class="lb-sc-dot" style={{ background: colors()[i] }} />{termName(t())}</span>}
-          </Index>
+          </For>
         </div>
         <button class="lb-analyse" onClick={addDefault}>+ Add a submission</button>
       </div>

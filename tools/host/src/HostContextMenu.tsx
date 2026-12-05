@@ -1,5 +1,5 @@
-import { createSignal, For, Show, onCleanup } from 'solid-js';
 import { Portal } from '@solidjs/web';
+import { createSignal, For, onCleanup, Show } from 'solid-js';
 import { contexts, activeContextId, activeContextName, switchContext, hostHydrated, hostLoadError, startHostStore } from './stores/host';
 import { NewContextWizard } from './host/NewContextWizard';
 

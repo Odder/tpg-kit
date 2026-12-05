@@ -2,7 +2,7 @@
 // player, two players, or a spot. Each is a header, a stats line and one list,
 // with the same rows as everywhere else.
 
-import { For, Show, createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { CountryFlag } from '@tpg-kit/ui';
 import { copyToClipboard } from '@tpg-kit/browser';
 import { formatCoordinate } from '@tpg-kit/geo';

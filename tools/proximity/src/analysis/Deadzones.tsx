@@ -23,7 +23,7 @@
  */
 
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, createMemo, createSignal, For, onCleanup, Show, untrack, type Accessor } from 'solid-js';
+import { type Accessor, createEffect, createMemo, createSignal, For, onCleanup, Show, untrack } from 'solid-js';
 import { useMapContext } from '@tpg-kit/map';
 import { DistanceFieldLayer, RadiusLayer } from '@tpg-kit/map';
 import { FlagText } from '@tpg-kit/ui';

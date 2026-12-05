@@ -14,7 +14,8 @@
  * divided by the zoom so they stay the same size on screen.
  */
 
-import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import type { StarDetection } from '@tpg-kit/sky';
 import type { PixelPoint, VerticalLine } from '@tpg-kit/sky';
 import type { SkyLabel, SkyOverlayPath } from '@tpg-kit/sky';

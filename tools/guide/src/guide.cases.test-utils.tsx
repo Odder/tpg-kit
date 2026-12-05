@@ -9,7 +9,8 @@
 // The page shows one screenshot (layers.png): eleven more would show real names or players' points,
 // which D24 keeps out of the repo (README.md, "One screenshot"), so the recording holds none of them.
 import { MemoryRouter, useLocation } from '@solidjs/router';
-import { type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { onCleanup } from 'solid-js';
 import { $$, type Case, click, type Log } from '../../../tooling/vitest/equiv.test-utils';
 
 /** The page the cases play on. */
