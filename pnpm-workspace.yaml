@@ -110,7 +110,7 @@ catalog:
 
   # the Worker's local runtime and the bundler the catalog's wrangler 4.116.0 pins (D72)
   # (the contract subject runs the Worker on Miniflare, bundled as wrangler bundles it)
-  esbuild: 0.28.1
+  esbuild: 0.28.2
   miniflare: 4.20260730.0
 
   # the repo's own tooling
