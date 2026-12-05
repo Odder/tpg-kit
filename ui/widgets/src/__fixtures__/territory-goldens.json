@@ -1,11 +1,11 @@
 {
- "source": "tpg-kit ui/widgets/src/board.equivalence.test.tsx @ 6b2f440236 + uncommitted changes",
+ "source": "tpg-kit ui/widgets/src/board.equivalence.test.tsx @ 5de73ce054 + uncommitted changes",
  "recordedWith": {
-  "solid-js": "1.9.20",
+  "solid-js": "2.0.4",
   "jsdom": "31.0.1",
-  "vite-plugin-solid": "2.11.17",
+  "@solidjs/vite-plugin": "3.0.1",
   "vitest": "5.1.2",
-  "babel-preset-solid": "1.9.19"
+  "@solidjs/web": "2.0.4"
  },
  "frames": [
   "<body>\n  <div id=\"root\">\n    <canvas class=\"w-full rounded-lg border border-white/10\" height=\"500\" style=\"aspect-ratio:2 / 1\" width=\"1000\">\n",
@@ -159,21 +159,6 @@
     "fillRect 504.873611 112.782222 3.000000 3.000000",
     "fillStyle #a855f7",
     "fillRect 533.200556 132.138333 3.000000 3.000000",
-    "getContext 2d on 1000x500",
-    "fillStyle #0f0f1a",
-    "fillRect 0.000000 0.000000 1000.000000 500.000000",
-    "fillStyle #3b82f6",
-    "fillRect 504.873611 112.782222 3.000000 3.000000",
-    "fillStyle #a855f7",
-    "fillRect 533.200556 132.138333 3.000000 3.000000",
-    "fillStyle #22c55e",
-    "fillRect 292.820833 135.474444 3.000000 3.000000",
-    "fillStyle #ef4444",
-    "fillRect 918.542500 342.546667 3.000000 3.000000",
-    "fillStyle rgba(249, 115, 22, 0.5)",
-    "fillRect 886.681667 149.448333 3.000000 3.000000",
-    "fillStyle hsl(190, 90%, 40%)",
-    "fillRect 378.470833 312.255278 3.000000 3.000000",
     "getContext 2d on 1000x500",
     "fillStyle #0f0f1a",
     "fillRect 0.000000 0.000000 1000.000000 500.000000",
