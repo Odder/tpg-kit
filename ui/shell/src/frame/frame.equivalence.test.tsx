@@ -12,7 +12,7 @@
 // Settings modal, the mock of ./settings-modal below.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import goldenFile from '../__fixtures__/frame-goldens.json';
-import { distinctFrames, firstDifference, fromGoldens, type Goldens, expectSource, goldenRecorder, recording, RUNS } from '../equiv.test-utils';
+import { distinctFrames, firstDifference, fromGoldens, type Goldens, expectSource, goldenRecorder, RECORDED_WITH, recording, RUNS } from '../equiv.test-utils';
 import { installSite } from '../site';
 import { CLOCK, cases, playFrame } from './frame.cases.test-utils';
 import { kit } from './frame.kit.test-utils';
@@ -28,6 +28,7 @@ const recorder = goldenRecorder(import.meta.url, '../__fixtures__/frame-goldens.
   ids: worker.map((c) => c.id),
   shared: all.map((c) => c.id),
   format: RUNS,
+  recordedWith: [...RECORDED_WITH, '@solidjs/router'],
 });
 installSite(frameSite('worker'));
 
@@ -43,12 +44,12 @@ describe.skipIf(recording())('the goldens', () => {
   it('carry their source and the versions they were recorded with', () => {
     expectSource(goldens.source);
     expect(goldens.recordedWith).toEqual({
-      'solid-js': '1.9.20',
+      'solid-js': '2.0.4',
       jsdom: '31.0.1',
-      'vite-plugin-solid': '2.11.17',
+      '@solidjs/vite-plugin': '3.0.1',
       vitest: '5.1.2',
-      'babel-preset-solid': '1.9.19',
-      '@solidjs/router': '1.0.3',
+      '@solidjs/web': '2.0.4',
+      '@solidjs/router': '2.0.1',
     });
   });
 
@@ -60,7 +61,7 @@ describe.skipIf(recording())('the goldens', () => {
 
   it('cover each component', () => {
     const names = new Set(worker.map((c) => c.id.split(':')[0]));
-    expect([...names].sort()).toEqual(['AuthCallback', 'AuthGate', 'Nav', 'RequireAuth', 'ShortRedirect', 'UserChip']);
+    expect([...names].sort()).toEqual(['AuthCallback', 'AuthGate', 'Nav', 'RequireAuth', 'ShortRedirect', 'StorageNotice', 'UserChip']);
   });
 
   it('hold no run of 17 digits or more (D24)', () => {

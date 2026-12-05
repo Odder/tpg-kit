@@ -3,7 +3,7 @@
 // setter doesn't notify, so every other test here would prove nothing. If this fails, the
 // aliases or the inline setting in vitest.config.ts stopped working.
 import { isServer } from '@solidjs/web';
-import { createEffect, createMemo, createRoot, createSignal, createStore } from 'solid-js';
+import { createEffect, createMemo, createRoot, createSignal, createStore, flush } from 'solid-js';
 import { expect, it } from 'vitest';
 
 it("runs on Solid's browser build: memos, effects and stores react", () => {
@@ -12,13 +12,22 @@ it("runs on Solid's browser build: memos, effects and stores react", () => {
   const [store, setStore] = createStore({ n: 1 });
   const dispose = createRoot((dispose) => {
     const doubled = createMemo(() => n() * 2);
-    createEffect(() => seen.push(doubled() + store.n));
+    createEffect(
+      () => doubled() + store.n,
+      (sum) => void seen.push(sum),
+    );
     return dispose;
   });
+  flush();
   setN(2);
-  setStore('n', 10);
+  flush();
+  setStore((s) => {
+    s.n = 10;
+  });
+  flush();
   dispose();
   setN(3); // disposed: nothing runs
+  flush();
   expect(seen).toEqual([3, 5, 14]);
   expect(isServer).toBe(false);
 });

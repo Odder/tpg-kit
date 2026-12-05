@@ -5,7 +5,7 @@
 // account", D47; mock-login.test.tsx pins it) and the drawer's way to it among them.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import goldenFile from '../__fixtures__/frame-goldens.json';
-import { distinctFrames, firstDifference, fromGoldens, type Goldens, goldenRecorder, RUNS } from '../equiv.test-utils';
+import { distinctFrames, firstDifference, fromGoldens, type Goldens, goldenRecorder, RECORDED_WITH, RUNS } from '../equiv.test-utils';
 import { installSite } from '../site';
 import { CLOCK, cases, playFrame } from './frame.cases.test-utils';
 import { kit } from './frame.kit.test-utils';
@@ -20,6 +20,7 @@ const recorder = goldenRecorder(import.meta.url, '../__fixtures__/frame-goldens.
   ids: mock.map((c) => c.id),
   shared: cases(kit).map((c) => c.id),
   format: RUNS,
+  recordedWith: [...RECORDED_WITH, '@solidjs/router'],
 });
 
 installSite(frameSite('mock'));

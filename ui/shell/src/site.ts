@@ -14,8 +14,10 @@
 // 5. each tool's start(), in the site's tool order. A failure is logged with the tool's id, not
 //    thrown, so one tool can't stop the others or the app.
 //
-// ShellApp installs its site, inside its reactive owner; installing the same site again does
-// nothing, and another one throws. (The tracker's load and the daily background import wait for the
+// ShellApp installs its site, with no owner: the install is the page's (it outlives the component),
+// and each start writes its store's first values, which nothing under an owner may, then flushes
+// them, so the next start and the first render read them. Whoever else calls installSite (a test)
+// calls it outside any owner too. Installing the same site again does nothing, and another one throws. (The tracker's load and the daily background import wait for the
 // frame to be on screen: start-stores.ts, startPage.)
 
 import type { StorageRule } from '@tpg-kit/browser/storage';

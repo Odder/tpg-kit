@@ -1,16 +1,19 @@
-import { A, Navigate, type RouteDefinition, type RouteSectionProps, Router, useCurrentMatches, useLocation } from '@solidjs/router';
+import { createRouter, type RouteDefinition, type RouteSectionProps, useLocation, useNavigate, useRouteMatches } from '@solidjs/router';
 import { MapSettingsProvider } from '@tpg-kit/map';
 import { ServicesProvider } from '@tpg-kit/widgets';
 import type { JSX } from '@solidjs/web';
-import { type Component, lazy, onMount, Show } from 'solid-js';
+import { type Component, createMemo, createSignal, lazy, Loading, onSettled, runWithOwner, Show, untrack } from 'solid-js';
 import { AuthCallback } from './frame/AuthCallback';
 import { Nav } from './frame/Nav';
 import { RequireAuth } from './frame/RequireAuth';
+import type { SettingsRequest } from './frame/settings-modal';
 import { ShortRedirect } from './frame/ShortRedirect';
+import { StorageNotice } from './frame/StorageNotice';
 import { redirectHref } from './redirect';
 import { createMapSettings, createServices } from './services';
 import { installSite } from './site';
 import { startPage } from './start-stores';
+import { dismissStorageNotice, storageNoticeShown } from './storage-notice';
 import type { SiteConfig } from './types';
 
 export interface ShellAppProps {
@@ -20,26 +23,37 @@ export interface ShellAppProps {
 /**
  * The app frame: the site's nav, every tool's routes (each page loads lazily; one that requires a
  * sign-in inside RequireAuth), the shell's own two (`/auth/callback`, `/s/:code`), the tools'
- * redirects, `/` → `site.home`, and a not-found page. Redirects keep the query string and the hash.
+ * redirects, `/` → `site.home`, and a not-found page. Redirects keep the query string and the hash,
+ * and replace the history entry.
  * The site is installed here, first (installSite: the registry, the flags, the platform, the
  * sign-in, the stores, the tools' start()), so a conflicting manifest stops the app at startup with
  * the RegistryError's message.
+ *
+ * The router (@solidjs/router 2) is made here, once, from the site's routes: createRouter only
+ * compiles the route table, and the session (the location, the history, the link state) starts where
+ * its instance is rendered, below. A page has one ShellApp, so one router.
  *
  * Around the routes, under the one root: the widgets' Services and the map's MapSettings (D45, D46),
  * built once from the stores, so every page has both. The layout: a standalone page (the route's
  * `standalone`, the short links') gets no nav and takes the status-bar inset itself; once the frame
  * is on screen, on a page that isn't standalone, it loads the tracker dataset and the rest of the
- * page start-up (start-stores.ts, startPage).
+ * page start-up (start-stores.ts, startPage). Under the nav, on those pages, the storage notice
+ * (frame/StorageNotice.tsx).
+ *
+ * A page's code loads when its route is first shown, under the frame's <Loading>: the nav stays, and
+ * the page's area is empty until the chunk arrives, on the first page and on every later one.
  */
 export function ShellApp(props: ShellAppProps): JSX.Element {
-  // The site config is static: read once, not tracked.
-  const site = props.site;
-  const registry = installSite(site);
+  // The site config is static: read once, and never followed.
+  const site = untrack(() => props.site);
+  // The install is the page's, not this component's: it gives the stores their first values, which
+  // a component's body may not write, and what it starts lives as long as the page. So no owner.
+  const registry = runWithOwner(null, () => installSite(site));
   const services = createServices();
   const mapSettings = createMapSettings();
 
   const routes: RouteDefinition[] = [
-    { path: '/', component: () => <Redirect to={site.home} /> },
+    { path: '/', component: redirectTo(site.home) },
     ...registry.routes.map((r) => ({
       path: r.path,
       component: r.requiresAuth ? guarded(lazy(r.component)) : lazy(r.component),
@@ -47,16 +61,20 @@ export function ShellApp(props: ShellAppProps): JSX.Element {
     })),
     { path: '/auth/callback', component: AuthCallback },
     { path: '/s/:code', component: ShortRedirect, info: { standalone: true } },
-    ...registry.redirects.map((r) => ({ path: r.from, component: () => <Redirect to={r.to} /> })),
+    ...registry.redirects.map((r) => ({ path: r.from, component: redirectTo(r.to) })),
     { path: '*404', component: NotFound },
   ];
+  const Router = createRouter({ routes });
 
   const Frame = (frame: RouteSectionProps) => {
-    const matches = useCurrentMatches();
+    const location = useLocation();
+    const matches = useRouteMatches();
     // The public board, /verify and the short links are standalone, full-bleed surfaces: no app nav.
-    const standalone = () => matches().some((m) => m.route.info?.standalone === true);
-    // The layout's onMount: skipped on the standalone pages.
-    onMount(() => {
+    const standalone = createMemo(() => matches().some((m) => m.route.info?.standalone === true));
+    // "Check storage" asks the nav for the Settings modal on its Storage tab: a new object each time.
+    const [settingsRequest, setSettingsRequest] = createSignal<SettingsRequest | null>(null);
+    // Once the layout is on screen: skipped on the standalone pages.
+    onSettled(() => {
       if (!standalone()) startPage();
     });
     return (
@@ -65,9 +83,17 @@ export function ShellApp(props: ShellAppProps): JSX.Element {
       // under the notch when the installed app opens them. No-op in browsers.
       <div class={`h-full flex flex-col ${standalone() ? 'pt-safe' : ''}`}>
         <Show when={!standalone()}>
-          <Nav />
+          <Nav settingsRequest={settingsRequest()} />
+          <Show when={storageNoticeShown()}>
+            <StorageNotice onCheck={() => setSettingsRequest({ tab: 'storage' })} onDismiss={dismissStorageNotice} />
+          </Show>
         </Show>
-        <main class="flex-1 overflow-hidden">{frame.children}</main>
+        <main class="flex-1 overflow-hidden">
+          {/* A page whose code is still loading leaves this area empty, as it always has, and holds
+              nothing else. `on`: a new path shows the empty area at once, where the page before would
+              be the wrong one to keep under a nav that has moved on. */}
+          <Loading on={location.pathname}>{frame.children}</Loading>
+        </main>
       </div>
     );
   };
@@ -75,7 +101,7 @@ export function ShellApp(props: ShellAppProps): JSX.Element {
   return (
     <ServicesProvider services={services}>
       <MapSettingsProvider settings={mapSettings}>
-        <Router root={Frame}>{routes}</Router>
+        <Router>{Frame}</Router>
       </MapSettingsProvider>
     </ServicesProvider>
   );
@@ -90,9 +116,22 @@ function guarded(Page: Component): Component {
   );
 }
 
-function Redirect(props: { to: string }) {
-  const location = useLocation();
-  return <Navigate href={redirectHref(props.to, location)} />;
+/**
+ * A route that only sends its visitor on to `to`, with the query string and the hash they came
+ * with, in place of the history entry. It navigates in its setup and renders nothing, so no page
+ * shows on the way.
+ */
+function redirectTo(to: string): Component {
+  return () => {
+    const location = useLocation();
+    const navigate = useNavigate();
+    // Read once, never followed: the redirect leaves from where the visitor is as it's set up.
+    navigate(
+      untrack(() => redirectHref(to, location)),
+      { replace: true },
+    );
+    return null;
+  };
 }
 
 function NotFound() {
@@ -101,7 +140,7 @@ function NotFound() {
     <section>
       <h1>Not found</h1>
       <p>I can't find anything at {location.pathname}.</p>
-      <A href="/">Back to the start</A>
+      <a href="/">Back to the start</a>
     </section>
   );
 }

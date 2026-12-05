@@ -7,7 +7,7 @@
 //   the page);
 // - the seven swatches that are theme values are the tokens' constants, the same strings (D38, D47).
 import { Portal } from '@solidjs/web';
-import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createDeferred, createEffect, createSignal, For, Show } from 'solid-js';
 import { settings, setSettings, mapTheme, setMapTheme, resetMapTheme, defaultMapTheme, type MapTheme } from '../settings/settings';
 import { isGpuAvailable } from '@tpg-kit/geo-gpu';
 import { clearAllUserCache } from '../sources/players';
@@ -29,12 +29,23 @@ const localFolderName = fromReadable(localFolderNameReadable);
 const localFolderStatus = fromReadable(localFolderStatusReadable);
 const theme = THEMES[DEFAULT_THEME];
 
-interface SettingsModalProps {
-  isOpen: boolean;
-  onClose: () => void;
+/** The modal's tabs. */
+export type SettingsTab = 'general' | 'appearance' | 'storage';
+
+/**
+ * A request for the modal on one tab (the storage notice's "Check storage"). Each request is a new
+ * object, so asking twice for the same tab shows it twice.
+ */
+export interface SettingsRequest {
+  tab: SettingsTab;
 }
 
-type SettingsTab = 'general' | 'appearance' | 'storage';
+export interface SettingsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  /** The last request for a tab, if any: its tab shows from when it's made until the person picks another. */
+  request?: SettingsRequest | null;
+}
 
 // Curated dark-map-friendly swatch colors
 const SWATCH_COLORS = [
@@ -53,7 +64,8 @@ const SWATCH_COLORS = [
 ];
 
 export function SettingsModal(props: SettingsModalProps) {
-  const [activeTab, setActiveTab] = createSignal<SettingsTab>('general');
+  // The tab follows the last request until the person picks one: General with no request.
+  const [activeTab, setActiveTab] = createSignal<SettingsTab>(() => props.request?.tab ?? 'general');
   const isMobile = useIsMobile();
 
   const handleBackdropClick = (e: MouseEvent) => {
@@ -63,13 +75,16 @@ export function SettingsModal(props: SettingsModalProps) {
   };
 
   // Lock body scroll when open
-  createEffect(() => {
-    if (!props.isOpen) return;
-    document.body.style.overflow = 'hidden';
-    onCleanup(() => {
-      document.body.style.overflow = '';
-    });
-  });
+  createEffect(
+    () => props.isOpen,
+    (open) => {
+      if (!open) return;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = '';
+      };
+    },
+  );
 
   return (
     <Show when={props.isOpen}>
@@ -287,27 +302,20 @@ function GeneralTab() {
 }
 
 function LocalFolderControls() {
-  const [count, setCount] = createSignal<number | null>(null);
+  // How many players the connected folder holds: null until that's known, where no folder is
+  // connected and where it can't be read. A count on the way never holds the status back.
+  const count = createDeferred<number | null>(
+    () => {
+      if (localFolderStatus() !== 'connected') return null;
+      return listLocalPlayers(true).then(
+        (players) => players.length,
+        () => null,
+      );
+    },
+    { loadingValue: null },
+  );
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
-
-  async function refreshCount() {
-    if (localFolderStatus() !== 'connected') {
-      setCount(null);
-      return;
-    }
-    try {
-      const players = await listLocalPlayers(true);
-      setCount(players.length);
-    } catch {
-      setCount(null);
-    }
-  }
-
-  createEffect(() => {
-    localFolderStatus(); // re-run when connection state changes
-    void refreshCount();
-  });
 
   async function choose() {
     setBusy(true);

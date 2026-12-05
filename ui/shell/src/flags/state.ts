@@ -7,7 +7,7 @@
 // (or with nothing declared) every flag reads its shipped value, and an undeclared one reads off.
 // The names are plain strings here; the entry (./index.ts) types them as FlagName.
 
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import type { FlagDefinition } from '../types';
 import { createFlagRegistry, type FlagRegistryApi, type FlagStorage, type Overrides } from './registry';
 
@@ -21,7 +21,7 @@ export let FLAGS: Readonly<Record<string, boolean>> = registry.FLAGS;
 
 const [overrides, setOverrides] = createSignal<Overrides>({});
 
-/** Start-up: the site install runs it once. */
+/** Start-up: the site install runs it once, with no owner (a component's body may not write a signal). */
 export function startFlags(definitions: readonly FlagDefinition[]): void {
   registry = createFlagRegistry(definitions);
   FLAGS = registry.FLAGS;
@@ -30,6 +30,9 @@ export function startFlags(definitions: readonly FlagDefinition[]): void {
   const fromUrl = typeof window === 'undefined' ? null : registry.parseFlagOverrides(new URLSearchParams(window.location.search).get('flags'));
   setOverrides(fromUrl ?? registry.readStored(storage));
   if (fromUrl) registry.persist(storage, fromUrl);
+  // The overrides are the flags' first values, not a change: flushed, so the rest of the install
+  // and the first render read them.
+  flush();
 }
 
 /**
@@ -47,10 +50,15 @@ export function flagEnabled(name: string): boolean {
 
 /** Flip a flag for this browser; `null` restores the shipped default. */
 export function setFlagOverride(name: string, on: boolean | null): void {
-  const next = { ...overrides() };
-  if (on === null) delete next[name];
-  else next[name] = on;
-  setOverrides(next);
+  // From the setter's own value, which has every write so far: overrides() shows one only at the
+  // next flush, so two flips in one tick would lose the first.
+  let next: Overrides = {};
+  setOverrides((before) => {
+    next = { ...before };
+    if (on === null) delete next[name];
+    else next[name] = on;
+    return next;
+  });
   registry.persist(storage, next);
 }
 

@@ -30,7 +30,7 @@ One per area (D47). A tool imports a store from its entry.
 | `./markdown` | `renderMathMarkdown(md)` (marked, katex and dompurify, loaded on demand) |
 | `./tailwind` | `navColorClasses(color)`, `navSafelist(sections)`, `navSourceInline(sections)`, `DEFAULT_NAV_COLOR`: the classes the nav builds from a section's colour, and the `@source inline(…)` line that names them in the site's stylesheet. Imports nothing |
 | `./base.css` | the site's base styles, which the site's Tailwind processes |
-| `./gallery` | the frame's gallery entries (`gallery: GalleryEntry[]`), which [`tools/gallery`](../../tools/gallery/README.md) renders on its mock-backed site, and the demo nav that site installs (`DEMO_NAV`, `DEMO_TOOLS`: synthetic sections and placeholder pages, which the Nav and UserChip entries show). `.` never loads it; `src/gallery.test.ts` checks every component has one, Nav, UserChip, AuthCallback and ShortRedirect too |
+| `./gallery` | the frame's gallery entries (`gallery: GalleryEntry[]`), which [`tools/gallery`](../../tools/gallery/README.md) renders on its mock-backed site, and the demo nav that site installs (`DEMO_NAV`, `DEMO_TOOLS`: synthetic sections and placeholder pages, which the Nav and UserChip entries show). `.` never loads it; `src/gallery.test.ts` checks every component has one, Nav, UserChip, AuthCallback, ShortRedirect and StorageNotice too |
 
 ## The contract (`src/types.ts`)
 
@@ -130,10 +130,14 @@ manifests (a broken one throws and installs nothing), then starts the stores, in
 Installing the same site again does nothing; another site throws. `installedSite()` and
 `installedRegistry()` give them back (and throw before the install), `siteOrigin()` and
 `shortLinkOrigin()` the site's origins (or null; D60), and `siteStorageRules()` gives the
-Storage tab its rules. ShellApp calls `installSite` in its body, so all of this runs inside its reactive
-owner, before the first render.
+Storage tab its rules. ShellApp calls `installSite` in its body, before the first render, with no
+owner (`runWithOwner(null, …)`): the install is the page's and outlives the component, and each start
+writes its store's first values, which Solid lets nothing under an owner do. Each start then flushes
+(`flush()`), so the start after it and the first render read those values and no store sees another's
+start as a change. A test that calls `installSite` or a start function itself calls it outside any
+owner too.
 
-**Once the frame is on screen** (its `onMount`), on a
+**Once the frame is on screen** (its `onSettled`), on a
 first page that isn't `standalone` (the matched route's `info`), ShellApp runs `startPage()`
 (`src/start-stores.ts`): the tracker dataset's load and then the daily background import
 (`initTracker().then(maybeAutoUpdateTracker)`), and the copy of the old editor's files when the browser
@@ -228,6 +232,23 @@ reactivity. Each store's start-up is a start function the site install runs (`sr
 after the sign-in, in a fixed order); until then a store reads as a fresh page's would (the defaults,
 no alias map, the tracker empty), so a memo created before the install sees the start as a change.
 
+**A write shows at Solid's next flush** ([docs/solid.md](../../docs/solid.md)), a microtask after the
+call: `setSettings(…)`, `setFlagOverride(…)`, `toggleServer(…)`, `mockLogin(…)` and `logout()` return
+before `settings()`, `flagEnabled(…)` or `isAuthenticated()` show what they did. A caller that needs
+the new value has it in hand (it just passed it), and a test flushes before it reads. Inside the
+stores nothing reads back what it wrote:
+
+- a change made from the value before it (a flag's override, the map theme, a tracker selection, an
+  alias group) is made in the setter's own updater, which has every write so far, so two changes in one
+  tick both count. `setSettings` takes a function for the same reason;
+- what a store's own functions ask about themselves is kept plainly beside the signal (`src/cell.ts`:
+  the signal for what renders it, the same value for the store): the session's state and servers
+  (`ensureGuilds`, the refresh), the tracker's sheet, rows and games (`loadFacets`, `startImport`), and
+  whether a load or an import is running. Those functions are called from effects and straight after
+  a write, where a signal is a flush behind and Solid warns about reading it;
+- `startImport` selects from the rows and the games it has just loaded, not from the signals it has
+  just set.
+
 - **The settings** (`src/settings/settings.ts`): `localStorage` `tpg_settings` (the JSON of the whole
   object) and `tpg_force_wasm_off_delusional` (the one-time switch off the Delusional backend). The
   migrations: an unknown player source becomes `tracker`, any geocoding source but
@@ -272,7 +293,7 @@ page has both:
 ```tsx
 <ServicesProvider services={createServices()}>
   <MapSettingsProvider settings={createMapSettings()}>
-    <Router root={Frame}>{routes}</Router>
+    <Router>{Frame}</Router>
   </MapSettingsProvider>
 </ServicesProvider>
 ```
@@ -324,7 +345,7 @@ Every slot the lower packages hold (D31, D44), filled from the site at the insta
 
 | Slot | What the shell passes |
 |---|---|
-| `setUiPlatform` (`@tpg-kit/ui`) | `{ storage: localStorage, twemojiBaseUrl }`; no storage where reading `localStorage` throws or there's none. Installed first: the primitives read it when they mount |
+| `setUiPlatform` (`@tpg-kit/ui`) | `{ storage: localStorage, twemojiBaseUrl, onStorageError }`. `onStorageError` is the storage notice's `reportStorageFailure` (`src/storage-notice.ts`): a call the storage refuses is what the frame's notice tells the person about. Where the browser won't hand `localStorage` over at all (site data blocked) the storage is one that refuses every call with the browser's own error (`refusedStorage()`), so the first Card that asks is reported; no storage where there's no browser. Installed first: the primitives read it when they mount |
 | `setGeoBackend` (`@tpg-kit/geo`) | the WebGPU kernels, the site's WASM and Delusional kernels, and `computeBackend` asked on every call; then the WASM module's `init(source, { threads })`, threads defaulting to `navigator.hardwareConcurrency \|\| 4`, warning "[Geo] WASM not available, using JS fallback" when it fails |
 | `setLandLoader` (`@tpg-kit/geo`) | `loadLandCheck` from `@tpg-kit/geocoder` |
 | `setGeocoderPlatform` (`@tpg-kit/geocoder`) | the data folder, the global `fetch` (looked up per call), `geocodingSource` asked as each load starts, and a client on the site's geocoder Worker (made when the first map loads). Not installed without `platform.dataUrl` |
@@ -364,7 +385,9 @@ every change.
 ## The Settings modal and its Storage tab (`src/settings-modal/`)
 
 `SettingsModal` and `StorageTab`, exported from the root entry. The Nav's Settings buttons open the
-modal (`frame/settings-modal.ts` points at it). What they read:
+modal (`frame/settings-modal.ts` points at it), and so does a request for one of its tabs: the
+modal's `request` prop (`{ tab }`, a new object each time) shows that tab until the person picks
+another, which is how the storage notice's "Check storage" lands on Storage. What they read:
 
 - **`SettingsModal`**: the settings store, the players facade's `clearAllUserCache` and the tracker's
   `trackerMeta` are the shell's stores'; `isGpuAvailable` is `@tpg-kit/geo-gpu`'s, `Tabs` `@tpg-kit/ui`'s,
@@ -373,7 +396,8 @@ modal (`frame/settings-modal.ts` points at it). What they read:
   live as long as the page). The Portal is on `document.body`. The
   seven swatches that are theme values are the tokens' constants, the same strings (D38, D47).
 - **`StorageTab`**: `scanStorage(siteStorageRules())`, the site's rules (the shell's and its tools', in
-  order, below); `storageEstimate` is `@tpg-kit/browser/storage`'s.
+  order, below); `storageEstimate` is `@tpg-kit/browser/storage`'s. Where the browser refuses the
+  read (site data blocked) the tab says so instead of throwing.
 
 ## The Storage tab's rules (`src/storage-rules.ts`)
 
@@ -403,6 +427,21 @@ ShellApp's layout and what's on it, built from the installed site (D47).
   requires a sign-in (its own `requiresAuth` or its tool's) is wrapped in `RequireAuth`, so its page
   isn't loaded until signed in. A tool whose `flag` is off keeps its routes (a
   direct link still works, as for an unlisted tool); only its nav entries go.
+- **The router** (`@solidjs/router` 2): ShellApp builds the routes as config objects from the registry
+  and makes the router once, in its body (`createRouter({ routes })`, which only compiles the table;
+  the session starts where the instance renders), with the layout as its root. A page has one
+  ShellApp, so one router: the router's link handling and link state are the document's. Every page
+  is `lazy()` under one `<Loading on={location.pathname}>` around the page's area: while a page's
+  code loads the nav stays and the area is empty, on the first page and on each later one. The
+  redirects (`/` to the site's home, the tools') are routes whose component navigates in its setup
+  with `replace` and renders nothing, keeping the query string and the hash (`redirect.ts`).
+- **Links** are plain `<a href>`: the router takes same-origin clicks, and marks the anchor for this
+  exact page `aria-current="page"` and those for this page or one above it `data-active`. The nav
+  styles neither: its active classes come from the registry's entries and the location.
+- **The storage notice** (`StorageNotice.tsx`, `src/storage-notice.ts`): one small row under the nav
+  (`role="status"`), once the browser's storage has refused a call this session, however many do,
+  until it's dismissed (in memory: storage is what's broken). "Check storage" opens the Settings
+  modal on its Storage tab. Never on a standalone page.
 - **The shell's own routes**, which the registry reserves: `/auth/callback` (`AuthCallback`, with the
   nav) and `/s/:code` (`ShortRedirect`, standalone).
 - **`Nav`**: the sections are the registry's (`site.nav` with each
@@ -463,8 +502,13 @@ ShellApp's layout and what's on it, built from the installed site (D47).
 ## Tests
 
 The tests run on the ui packages' shared preset (`vitest.config.ts`; `tooling/vitest/solid.ts`), in vitest's
-jsdom environment on Solid's browser production build (`src/browser-build.test.ts` checks it), and
-vite-plugin-solid compiles the frame's components and the ui packages' under them. Two files run in
+jsdom environment on Solid's browser development build (`src/browser-build.test.ts` checks it's the
+browser's), where Solid's checks are on: a write from a scope throws, and a read nothing tracks warns.
+The tests that silence `console.warn` keep those warnings and expect none (`quietWarnings()`,
+`src/shell-app.test-utils.ts`). `@solidjs/vite-plugin` compiles the frame's components and the ui
+packages' under them. A test that needs a page in a router mounts one of its own
+(`createRouter({ routes, history: memoryHistory('/start') })`, as `frame.cases.test-utils.tsx`'s
+`routed` does). Two files run in
 the node environment
 (`@vitest-environment node` at their top): `stores-equiv/stores.equivalence.test.ts`, whose page defines
 its own globals, and `auth/mock-session.test.ts`, which checks the mock's default origin where there's

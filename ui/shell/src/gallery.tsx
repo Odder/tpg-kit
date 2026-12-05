@@ -8,9 +8,9 @@
 // At most three states a component, picked for looking the most different; each
 // names the golden case it mirrors (the "mock:" one where both exist, since the site is the mock).
 // The frame's components that read the router (Nav, UserChip, AuthCallback, ShortRedirect) run in a
-// memory router of their own, as the golden cases mount them, so nothing a state does moves the
-// gallery's page. Every name is the mock's synthetic cast (player-a …) and servers (SERVER-A …), D24.
-import { A, createMemoryHistory, MemoryRouter, Route, useLocation } from '@solidjs/router';
+// memory router of their own (createRouter over memoryHistory), as the golden cases mount them, so
+// nothing a state does moves the gallery's page. Every name is the mock's synthetic cast (player-a …) and servers (SERVER-A …), D24.
+import { createRouter, memoryHistory, useLocation } from '@solidjs/router';
 import type { CastKey } from '@tpg-kit/client/mock';
 import type { GalleryEntry } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
@@ -25,6 +25,7 @@ import { MockLoginForm } from './frame/MockLoginForm';
 import { Nav } from './frame/Nav';
 import { AuthGate, RequireAuth } from './frame/RequireAuth';
 import { ShortRedirect } from './frame/ShortRedirect';
+import { StorageNotice } from './frame/StorageNotice';
 import { UserChip } from './frame/UserChip';
 import { SettingsModal } from './settings-modal/SettingsModal';
 import { StorageTab } from './settings-modal/StorageTab';
@@ -144,9 +145,9 @@ function DemoPage() {
       <div class="max-w-3xl mx-auto px-4 py-6 space-y-2">
         <h1 class="text-2xl font-semibold text-text-primary">{label()}</h1>
         <p class="text-sm text-text-secondary">A placeholder page, so the nav has something to show. The components are in the gallery.</p>
-        <A href="/gallery" class="text-sm text-accent-blue hover:underline">
+        <a href="/gallery" class="text-sm text-accent-blue hover:underline">
           Open the gallery
-        </A>
+        </a>
       </div>
     </div>
   );
@@ -298,20 +299,16 @@ const SEEDED: Record<string, string> = {
  * it at every path: the demo's placeholder by default.
  */
 function routed(path: string, frame: () => JSX.Element, page: Component = DemoPage): JSX.Element {
-  const history = createMemoryHistory();
-  history.set({ value: path, replace: true });
+  const Router = createRouter({ routes: [{ path: '*all', component: page }], history: memoryHistory(path) });
   return (
-    <MemoryRouter
-      history={history}
-      root={(props) => (
+    <Router>
+      {(props) => (
         <>
           {frame()}
           {props.children}
         </>
       )}
-    >
-      <Route path="*all" component={page} />
-    </MemoryRouter>
+    </Router>
   );
 }
 
@@ -597,6 +594,22 @@ export const gallery: GalleryEntry[] = [
           </div>
         ),
         play: () => until(() => shows('Sign-in failed'), 'the sign-in didn’t fail'),
+      },
+    ],
+  },
+  {
+    id: 'shell/storage-notice',
+    title: 'StorageNotice',
+    covers: ['StorageNotice'],
+    notes:
+      'The frame’s notice that the browser’s storage refused a call: under the nav, once a session, until it’s put away. “Check storage” opens the Settings modal on its Storage tab.',
+    frame: 'block',
+    states: [
+      {
+        id: 'shown',
+        title: 'the storage failed',
+        golden: 'StorageNotice: Check storage, then Dismiss',
+        render: () => <StorageNotice onCheck={() => {}} onDismiss={() => {}} />,
       },
     ],
   },

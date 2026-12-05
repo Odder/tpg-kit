@@ -1,7 +1,10 @@
 // The platform the shell installs at start-up, before the first render (D31, D44, D47): every slot
 // the lower packages hold, filled from the site's config, plus the dev handles.
 //
-// - @tpg-kit/ui: setUiPlatform({ storage: localStorage, twemojiBaseUrl }).
+// - @tpg-kit/ui: setUiPlatform({ storage: localStorage, twemojiBaseUrl, onStorageError }). A storage
+//   that refuses a call is reported to the shell's storage notice (./storage-notice.ts), and where
+//   the browser won't even hand localStorage over (site data blocked), the storage given is one that
+//   refuses every call, so the first thing that asks is what's reported.
 // - @tpg-kit/geo: setGeoBackend (the WebGPU kernels, the site's WASM kernels, and the user's compute
 //   backend), then the WASM module's init with threads ("[Geo] WASM not available, using JS
 //   fallback" when it fails). setLandLoader(loadLandCheck).
@@ -31,6 +34,7 @@ import { type BoundariesLoader, COUNTRIES_VERSION, setBoundariesLoader, setOsmMa
 import { setUiPlatform, type UiPlatform, type UiStorage } from '@tpg-kit/ui';
 import { installPhotoDecoder } from './photos';
 import { installTrackerImporter } from './tracker/importer';
+import { reportStorageFailure } from './storage-notice';
 import type { SiteConfig } from './types';
 
 export { trackerImporter } from './tracker/importer';
@@ -47,6 +51,24 @@ export function browserStorage(): UiStorage | undefined {
     return typeof localStorage === 'undefined' ? undefined : localStorage;
   } catch {
     return undefined;
+  }
+}
+
+/**
+ * What stands in for localStorage where the browser refuses to hand it over, or null where it's
+ * there or there's no browser: a storage whose every call throws the browser's own error, so
+ * @tpg-kit/ui reports the first call something makes (onStorageError) instead of remembering nothing
+ * without a word.
+ */
+export function refusedStorage(): UiStorage | null {
+  try {
+    void (typeof localStorage === 'undefined' ? undefined : localStorage);
+    return null;
+  } catch (error) {
+    const refuse = (): never => {
+      throw error;
+    };
+    return { getItem: refuse, setItem: refuse };
   }
 }
 
@@ -144,7 +166,8 @@ let installed: { site: SiteConfig } | null = null;
 /** Fill every slot from the site (the site install calls it once, before the first render). */
 export function installPlatform(site: SiteConfig, settings: PlatformSettings): void {
   // The primitives read their storage when they mount, so this comes first.
-  setUiPlatform(uiPlatformFor(site));
+  // A storage that fails tells the shell's notice, a blocked one included.
+  setUiPlatform({ ...uiPlatformFor(site, browserStorage() ?? refusedStorage() ?? undefined), onStorageError: reportStorageFailure });
 
   // On window in every build.
   if (typeof window !== 'undefined') {

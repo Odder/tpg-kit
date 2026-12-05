@@ -17,12 +17,18 @@
 // - On the mock backend the drawer's "Sign in" opens the mock login there.
 // - The colour classes come from navColorClasses (./../tailwind.ts), which the site's Tailwind
 //   config safelists.
-// - The Settings button opens the Settings modal.
+// - The Settings button opens the Settings modal, and so does the frame's request for one of its
+//   tabs (the storage notice's "Check storage").
+// - The links are plain anchors: the router takes their clicks, and marks the one for this page
+//   (`aria-current="page"`) and those for this page or one above it (`data-active`). Nothing here
+//   is styled by either: the nav's own classes say what's active, from the registry's entries.
+// - What loads later (a section's sub-nav control, the Share fallback) sits under its own <Loading>,
+//   so the nav never waits for it.
 
-import { A, useLocation } from '@solidjs/router';
+import { useLocation } from '@solidjs/router';
 import { pageShareHandler, useIsMobile } from '@tpg-kit/solid';
-import { Dynamic, Portal } from '@solidjs/web';
-import { type Component, createEffect, createMemo, createSignal, For, lazy, onCleanup, Show } from 'solid-js';
+import { dynamic, Portal } from '@solidjs/web';
+import { type Component, createEffect, createMemo, createSignal, For, lazy, Loading, Show } from 'solid-js';
 import { siteApi } from '../api/site-api';
 import { currentUser, isAuthenticated, login, logout } from '../auth/community-auth';
 import { flagEnabled } from '../flags/state';
@@ -30,7 +36,7 @@ import type { NavEntry, SiteNavSection } from '../registry';
 import { installedRegistry, installedSite } from '../site';
 import { navColorClasses } from '../tailwind';
 import { MockLoginForm } from './MockLoginForm';
-import { SettingsModal } from './settings-modal';
+import { SettingsModal, type SettingsRequest } from './settings-modal';
 import { UserChip } from './UserChip';
 
 interface Section {
@@ -67,36 +73,43 @@ function pageMatches(pagePath: string, pathname: string): boolean {
   return pathname === pagePath || pathname.startsWith(pagePath + '/');
 }
 
-export function Nav() {
+export interface NavProps {
+  /** The frame's last request for the Settings modal on a tab, if any: each new one opens it. */
+  settingsRequest?: SettingsRequest | null;
+}
+
+export function Nav(props: NavProps) {
   const site = installedSite();
   const { nav, slots } = installedRegistry();
   const sections = nav.map(section);
   const isMock = siteApi().kind === 'mock';
-  const subNavs = new Map(slots.subNav.map((s) => [s.section, lazy(s.load)]));
+  const subNavs = new Map<string, Component>(slots.subNav.map((s) => [s.section, lazy(s.load) as Component]));
   const ShareFallback = slots.shareFallback ? lazy(slots.shareFallback.load) : null;
 
   const location = useLocation();
   const isMobile = useIsMobile();
-  const [settingsOpen, setSettingsOpen] = createSignal(false);
+  // Open on each request from the frame, and by the nav's own Settings buttons.
+  const [settingsOpen, setSettingsOpen] = createSignal<boolean>(() => props.settingsRequest != null);
   const [shareOpen, setShareOpen] = createSignal(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = createSignal(false);
+  // Closed again on every route change.
+  const [mobileMenuOpen, setMobileMenuOpen] = createSignal<boolean>(() => {
+    location.pathname;
+    return false;
+  });
   const [mockLoginOpen, setMockLoginOpen] = createSignal(false);
 
-  // Close mobile menu on route change
-  createEffect(() => {
-    location.pathname; // track
-    setMobileMenuOpen(false);
-  });
-
   // Close mobile menu on escape
-  createEffect(() => {
-    if (!mobileMenuOpen()) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileMenuOpen(false);
-    };
-    document.addEventListener('keydown', handleKey);
-    onCleanup(() => document.removeEventListener('keydown', handleKey));
-  });
+  createEffect(
+    () => mobileMenuOpen(),
+    (open) => {
+      if (!open) return;
+      const handleKey = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') setMobileMenuOpen(false);
+      };
+      document.addEventListener('keydown', handleKey);
+      return () => document.removeEventListener('keydown', handleKey);
+    },
+  );
 
   // Auth-gated sub-pages (e.g. My CSV) are dropped from the nav until signed in.
   const visiblePages = (section: Section) => section.pages().filter((page) => !page.requiresAuth || isAuthenticated());
@@ -119,6 +132,18 @@ export function Nav() {
   };
 
   const isPageActive = (page: NavEntry) => pageMatches(page.path, location.pathname);
+
+  // The section whose sub-nav row shows: the active one on a desktop, when it has more than one page.
+  const subNavSection = createMemo(() => {
+    const active = activeSection();
+    return !isMobile() && active && visiblePages(active).length > 1 ? active : undefined;
+  });
+
+  // The active section's own control, if it has one.
+  const SubNav = dynamic(() => {
+    const active = activeSection();
+    return active ? subNavs.get(active.id) : undefined;
+  });
 
   return (
     <>
@@ -162,7 +187,7 @@ export function Nav() {
             <div class="flex items-center gap-1">
               <For each={visibleSections()}>
                 {(section) => (
-                  <A
+                  <a
                     href={section.defaultPath ?? section.pages()[0]?.path ?? '/'}
                     class={`
                       px-4 py-2 rounded-lg text-sm font-medium transition-all
@@ -170,7 +195,7 @@ export function Nav() {
                     `}
                   >
                     {section.label}
-                  </A>
+                  </a>
                 )}
               </For>
             </div>
@@ -178,20 +203,22 @@ export function Nav() {
 
           {/* Mobile: show active section name */}
           <Show when={isMobile() && activeSection()}>
-            <span class="text-sm font-medium text-text-primary truncate">
-              {activeSection()!.label}
-              <Show when={activeSection()!.pages().length > 1}>
-                <span class="text-text-muted">
-                  {' / '}
-                  {(() => {
-                    const page = activeSection()!
-                      .pages()
-                      .find((p) => isPageActive(p));
-                    return page?.classic ? `Classic ${page.label}` : page?.label;
-                  })()}
-                </span>
-              </Show>
-            </span>
+            {(section) => (
+              <span class="text-sm font-medium text-text-primary truncate">
+                {section().label}
+                <Show when={section().pages().length > 1}>
+                  <span class="text-text-muted">
+                    {' / '}
+                    {(() => {
+                      const page = section()
+                        .pages()
+                        .find((p) => isPageActive(p));
+                      return page?.classic ? `Classic ${page.label}` : page?.label;
+                    })()}
+                  </span>
+                </Show>
+              </span>
+            )}
           </Show>
 
           {/* Right Actions */}
@@ -241,44 +268,41 @@ export function Nav() {
         </div>
 
         {/* Desktop: Sub-navigation row */}
-        <Show when={!isMobile() && activeSection() && visiblePages(activeSection()!).length > 1}>
-          <div class="relative flex items-center justify-center gap-1 px-4 py-1.5 bg-bg-primary/50 border-t border-white/5">
-            <For each={tabPages(activeSection()!)}>
-              {(page) => (
-                <A
-                  href={page.path}
-                  class={`
-                    inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all
-                    ${
-                      isPageActive(page)
-                        ? `${activeSection()!.color.tint} ${activeSection()!.color.text} border ${activeSection()!.color.border}`
-                        : 'text-text-secondary hover:text-text-primary hover:bg-white/5'
-                    }
-                  `}
-                >
-                  {page.label}
-                  <NavBadge text={page.badge} />
-                </A>
-              )}
-            </For>
-            <Show when={classicPages(activeSection()!).length > 0}>
-              <span class="w-px h-4 bg-white/10 mx-1" />
-              <ClassicMenu
-                pages={classicPages(activeSection()!)}
-                color={activeSection()!.color}
-                title={activeSection()!.classicTitle}
-                isActive={isPageActive}
-              />
-            </Show>
-            {/* The section's own control (the host's context switcher), right-aligned so the tabs stay centered */}
-            <Show when={subNavs.get(activeSection()!.id)}>
-              {(SubNav) => (
+        <Show when={subNavSection()}>
+          {(section) => (
+            <div class="relative flex items-center justify-center gap-1 px-4 py-1.5 bg-bg-primary/50 border-t border-white/5">
+              <For each={tabPages(section())}>
+                {(page) => (
+                  <a
+                    href={page.path}
+                    class={`
+                      inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all
+                      ${
+                        isPageActive(page)
+                          ? `${section().color.tint} ${section().color.text} border ${section().color.border}`
+                          : 'text-text-secondary hover:text-text-primary hover:bg-white/5'
+                      }
+                    `}
+                  >
+                    {page.label}
+                    <NavBadge text={page.badge} />
+                  </a>
+                )}
+              </For>
+              <Show when={classicPages(section()).length > 0}>
+                <span class="w-px h-4 bg-white/10 mx-1" />
+                <ClassicMenu pages={classicPages(section())} color={section().color} title={section().classicTitle} isActive={isPageActive} />
+              </Show>
+              {/* The section's own control (the host's context switcher), right-aligned so the tabs stay centered */}
+              <Show when={subNavs.has(section().id)}>
                 <div class="absolute right-3 top-1/2 -translate-y-1/2">
-                  <Dynamic component={SubNav() as Component} />
+                  <Loading>
+                    <SubNav />
+                  </Loading>
                 </div>
-              )}
-            </Show>
-          </div>
+              </Show>
+            </div>
+          )}
         </Show>
       </nav>
 
@@ -304,7 +328,7 @@ export function Nav() {
                   {/* Sub-pages */}
                   <For each={tabPages(section)}>
                     {(page) => (
-                      <A
+                      <a
                         href={page.path}
                         class={`
                           flex items-center gap-3 mx-2 px-3 py-2.5 rounded-lg text-sm transition-all
@@ -320,7 +344,7 @@ export function Nav() {
                         </svg>
                         {page.label}
                         <NavBadge text={page.badge} />
-                      </A>
+                      </a>
                     )}
                   </For>
                   {/* Classic — the superseded pages, quieter than the tools */}
@@ -328,7 +352,7 @@ export function Nav() {
                     <div class="mx-2 mt-1 px-3 pt-1.5 pb-1 text-[10px] text-text-muted">Classic</div>
                     <For each={classicPages(section)}>
                       {(page) => (
-                        <A
+                        <a
                           href={page.path}
                           class={`
                             flex items-center mx-2 pl-10 pr-3 py-2 rounded-lg text-xs transition-all
@@ -340,7 +364,7 @@ export function Nav() {
                           `}
                         >
                           {page.label}
-                        </A>
+                        </a>
                       )}
                     </For>
                   </Show>
@@ -446,8 +470,12 @@ export function Nav() {
         </div>
       </Show>
 
-      <Show when={SettingsModal}>{(Modal) => <Dynamic component={Modal()} isOpen={settingsOpen()} onClose={() => setSettingsOpen(false)} />}</Show>
-      <Show when={ShareFallback}>{(Fallback) => <Dynamic component={Fallback()} isOpen={shareOpen()} onClose={() => setShareOpen(false)} />}</Show>
+      {SettingsModal ? <SettingsModal isOpen={settingsOpen()} onClose={() => setSettingsOpen(false)} request={props.settingsRequest} /> : null}
+      {ShareFallback ? (
+        <Loading>
+          <ShareFallback isOpen={shareOpen()} onClose={() => setShareOpen(false)} />
+        </Loading>
+      ) : null}
     </>
   );
 }
@@ -459,7 +487,11 @@ export function Nav() {
  */
 function ClassicMenu(props: { pages: NavEntry[]; color: Section['color']; title?: string; isActive: (p: NavEntry) => boolean }) {
   const location = useLocation();
-  const [open, setOpen] = createSignal(false);
+  // Closed again on every route change: navigating closes it.
+  const [open, setOpen] = createSignal<boolean>(() => {
+    location.pathname;
+    return false;
+  });
   const [pos, setPos] = createSignal({ top: 0, left: 0 });
   let buttonRef: HTMLButtonElement | undefined;
   let menuRef: HTMLDivElement | undefined;
@@ -474,22 +506,26 @@ function ClassicMenu(props: { pages: NavEntry[]; color: Section['color']; title?
   };
   function close() {
     setOpen(false);
-    document.removeEventListener('mousedown', onDocDown);
-    document.removeEventListener('keydown', onKey);
   }
   function openMenu() {
     if (!buttonRef) return;
     const r = buttonRef.getBoundingClientRect();
     setPos({ top: r.bottom + 4, left: Math.max(8, Math.min(r.left, window.innerWidth - 232)) });
     setOpen(true);
-    document.addEventListener('mousedown', onDocDown);
-    document.addEventListener('keydown', onKey);
   }
-  createEffect(() => {
-    location.pathname; // navigating closes it
-    close();
-  });
-  onCleanup(close);
+  // While it's open, a press outside or Escape closes it.
+  createEffect(
+    () => open(),
+    (isOpen) => {
+      if (!isOpen) return;
+      document.addEventListener('mousedown', onDocDown);
+      document.addEventListener('keydown', onKey);
+      return () => {
+        document.removeEventListener('mousedown', onDocDown);
+        document.removeEventListener('keydown', onKey);
+      };
+    },
+  );
 
   const current = () => props.pages.find((p) => props.isActive(p));
 
@@ -519,14 +555,14 @@ function ClassicMenu(props: { pages: NavEntry[]; color: Section['color']; title?
             <div class="px-3 pt-1.5 pb-1 text-[10px] text-text-muted leading-snug">The previous pages, kept as they were.</div>
             <For each={props.pages}>
               {(page) => (
-                <A
+                <a
                   href={page.path}
                   class={`block px-3 py-1.5 text-xs transition-colors ${
                     props.isActive(page) ? `${props.color.text} font-medium` : 'text-text-secondary hover:bg-white/5 hover:text-text-primary'
                   }`}
                 >
                   {page.label}
-                </A>
+                </a>
               )}
             </For>
           </div>

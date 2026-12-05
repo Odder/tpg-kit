@@ -4,7 +4,7 @@
 // @tpg-kit/geo's formatters, called with the settings' { unit, precision } (distanceFormat, D45); the
 // geocoder's ready flag and the land check's version are Readables, read through fromReadable;
 // MapTheme is @tpg-kit/map's type (D46) and the default theme's colours are the tokens' (D47).
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import {
   convertDistance as convertDistanceIn,
   formatDistance as formatDistanceIn,
@@ -152,15 +152,21 @@ function saveSettings(settings: Settings): void {
 // Create reactive settings store (the defaults until the site install loads the stored ones)
 const [settings, setSettingsInternal] = createSignal<Settings>(defaultSettings);
 
-/** Load the stored settings, running the migrations (the site install, once). */
+/** Load the stored settings, running the migrations (the site install, once, with no owner). */
 export function startSettings(): void {
   setSettingsInternal(loadSettings());
+  // The stored settings are the store's first values, not a change: flushed, so what starts next
+  // and the first render read them.
+  flush();
 }
 
-// Update settings with persistence
-export function setSettings(update: Partial<Settings>): void {
+/**
+ * Update settings with persistence. A function gets the settings with every write so far, where
+ * settings() shows a write only at the next flush.
+ */
+export function setSettings(update: Partial<Settings> | ((now: Settings) => Partial<Settings>)): void {
   setSettingsInternal((prev) => {
-    const newSettings = { ...prev, ...update };
+    const newSettings = { ...prev, ...(typeof update === 'function' ? update(prev) : update) };
     saveSettings(newSettings);
     return newSettings;
   });
@@ -181,7 +187,7 @@ export const autoUpdateTracker = () => settings().autoUpdateTracker;
 export const mapTheme = () => settings().mapTheme;
 
 export function setMapTheme(update: Partial<MapTheme>): void {
-  setSettings({ mapTheme: { ...settings().mapTheme, ...update } });
+  setSettings((now) => ({ mapTheme: { ...now.mapTheme, ...update } }));
 }
 
 export function resetMapTheme(): void {

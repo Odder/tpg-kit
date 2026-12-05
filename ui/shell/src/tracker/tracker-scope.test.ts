@@ -25,6 +25,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 vi.mock('../auth/community-auth', () => ({
   hasGuildData: () => guildData,
   isInServer: (label: string) => myServers.has(label),
+  ensureFreshToken: async () => null,
 }));
 
 function row(game: string, server: string) {
@@ -181,6 +182,8 @@ describe('tracker server scoping', () => {
     const s = await loadedStore();
     expect(s.selectedTrackerCount()).toBe(5);
     s.toggleServer(US);
+    // A selection shows at Solid's next flush.
+    (await import('solid-js')).flush();
     expect(s.isServerEnabled(US)).toBe(false);
     expect(serversOf(s.selectedTrackers())).toEqual([CG]);
   });
@@ -207,12 +210,43 @@ describe('tracker server scoping', () => {
     expect(s.trackerUpdatesPaused()).toBe(false);
   });
 
+  it('counts two changes made in one tick: the second starts from the first, not from what the signal still shows', async () => {
+    myServers = new Set([CG, US]);
+    const s = await loadedStore();
+    const { flush } = await import('solid-js');
+    s.toggleServer(US);
+    s.toggleServer(CG);
+    // Nothing shows before the flush; both show after it.
+    expect(s.isServerEnabled(US)).toBe(true);
+    flush();
+    expect([s.isServerEnabled(US), s.isServerEnabled(CG)]).toEqual([false, false]);
+    expect(JSON.parse(localStorage.getItem('tpg_tracker_excluded_servers') ?? '[]').sort()).toEqual([CG, US].sort());
+  });
+
+  it('runs one import for two calls made in one tick', async () => {
+    myServers = new Set([CG]);
+    const s = await loadedStore();
+    const lib = await import('./tracker-lib');
+    // The import itself stops as a cancelled one does: what's pinned is that it was started once.
+    vi.mocked(lib.runImport)
+      .mockClear()
+      .mockRejectedValue(Object.assign(new Error('stopped'), { name: 'ImportAbortedError' }));
+    await Promise.all([s.startImport(), s.startImport()]);
+    expect(lib.runImport).toHaveBeenCalledTimes(1);
+    // With the rows the sheet had for the servers in scope.
+    const [options] = vi.mocked(lib.runImport).mock.calls[0] ?? [];
+    expect(serversOf((options as unknown as { trackers: { 'Discord server': string }[] }).trackers)).toEqual([CG]);
+  });
+
   it('setAllServers(true) re-enables only in-scope servers', async () => {
     myServers = new Set([CG]);
     const s = await loadedStore();
+    const { flush } = await import('solid-js');
     s.setAllServers(false);
+    flush();
     expect(s.selectedTrackers()).toEqual([]);
     s.setAllServers(true);
+    flush();
     // US and AU stay out — they were never in scope to re-enable.
     expect(serversOf(s.selectedTrackers())).toEqual([CG]);
   });

@@ -195,6 +195,8 @@ export async function playFlags(c: FlagsCase, load: LoadFlags, solid: typeof Sol
       } catch (e) {
         error = ` threw ${(e as Error).message}`;
       }
+      // The flip shows at Solid's next flush: the state and the memo are read after it.
+      solid.flush();
       log.push(`set ${step.name} ${step.on}${error} ${state()} memo ${memo()} runs ${runs}`);
     }
     dispose();

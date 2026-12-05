@@ -71,3 +71,13 @@ export async function renderShell(site: SiteConfig, path: string, ready: () => b
     },
   };
 }
+
+/**
+ * Silences console.warn for a test (the tracker's load warns: jsdom has no IndexedDB) without losing
+ * Solid's development diagnostics, which arrive there too (`[STRICT_READ_UNTRACKED] …`): returns what
+ * reads them back, for the test's afterEach to expect none, before it restores the mocks.
+ */
+export function quietWarnings(): () => string[] {
+  const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  return () => spy.mock.calls.map((call) => String(call[0])).filter((message) => /^\[[A-Z_]{8,}\]/.test(message));
+}

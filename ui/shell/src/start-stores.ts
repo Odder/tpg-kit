@@ -3,10 +3,12 @@
 // 1. Before the first render. The site install runs it after the sign-in's start (so the session is
 //    restored before any store reads it), in this order (aliases, settings, tracker): the alias map
 //    warmed from its cache, the stored settings and their migrations, then the tracker's stored
-//    sheet and selections. installSite runs inside ShellApp, so this runs inside its reactive owner.
-// 2. Once the layout is on screen (its onMount): the tracker dataset's load and then the daily
+//    sheet and selections. ShellApp runs installSite with no owner: each start writes its store's
+//    first values (a component's body may not write a signal) and flushes them, so what starts next
+//    and the first render read them.
+// 2. Once the layout is on screen (its onSettled): the tracker dataset's load and then the daily
 //    background import, and the idle copy of the old editor's files, on every page but a standalone
-//    one. ShellApp's frame runs startPage() in its own onMount.
+//    one. ShellApp's frame runs startPage() in its own onSettled.
 
 import { migrateLegacyFiles } from '@tpg-kit/browser/datasets';
 import { startAliases } from './aliases/aliases';

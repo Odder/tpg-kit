@@ -4,7 +4,7 @@
 // fallback, several tools' user-menu lines and links, no logo). Each test renders ShellApp in a fresh
 // module graph (a site installs once per graph), as start-up.test.ts does.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderShell, shown, siteWith } from '../shell-app.test-utils';
+import { quietWarnings, renderShell, shown, siteWith } from '../shell-app.test-utils';
 import type { NavSection, SiteConfig, ToolManifest } from '../types';
 
 const T0 = Date.UTC(2030, 2, 14, 12, 0, 0);
@@ -19,18 +19,21 @@ const SESSION = JSON.stringify({
 
 const order: string[] = [];
 let shell: Awaited<ReturnType<typeof renderShell>> | null = null;
+let diagnostics: () => string[] = () => [];
 beforeEach(() => {
   vi.resetModules();
   order.length = 0;
   localStorage.clear();
   vi.spyOn(Date, 'now').mockReturnValue(T0);
-  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  diagnostics = quietWarnings();
   Object.defineProperty(window, 'scrollTo', { configurable: true, value: () => {} });
   window.history.replaceState({}, '', '/');
 });
 afterEach(() => {
   shell?.dispose();
   shell = null;
+  // No Solid diagnostic went by under the silenced console.warn.
+  expect(diagnostics()).toEqual([]);
   for (const m of ['../site', '../services', './Nav']) vi.doUnmock(m);
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -74,7 +77,7 @@ describe('ShellApp', () => {
     });
     vi.doMock('./Nav', async (orig) => {
       const real = await orig<typeof import('./Nav')>();
-      return { ...real, Nav: () => (order.push('nav'), real.Nav()) };
+      return { ...real, Nav: (props: Parameters<typeof real.Nav>[0]) => (order.push('nav'), real.Nav(props)) };
     });
     const { installedSite } = await import('../site');
     const { siteApi } = await import('../api/site-api');
@@ -188,6 +191,92 @@ describe('ShellApp', () => {
     );
     shell = await renderShell(s, '/h/two', () => document.body.textContent?.includes('You need to be logged in to access this') === true);
     expect(shown('/h/two')()).toBe(false);
+  });
+});
+
+describe('ShellApp’s redirects', () => {
+  const redirecting = () =>
+    site([section('a')], [tool({ id: 'a', section: 'a', routes: [route('/a', 'A'), route('/a/new', 'New')], redirects: { '/old': '/a/new' } })]);
+  /** Every page the router showed, in order (the pages log as they render). */
+  const pages = () => order.filter((o) => o.startsWith('page '));
+
+  it('sends / to the site’s home with the query string and the hash, in place of the history entry, with no page on the way', async () => {
+    const entries = window.history.length;
+    shell = await renderShell(redirecting(), '/?s=abc&x=1#map', shown('/a'));
+    expect(`${window.location.pathname}${window.location.search}${window.location.hash}`).toBe('/a?s=abc&x=1#map');
+    // Replaced, not pushed: Back doesn't land on the redirect again.
+    expect(window.history.length).toBe(entries);
+    expect(pages()).toEqual(['page /a']);
+    expect(document.body.textContent).not.toContain('Not found');
+  });
+
+  it('sends a tool’s old path to its new one the same way', async () => {
+    const entries = window.history.length;
+    shell = await renderShell(redirecting(), '/old?s=abc#top', shown('/a/new'));
+    expect(`${window.location.pathname}${window.location.search}${window.location.hash}`).toBe('/a/new?s=abc#top');
+    expect(window.history.length).toBe(entries);
+    expect(pages()).toEqual(['page /a/new']);
+  });
+
+  it('a link to an old path, clicked in the app, pushes one entry: the new path', async () => {
+    shell = await renderShell(redirecting(), '/a', shown('/a'));
+    const entries = window.history.length;
+    const link = document.createElement('a');
+    link.href = '/old?q=1';
+    document.querySelector('main')?.append(link);
+    link.click();
+    await vi.waitFor(() => expect(shown('/a/new')()).toBe(true));
+    expect(`${window.location.pathname}${window.location.search}`).toBe('/a/new?q=1');
+    expect(window.history.length).toBe(entries + 1);
+  });
+
+  it('shows the not-found page, with a link back, at a path nothing has', async () => {
+    shell = await renderShell(redirecting(), '/nowhere', () => document.body.textContent?.includes('Not found') === true);
+    expect(document.querySelector('main')?.textContent).toContain("I can't find anything at /nowhere.");
+    expect(document.querySelector('main a')?.getAttribute('href')).toBe('/');
+    expect(document.querySelector('nav')).not.toBeNull();
+  });
+});
+
+describe('a page whose code is still loading', () => {
+  /** A page whose chunk arrives when `arrive()` is called. */
+  function slowPage(name: string) {
+    let arrive: () => void = () => {};
+    const loaded = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    return { load: () => loaded.then(() => ({ default: page(name) as never })), arrive };
+  }
+  const main = () => document.querySelector('main') as HTMLElement;
+  const current = () => [...document.querySelectorAll('nav a[aria-current="page"]')].map((a) => a.textContent?.trim());
+
+  it('leaves the nav on screen and the page’s area empty until the chunk arrives, on the first page and on the next', async () => {
+    const a = slowPage('/a');
+    const b = slowPage('/b');
+    const s = site(
+      [section('a'), section('b')],
+      [
+        tool({ id: 'a', section: 'a', routes: [{ path: '/a', component: a.load, nav: { label: 'A' } }] }),
+        tool({ id: 'b', section: 'b', routes: [{ path: '/b', component: b.load, nav: { label: 'B' } }] }),
+      ],
+    );
+    // The first page: the frame is there, the nav with it, and nothing in the page's area.
+    shell = await renderShell(s, '/a', () => document.querySelector('nav') !== null);
+    expect(links()).toEqual(['A', 'B']);
+    expect(main().children).toHaveLength(0);
+    expect(main().textContent).toBe('');
+    a.arrive();
+    await vi.waitFor(() => expect(shown('/a')()).toBe(true));
+    expect(current()).toEqual(['A']);
+
+    // The next page: the nav moves on at once, and the page before goes, as it did before Solid 2.
+    ([...document.querySelectorAll('nav a')].find((l) => l.textContent?.trim() === 'B') as HTMLElement).click();
+    await vi.waitFor(() => expect(current()).toEqual(['B']));
+    expect(window.location.pathname).toBe('/b');
+    expect(shown('/a')()).toBe(false);
+    expect(main().children).toHaveLength(0);
+    b.arrive();
+    await vi.waitFor(() => expect(shown('/b')()).toBe(true));
   });
 });
 
@@ -367,6 +456,8 @@ describe('the user menu when the session ends (D53)', () => {
     await openMenu();
     localStorage.removeItem('tpg_community_session');
     window.dispatchEvent(new StorageEvent('storage', { key: 'tpg_community_session' }));
+    // The sign-out shows at Solid's next flush, and the menu's effect closes it in the same one.
+    (await import('solid-js')).flush();
     expect(menu()).toBeNull();
     expect(document.querySelector('[title="Sign in with Discord"]')).not.toBeNull();
   });

@@ -9,6 +9,7 @@ import { setBackupStatus, setLastBackupAt } from './frame.site.test-utils';
 import { Nav } from './Nav';
 import { AuthGate, RequireAuth } from './RequireAuth';
 import { ShortRedirect } from './ShortRedirect';
+import { StorageNotice } from './StorageNotice';
 import { UserChip } from './UserChip';
 
 export const kit: Kit = {
@@ -18,6 +19,7 @@ export const kit: Kit = {
   AuthGate,
   AuthCallback,
   ShortRedirect,
+  StorageNotice,
   usePageShare,
   auth: { authState, handleCallback, logout },
   backup: { setStatus: setBackupStatus, setAt: setLastBackupAt },

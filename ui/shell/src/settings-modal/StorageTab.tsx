@@ -1,7 +1,7 @@
 // The Settings modal's Storage tab. The inventory and the estimate are @tpg-kit/browser/storage's,
 // and scanStorage() takes the site's rules, the shell's and its tools' in order (siteStorageRules(),
 // ../site).
-import { createSignal, For, onMount, Show } from 'solid-js';
+import { createSignal, For, onSettled, Show } from 'solid-js';
 import {
   scanStorage,
   clearKeys,
@@ -18,13 +18,21 @@ export function StorageTab() {
   const [expanded, setExpanded] = createSignal<Set<string>>(new Set());
   // Category id awaiting a second click to confirm a destructive clear.
   const [confirming, setConfirming] = createSignal<string | null>(null);
+  // The browser refused the read (site data blocked): said here, where the storage notice sends people.
+  const [unreadable, setUnreadable] = createSignal(false);
   let confirmTimer: ReturnType<typeof setTimeout> | undefined;
 
   function refresh() {
-    setReport(scanStorage(siteStorageRules()));
+    // A storage that's blocked throws on any read. Caught here: an error nobody catches stops Solid.
+    try {
+      setReport(scanStorage(siteStorageRules()));
+      setUnreadable(false);
+    } catch {
+      setUnreadable(true);
+    }
     void storageEstimate().then(setOrigin);
   }
-  onMount(refresh);
+  onSettled(refresh);
 
   const ratio = () => Math.min(1, report().totalBytes / report().approxQuotaBytes);
   const barColor = () => {
@@ -75,6 +83,9 @@ export function StorageTab() {
 
   return (
     <div class="space-y-4">
+      <Show when={unreadable()}>
+        <p class="text-xs text-accent-orange">I can't read this browser's storage: it's blocked for this site, so nothing I save here will stick.</p>
+      </Show>
       {/* Usage meter */}
       <div>
         <div class="flex items-baseline justify-between mb-1.5">

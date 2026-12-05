@@ -14,7 +14,7 @@
 //
 // Everything is synthetic (D24): player-a and player-b with short ids, the servers of
 // frame.stubs.test-utils.tsx, example.invalid. Date is frozen at CLOCK by each side's test file.
-import { createMemoryHistory, MemoryRouter, Route, useLocation } from '@solidjs/router';
+import { createRouter, memoryHistory, type RouteDefinition, useLocation } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 import { setViewport } from '../../../../tooling/vitest/jsdom.test-utils';
@@ -48,6 +48,7 @@ export interface Kit {
   AuthGate: Component<AuthGateProps>;
   AuthCallback: Component;
   ShortRedirect: Component;
+  StorageNotice: Component<{ onCheck: () => void; onDismiss: () => void }>;
   usePageShare(fn: () => void): void;
   auth: {
     authState(): string;
@@ -223,24 +224,23 @@ function Page() {
   return <p data-page="">{l.pathname}</p>;
 }
 
-/** Render inside a memory router at `path`: the frame's own `root`, and the pages under it. */
-function routed(path: string, root: () => JSX.Element, pages: () => JSX.Element = () => <Route path="*all" component={Page} />) {
+/**
+ * Render inside a router of its own, on a memory history that starts at `path`: the frame's own
+ * `root` as the router's layout, and the pages (route definitions) under it.
+ */
+function routed(path: string, root: () => JSX.Element, pages: RouteDefinition[] = [{ path: '*all', component: Page }]) {
   return () => {
-    const history = createMemoryHistory();
-    history.set({ value: path, replace: true });
+    const Router = createRouter({ routes: pages, history: memoryHistory(path) });
     return (
-      <MemoryRouter
-        history={history}
-        root={(p) => (
+      <Router>
+        {(p) => (
           <>
             <Where />
             {root()}
             {p.children}
           </>
         )}
-      >
-        {pages()}
-      </MemoryRouter>
+      </Router>
     );
   };
 }
@@ -337,16 +337,10 @@ export function cases(k: Kit): FrameCase[] {
         k.usePageShare(() => log('the page shares'));
         return <p data-page="">sharing</p>;
       };
-      return routed(
-        '/analysis/proximity',
-        () => <k.Nav />,
-        () => (
-          <>
-            <Route path="/analysis/proximity" component={SharingPage} />
-            <Route path="*all" component={Page} />
-          </>
-        ),
-      )();
+      return routed('/analysis/proximity', () => <k.Nav />, [
+        { path: '/analysis/proximity', component: SharingPage },
+        { path: '*all', component: Page },
+      ])();
     },
     steps: [
       step('Share', () => click(titled('Share current view'))),
@@ -584,16 +578,10 @@ export function cases(k: Kit): FrameCase[] {
 
   const callback = (log: Log) => {
     net.log = log;
-    return routed(
-      `${window.location.pathname}${window.location.search}`,
-      () => null,
-      () => (
-        <>
-          <Route path="/auth/callback" component={k.AuthCallback} />
-          <Route path="*all" component={Page} />
-        </>
-      ),
-    )();
+    return routed(`${window.location.pathname}${window.location.search}`, () => null, [
+      { path: '/auth/callback', component: k.AuthCallback },
+      { path: '*all', component: Page },
+    ])();
   };
   const returningTo = (path: string | null, then?: (kit: Kit) => Promise<void>) => async (kit: Kit) => {
     if (path !== null) sessionStorage.setItem('tpg_auth_return_to', path);
@@ -671,20 +659,23 @@ export function cases(k: Kit): FrameCase[] {
 
   const short = (path: string) => (log: Log) => {
     net.log = log;
-    return routed(
-      path,
-      () => null,
-      () => (
-        <>
-          <Route path="/s/:code" component={k.ShortRedirect} />
-          <Route path="*all" component={k.ShortRedirect} />
-        </>
-      ),
-    )();
+    return routed(path, () => null, [
+      { path: '/s/:code', component: k.ShortRedirect },
+      { path: '*all', component: k.ShortRedirect },
+    ])();
   };
   add({ group: 'worker', id: 'ShortRedirect: a code', view: short('/s/abc123') });
   add({ group: 'worker', id: 'ShortRedirect: a code to encode', view: short('/s/a+b%20c') });
   add({ group: 'worker', id: 'ShortRedirect: no code', view: short('/s') });
+
+  // ─── the storage notice ───
+
+  add({
+    group: 'worker',
+    id: 'StorageNotice: Check storage, then Dismiss',
+    view: (log) => <k.StorageNotice onCheck={() => log('check storage')} onDismiss={() => log('dismiss')} />,
+    steps: [step('Check storage', () => click(button('Check storage'))), step('Dismiss', () => click($('[aria-label="Dismiss"]')))],
+  });
 
   // ─── on the mock backend ───
 

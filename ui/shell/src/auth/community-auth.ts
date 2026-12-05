@@ -31,7 +31,8 @@
 // is the mock. On the mock (D40) this same code runs against the mock backend's world, and only
 // Discord's side of it is the mock's (./mock-discord.ts).
 
-import { createSignal } from 'solid-js';
+import { flush } from 'solid-js';
+import { cell } from '../cell';
 import { createServerRegistry, type DiscordGuild, type TpgServer } from '@tpg-kit/base';
 import type { ApiClient, CommunitySessionUser } from '@tpg-kit/client';
 import { type MockBackend, mockGuilds, mockSignIn, isMockCast } from './mock-discord';
@@ -134,26 +135,28 @@ function saveSession(session: PersistedSession | null): void {
 // ──────────────────────────────────────────────────────────────────────────
 // Reactive state
 
-// Read at the site install (startAuth). Until
-// then it's null, so the signals below start signed out; startAuth gives them the restored values.
-// (Asserted rather than annotated, so the type checker doesn't narrow it to null in their initial
-// values.)
-let initial = null as PersistedSession | null;
+// The persisted session is read at the site install (startAuth). Until then the signals below are
+// signed out; startAuth gives them the restored values.
+//
+// Each is a cell (../cell.ts): the signal, for what renders it, and the same value plainly (…Now),
+// for this store's own functions, which are called from effects and straight after a write, where
+// the signal would be a flush behind.
+let initial: PersistedSession | null = null;
 
-const [authState, setAuthState] = createSignal<AuthState>(initial ? 'authenticated' : 'idle');
-const [currentUser, setCurrentUser] = createSignal<CommunitySessionUser | null>(initial?.user ?? null);
-const [accessToken, setAccessToken] = createSignal<string | null>(initial?.token ?? null);
-const [authError, setAuthError] = createSignal<string | null>(null);
+const [authState, setAuthState, authStateNow] = cell<AuthState>('idle');
+const [currentUser, setCurrentUser, currentUserNow] = cell<CommunitySessionUser | null>(null);
+const [accessToken, setAccessToken] = cell<string | null>(null);
+const [authError, setAuthError] = cell<string | null>(null);
 // The user's Discord servers. `null` = we don't have them yet (never fetched, or
 // a session predating the `guilds` scope); an array (possibly empty) = fetched.
-const [userGuilds, setUserGuilds] = createSignal<DiscordGuild[] | null>(initial?.guilds ?? null);
+const [userGuilds, setUserGuilds, userGuildsNow] = cell<DiscordGuild[] | null>(null);
 // True when the current token wasn't granted the `guilds` scope, so guild-scoped
 // features should nudge the user to reconnect Discord.
-const [needsGuildReconnect, setNeedsGuildReconnect] = createSignal(false);
+const [needsGuildReconnect, setNeedsGuildReconnect] = cell(false);
 // When the guild list was last fetched, and whether a fetch is in flight — both
 // for the "Your servers" panel in the user menu.
-const [guildsFetchedAt, setGuildsFetchedAt] = createSignal<number | null>(initial?.guildsFetchedAt ?? null);
-const [guildsRefreshing, setGuildsRefreshing] = createSignal(false);
+const [guildsFetchedAt, setGuildsFetchedAt, guildsFetchedAtNow] = cell<number | null>(null);
+const [guildsRefreshing, setGuildsRefreshing] = cell(false);
 
 export { authState, currentUser, accessToken, authError, userGuilds, needsGuildReconnect, guildsFetchedAt, guildsRefreshing };
 
@@ -291,7 +294,7 @@ export async function refreshGuilds(): Promise<DiscordGuild[] | null> {
 }
 
 async function doRefreshGuilds(): Promise<DiscordGuild[] | null> {
-  if (!isAuthenticated()) return null;
+  if (authStateNow() !== 'authenticated') return null;
   setGuildsRefreshing(true);
   try {
     const token = await ensureFreshToken();
@@ -319,8 +322,8 @@ async function doRefreshGuilds(): Promise<DiscordGuild[] | null> {
  * cached one has gone stale. Cheap to call from anywhere that needs membership.
  */
 export async function ensureGuilds(): Promise<DiscordGuild[] | null> {
-  const have = userGuilds();
-  const fetchedAt = guildsFetchedAt();
+  const have = userGuildsNow();
+  const fetchedAt = guildsFetchedAtNow();
   const fresh = have !== null && fetchedAt !== null && Date.now() - fetchedAt < GUILDS_TTL_MS;
   if (fresh) return have;
   const refreshed = await refreshGuilds();
@@ -626,7 +629,7 @@ async function doRefresh(rejectedToken?: string): Promise<boolean> {
   // this one waited.
   const session = loadSession();
   if (!session) {
-    if (currentUser()) logout();
+    if (currentUserNow()) logout();
     return false;
   }
   const renewedElsewhere = rejectedToken ? session.token !== rejectedToken : typeof session.expiresAt === 'number' && !isDue(session);
@@ -764,7 +767,7 @@ export interface AuthStart {
   mock: Promise<MockBackend | null> | null;
 }
 
-/** Start the store, once, at the site install (installSite). */
+/** Start the store, once, at the site install (installSite), with no owner: it writes the session's signals, which a component's body may not. */
 export function startAuth(start: AuthStart): void {
   ({ resolveServer, servers: TPG_SERVERS } = start.registry);
   api = start.api;
@@ -790,7 +793,7 @@ export function startAuth(start: AuthStart): void {
       if (e.key !== STORAGE_KEY && e.key !== null) return;
       const session = loadSession();
       if (session) adoptSession(session);
-      else if (currentUser()) logout();
+      else if (currentUserNow()) logout();
     });
   }
 
@@ -811,6 +814,9 @@ function restoreSession(): void {
     setAccessToken(initial?.token ?? null);
     setUserGuilds(initial?.guilds ?? null);
     setGuildsFetchedAt(initial?.guildsFetchedAt ?? null);
+    // The restored session is the signals' first values, not a change: flushed, so the guild check
+    // below, the stores that start next and the first render all read it.
+    flush();
   }
 
   // Arm proactive refresh on load for a restored session (fires immediately if

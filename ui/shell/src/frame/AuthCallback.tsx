@@ -7,7 +7,7 @@
 // The shell's own route at exactly /auth/callback (D47). Its inputs are the shell's sign-in
 // (../auth); with no page to return to it lands on the site's `auth.home` (else its home).
 
-import { createSignal, onMount, Show } from 'solid-js';
+import { createSignal, onSettled, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { authState, authError, handleCallback, consumeReturnTo, login } from '../auth/community-auth';
 import { installedSite } from '../site';
@@ -19,7 +19,7 @@ export function AuthCallback() {
   // the exchange so an error screen's "Try again" can restart toward it.
   const [returnTo, setReturnTo] = createSignal('/');
 
-  onMount(() => {
+  onSettled(() => {
     const url = new URL(window.location.href);
     const code = url.searchParams.get('code');
     const state = url.searchParams.get('state');
@@ -42,6 +42,8 @@ export function AuthCallback() {
     // Strip the params immediately so a reload during the exchange doesn't
     // double-process the one-time code. The exchange itself runs async.
     history.replaceState(null, '', url.pathname);
+    // By the time this runs the sign-in shows: Solid flushes a microtask after the write, and the
+    // promise's own turn comes after that.
     void handleCallback(code, state).then(() => {
       if (authState() === 'authenticated') navigate(dest, { replace: true });
     });

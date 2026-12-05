@@ -11,13 +11,18 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { firstDifference, fromGoldens, type Goldens, goldenRecorder, recording, RUNS } from '../../../../tooling/vitest/equiv.test-utils';
 import goldens from '../__fixtures__/settings-goldens.json';
+import { RECORDED_WITH } from '../equiv.test-utils';
 import { TOOL_STORAGE_RULES } from '../tool-storage-rules.test-utils';
 import type { SiteConfig } from '../types';
 import { CLOCK, playSettings, type Side, settingsCases, WORKER } from './settings.cases.test-utils';
 
 const recorded = goldens as unknown as Goldens;
 const cases = settingsCases();
-const recorder = goldenRecorder(import.meta.url, '../__fixtures__/settings-goldens.json', { ids: cases.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, '../__fixtures__/settings-goldens.json', {
+  ids: cases.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH,
+});
 
 /** A Worker site whose tools carry the recorded list's other rules. */
 const SITE: SiteConfig = {

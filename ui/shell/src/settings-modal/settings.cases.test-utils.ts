@@ -12,6 +12,7 @@
 // Every case loads fresh modules (vi.resetModules), so Solid and the harness are loaded again with
 // them: nothing here imports Solid or the harness's `play` statically. The cases' Solid calls go
 // through the side's copy (createComponent, createSignal), never JSX, which would bind this file's.
+import type { JSX } from '@solidjs/web';
 import type * as SolidJs from 'solid-js';
 import { vi } from 'vitest';
 import type { Case, Run } from '../../../../tooling/vitest/equiv.test-utils';
@@ -28,8 +29,8 @@ export interface Side {
   solid: typeof SolidJs;
   /** The harness's play, loaded with this side (the same Solid as its components). */
   play: (c: Case) => Promise<Run>;
-  SettingsModal: (props: { isOpen: boolean; onClose: () => void }) => SolidJs.JSX.Element;
-  StorageTab: () => SolidJs.JSX.Element;
+  SettingsModal: (props: { isOpen: boolean; onClose: () => void }) => JSX.Element;
+  StorageTab: () => JSX.Element;
   initTracker: () => Promise<void>;
   folder: typeof FakeFolder.folder;
   local: typeof FakeFolder.control;

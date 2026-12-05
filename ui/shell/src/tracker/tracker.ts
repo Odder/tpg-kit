@@ -9,7 +9,8 @@
 // the start-up reads (the default sheet, our Worker's origin, the stored sheet and selections) are
 // startTracker(), which the site install runs. The default sheet is the site's config.
 
-import { createSignal } from 'solid-js';
+import { createSignal, flush, type Setter } from 'solid-js';
+import { cell } from '../cell';
 import { appMemo } from '@tpg-kit/solid';
 import { aliasIndex, ensureAliasMap } from '../aliases/aliases';
 import { combineWithDiscord } from '@tpg-kit/tracker';
@@ -71,21 +72,24 @@ const [aliasMap, setAliasMapInternal] = createSignal<AliasMap>({});
 const [meta, setMeta] = createSignal<ImportMeta | null>(null);
 const [progress, setProgress] = createSignal<ImportProgress | null>(null);
 const [importing, setImporting] = createSignal(false);
-const [sheetUrl, setSheetUrlInternal] = createSignal<string>(DEFAULT_SHEET_URL);
+// A cell (../cell.ts): the signal, and the same value plainly (sheetUrlNow) for the store's own
+// fetches, where the signal would be a flush behind a change just made.
+const [sheetUrl, setSheetUrlInternal, sheetUrlNow] = cell<string>(DEFAULT_SHEET_URL);
 
 // Filter state. Trackers + their server/game facets are loaded from the sheet
 // before importing. Selection uses an *exclusion* model (opt-out): everything
 // not in the excluded set is imported, so games/servers added to the sheet
 // later are included by default.
-const [trackers, setTrackers] = createSignal<TrackerRow[] | null>(null);
-const [facets, setFacets] = createSignal<TrackerFacets | null>(null);
+// Cells too: loadFacets and startImport ask whether they're loaded (…Now), from wherever they're called.
+const [trackers, setTrackers, trackersNow] = cell<TrackerRow[] | null>(null);
+const [facets, setFacets, facetsNow] = cell<TrackerFacets | null>(null);
 const [loadingFacets, setLoadingFacets] = createSignal(false);
 const [facetError, setFacetError] = createSignal<string | null>(null);
 
 // Official TPG API games (loaded alongside the sheet facets). The official
 // source is merged into the same dataset at import time; selection uses the
 // same opt-out model as servers/games.
-const [officialGames, setOfficialGames] = createSignal<{ id: number; name: string }[] | null>(null);
+const [officialGames, setOfficialGames, officialGamesNow] = cell<{ id: number; name: string }[] | null>(null);
 const [excludedOfficialGames, setExcludedOfficialGames] = createSignal<Set<string>>(new Set());
 
 function loadExcluded(key: string): Set<string> {
@@ -105,8 +109,8 @@ const [excludedServers, setExcludedServers] = createSignal<Set<string>>(new Set(
 const [excludedGames, setExcludedGames] = createSignal<Set<string>>(new Set());
 
 /**
- * The store's start-up (the site install runs it, once): the site's default sheet and our Worker's
- * origin, then the stored sheet URL (read outside a try) and the three stored selections.
+ * The store's start-up (the site install runs it, once, with no owner): the site's default sheet and
+ * our Worker's origin, then the stored sheet URL (read outside a try) and the three stored selections.
  */
 export function startTracker(start: { defaultSheetUrl: string; apiBaseUrl: string }): void {
   DEFAULT_SHEET_URL = start.defaultSheetUrl;
@@ -115,6 +119,8 @@ export function startTracker(start: { defaultSheetUrl: string; apiBaseUrl: strin
   setExcludedOfficialGames(loadExcluded(EXCLUDED_OFFICIAL_KEY));
   setExcludedServers(loadExcluded(EXCLUDED_SERVERS_KEY));
   setExcludedGames(loadExcluded(EXCLUDED_GAMES_KEY));
+  // What's stored is the store's first values, not a change: flushed, so the first render reads it.
+  flush();
 }
 
 export const trackerIndex = index;
@@ -219,46 +225,56 @@ export function trackerAgeLabel(): string {
 export const isServerEnabled = (value: string) => serverInScope(value) && !excludedServers().has(value);
 export const isGameEnabled = (value: string) => !excludedGames().has(value);
 
-function toggleExcluded(get: () => Set<string>, set: (s: Set<string>) => void, key: string, value: string) {
-  const next = new Set(get());
-  if (next.has(value)) next.delete(value);
-  else next.add(value);
-  set(next);
+// A selection changes from the setter's own value, which has every write so far: the accessor shows
+// one only at the next flush, so two toggles in one tick would lose the first.
+function changeExcluded(set: Setter<Set<string>>, key: string, change: (next: Set<string>) => void) {
+  let next = new Set<string>();
+  set((before) => {
+    next = new Set(before);
+    change(next);
+    return next;
+  });
   saveExcluded(key, next);
 }
 
-export const toggleServer = (value: string) => toggleExcluded(excludedServers, setExcludedServers, EXCLUDED_SERVERS_KEY, value);
-export const toggleGame = (value: string) => toggleExcluded(excludedGames, setExcludedGames, EXCLUDED_GAMES_KEY, value);
+function toggleExcluded(set: Setter<Set<string>>, key: string, value: string) {
+  changeExcluded(set, key, (next) => {
+    if (next.has(value)) next.delete(value);
+    else next.add(value);
+  });
+}
+
+export const toggleServer = (value: string) => toggleExcluded(setExcludedServers, EXCLUDED_SERVERS_KEY, value);
+export const toggleGame = (value: string) => toggleExcluded(setExcludedGames, EXCLUDED_GAMES_KEY, value);
 
 export function setAllServers(enabled: boolean): void {
   // Only touches servers in scope; out-of-scope ones are filtered out downstream
   // regardless of how they're recorded here.
-  const next = new Set(excludedServers());
-  for (const f of scopedServerFacets()) {
-    if (enabled) next.delete(f.value);
-    else next.add(f.value);
-  }
-  setExcludedServers(next);
-  saveExcluded(EXCLUDED_SERVERS_KEY, next);
+  const scoped = scopedServerFacets();
+  changeExcluded(setExcludedServers, EXCLUDED_SERVERS_KEY, (next) => {
+    for (const f of scoped) {
+      if (enabled) next.delete(f.value);
+      else next.add(f.value);
+    }
+  });
 }
 export function setAllGames(enabled: boolean): void {
   // Only affect the games currently eligible (i.e. under enabled servers);
   // leave the selection state of hidden games untouched.
   const visible = visibleGameFacets().map((f) => f.value);
-  const next = new Set(excludedGames());
-  for (const v of visible) {
-    if (enabled) next.delete(v);
-    else next.add(v);
-  }
-  setExcludedGames(next);
-  saveExcluded(EXCLUDED_GAMES_KEY, next);
+  changeExcluded(setExcludedGames, EXCLUDED_GAMES_KEY, (next) => {
+    for (const v of visible) {
+      if (enabled) next.delete(v);
+      else next.add(v);
+    }
+  });
 }
 
 // --- Official TPG API selection (opt-out, same model) ---
 
 export const trackerOfficialGames = officialGames;
 export const isOfficialGameEnabled = (name: string) => !excludedOfficialGames().has(name);
-export const toggleOfficialGame = (name: string) => toggleExcluded(excludedOfficialGames, setExcludedOfficialGames, EXCLUDED_OFFICIAL_KEY, name);
+export const toggleOfficialGame = (name: string) => toggleExcluded(setExcludedOfficialGames, EXCLUDED_OFFICIAL_KEY, name);
 
 export function setAllOfficialGames(enabled: boolean): void {
   const next = enabled ? new Set<string>() : new Set((officialGames() ?? []).map((g) => g.name));
@@ -268,7 +284,10 @@ export function setAllOfficialGames(enabled: boolean): void {
 
 /** Official game names that will be imported under the current selection. */
 export function selectedOfficialGameNames(): string[] {
-  return (officialGames() ?? []).filter((g) => !excludedOfficialGames().has(g.name)).map((g) => g.name);
+  return selectedOfficialNamesOf(officialGames() ?? []);
+}
+function selectedOfficialNamesOf(games: { id: number; name: string }[]): string[] {
+  return games.filter((g) => !excludedOfficialGames().has(g.name)).map((g) => g.name);
 }
 export const officialSelectedCount = () => selectedOfficialGameNames().length;
 
@@ -293,23 +312,31 @@ export function visibleGameFacets(): Facet[] {
 /** Tracker rows matching the current server + game selection (and in scope). */
 export function selectedTrackers(): TrackerRow[] {
   const rows = trackers();
-  if (!rows) return [];
+  return rows ? selectedTrackersOf(rows) : [];
+}
+function selectedTrackersOf(rows: TrackerRow[]): TrackerRow[] {
   const exG = excludedGames();
   return rows.filter((t) => isServerEnabled((t['Discord server'] ?? '').trim()) && !exG.has((t.Game ?? '').trim()));
 }
 export const selectedTrackerCount = () => selectedTrackers().length;
 
+// Whether a load or an import is running, as the store's own guards ask it: loadingFacets() and
+// importing() show a write only at the next flush, so two calls in one tick would both get past them.
+let facetsLoading = false;
+let importRunning = false;
+
 /** Fetch the trackers sheet + official games and derive facets for the UI. */
 export async function loadFacets(force = false): Promise<void> {
-  if (loadingFacets()) return;
-  if (!force && facets() && officialGames()) return;
+  if (facetsLoading) return;
+  if (!force && facetsNow() && officialGamesNow()) return;
+  facetsLoading = true;
   setLoadingFacets(true);
   setFacetError(null);
   try {
     // Official games are best-effort — a sheet load shouldn't fail because the
     // official API is unreachable, and vice-versa.
     const [rows, official] = await Promise.all([
-      fetchTrackers(sheetUrl()),
+      fetchTrackers(sheetUrlNow()),
       fetchOfficialGames().catch((e) => {
         console.warn('[tracker] official games unavailable:', e);
         return [] as { id: number; name: string }[];
@@ -321,6 +348,7 @@ export async function loadFacets(force = false): Promise<void> {
   } catch (e) {
     setFacetError((e as Error)?.message ?? 'Could not load the trackers sheet.');
   } finally {
+    facetsLoading = false;
     setLoadingFacets(false);
   }
 }
@@ -360,7 +388,7 @@ let autoUpdateAttempted = false;
  * has resolved so `meta()` reflects the persisted import.
  */
 export async function maybeAutoUpdateTracker(): Promise<void> {
-  if (autoUpdateAttempted || importing()) return;
+  if (autoUpdateAttempted || importRunning) return;
   if (!autoUpdateTracker()) return;
   const m = meta();
   if (!m) return; // nothing imported yet — don't surprise the user with a first import
@@ -380,28 +408,34 @@ export async function maybeAutoUpdateTracker(): Promise<void> {
 let abortController: AbortController | null = null;
 
 export async function startImport(): Promise<void> {
-  if (importing()) return;
+  if (importRunning) return;
+  importRunning = true;
   setImporting(true);
   setProgress({ phase: 'trackers', total: 0, completed: 0, failed: 0, rows: 0, message: 'Reading trackers sheet…' });
   abortController = new AbortController();
   const signal = abortController.signal;
   try {
-    // Make sure trackers + official games are loaded so we can apply the filter.
-    if (!trackers()) {
-      const rows = await fetchTrackers(sheetUrl(), signal);
+    // Make sure trackers + official games are loaded so we can apply the filter. The selection is
+    // made from the rows and the games in hand: trackers() and officialGames() show what's set here
+    // only at Solid's next flush.
+    let rows = trackersNow();
+    if (!rows) {
+      rows = await fetchTrackers(sheetUrlNow(), signal);
       setTrackers(rows);
       setFacets(summarizeTrackers(rows));
     }
-    if (!officialGames()) {
-      const official = await fetchOfficialGames(signal).catch(() => [] as { id: number; name: string }[]);
+    let official = officialGamesNow();
+    if (!official) {
+      official = await fetchOfficialGames(signal).catch(() => [] as { id: number; name: string }[]);
       setOfficialGames(official);
     }
-    const selected = selectedTrackers();
+    const selected = selectedTrackersOf(rows);
+    const officialNames = selectedOfficialNamesOf(official);
 
     // Nothing to fetch from either source: bail BEFORE the index is rebuilt.
     // An empty run would save an empty index over a perfectly good dataset —
     // which is exactly what a signed-out background refresh would have done.
-    if (selected.length === 0 && selectedOfficialGameNames().length === 0) {
+    if (selected.length === 0 && officialNames.length === 0) {
       setProgress({
         phase: 'idle',
         total: 0,
@@ -417,7 +451,6 @@ export async function startImport(): Promise<void> {
     // don't contend for connections), then fold into one index build. The
     // official promise is kicked off here and awaited inside runImport, right
     // before building.
-    const officialNames = selectedOfficialGameNames();
     const runOfficial = officialNames.length > 0;
     let officialMeta: ImportMeta['official'] | undefined;
 
@@ -455,7 +488,7 @@ export async function startImport(): Promise<void> {
     const headersFor = (url: string) => (token && isOurApi(url) ? { Authorization: `Bearer ${token}` } : undefined);
 
     const { index: idx, meta: m } = await runImport(
-      { sheetUrl: sheetUrl(), trackers: selected, extraRows: officialPromise, concurrency: 128, headersFor, signal },
+      { sheetUrl: sheetUrlNow(), trackers: selected, extraRows: officialPromise, concurrency: 128, headersFor, signal },
       (p) => {
         if (p.phase === 'fetching') {
           tc = { total: p.total, completed: p.completed, failed: p.failed, rows: p.rows };
@@ -492,7 +525,8 @@ export async function startImport(): Promise<void> {
             if (member.h !== s.canonical) next = addAliasPure(next, s.canonical, member.h);
           }
         }
-        await persistAliases(next);
+        const merged = next;
+        await persistAliases(() => merged);
         console.log(`[tracker] auto-merged ${suggestions.length} alias group(s) on first import.`);
       }
     }
@@ -510,6 +544,7 @@ export async function startImport(): Promise<void> {
       setProgress({ phase: 'error', total: 0, completed: 0, failed: 0, rows: 0, message: (e as Error)?.message ?? 'Import failed.' });
     }
   } finally {
+    importRunning = false;
     setImporting(false);
     abortController = null;
   }
@@ -519,8 +554,14 @@ export function cancelImport(): void {
   abortController?.abort();
 }
 
-async function persistAliases(next: AliasMap): Promise<void> {
-  setAliasMapInternal(next);
+// An alias change is made from the setter's own value, which has every write so far: aliasMap()
+// shows one only at the next flush, so two changes in one tick would lose the first.
+async function persistAliases(change: (now: AliasMap) => AliasMap): Promise<void> {
+  let next: AliasMap = {};
+  setAliasMapInternal((now) => {
+    next = change(now);
+    return next;
+  });
   try {
     await saveAliases(next);
   } catch (e) {
@@ -528,9 +569,9 @@ async function persistAliases(next: AliasMap): Promise<void> {
   }
 }
 
-export const addTrackerAlias = (canonical: string, alias: string) => persistAliases(addAliasPure(aliasMap(), canonical, alias));
-export const removeTrackerAlias = (canonical: string, alias: string) => persistAliases(removeAliasPure(aliasMap(), canonical, alias));
-export const removeTrackerGroup = (canonical: string) => persistAliases(removeGroupPure(aliasMap(), canonical));
+export const addTrackerAlias = (canonical: string, alias: string) => persistAliases((now) => addAliasPure(now, canonical, alias));
+export const removeTrackerAlias = (canonical: string, alias: string) => persistAliases((now) => removeAliasPure(now, canonical, alias));
+export const removeTrackerGroup = (canonical: string) => persistAliases((now) => removeGroupPure(now, canonical));
 
 /** Scan all ungrouped handles for likely alias groups. */
 export function detectTrackerAliases(): AliasSuggestion[] {
@@ -541,11 +582,13 @@ export function detectTrackerAliases(): AliasSuggestion[] {
 
 /** Fold every member of a suggested cluster into one canonical handle. */
 export function applyAliasSuggestion(canonical: string, memberHandles: string[]): Promise<void> {
-  let map = aliasMap();
-  for (const m of memberHandles) {
-    if (m !== canonical) map = addAliasPure(map, canonical, m);
-  }
-  return persistAliases(map);
+  return persistAliases((now) => {
+    let map = now;
+    for (const m of memberHandles) {
+      if (m !== canonical) map = addAliasPure(map, canonical, m);
+    }
+    return map;
+  });
 }
 
 export async function clearTrackerData(): Promise<void> {

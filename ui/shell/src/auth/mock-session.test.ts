@@ -63,8 +63,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/**
+ * Solid's flush, of the copy the page under test loaded (openMockSite). A sign-in or a sign-out
+ * shows in the session's signals at the next flush, so the tests flush after each before they read.
+ */
+let flush: () => void = () => {};
+
 /** A fresh page on a mock site whose servers are the mock's own. */
 async function openMockSite(tracker?: { defaultSheetUrl?: string }) {
+  ({ flush } = await import('solid-js'));
   const auth = await import('./community-auth');
   const { startSiteAuth } = await import('./start');
   const { siteApi, siteMockBackend } = await import('../api/site-api');
@@ -125,6 +132,8 @@ describe('the mock session', () => {
     store.set('tpg_alias_map', '{}');
 
     auth.mockLogin(asUser(CAST.owner));
+
+    flush();
     const first = control.session();
     expect(first?.userId).toBe(CAST.owner.id);
     expect(auth.authState()).toBe('authenticated');
@@ -173,6 +182,8 @@ describe('the mock session', () => {
     expect(await auth.ensureFreshToken()).toBe(stored().token);
 
     auth.logout();
+
+    flush();
     expect(auth.authState()).toBe('idle');
     expect(store.has(KEY)).toBe(false);
     expect(store.has('tpg_alias_map')).toBe(false);
@@ -184,6 +195,7 @@ describe('the mock session', () => {
     const { auth, api, started } = await openMockSite();
     const { control } = await loaded(started);
     auth.mockLogin(asUser(CAST.member));
+    flush();
     control.revokeSession();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(await api.withAuth((t) => api.backups.list(t))).toBeNull();
@@ -243,6 +255,7 @@ describe('the mock session', () => {
     const { auth, started } = await openMockSite();
     const { control } = await loaded(started);
     auth.mockLogin({ discord_id: '', username: 'player-z', global_name: 'Player Z', avatar: null });
+    flush();
     expect(auth.currentUser()).toEqual({ discord_id: MOCK_IDS[6], username: 'player-z', global_name: 'Player Z', avatar: null });
     expect(auth.userGuilds()).toEqual([]);
     expect(auth.hasGuildData()).toBe(true);
@@ -251,6 +264,7 @@ describe('the mock session', () => {
     expect(() => auth.mockLogin({ discord_id: 'someone-else', username: 'player-y', global_name: null, avatar: null })).toThrow('All seven synthetic ids');
     // A cast member by id, whatever name is passed: the world's account.
     auth.mockLogin({ discord_id: CAST.host.id, username: 'ignored', global_name: null, avatar: null });
+    flush();
     expect(auth.currentUser()).toEqual(asUser(CAST.host));
   });
 
@@ -259,6 +273,7 @@ describe('the mock session', () => {
     const { control } = await loaded(started);
     control.edit((state) => void state.users.delete(CAST.host.id));
     auth.mockLogin({ discord_id: CAST.host.id, username: 'player-q', global_name: null, avatar: null });
+    flush();
     expect(auth.currentUser()).toEqual({ discord_id: CAST.host.id, username: 'player-q', global_name: null, avatar: null });
   });
 
@@ -266,11 +281,14 @@ describe('the mock session', () => {
     const { auth, started } = await openMockSite();
     const { control } = await loaded(started);
     auth.mockLogin(asUser(CAST.noScope));
+    flush();
     expect(auth.userGuilds()).toBeNull();
     expect(auth.needsGuildReconnect()).toBe(true);
     expect(stored().guilds).toBeUndefined();
 
     auth.mockLogin(asUser(CAST.outsider));
+
+    flush();
     expect(auth.userGuilds()).toEqual([{ id: 'guild-x', name: 'guild-x', icon: null }]);
     expect(auth.myTpgServers()).toEqual([]);
 
@@ -299,6 +317,7 @@ describe('the mock session', () => {
     const { auth, started } = await openMockSite();
     const backend = await loaded(started);
     auth.mockLogin(asUser(CAST.member));
+    flush();
     const first = stored();
     await vi.advanceTimersByTimeAsync(WEEK - 10 * 60_000);
     await settle();
@@ -333,6 +352,7 @@ describe('the mock session', () => {
   it('waits for the mock: a sign-in before it has loaded lands once it has', async () => {
     const { auth, started } = await openMockSite();
     auth.mockLogin(asUser(CAST.admin));
+    flush();
     expect(auth.authState()).toBe('idle');
     const token = auth.ensureFreshToken();
     const { control } = await loaded(started);
@@ -352,6 +372,7 @@ describe('the mock session', () => {
     expect(await started.mock).toBeNull();
     expect(error).toHaveBeenCalledWith('[shell] the mock backend failed to load:', expect.any(Error));
     auth.mockLogin(asUser(CAST.owner));
+    flush();
     expect(auth.authState()).toBe('idle');
     await expect(api.community.listCsvs()).rejects.toThrow('The mock backend could not be loaded');
     // The persisted session is kept for a page whose mock loads.

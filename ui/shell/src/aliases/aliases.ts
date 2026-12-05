@@ -14,7 +14,7 @@
 // @tpg-kit/client), the sign-in is ./auth's, the index is @tpg-kit/tracker's alias-index, and the
 // warm-up from the cache is startAliases(), which the site install runs.
 
-import { createSignal } from 'solid-js';
+import { createSignal, flush, untrack } from 'solid-js';
 import { siteApi } from '../api/site-api';
 import { ensureFreshToken, isAuthenticated, currentUser } from '../auth/community-auth';
 import { buildAliasIndex, resolveHandle as resolveInIndex, aliasesForHandle, type AliasIndex, type RedactedAlias } from '@tpg-kit/tracker';
@@ -35,6 +35,9 @@ interface CachedMap {
 const [index, setIndex] = createSignal<AliasIndex | null>(null);
 const [ready, setReady] = createSignal(false);
 
+// Whether a map is loaded, as the store's own functions ask it: ready() shows a write only at
+// Solid's next flush.
+let loaded = false;
 let loadedAt = 0;
 let loadedVersion: string | null = null;
 let inFlight: Promise<void> | null = null;
@@ -49,8 +52,11 @@ export function startAliases(): void {
     if (Array.isArray(c.players)) {
       setIndex(buildAliasIndex(c.players));
       setReady(true);
+      loaded = true;
       loadedAt = c.fetchedAt ?? 0;
       loadedVersion = c.version ?? null;
+      // The cached map is the store's first value, not a change: flushed, so lookups work from here.
+      flush();
     }
   } catch {}
 }
@@ -66,9 +72,11 @@ export const aliasMapReady = ready;
  * Safe to call repeatedly — concurrent calls share one request.
  */
 export async function ensureAliasMap(): Promise<void> {
-  if (!isAuthenticated()) return;
+  // Asked once, as it is now, and never followed (untrack): this is a call, made from handlers and
+  // from effects alike, not something that renders.
+  if (!untrack(isAuthenticated)) return;
   if (inFlight) return inFlight;
-  if (ready() && Date.now() - loadedAt < STALE_MS) return; // fresh enough
+  if (loaded && Date.now() - loadedAt < STALE_MS) return; // fresh enough
 
   inFlight = (async () => {
     try {
@@ -77,11 +85,12 @@ export async function ensureAliasMap(): Promise<void> {
       const payload = await communityBackend.getAliases(token);
       if (!payload || !Array.isArray(payload.players)) return;
       // Skip the rebuild if the server's version matches what we already have.
-      if (payload.version && payload.version === loadedVersion && ready()) {
+      if (payload.version && payload.version === loadedVersion && loaded) {
         loadedAt = Date.now();
       } else {
         setIndex(buildAliasIndex(payload.players));
         setReady(true);
+        loaded = true;
         loadedAt = Date.now();
         loadedVersion = payload.version ?? null;
       }
@@ -102,6 +111,7 @@ export async function ensureAliasMap(): Promise<void> {
 export function clearAliasMap(): void {
   setIndex(null);
   setReady(false);
+  loaded = false;
   loadedAt = 0;
   loadedVersion = null;
   try {

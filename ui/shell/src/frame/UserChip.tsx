@@ -10,9 +10,7 @@
 // login form shows only on the mock (D52): on the Worker, a reconnect leaves the menu empty while the
 // browser leaves for Discord. An open menu closes when the session ends (D53).
 
-import { A } from '@solidjs/router';
-import { Dynamic } from '@solidjs/web';
-import { createEffect, createSignal, For, on, onCleanup, Show } from 'solid-js';
+import { createEffect, createSignal, For, Show } from 'solid-js';
 import { siteApi } from '../api/site-api';
 import {
   authError,
@@ -37,38 +35,43 @@ export function UserChip() {
   const statuses = menus.flatMap((m) => (m.status ? [m.status] : []));
   const links = menus.flatMap((m) => m.links ?? []);
   const [open, setOpen] = createSignal(false);
-  const [mockReconnect, setMockReconnect] = createSignal(false);
+  // The mock login a reconnect opened goes when the menu closes: it starts over with every change
+  // of the menu, until Reconnect sets it.
+  const [mockReconnect, setMockReconnect] = createSignal<boolean>(() => {
+    open();
+    return false;
+  });
   let rootEl: HTMLDivElement | undefined;
 
   // Close on outside click / Escape while open. Opening is also a good moment
   // to make sure the server list we're about to show isn't stale.
-  createEffect(() => {
-    if (!open()) return;
-    if (isAuthenticated()) void ensureGuilds();
-    const onClick = (e: MouseEvent) => {
-      if (rootEl && !rootEl.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onClick);
-    document.addEventListener('keydown', onKey);
-    onCleanup(() => {
-      document.removeEventListener('mousedown', onClick);
-      document.removeEventListener('keydown', onKey);
-    });
-  });
-  // The mock login a reconnect opened goes when the menu closes.
-  createEffect(() => {
-    if (!open()) setMockReconnect(false);
-  });
+  createEffect(
+    () => (open() ? { signedIn: isAuthenticated() } : null),
+    (menu) => {
+      if (!menu) return;
+      if (menu.signedIn) void ensureGuilds();
+      const onClick = (e: MouseEvent) => {
+        if (rootEl && !rootEl.contains(e.target as Node)) setOpen(false);
+      };
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') setOpen(false);
+      };
+      document.addEventListener('mousedown', onClick);
+      document.addEventListener('keydown', onKey);
+      return () => {
+        document.removeEventListener('mousedown', onClick);
+        document.removeEventListener('keydown', onKey);
+      };
+    },
+  );
   // The session ending closes the menu (D53): a refresh rejected with invalid_grant, a sign-out in
   // another tab. Only logout() turns the state 'idle'. A reconnect's login() ('authenticating')
   // leaves the menu open (D52), and a menu opened signed out is 'idle' already.
   createEffect(
-    on(authState, (now, before) => {
+    () => authState(),
+    (now, before) => {
       if (before !== undefined && now === 'idle') setOpen(false);
-    }),
+    },
   );
 
   const displayName = () => currentUser()?.global_name || currentUser()?.username || '';
@@ -144,7 +147,7 @@ export function UserChip() {
               </div>
             </div>
             {/* The tools' status lines (the host's cloud backup). */}
-            <For each={statuses}>{(status) => <Dynamic component={status} />}</For>
+            <For each={statuses}>{(Status) => <Status />}</For>
             <ServerList onReconnect={isMock ? () => setMockReconnect(true) : () => void login()} />
             <Show when={mockReconnect()}>
               <div class="pt-2">
@@ -154,13 +157,13 @@ export function UserChip() {
             <div class="pt-2 space-y-0.5">
               <For each={links}>
                 {(link) => (
-                  <A
+                  <a
                     href={link.path}
                     class="block px-2 py-1.5 rounded-md text-sm text-text-secondary hover:text-text-primary hover:bg-white/5 transition-colors"
                     onClick={() => setOpen(false)}
                   >
                     {link.label}
-                  </A>
+                  </a>
                 )}
               </For>
               <button
@@ -257,7 +260,7 @@ function Avatar(props: { size?: 'sm' | 'lg' }) {
         </div>
       }
     >
-      <img src={avatarUrl()!} alt="" class={`${px()} rounded-full flex-shrink-0`} />
+      {(url) => <img src={url()} alt="" class={`${px()} rounded-full flex-shrink-0`} />}
     </Show>
   );
 }

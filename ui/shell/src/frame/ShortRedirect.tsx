@@ -11,7 +11,7 @@
 // links, and no navigation reaches it (its host doesn't exist), so the page asks it: its 302 is
 // where the browser goes, and anything else is a link that doesn't exist.
 
-import { createSignal, onMount, Show } from 'solid-js';
+import { createSignal, onSettled, Show } from 'solid-js';
 import { useParams } from '@solidjs/router';
 import { siteApi, siteMockBackend } from '../api/site-api';
 
@@ -19,9 +19,12 @@ export function ShortRedirect() {
   const params = useParams();
   const [failed, setFailed] = createSignal(false);
 
-  onMount(() => {
+  onSettled(() => {
     const code = params.code;
-    if (!code) return setFailed(true);
+    if (!code) {
+      setFailed(true);
+      return;
+    }
 
     const api = siteApi();
     const mock = api.kind === 'mock' ? siteMockBackend() : null;
