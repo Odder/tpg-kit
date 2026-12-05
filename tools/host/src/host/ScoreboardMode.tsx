@@ -39,7 +39,7 @@ export function ScoreboardMode() {
             { id: 'standings', label: 'Standings' },
             { id: 'stats', label: 'Stats' },
           ]}
-          activeTab={tab}
+          activeTab={tab()}
           onTabChange={(id) => setTab(id as Tab)}
         />
 

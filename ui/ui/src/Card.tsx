@@ -25,18 +25,14 @@ interface CardProps {
   children: JSX.Element;
 }
 
+// uiStorage never throws: a storage that fails is reported by the platform, and reads as empty.
 function loadCollapseState(key: string, defaultValue: boolean): boolean {
-  try {
-    const stored = uiStorage.getItem(COLLAPSE_STORAGE_PREFIX + key);
-    if (stored !== null) return stored === 'true';
-  } catch {}
-  return defaultValue;
+  const stored = uiStorage.getItem(COLLAPSE_STORAGE_PREFIX + key);
+  return stored !== null ? stored === 'true' : defaultValue;
 }
 
 function saveCollapseState(key: string, collapsed: boolean) {
-  try {
-    uiStorage.setItem(COLLAPSE_STORAGE_PREFIX + key, String(collapsed));
-  } catch {}
+  uiStorage.setItem(COLLAPSE_STORAGE_PREFIX + key, String(collapsed));
 }
 
 /** Open (or fold) a remembered card before its page mounts: a link that says "change it there" lands on it open. */

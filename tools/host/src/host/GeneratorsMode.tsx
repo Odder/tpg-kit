@@ -731,7 +731,7 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
               { id: 'line', label: 'Lines' },
               { id: 'circle', label: 'Circles' },
             ]}
-            activeTab={() => working.generation.targetMode}
+            activeTab={working.generation.targetMode}
             onTabChange={handleTargetModeChange}
           />
 
@@ -772,7 +772,7 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
                   { id: 'pairs', label: 'Between points' },
                   { id: 'intersect', label: 'Intersects' },
                 ]}
-                activeTab={lineAnchor}
+                activeTab={lineAnchor()}
                 onTabChange={id => setGeneration('lineAnchor', id as GenLineAnchor)}
               />
               <p class="text-[11px] text-text-muted">
@@ -797,7 +797,7 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
                       { id: '1', label: '1 point' },
                       { id: '2', label: '2 points' },
                     ]}
-                    activeTab={() => String(intersectPer())}
+                    activeTab={String(intersectPer())}
                     onTabChange={id => setGeneration('lineIntersectCount', id === '2' ? 2 : 1)}
                   />
                 </div>
@@ -883,7 +883,7 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
               { id: 'countries', label: 'Countries' },
               { id: 'custom', label: 'Custom' },
             ]}
-            activeTab={datasetSource}
+            activeTab={datasetSource()}
             onTabChange={id => setDatasetSource(id as 'world' | 'countries' | 'custom')}
           />
 
@@ -893,7 +893,7 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
               <Tabs
                 size="sm"
                 tabs={[{ id: 'inside', label: 'Inside' }, { id: 'outside', label: 'Outside' }, { id: 'all', label: 'All' }]}
-                activeTab={datasetScope}
+                activeTab={datasetScope()}
                 onTabChange={id => setDatasetScope(id as 'inside' | 'outside' | 'all')}
               />
               <p class="text-[11px] text-text-muted">
@@ -966,7 +966,7 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
                   <Tabs
                     size="sm"
                     tabs={[{ id: 'area', label: 'By area' }, { id: 'region', label: 'Region-equal' }]}
-                    activeTab={() => working.generation.samplingMode ?? 'area'}
+                    activeTab={working.generation.samplingMode ?? 'area'}
                     onTabChange={id => setGeneration('samplingMode', id as SamplingMode)}
                   />
                   <p class="text-[11px] text-text-muted">
@@ -1004,7 +1004,7 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
                           <Tabs
                             size="sm"
                             tabs={[{ id: 'linear', label: 'Linear' }, { id: 'log', label: 'Log' }, { id: 'rank', label: 'Rank' }]}
-                            activeTab={() => working.generation.biasScale ?? 'linear'}
+                            activeTab={working.generation.biasScale ?? 'linear'}
                             onTabChange={id => setGeneration('biasScale', id as BiasScale)}
                           />
                         </div>
@@ -1441,7 +1441,7 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
                           { id: 'rooted', label: 'Rooted' },
                           { id: 'log', label: 'Log' },
                         ]}
-                        activeTab={() => carry().falloff ?? 'linear'}
+                        activeTab={carry().falloff ?? 'linear'}
                         onTabChange={id => setCarryOver({ falloff: id as CurveShape })}
                       />
                       <p class="text-[11px] text-text-muted">

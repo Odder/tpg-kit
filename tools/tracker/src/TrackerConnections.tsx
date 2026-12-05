@@ -114,7 +114,7 @@ export function TrackerConnections() {
                   </p>
                 }
               >
-                <Tabs tabs={TABS} activeTab={c.view} onTabChange={id => c.setView(id as View)} size="sm" />
+                <Tabs tabs={TABS} activeTab={c.view()} onTabChange={id => c.setView(id as View)} size="sm" />
                 <Switch>
                   <Match when={c.view() === 'path'}><PathPanel /></Match>
                   <Match when={c.view() === 'islands'}><IslandsPanel /></Match>

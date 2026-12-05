@@ -107,7 +107,7 @@ export function cases(k: Kit): Case[] {
               { id: 'b', label: 'Two', icon: <i class="w-3 h-3" /> },
               { id: 'c', label: 'Three' },
             ]}
-            activeTab={active}
+            activeTab={active()}
             size={size}
             onTabChange={(id: string) => {
               log(id);
@@ -133,7 +133,7 @@ export function cases(k: Kit): Case[] {
                 { id: 'list', label: 'List' },
                 { id: 'map', label: 'Map' },
               ]}
-              activeMode={mode}
+              activeMode={mode()}
               color={color}
               size={size}
               class={size === 'sm' ? 'mt-2' : undefined}

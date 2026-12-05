@@ -473,7 +473,7 @@ export function WorldCup() {
 
           {/* Analysis tabs */}
           <div class="wc-tabs wc-reveal" style={{ '--wc-delay': '120ms' }}>
-            <Tabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} size="sm" />
+            <Tabs tabs={tabs} activeTab={activeTab()} onTabChange={setActiveTab} size="sm" />
           </div>
 
           <Switch>

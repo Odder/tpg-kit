@@ -320,7 +320,7 @@ export const gallery: GalleryEntry[] = [
                         { id: 'b', label: 'Two', icon: <Glyph class="w-3 h-3" /> },
                         { id: 'c', label: 'Three' },
                       ]}
-                      activeTab={active}
+                      activeTab={active()}
                       size={size}
                       onTabChange={setActive}
                     />
@@ -358,7 +358,7 @@ export const gallery: GalleryEntry[] = [
                             { id: 'list', label: 'List' },
                             { id: 'map', label: 'Map' },
                           ]}
-                          activeMode={mode}
+                          activeMode={mode()}
                           color={color}
                           size={size}
                           onModeChange={setMode}

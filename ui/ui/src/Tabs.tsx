@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { type Accessor, For } from 'solid-js';
+import { For } from 'solid-js';
 
 interface Tab {
   id: string;
@@ -9,7 +9,8 @@ interface Tab {
 
 interface TabsProps {
   tabs: Tab[];
-  activeTab: Accessor<string>;
+  /** The active tab's id: the value (`activeTab={tab()}`), as every prop is. */
+  activeTab: string;
   onTabChange: (id: string) => void;
   size?: 'sm' | 'md';
 }
@@ -25,7 +26,7 @@ export function Tabs(props: TabsProps) {
             class={`
               flex items-center gap-2 rounded-md font-medium transition-all
               ${size() === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'}
-              ${props.activeTab() === tab.id ? 'bg-accent-blue text-white shadow-md' : 'text-text-secondary hover:text-text-primary hover:bg-white/5'}
+              ${props.activeTab === tab.id ? 'bg-accent-blue text-white shadow-md' : 'text-text-secondary hover:text-text-primary hover:bg-white/5'}
             `}
             onClick={() => props.onTabChange(tab.id)}
           >

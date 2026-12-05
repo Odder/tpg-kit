@@ -419,7 +419,7 @@ export function Leaderboard() {
                 >
                   {/* ── Tabs ── */}
                   <div class="lb-tabs lb-reveal" style={{ '--lb-delay': '100ms' }}>
-                    <Tabs tabs={tabs()} activeTab={activeTab} onTabChange={setActiveTab} size="sm" />
+                    <Tabs tabs={tabs()} activeTab={activeTab()} onTabChange={setActiveTab} size="sm" />
                   </div>
                   <Show when={engineLine()}>
                     {line => <p class="lb-engine-note text-[11px] text-text-muted px-1 -mt-1 mb-3">{line()}</p>}

@@ -7,7 +7,7 @@
  * @see REFACTORING_ROADMAP.md Task 2.2
  */
 
-import { type Accessor, For } from 'solid-js';
+import { For } from 'solid-js';
 
 export interface ViewMode {
   id: string;
@@ -17,8 +17,8 @@ export interface ViewMode {
 export interface ViewModeToggleProps<T extends string = string> {
   /** Available modes */
   modes: ViewMode[];
-  /** Currently active mode ID (reactive accessor) */
-  activeMode: Accessor<T>;
+  /** The active mode's id: the value (`activeMode={mode()}`), as every prop is. */
+  activeMode: T;
   /** Called when mode changes */
   onModeChange: (mode: T) => void;
   /** Accent color for active state */
@@ -52,7 +52,7 @@ export function ViewModeToggle<T extends string = string>(props: ViewModeToggleP
           <button
             type="button"
             class={`flex-1 rounded-md transition-all ${sizeClass()} ${
-              props.activeMode() === mode.id ? colorClass() : 'text-text-secondary hover:text-text-primary hover:bg-white/5'
+              props.activeMode === mode.id ? colorClass() : 'text-text-secondary hover:text-text-primary hover:bg-white/5'
             }`}
             onClick={() => props.onModeChange(mode.id as T)}
           >

@@ -33,7 +33,7 @@ export function StrategyExplanationModal(props: StrategyExplanationModalProps) {
               { id: 'simple', label: 'Simple' },
               { id: 'technical', label: 'Technical' },
             ]}
-            activeTab={activeTab}
+            activeTab={activeTab()}
             onTabChange={id => setActiveTab(id as 'simple' | 'technical')}
             size="sm"
           />

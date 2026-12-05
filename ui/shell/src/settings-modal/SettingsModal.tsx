@@ -108,7 +108,7 @@ export function SettingsModal(props: SettingsModalProps) {
                   { id: 'appearance', label: 'Styling' },
                   { id: 'storage', label: 'Storage' },
                 ]}
-                activeTab={activeTab}
+                activeTab={activeTab()}
                 onTabChange={(id) => setActiveTab(id as SettingsTab)}
                 size="sm"
               />

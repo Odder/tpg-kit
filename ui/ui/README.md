@@ -73,10 +73,12 @@ setUiPlatform(platform: UiPlatform | null): void;  // null removes it
 - **`storage`**: where Card and CollapsibleSidebar remember whether they're collapsed, under the
   keys `tpg_collapse_<storageKey>` and `tpg_sidebar_<storageKey>`, the strings `'true'` and
   `'false'`. A site that passes `localStorage` keeps everyone's remembered states, and the Storage
-  tab's "Panels & layout" rule (`@tpg-kit/browser/storage`) still finds them. Calls go straight
-  through: Card swallows a storage error; CollapsibleSidebar doesn't (it has no try/catch), so a
-  storage that throws makes it throw. In Solid 2 an error nothing catches is a crash: Solid hands it
-  to `reportError` and stops every update on the page.
+  tab's "Panels & layout" rule (`@tpg-kit/browser/storage`) still finds them. A storage
+  that throws (a browser that refuses site data, a full one) never breaks a component: the read
+  answers null, the write is dropped, and Card and CollapsibleSidebar carry on from their default.
+- **`onStorageError`**: called each time the storage throws, with `{ op, key, error }`, so the site
+  can tell the person that nothing is being remembered (the shell shows a notice). Without it the
+  failure goes to `console.error`.
 - **`twemojiBaseUrl`**: where the flag components load images on Windows, which draws no flag
   emoji. A flag becomes `<img src="<base>/<codepoints>.svg">` (`🇳🇴` → `<base>/1f1f3-1f1f4.svg`).
 
