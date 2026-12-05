@@ -58,7 +58,7 @@
   "devDependencies": {
     "@tpg-kit/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "autoprefixer": "catalog:",
+    "@tailwindcss/postcss": "catalog:",
     "fake-indexeddb": "catalog:",
     "jsdom": "catalog:",
     "miniflare": "catalog:",

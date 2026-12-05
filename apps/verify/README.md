@@ -22,7 +22,8 @@ the site's files, after the service worker's precache list (which doesn't name i
   `fairdraw-dataset`, are what every verify page's download fills (tools/verify's injectJson).
 - `main.tsx` renders `OfflineVerify` and installs the boundaries loader (`boundaries.ts`) for
   `@tpg-kit/targets` (D31). `main.css` is the tokens, Tailwind (`tailwind.config.ts`: the tokens
-  preset, this app's files and the three Fair Draw widgets) and the shell's base styles.
+  preset; its sources are this app's files and the three Fair Draw widgets), the Tailwind 3 look
+  (`@tpg-kit/tokens/tailwind3.css`) and the shell's base styles.
 - `OfflineVerify.tsx`: its imports come from the packages (`@tpg-kit/fairdraw`, the
   widgets' ManualBeacon, AirgapBadge and EntropyProgress, `@tpg-kit/geo`'s great circle), the relays
   are asked with the global fetch (`@tpg-kit/fairdraw` takes it as an option), and a `?c=<code>` link

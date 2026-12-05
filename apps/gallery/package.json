@@ -29,7 +29,7 @@
   "devDependencies": {
     "@tpg-kit/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "autoprefixer": "catalog:",
+    "@tailwindcss/postcss": "catalog:",
     "jsdom": "catalog:",
     "postcss": "catalog:",
     "tailwindcss": "catalog:",

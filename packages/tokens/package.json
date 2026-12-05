@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./tailwind": "./src/tailwind.ts",
+    "./tailwind3.css": "./tailwind3.css",
     "./tokens.css": "./tokens.css"
   },
   "scripts": {

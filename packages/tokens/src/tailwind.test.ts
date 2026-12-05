@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import postcss from 'postcss';
-import tailwindcss, { type Config } from 'tailwindcss';
+import { type Config, compile as tailwind } from 'tailwindcss';
 import { describe, expect, it } from 'vitest';
 import preset from './tailwind.ts';
 import { COLOR_TOKENS, cssVar, LEGACY_KEYS } from './themes.ts';
 
-// The preset under the real Tailwind (3.4.19, the catalog's), compared with the Tailwind config it
+// The preset under the real Tailwind (4, the catalog's), compared with the Tailwind config it
 // reproduces on a fixed class list, so CI holds the preset to that config.
 
 // The reference tailwind.config.ts, copied as written: its theme.extend, and the
@@ -120,15 +121,22 @@ const CLASSES = [
   'font-sans',
   'font-mono',
 ];
-const INPUT = '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n';
+// A site's stylesheet, as far as Tailwind goes: Tailwind itself, reading no files, and the site's config.
+const INPUT = "@import 'tailwindcss' source(none);\n@config './tailwind.config';\n";
+const TAILWIND = readFileSync(createRequire(import.meta.url).resolve('tailwindcss/index.css'), 'utf8');
 
-async function compile(config: Config): Promise<string> {
-  const out = await postcss([tailwindcss(config)]).process(INPUT, { from: undefined });
-  return out.css;
+/** The CSS Tailwind writes for these classes under this config. */
+async function compile(config: Config, classes: readonly string[]): Promise<string> {
+  const compiler = await tailwind(INPUT, {
+    base: '/',
+    loadStylesheet: async (id, base) => ({ path: id, base, content: TAILWIND }),
+    loadModule: async (id, base) => ({ path: id, base, module: config }),
+  });
+  return compiler.build([...classes]);
 }
-const content = [{ raw: CLASSES.join(' '), extension: 'html' }];
-const oldConfig: Config = { content, safelist: NAV_SAFELIST, theme: { extend: PINNED_THEME_EXTEND } };
-const newConfig: Config = { content, safelist: NAV_SAFELIST, presets: [preset] };
+const ALL = [...CLASSES, ...NAV_SAFELIST];
+const oldConfig: Config = { theme: { extend: PINNED_THEME_EXTEND } };
+const newConfig: Config = { presets: [preset] };
 
 // The dark values: every --tpg-* declared on a rule that applies at :root with no data-theme
 // attribute, from the committed tokens.css, with var() references followed.
@@ -165,49 +173,22 @@ function sameColor(c: string): string {
 }
 const normalize = (decl: string) => decl.replace(COLOR, sameColor);
 
-/** Rules in order, keyed by their at-rule context, selector, and occurrence. */
-function rules(css: string, resolve: boolean) {
-  const out: { key: string; decls: string[] }[] = [];
-  const seen = new Map<string, number>();
-  postcss.parse(css).walkRules((rule) => {
-    const context: string[] = [];
-    for (let p = rule.parent; p && p.type === 'atrule'; p = p.parent) {
-      const at = p as unknown as { name: string; params: string };
-      context.unshift(`@${at.name} ${at.params}`);
-    }
-    const base = [...context, rule.selector].join(' ');
-    const nth = (seen.get(base) ?? 0) + 1;
-    seen.set(base, nth);
-    const decls: string[] = [];
-    rule.each((node) => {
-      if (node.type === 'decl') decls.push(`${node.prop}: ${resolve ? resolveVars(node.value) : node.value}${node.important ? ' !important' : ''}`);
-    });
-    out.push({ key: `${base} #${nth}`, decls });
-  });
-  return out;
+/** The preset with the dark theme's values written in wherever it names a token variable. */
+function presetInDark(): Config {
+  const hex = (channels: string) =>
+    `#${channels
+      .trim()
+      .split(/\s+/)
+      .map((n) => Number(n).toString(16).padStart(2, '0'))
+      .join('')}`;
+  const text = JSON.stringify(preset).replace(/rgb\(var\((--tpg-[\w-]+)\) \/ <alpha-value>\)/g, (_, name: string) => hex(resolveVars(`var(${name})`)));
+  return { presets: [JSON.parse(resolveVars(text))] };
 }
-
-// The properties whose colour Tailwind writes through toColorValue (no opacity variable), plus the
-// glow's box-shadow. Their values are the same colours, spelled differently.
-const RESPELLED = [
-  '--tw-gradient-from',
-  '--tw-gradient-stops',
-  '--tw-gradient-to',
-  '--tw-ring-offset-color',
-  '--tw-shadow-color',
-  'accent-color',
-  'box-shadow',
-  'caret-color',
-  'fill',
-  'outline-color',
-  'stroke',
-  'text-decoration-color',
-];
 
 const escapeClass = (cls: string) => `.${cls.replace(/[/:.[\]]/g, '\\$&')}`;
 
 describe('the Tailwind preset', () => {
-  it("sets only theme: content, safelist and plugins are the site config's", () => {
+  it("sets only theme: the sources, the nav's classes and plugins are the site's", () => {
     expect(Object.keys(preset)).toEqual(['theme']);
     expect(Object.keys(preset.theme)).toEqual(['extend']);
     expect(Object.keys(preset.theme.extend).sort()).toEqual(Object.keys(PINNED_THEME_EXTEND).sort());
@@ -259,42 +240,33 @@ describe('the Tailwind preset', () => {
     expect(glow).toEqual(JSON.parse(JSON.stringify(oldGlow).replace(COLOR, sameColor)));
   });
 
-  it('compiles every class to the value the reference config gave it, in the dark theme', async () => {
-    const [oldCss, newCss] = await Promise.all([compile(oldConfig), compile(newConfig)]);
-    const a = rules(oldCss, false);
-    const b = rules(newCss, true);
-    expect(b.map((r) => r.key)).toEqual(a.map((r) => r.key)); // the same rules, in the same order
-    // Where the bytes differ, only the colour's spelling does: Tailwind writes a colour with no
-    // opacity variable as rgb(r g b / 1) where the reference config gave the hex, and the glow is
-    // rgb(r g b / a) for rgba(r,g,b,a).
-    const respelled = new Set<string>();
-    for (let i = 0; i < a.length; i++) {
-      expect(b[i].decls.map(normalize), a[i].key).toEqual(a[i].decls.map(normalize));
-      a[i].decls.forEach((d, j) => {
-        if (d !== b[i].decls[j]) respelled.add(d.slice(0, d.indexOf(':')));
-      });
-    }
-    expect([...respelled].sort()).toEqual(RESPELLED);
-    expect(newCss).toMatch(/var\(--tpg-/);
-    expect(resolveVars(newCss)).not.toMatch(/var\(--tpg-/); // every variable resolves
-    expect(a.length).toBeGreaterThan(1000);
+  it('compiles every class to the CSS the reference config gave it, in the dark theme', async () => {
+    const [oldCss, darkCss, newCss] = await Promise.all([compile(oldConfig, ALL), compile(presetInDark(), ALL), compile(newConfig, ALL)]);
+    // With the dark values written in, the preset is the reference config: Tailwind writes the same
+    // stylesheet for both, but for how the glow's colour is spelled (rgb(r g b / a) for rgba(r,g,b,a)).
+    expect(normalize(darkCss)).toBe(normalize(oldCss));
+    expect((oldCss.match(/\{/g) ?? []).length).toBeGreaterThan(1000);
+    // As it is, it gives every class its rule, on the token variables, and every variable is a token's.
+    for (const cls of ALL) expect(newCss, cls).toContain(escapeClass(cls));
+    const used = new Set([...newCss.matchAll(/var\((--tpg-[\w-]+)/g)].map((m) => m[1]));
+    expect(used.size).toBeGreaterThan(10);
+    for (const name of used) expect(darkVars.has(name), name).toBe(true);
   });
 
-  it('generates every class of the Nav safelist from the preset', async () => {
-    const css = await compile({ content: [{ raw: '', extension: 'html' }], safelist: NAV_SAFELIST, presets: [preset] });
-    const selectors = new Set(rules(css, false).map((r) => r.key.replace(/ #\d+$/, '')));
-    for (const cls of NAV_SAFELIST) expect(selectors.has(escapeClass(cls)), cls).toBe(true);
-    const rule = rules(css, false).find((r) => r.key === `${escapeClass('bg-accent-purple/20')} #1`);
-    expect(rule?.decls).toEqual(['background-color: rgb(var(--tpg-accent-purple) / 0.2)']);
+  it('compiles every class the nav builds (a site names them in its stylesheet)', async () => {
+    const css = await compile(newConfig, NAV_SAFELIST);
+    for (const cls of NAV_SAFELIST) expect(css, cls).toContain(escapeClass(cls));
+    // An opacity is mixed into the colour where the browser can mix, and left off where it can't.
+    expect(css).toContain('background-color: color-mix(in oklab, rgb(var(--tpg-accent-purple) / 1) 20%, transparent);');
   });
 
-  it('drops opacity modifiers when a variable holds a whole colour (why the channel form)', async () => {
-    const plain: Config = {
-      content: [{ raw: 'bg-accent-blue bg-accent-blue/20', extension: 'html' }],
-      theme: { extend: { colors: { accent: { blue: 'var(--tpg-accent-blue)' } } } },
-    };
-    const css = await compile(plain);
-    expect(css).toContain('.bg-accent-blue {');
-    expect(css).not.toContain('bg-accent-blue\\/20');
+  it('keeps the channel form, though Tailwind 4 would take a whole colour too', async () => {
+    // Tailwind 3 dropped an opacity modifier, silently, on a variable that held a whole colour, which
+    // is why a token is three channels. Tailwind 4 mixes the opacity in either way. The channels stay:
+    // tokens.css holds them, and the components' own CSS writes rgb(var(--tpg-…) / a) with them.
+    const whole: Config = { theme: { extend: { colors: { accent: { blue: 'var(--tpg-accent-blue)' } } } } };
+    const css = await compile(whole, ['bg-accent-blue', 'bg-accent-blue/20']);
+    expect(css).toContain('background-color: var(--tpg-accent-blue);');
+    expect(css).toContain('background-color: color-mix(in oklab, var(--tpg-accent-blue) 20%, transparent);');
   });
 });
