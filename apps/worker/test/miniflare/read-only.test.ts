@@ -43,7 +43,7 @@ describe('the Worker with READ_ONLY set, every route and method (Miniflare)', ()
       });
     };
     [worker, open] = await Promise.all([start(config.vars.READ_ONLY as string), start('')]);
-    before = await listAll(await worker.bucket());
+    before = await listAll(worker);
   });
   afterAll(async () => {
     await Promise.all([worker?.dispose(), open?.dispose()]);
@@ -85,7 +85,7 @@ describe('the Worker with READ_ONLY set, every route and method (Miniflare)', ()
   });
 
   it('leaves the bucket as it was: the same keys, etags, sizes and upload times', async () => {
-    expect(await listAll(await worker.bucket())).toEqual(before);
+    expect(await listAll(worker)).toEqual(before);
   });
 
   it('is what refuses them: with READ_ONLY empty, the same writes reach the router', async () => {
