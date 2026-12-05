@@ -21,21 +21,23 @@
 //   - a public source, as written, refers to anything under private/ (scan.ts): an import
 //     (static or dynamic, live or dead), an import.meta.glob, a `new URL(…, import.meta.url)`
 //     (an asset, or a Worker), a CSS @import (and what it pulls in) or url(), or an HTML
-//     src/href. It's read before any transform: esbuild drops an import() in dead code from
-//     .ts/.tsx before Rollup sees it, and Vite's CSS and HTML pipelines never resolve their
+//     src/href. It's read before any transform: Vite's own (Oxc) drops an import() in dead code
+//     from .ts/.tsx before Rolldown sees it, and Vite's CSS and HTML pipelines never resolve their
 //     references through resolveId. A `?raw`, `?url`, `?worker` or `?sharedworker` import is
 //     read as the JavaScript Vite writes for it (VITE_WRITES_JS): a `?raw` CSS file is a string
 //     to Vite, which reads nothing it refers to, and a `?url` one comes back as `?transform-only`,
 //     which is read as CSS;
 //   - any import resolves under private/, from anywhere (a dependency, code a plugin writes). It
-//     also catches the dead imports that do reach Rollup, the ones only Rollup can prove dead (a
-//     flag that's `false` in another module): Rollup resolves and loads those before tree-shaking
+//     also catches the dead imports that do reach Rolldown, the ones only Rolldown can prove dead (a
+//     flag that's `false` in another module): Rolldown resolves and loads those before tree-shaking
 //     drops them, which is enough to pull in side files;
 //   - publicDir (copied into dist/ as it is) is, or holds, a link or hard link into private/, a
 //     Windows shortcut (.lnk, .url), which holds an absolute local path, or a Windows folder's
 //     settings (desktop.ini, which Explorer writes when a folder is customised), which can;
-//   - the build read a file under private/ (this.getWatchFiles(), where Vite lists every CSS
-//     @import it inlines; CSS modules' composes and @value dependencies aren't listed there);
+//   - the build read a file under private/: a file some plugin named with this.addWatchFile, as Vite
+//     does for every CSS @import it inlines (CSS modules' composes and @value dependencies aren't
+//     named that way). Rolldown has no this.getWatchFiles() to list them, so the guard hears each
+//     plugin's addWatchFile itself (recordWatchFiles);
 //   - the output holds anything from private/: a chunk with a module from there, an asset whose
 //     source file is there, a private file Vite was about to inline as a `data:` URI (Vite asks
 //     build.assetsInlineLimit about every asset it might inline; for a private one it gets no and
@@ -117,7 +119,7 @@ const CSS_MODULE = /\.module\.(?:css|pcss|postcss|scss|sass|less|styl|stylus|sss
  * Queries that make Vite load a file as JavaScript it writes itself, never as the file is written:
  * `?raw` (its text, as a string), `?url` (its URL; for CSS, an import of the same file with
  * `?transform-only`, which the guard reads as CSS), `?worker` and `?sharedworker` (a wrapper).
- * Vite 6.4.1's SPECIAL_QUERY_RE: its CSS plugin skips these ids, so they're read as JavaScript.
+ * Vite 8.4.0's SPECIAL_QUERY_RE: its CSS plugin skips these ids, so they're read as JavaScript.
  */
 const VITE_WRITES_JS = /[?&](?:worker|sharedworker|raw|url)\b/;
 /** References that aren't files: a scheme (data:, http:, blob: …), //host, or #fragment. */
@@ -138,6 +140,53 @@ const loadTypeScript = () => {
   typescript ??= import('typescript-api').then((m) => m.default);
   return typescript;
 };
+
+/** The hooks that have this.addWatchFile. */
+const WATCHING_HOOKS = ['buildStart', 'resolveId', 'load', 'transform', 'moduleParsed', 'buildEnd', 'renderStart', 'renderChunk', 'generateBundle'];
+
+/**
+ * Notes in `seen` every file a plugin names with this.addWatchFile, from now on: each of the plugins'
+ * hooks runs with a context whose addWatchFile notes the file and then does what it did. Rolldown's
+ * own (native) plugins have no hooks to wrap; the CSS pipeline, which names what it inlines, is Vite's.
+ */
+function recordWatchFiles(plugins: readonly Plugin[], seen: Set<string>): void {
+  const contexts = new WeakMap<object, object>();
+  const noting = (context: unknown): unknown => {
+    if (typeof context !== 'object' || context === null || typeof (context as { addWatchFile?: unknown }).addWatchFile !== 'function') return context;
+    let proxy = contexts.get(context);
+    if (!proxy) {
+      proxy = new Proxy(context, {
+        get(target, key) {
+          const value = Reflect.get(target, key, target) as unknown;
+          if (key === 'addWatchFile') {
+            return (id: string) => {
+              seen.add(id);
+              (value as (id: string) => void).call(target, id);
+            };
+          }
+          // Bound to the context itself: its methods may read private fields.
+          return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+        },
+      });
+      contexts.set(context, proxy);
+    }
+    return proxy;
+  };
+  type Handler = (this: unknown, ...args: unknown[]) => unknown;
+  for (const plugin of plugins as unknown as readonly Record<string, unknown>[]) {
+    for (const name of WATCHING_HOOKS) {
+      const hook = plugin[name];
+      const wrap = (handler: Handler): Handler =>
+        function (this: unknown, ...args: unknown[]) {
+          return handler.apply(noting(this), args);
+        };
+      if (typeof hook === 'function') plugin[name] = wrap(hook as Handler);
+      else if (typeof hook === 'object' && hook !== null && typeof (hook as { handler?: unknown }).handler === 'function') {
+        (hook as { handler: Handler }).handler = wrap((hook as { handler: Handler }).handler);
+      }
+    }
+  }
+}
 
 export function privateTools({ repoRoot }: PrivateToolsOptions): Plugin {
   const root = slash(path.resolve(repoRoot));
@@ -187,6 +236,7 @@ export function privateTools({ repoRoot }: PrivateToolsOptions): Plugin {
   let privateSmall: SmallFile[] = [];
   /** Private files Vite would have inlined as data: URIs (it was told no). */
   const aboutToInline = new Set<string>();
+  const watched = new Set<string>(); // every file a plugin named with this.addWatchFile (public builds)
 
   type Ctx = Rollup.TransformPluginContext;
 
@@ -272,6 +322,7 @@ export function privateTools({ repoRoot }: PrivateToolsOptions): Plugin {
       const labs = resolved.mode === 'labs';
       includePrivate = resolved.command === 'serve' || labs;
       guard = resolved.command === 'build' && !labs;
+      if (guard) recordWatchFiles(resolved.plugins, watched);
       if (resolved.command !== 'build' || resolved.isWorker) return;
       if (labs) {
         // Compared with links resolved: a dist-labs/ that's a link to dist/ (or anywhere) is refused.
@@ -403,7 +454,7 @@ export function privateTools({ repoRoot }: PrivateToolsOptions): Plugin {
         }
       }
       for (const file of aboutToInline) report(file, `${leadsTo(file)}: Vite was about to inline it as a data: URI`);
-      for (const file of this.getWatchFiles()) {
+      for (const file of watched) {
         if (inPrivate(file) && !named.has(comparable(cleanId(file)))) report(file, `${leadsTo(file)}: the build read it`);
       }
       for (const id of this.getModuleIds()) {

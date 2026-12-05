@@ -5,8 +5,8 @@ packages:
   - apps/*
   - tooling/*
 
-# One Vite for the whole workspace. vitest accepts Vite 6, 7 or 8 and would otherwise bring its own
-# newer one next to the catalog's 6.4.6, the version everything here builds with (and tests with).
+# One Vite for the whole workspace: the catalog's, the version everything here builds with (and tests
+# with), whatever range a plugin or vitest asks for.
 overrides:
   vite: 'catalog:'
   # The Solid JSX compiler, which vite-plugin-solid brings in, at the catalog's versions too. Its
@@ -90,7 +90,7 @@ catalog:
   # TypeScript's syntax tree (the private-code guard in apps/cellery, the hard-coded checks in ui/, and
   # dependency-cruiser, through packageExtensions above) use TypeScript 6's, under this name.
   typescript-api: npm:typescript@6.0.3
-  vite: 6.4.6
+  vite: 8.4.0
   vite-plugin-pwa: 2.0.0
   vite-plugin-singlefile: 2.3.4
   vite-plugin-solid: 2.11.17

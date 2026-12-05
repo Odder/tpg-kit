@@ -78,8 +78,8 @@ describe('the built verify.html', () => {
   });
 
   it("names the dataset relative to the page (./data/…), the site's Worker, and no other address but drand's and the map links'", () => {
-    expect(html).toContain('`./data/countries-10m.geojson?v=${');
-    expect(html).toContain(`"${COUNTRIES_VERSION}"`);
+    // One string: Vite 8's minifier folds the version into the address.
+    expect(html).toContain(`./data/countries-10m.geojson?v=${COUNTRIES_VERSION}`);
     expect(html).not.toContain(ORIGIN);
     expect(html).toContain(WORKER);
     const hosts = new Set([...html.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1]));
