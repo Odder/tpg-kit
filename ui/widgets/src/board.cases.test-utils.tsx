@@ -12,7 +12,7 @@
 // sorts with localeCompare: the labels are lowercase ASCII after romanizing, so the order is the same
 // in any locale.
 import type { JSX } from '@solidjs/web';
-import { createSignal, onCleanup } from 'solid-js';
+import { createSignal, flush, onCleanup } from 'solid-js';
 import { $, $$, type Case, click, key, type Log, mousedown, typeInto } from './equiv.test-utils';
 
 /** The components the cases play on (the Kit). */
@@ -191,7 +191,15 @@ export function comboboxCases(kit: ComboKit): Case[] {
           { name: 'a letter and Tab', act: (log) => (press(log, 'a'), press(log, 'Tab')) },
           { name: 'Enter', act: (log) => press(log, 'Enter') },
           open,
-          { name: 'ArrowUp to the top and past it', act: (log) => [1, 2, 3, 4, 5].forEach(() => press(log, 'ArrowUp')) },
+          {
+            name: 'ArrowUp to the top and past it',
+            // five presses, each one starting from the row the last one shows: Solid flushed between them
+            act: (log) =>
+              [1, 2, 3, 4, 5].forEach(() => {
+                press(log, 'ArrowUp');
+                flush();
+              }),
+          },
           { name: 'zzz typed', act: () => typeInto(search(), 'zzz') },
           { name: 'ArrowDown on no rows', act: (log) => press(log, 'ArrowDown') },
           { name: 'Enter on no rows', act: (log) => press(log, 'Enter') },

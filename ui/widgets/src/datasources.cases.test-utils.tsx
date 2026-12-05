@@ -19,7 +19,7 @@
 // example.invalid. No number shown through toLocaleString() reaches 1,000.
 import { routed } from './router.test-utils';
 import type { JSX } from '@solidjs/web';
-import { createSignal, onCleanup } from 'solid-js';
+import { createSignal, flush, onCleanup } from 'solid-js';
 import { $, $$, type Case, click, key, type Log, type Step, typeInto } from './equiv.test-utils';
 import type { createMockServices as CreateMockServices, MockDataset, MockPlayer, MockServicesControl, MockServicesOptions } from './mock';
 import type { Services } from './services';
@@ -1077,6 +1077,7 @@ export function cases(k: Kit): Case[] {
         name: 'empty, Enter',
         act: () => {
           typeInto(urlField(), '');
+          flush(); // Enter reads the field as the typing shows it
           key(urlField(), 'Enter');
         },
       },

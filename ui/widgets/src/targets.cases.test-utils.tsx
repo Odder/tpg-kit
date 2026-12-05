@@ -17,7 +17,7 @@
 // All synthetic (D24): the mock's cast, games and boards; public landmarks for coordinates. Nothing
 // here is shown through toLocaleString().
 import type { JSX } from '@solidjs/web';
-import { createSignal, createStore } from 'solid-js';
+import { createSignal, createStore, flush } from 'solid-js';
 import type { TargetMode } from '@tpg-kit/geo';
 import { $, $$, type Case, click, key, type Log, mousedown, paste, type Step, typeInto } from './equiv.test-utils';
 import type { createMockServices as CreateMockServices, MockServicesControl, MockServicesOptions } from './mock';
@@ -658,7 +658,15 @@ export function cases(k: Kit): Case[] {
       { name: 'Enter with nothing typed runs nothing', act: () => void key(smartInput(), 'Enter') },
       { name: 'restore the line set', act: () => click(row('🇮🇹 Italy')) },
       { name: 'reopen', act: () => click(smartInput()) },
-      { name: 'down past the three games', act: () => ['1', '2', '3', '4'].forEach(() => key(smartInput(), 'ArrowDown')) },
+      {
+        name: 'down past the three games',
+        // four presses, each one starting from the row the last one shows: Solid flushed between them
+        act: () =>
+          ['1', '2', '3', '4'].forEach(() => {
+            key(smartInput(), 'ArrowDown');
+            flush();
+          }),
+      },
       { name: 'Enter: the first recent', act: () => void key(smartInput(), 'Enter') },
     ],
   });
@@ -708,7 +716,14 @@ export function cases(k: Kit): Case[] {
     steps: [
       openInput,
       { name: 'the games arrive', act: () => settle() },
-      { name: 'down, Enter: nothing typed, the first game', act: () => (key(smartInput(), 'ArrowDown'), void key(smartInput(), 'Enter')) },
+      {
+        name: 'down, Enter: nothing typed, the first game',
+        act: () => {
+          key(smartInput(), 'ArrowDown');
+          flush(); // Enter runs the row the press before it shows
+          key(smartInput(), 'Enter');
+        },
+      },
       { name: 'it arrives', act: () => settle() },
     ],
   });

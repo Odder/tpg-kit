@@ -1,4 +1,4 @@
-import { type Accessor, createSignal } from 'solid-js';
+import { type Accessor, createMemo, createSignal } from 'solid-js';
 
 /** What useShowMore gives a list. */
 export interface ShowMore {
@@ -14,9 +14,11 @@ export interface ShowMore {
  * Resets when the total count changes (new data loaded).
  */
 export function useShowMore(total: Accessor<number>, pageSize: number = 20): ShowMore {
-  // One page, started over whenever the total changes (new data).
+  // One page, started over whenever the total changes (new data): the total as a memo, so the
+  // same total worked out again changes nothing.
+  const count = createMemo(total);
   const [visibleCount, setVisibleCount] = createSignal(() => {
-    total();
+    count();
     return pageSize;
   });
 
