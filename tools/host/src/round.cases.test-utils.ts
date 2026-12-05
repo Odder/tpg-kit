@@ -635,7 +635,12 @@ export function roundCases(): RoundCase[] {
         });
         await step('make a team', () => click(button('Make a team')));
         await step('name the team', () => {
-          const name = one('input[placeholder*=" + "]');
+          // The name shows as text until it's clicked, and is then a field whose placeholder is the members'
+          // names. (Until jsdom 31 this step wrote into `input[placeholder*=" + "]`, which the old selector
+          // engine matched to the "+ add a member…" field: it added a member called Team One.)
+          click(one('button[aria-label="Team name"]'));
+          const name = one('input[aria-label="Team name"]');
+          if (!(name as HTMLInputElement).placeholder.includes(' + ')) throw new Error("the team's name field doesn't show its members");
           typeInto(name, 'Team One');
           blur(name);
         });

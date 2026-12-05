@@ -1,7 +1,7 @@
 {
- "source": "tpg-kit ui/shell/src/link.test.ts @ 3dba00342e",
+ "source": "tpg-kit ui/shell/src/link.test.ts @ 6b2f440236 + uncommitted changes",
  "recordedWith": {
-  "vitest": "4.0.16"
+  "vitest": "5.1.2"
  },
  "a target, closest, single": {
   "off": "/closest/single?t=p:wreChvhgg",

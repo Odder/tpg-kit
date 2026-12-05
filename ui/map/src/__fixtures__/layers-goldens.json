@@ -1,6 +1,6 @@
 {
-  "source": "tpg-kit ui/map/src/layers.equivalence.test.tsx @ b1c2ec8a47 + uncommitted changes",
-  "recordedWith": {"vitest":"4.1.12"},
+  "source": "tpg-kit ui/map/src/layers-touch.equivalence.test.tsx @ 6b2f440236 + uncommitted changes",
+  "recordedWith": {"vitest":"5.1.2"},
   "ArcLayer: defaults, then styled; across the antimeridian and near a pole": [23,"gbfgkioikmbaklgikagbigoihhnjoogbpchiaijldjgpmgmmmcihjikonmbmchkn"],
   "ArcLayer: dashed, on a map that arrives late": [10,"nnafmepdoobbabfegjbidmoeedgdhhkldcpkhbcahjcmilbogfchaibfmdhdcgfm"],
   "ArcLayer: a short arc, where the point floor decides": [13,"cgmggdfffibapcgiimknibgbbkbalkelfdefgfodmajefpjfbnbbojopgfceopdf"],
@@ -34,7 +34,7 @@
   "ShardedPointLayer: dense shards over frames; a patch while loading reloads; a quick second reset; fewer shards": [64,"pijgeniffjonhdkpnaepigkkbohcecifdhiekigmnfflladhhepfejmajaadlnhl"],
   "ShardedPointLayer: an empty dataset gets its first point; a style reload; a map not ready yet": [33,"dbbidpihjkdcdojdnppdienllnoihmdiilbbfkalnpdclkfkppolopifhlmgjajm"],
   "MapZoomProbe on a map that arrives late": [17,"nakopgoginomhmkincpmnbmbleimhnjmckadckbglnfmiebeocboeoclhajchphm"],
-  "DraggableMarker: its theme-coloured style, a label, a drag past the antimeridian, the right-click hand-over": [28,"bgbcgophbemjhlipphcakgpofaincdagbcbnbjclfmdaelckhbocjgadljkaelpb"],
+  "DraggableMarker: its theme-coloured style, a label, a drag past the antimeridian, the right-click hand-over": [28,"kpoefgpjpgnelifaihehejhpfjnkdlooaopllbdjfjfcnmdccoibndcbchlhcjlo"],
   "DraggableMarker: fixed from the start, labelled, clicks not swallowed, on a map that arrives late": [16,"feldoihhaheibmlollldbpgfmbmlanglnlllajdpceghapjneofnpfnkncclamgj"],
   "A style reload: the layers rebuild what the style dropped": [65,"iahhfjfdhfhokbbbilhkkgjlnkfnnnppfknkkainenmllgoncmhbhakkkaaogpna"],
   "Unmounted after the map went: nothing to clean up": [22,"alhpkngkdcbfjihblmjdhhdggelfnicmipbnijfpinkdlggpbhnjpienpldgmhkf"],

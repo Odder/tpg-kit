@@ -129,4 +129,4 @@ catalog:
   # the repo's own tooling
   "@biomejs/biome": 2.6.9
   dependency-cruiser: 18.9.0
-  jsdom: 25.0.1
+  jsdom: 31.0.1
