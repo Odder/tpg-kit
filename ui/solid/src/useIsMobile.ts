@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, onMount } from 'solid-js';
+import { createSignal, onSettled } from 'solid-js';
 
 const MOBILE_BREAKPOINT = 768;
 
@@ -9,12 +9,12 @@ const MOBILE_BREAKPOINT = 768;
 export function useIsMobile() {
   const [isMobile, setIsMobile] = createSignal(typeof window !== 'undefined' ? window.innerWidth < MOBILE_BREAKPOINT : false);
 
-  onMount(() => {
+  onSettled(() => {
     const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
     const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
     setIsMobile(mql.matches);
     mql.addEventListener('change', handler);
-    onCleanup(() => mql.removeEventListener('change', handler));
+    return () => mql.removeEventListener('change', handler);
   });
 
   return isMobile;
@@ -26,7 +26,7 @@ export function useIsMobile() {
 export function useIsTouch() {
   const [isTouch, setIsTouch] = createSignal(typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0));
 
-  onMount(() => {
+  onSettled(() => {
     setIsTouch('ontouchstart' in window || navigator.maxTouchPoints > 0);
   });
 

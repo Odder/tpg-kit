@@ -4,13 +4,18 @@
  * runs the same file with this module in the stand-in's place (vi.mock). Same exports, same
  * shape: `createHostDb(opts)` is `createHostDbStore` over a new engine. Every snapshot that engine
  * publishes, and every status, is deep-frozen before the adapter sees it, so a write into one
- * throws (ES modules are strict) and fails the test it happens in. (Freezing can't show that the
- * store never HOLDS a snapshot's object: Solid's unwrap copies a frozen object it's given. The
- * unfrozen test in host-db-store.test.ts covers that.)
+ * throws (ES modules are strict) and fails the test it happens in. (That the store never HOLDS a
+ * snapshot's object is the unfrozen test's, in host-db-store.test.ts.)
+ *
+ * The db tests read the view straight after an edit: the engine has it at once. Solid shows a
+ * write at its next flush, so the tab flushes after every publish the adapter took in, and the
+ * store the tests read is as far along as the engine. (In the app the flush is Solid's own, a
+ * microtask later.)
  */
 import { createHostDb as createEngine, type CtxRecordBase, type GlobalRecordBase, type HostDb as Engine, type HostDbOptions } from '@tpg-kit/host-db';
 // Type only: the contract this module must meet, checked by the compiler below.
 import type * as StandIn from '../../../packages/host-db/src/solid-double.test-utils';
+import { flush } from 'solid-js';
 import { expect } from 'vitest';
 import { createHostDbStore, type HostDbStore } from './host-db-store';
 
@@ -59,5 +64,8 @@ export const createHostDb: typeof StandIn.createHostDb = <C extends CtxRecordBas
   const engine = createEngine<C, G>(opts);
   freezeEverything(engine);
   openedBy.add(expect.getState().currentTestName ?? '(outside a test)');
-  return createHostDbStore(engine);
+  const tab = createHostDbStore(engine);
+  engine.view.subscribe(() => flush());
+  engine.status.subscribe(() => flush());
+  return tab;
 };

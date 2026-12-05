@@ -8,7 +8,7 @@
 // Every snapshot is frozen before the adapter sees it.
 import * as hostDb from '@tpg-kit/host-db';
 import { IDBFactory } from 'fake-indexeddb';
-import { createComputed, createRoot } from 'solid-js';
+import { createEffect, createRoot, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 import { recording } from '../../../tooling/vitest/goldens.test-utils';
 import golden from '../../../packages/host-db/src/__fixtures__/host-db-golden.json';
@@ -39,10 +39,22 @@ function openSolid(o: SubjectOptions): SubjectTab {
   freezeEverything(engine);
   const tab = createHostDbStore(engine);
   const dispose = createRoot((dispose) => {
-    createComputed(() => o.onSnapshot(canonView(tab.state)));
-    createComputed(() => o.onStatus(canonView(tab.status())));
+    createEffect(
+      () => canonView(tab.state),
+      (view) => void o.onSnapshot(view),
+    );
+    createEffect(
+      () => canonView(tab.status()),
+      (status) => void o.onStatus(status),
+    );
     return dispose;
   });
+  // Solid runs its effects at a flush. The corpus has one observation per publish, so the tab
+  // flushes at once and after every publish the adapter took in (in the app, the flush is Solid's
+  // own, a microtask later, and several publishes may reach an effect as one).
+  flush();
+  engine.view.subscribe(() => flush());
+  engine.status.subscribe(() => flush());
   return {
     ready: tab.ready,
     edit: (list, editOpts) => tab.edit(list as hostDb.Op[], editOpts),

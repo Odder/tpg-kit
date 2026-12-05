@@ -1,15 +1,21 @@
 // These pin what page-share does. The handler is one module-level signal (the nav reads it), so
 // every test unmounts what it mounts.
-import { createComputed, createRoot } from 'solid-js';
+import { createEffect, createRoot, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 import { pageShareHandler, usePageShare } from './page-share';
 
-/** Mounts a "page" that calls usePageShare(fn), and returns its dispose. */
-const mount = (fn: () => void) =>
-  createRoot((dispose) => {
+/** Mounts a "page" that calls usePageShare(fn) and lets it settle; returns its unmount (settled too). */
+const mount = (fn: () => void) => {
+  const dispose = createRoot((dispose) => {
     usePageShare(fn);
     return dispose;
   });
+  flush();
+  return () => {
+    dispose();
+    flush();
+  };
+};
 
 describe('usePageShare and pageShareHandler', () => {
   it('a mounted page owns the Share button until it unmounts', () => {
@@ -40,12 +46,44 @@ describe('usePageShare and pageShareHandler', () => {
     const seen: (string | null)[] = [];
     const share = () => {};
     const stop = createRoot((dispose) => {
-      createComputed(() => seen.push(pageShareHandler() === share ? 'page' : pageShareHandler() === null ? null : 'other'));
+      createEffect(
+        () => (pageShareHandler() === share ? 'page' : pageShareHandler() === null ? null : 'other'),
+        (who) => void seen.push(who),
+      );
       return dispose;
     });
     const dispose = mount(share);
     dispose();
     stop();
     expect(seen).toEqual([null, 'page', null]);
+  });
+
+  it('registers once the page has settled, not during its setup', () => {
+    const share = () => {};
+    const dispose = createRoot((dispose) => {
+      usePageShare(share);
+      return dispose;
+    });
+    expect(pageShareHandler()).toBe(null);
+    flush();
+    expect(pageShareHandler()).toBe(share);
+    dispose();
+    flush();
+    expect(pageShareHandler()).toBe(null);
+  });
+
+  it('a page swapped for another in one flush leaves the newer handler', () => {
+    const first = () => {};
+    const second = () => {};
+    const disposeFirst = mount(first);
+    const disposeSecond = createRoot((dispose) => {
+      usePageShare(second);
+      return dispose;
+    });
+    disposeFirst(); // flushes both: the first page's cleanup and the second's registration
+    expect(pageShareHandler()).toBe(second);
+    disposeSecond();
+    flush();
+    expect(pageShareHandler()).toBe(null);
   });
 });

@@ -13,8 +13,7 @@ import {
   set,
   upsert,
 } from '@tpg-kit/host-db';
-import { batch, createComputed, createEffect, createMemo, createRoot } from 'solid-js';
-import { $RAW, createStore, unwrap } from 'solid-js/store';
+import { $PROXY, createEffect, createMemo, createRoot, createStore, flush, snapshot } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHostDbStore } from './host-db-store';
 import { deepFreeze, freezeEverything } from './host-db-tab.test-utils';
@@ -68,11 +67,28 @@ afterEach(() => {
 });
 
 /**
+ * A computation that runs `compute` again whenever what it read changes: an effect with nothing to
+ * apply. Like every effect it runs at a flush: first at the next one, then once per flush that
+ * changed what it read.
+ */
+const watch = (compute: () => void) => createEffect(compute, () => {});
+
+/**
  * An engine on a memory backend and the adapter over it. Every snapshot is frozen before the
  * adapter sees it, unless `watch` is given: then each one is handed to `watch` instead, unfrozen.
+ *
+ * Solid shows a write at its next flush, so the tab flushes after every publish (view or status)
+ * the adapter took in, unless `settle` is false: a test then reads the store, and counts runs,
+ * publish by publish. In the app the flush is Solid's own, a microtask later.
  */
 async function openTab(
-  opts: { shared?: ReturnType<typeof createMemoryShared>; notices?: Notice[]; tabId?: string; watch?: (snapshot: DbRoot<Ctx, Glob>) => void } = {},
+  opts: {
+    shared?: ReturnType<typeof createMemoryShared>;
+    notices?: Notice[];
+    tabId?: string;
+    watch?: (snapshot: DbRoot<Ctx, Glob>) => void;
+    settle?: boolean;
+  } = {},
 ) {
   const engine = createEngine<Ctx, Glob>({
     backend: memoryBackend(opts.shared ?? createMemoryShared()),
@@ -89,6 +105,10 @@ async function openTab(
   } else freezeEverything(engine);
   const db = createHostDbStore(engine);
   open.push(db);
+  if (opts.settle !== false) {
+    engine.view.subscribe(() => flush());
+    engine.status.subscribe(() => flush());
+  }
   await db.ready;
   return db;
 }
@@ -123,7 +143,7 @@ describe('createHostDbStore', () => {
     await db.command('$create', { record: ctxRecord('x') }, ['ctx:x']);
     expect(db.state.ctx.x.config.name).toBe('X');
     db.edit([set(C('x', 'season'), 3)]);
-    expect(db.state.ctx.x.config.season).toBe(3); // synchronous
+    expect(db.state.ctx.x.config.season).toBe(3); // at the flush after the publish
     expect(canon(db.state)).toBe(canon(db.engine.view.get()));
     await db.flush();
     expect(canon(db.state)).toBe(canon(db.engine.view.get()));
@@ -140,7 +160,7 @@ describe('createHostDbStore', () => {
     let memoRuns = 0;
     let effectRuns = 0;
     const dispose = createRoot((dispose) => {
-      createComputed(() => {
+      watch(() => {
         canon(db.state); // reads every node
         deep++;
       });
@@ -148,12 +168,12 @@ describe('createHostDbStore', () => {
         memoRuns++;
         return canon(db.state.ctx);
       });
-      createEffect(() => {
-        m();
+      createEffect(m, () => {
         effectRuns++;
       });
       return dispose;
     });
+    flush();
     const counts = perPublish(db.engine, () => deep);
     const snapshots: string[] = [canon(db.engine.view.get())];
     const stop = db.engine.view.subscribe((v) => snapshots.push(canon(v)));
@@ -188,35 +208,36 @@ describe('createHostDbStore', () => {
     await db.flush();
     const runs = { y: 0, global: 0, season: 0, teams: 0, t1: 0, t2: 0 };
     const dispose = createRoot((dispose) => {
-      createComputed(() => {
+      watch(() => {
         canon(db.state.ctx.y);
         runs.y++;
       });
-      createComputed(() => {
+      watch(() => {
         canon(db.state.global);
         runs.global++;
       });
-      createComputed(() => {
+      watch(() => {
         void db.state.ctx.x?.config.season;
         runs.season++;
       });
-      createComputed(() => {
+      watch(() => {
         void db.state.ctx.x?.config.teams.length;
         runs.teams++;
       });
       const team = (id: string) => db.state.ctx.x?.config.teams.find((t) => t.id === id);
       const t1 = createMemo(() => team('t1'));
       const t2 = createMemo(() => team('t2'));
-      createComputed(() => {
+      watch(() => {
         void t1()?.name;
         runs.t1++;
       });
-      createComputed(() => {
+      watch(() => {
         void t2()?.name;
         runs.t2++;
       });
       return dispose;
     });
+    flush();
     const before = { ...runs };
     db.edit([set(C('x', 'season'), 4)]);
     expect(runs).toEqual({ ...before, season: before.season + 1 });
@@ -260,21 +281,21 @@ describe('createHostDbStore', () => {
   });
 
   it('never writes into an engine snapshot, and never holds one (unfrozen)', async () => {
-    // Freezing can't show this on its own: Solid's unwrap copies a frozen object it's given, so
-    // a store fed frozen snapshots never holds one, even with no copy of its own. So here the
-    // snapshots stay unfrozen, as they are in the app, and each is compared afterwards with a
-    // copy taken when it was published: same content, and none of Solid's (symbol-keyed)
-    // bookkeeping on any node. And no node of the store is a snapshot's.
+    // Here the snapshots stay unfrozen, as they are in the app, and each is compared afterwards
+    // with a copy taken when it was published: same content, and none of Solid's (symbol-keyed)
+    // bookkeeping on any node. And no node of the store is a snapshot's: the store knows a node
+    // by the object it came from, so it takes in copies (host-db-store.ts, `own`).
     const published: [DbRoot<Ctx, Glob>, DbRoot<Ctx, Glob>][] = [];
-    const watch = (s: DbRoot<Ctx, Glob>) => published.push([s, structuredClone(s)]);
+    const record = (s: DbRoot<Ctx, Glob>) => published.push([s, structuredClone(s)]);
     const shared = createMemoryShared();
-    const a = await openTab({ shared, tabId: 'A', watch });
-    const b = await openTab({ shared, tabId: 'B', watch });
+    const a = await openTab({ shared, tabId: 'A', watch: record });
+    const b = await openTab({ shared, tabId: 'B', watch: record });
     const readers = createRoot((dispose) => {
-      createComputed(() => canon(a.state)); // read (and so wrap and track) every node
-      createComputed(() => canon(b.state));
+      watch(() => canon(a.state)); // read (and so wrap and track) every node
+      watch(() => canon(b.state));
       return dispose;
     });
+    flush();
     await a.command('$create', { record: ctxRecord('x') }, ['ctx:x']);
     await a.command('$create', { record: ctxRecord('y') }, ['ctx:y']);
     for (let i = 0; i < 12; i++) {
@@ -298,7 +319,7 @@ describe('createHostDbStore', () => {
     for (const db of [a, b]) {
       expect(canon(db.state)).toBe(canon(db.engine.view.get()));
       const snapshotNodes = new Set(published.flatMap(([s]) => [...nodesOf(s)]));
-      expect([...nodesOf(unwrap(db.state))].filter((n) => snapshotNodes.has(n))).toEqual([]);
+      expect([...nodesOf(snapshot(db.state))].filter((n) => snapshotNodes.has(n))).toEqual([]);
     }
   });
 
@@ -316,15 +337,15 @@ describe('createHostDbStore', () => {
     const clone = vi.spyOn(globalThis, 'structuredClone');
     db.edit([set(C('x', 'rounds', { id: 'r7' }, 'name'), 'seven')]);
     db.edit([set(C('x', 'rounds', { id: 'r9' }, 'cells'), [[0, 0]])]);
-    const snapshot = new Set<unknown>();
+    const nodes = new Set<unknown>();
     const collect = (v: unknown) => {
-      if (v && typeof v === 'object' && !snapshot.has(v)) {
-        snapshot.add(v);
+      if (v && typeof v === 'object' && !nodes.has(v)) {
+        nodes.add(v);
         for (const x of Object.values(v)) collect(x);
       }
     };
     collect(db.engine.view.get());
-    const copied = clone.mock.calls.map(([v]) => v).filter((v) => snapshot.has(v));
+    const copied = clone.mock.calls.map(([v]) => v).filter((v) => nodes.has(v));
     // The only snapshot node the adapter copied is the new `cells` (the engine copies the
     // edit's value itself, which isn't a snapshot node). Not the record, not `rounds`, not r9.
     const cells = ((db.engine.view.get().ctx.x.config.rounds ?? [])[9] as { cells: unknown }).cells;
@@ -334,7 +355,7 @@ describe('createHostDbStore', () => {
     expect(canon(db.state)).toBe(canon(db.engine.view.get()));
   });
 
-  it("unwraps Solid's proxies before edit and command; the engine on its own refuses them", async () => {
+  it("takes a plain snapshot of Solid's proxies before edit and command; the engine on its own refuses them", async () => {
     const [store, setStore] = createStore({
       team: { id: 't9', name: 'nine' },
       sel: { id: 't9' },
@@ -375,7 +396,8 @@ describe('createHostDbStore', () => {
     ]);
     expect(adapterNotices).toEqual([]);
     const isProxy = (v: unknown): boolean =>
-      !!v && typeof v === 'object' && ((v as Record<symbol, unknown>)[$RAW] !== undefined || Object.values(v).some(isProxy));
+      !!v && typeof v === 'object' && ((v as Record<symbol, unknown>)[$PROXY] !== undefined || Object.values(v).some(isProxy));
+    expect(isProxy(store.team)).toBe(true); // the check sees a proxy when there is one
     expect(seen.some(isProxy)).toBe(false);
     expect(() => structuredClone(seen)).not.toThrow();
     expect(db.state.ctx.w.config.name).toBe('W');
@@ -385,7 +407,10 @@ describe('createHostDbStore', () => {
     ]);
     // The queued edits keep their selectors as they were: a later change to the store they came
     // from doesn't change what they address when they are saved.
-    setStore('sel', 'id', 'tb');
+    setStore((s) => {
+      s.sel.id = 'tb';
+    });
+    flush();
     await db.flush();
     const saved = (await db.readCommitted(['ctx:x'])).get('ctx:x') as Ctx;
     expect(saved.config.teams).toEqual([
@@ -400,9 +425,10 @@ describe('createHostDbStore', () => {
     await db.command('$create', { record: ctxRecord('x') }, ['ctx:x']);
     const seen: DbStatus[] = [];
     const dispose = createRoot((dispose) => {
-      createComputed(() => seen.push(db.status()));
+      createEffect(db.status, (s) => void seen.push(s));
       return dispose;
     });
+    flush();
     const published: DbStatus[] = [];
     const stop = db.engine.status.subscribe((s) => published.push(s));
     shared.failNext = Object.assign(new Error('full'), { name: 'QuotaExceededError' });
@@ -420,23 +446,62 @@ describe('createHostDbStore', () => {
     dispose();
   });
 
-  it('a computation that edits while a publish is taken in sees every snapshot in order', async () => {
-    const db = await openTab();
+  it('an effect that edits when the view changes sees every snapshot in order', async () => {
+    const db = await openTab({ settle: false });
     await db.command('$create', { record: ctxRecord('x') }, ['ctx:x']);
     const seasons: (number | undefined)[] = [];
     const dispose = createRoot((dispose) => {
-      createComputed(() => {
-        const season = db.state.ctx.x?.config.season;
-        seasons.push(season);
-        // A derived value kept in step from the view (what the host's effects do).
-        if (season !== undefined && season % 2 === 1) db.edit([set(C('x', 'season'), season + 1)]);
-      });
+      createEffect(
+        () => db.state.ctx.x?.config.season,
+        (season) => {
+          seasons.push(season);
+          // A derived value kept in step from the view (what the host's effects do).
+          if (season !== undefined && season % 2 === 1) db.edit([set(C('x', 'season'), season + 1)]);
+        },
+      );
       return dispose;
     });
+    flush();
     db.edit([set(C('x', 'season'), 1)]);
+    flush();
     expect(seasons).toEqual([undefined, 1, 2]);
     expect(db.state.ctx.x.config.season).toBe(2);
     expect(canon(db.state)).toBe(canon(db.engine.view.get()));
+    dispose();
+  });
+
+  it("an edit made while a scope runs is taken in: the store is the adapter's own state", async () => {
+    const db = await openTab({ settle: false });
+    await db.command('$create', { record: ctxRecord('x') }, ['ctx:x']);
+    const dispose = createRoot((dispose) => {
+      db.edit([set(C('x', 'season'), 7)]); // a component's setup, say: an owned scope
+      return dispose;
+    });
+    flush();
+    expect(db.state.ctx.x.config.season).toBe(7);
+    dispose();
+  });
+
+  it("shows a publish at Solid's next flush, and several publishes as one run", async () => {
+    const db = await openTab({ settle: false });
+    await db.command('$create', { record: ctxRecord('x') }, ['ctx:x']);
+    const seasons: (number | undefined)[] = [];
+    const dispose = createRoot((dispose) => {
+      createEffect(
+        () => db.state.ctx.x?.config.season,
+        (season) => void seasons.push(season),
+      );
+      return dispose;
+    });
+    flush();
+    db.edit([set(C('x', 'season'), 1)]);
+    expect(db.state.ctx.x.config.season).toBeUndefined(); // the store, before the flush…
+    expect(db.engine.view.get().ctx.x.config.season).toBe(1); // …and the engine, which has it at once
+    db.edit([set(C('x', 'season'), 2)]);
+    db.edit([set(C('x', 'season'), 3)]);
+    await Promise.resolve(); // Solid's own flush, a microtask after the first write
+    expect(db.state.ctx.x.config.season).toBe(3);
+    expect(seasons).toEqual([undefined, 3]);
     dispose();
   });
 
@@ -552,12 +617,13 @@ describe('createHostDbStore over any sequence of snapshots', () => {
     const store = createHostDbStore(engine);
     let runs = 0;
     const dispose = createRoot((dispose) => {
-      createComputed(() => {
+      watch(() => {
         canon(store.state);
         runs++;
       });
       return dispose;
     });
+    flush();
     for (let step = 0; step < 150; step++) {
       const before = runs;
       const ctx = root.ctx as Record<string, { id: string; tree: unknown }>;
@@ -566,10 +632,11 @@ describe('createHostDbStore over any sequence of snapshots', () => {
         r() < 0.1
           ? ({ ...root, index: { order: r() < 0.5 ? ['a', 'b'] : ['b', 'a'] } } as unknown as Root)
           : { ...root, ctx: { ...ctx, [id]: { ...ctx[id], tree: mutate(r, ctx[id].tree, 0) } } };
-      const prevCanon = canon(unwrap(store.state));
+      const prevCanon = canon(snapshot(store.state));
       publish(root);
-      expect(canon(unwrap(store.state))).toBe(canon(root));
-      // One batch per publish: at most one run, and one whenever the view changed. (Deleting a
+      flush();
+      expect(canon(snapshot(store.state))).toBe(canon(root));
+      // One write per publish: at most one run, and one whenever the view changed. (Deleting a
       // key that held undefined changes no canonical view but is a change of keys, as it is
       // for Solid's reconcile, so a run then is allowed.)
       expect(runs - before).toBeLessThanOrEqual(1);
@@ -577,9 +644,11 @@ describe('createHostDbStore over any sequence of snapshots', () => {
     }
     // And a context that comes and goes.
     publish({ ...root, ctx: { a: (root.ctx as Record<string, unknown>).a } } as Root);
+    flush();
     expect('b' in store.state.ctx).toBe(false);
-    batch(() => publish({ ...root }));
-    expect(canon(unwrap(store.state))).toBe(canon(root));
+    publish({ ...root });
+    flush();
+    expect(canon(snapshot(store.state))).toBe(canon(root));
     dispose();
   });
 });

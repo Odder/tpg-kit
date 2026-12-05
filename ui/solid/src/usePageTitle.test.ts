@@ -1,6 +1,6 @@
 // These pin what usePageTitle does. `document` is a stub: the hook only ever writes
 // document.title.
-import { createRoot, createSignal } from 'solid-js';
+import { createRoot, createSignal, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePageTitle } from './usePageTitle';
 
@@ -15,12 +15,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Mounts a "page" that calls usePageTitle, and returns its dispose. */
-const mount = (title: string | (() => string), siteName = SITE) =>
-  createRoot((dispose) => {
+/** Mounts a "page" that calls usePageTitle and lets it settle; returns its dispose. */
+const mount = (title: string | (() => string), siteName = SITE) => {
+  const dispose = createRoot((dispose) => {
     usePageTitle(title, siteName);
     return dispose;
   });
+  flush();
+  return dispose;
+};
 
 describe('usePageTitle', () => {
   it('titles the tab "<page> · <site name>" while mounted, and the bare site name after', () => {
@@ -48,13 +51,18 @@ describe('usePageTitle', () => {
     const dispose = mount(() => name());
     expect(doc.title).toBe('Loading · Example Site');
     setName('Season 3');
+    expect(doc.title).toBe('Loading · Example Site'); // at the next flush, like any effect
+    flush();
     expect(doc.title).toBe('Season 3 · Example Site');
     setName('');
+    flush();
     expect(doc.title).toBe('Example Site');
     setName('Season 4');
+    flush();
     dispose();
     expect(doc.title).toBe('Example Site');
     setName('Season 5'); // unmounted: the title stays put
+    flush();
     expect(doc.title).toBe('Example Site');
   });
 });

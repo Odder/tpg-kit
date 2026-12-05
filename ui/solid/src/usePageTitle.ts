@@ -1,4 +1,4 @@
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 
 /**
  * Sets `document.title` while the calling component is mounted, formatted as
@@ -16,13 +16,15 @@ import { createEffect, onCleanup } from 'solid-js';
  * (src/lib/leaderboard/page-meta.ts).
  */
 export function usePageTitle(title: string | (() => string), siteName: string) {
-  createEffect(() => {
-    const t = typeof title === 'function' ? title() : title;
-    document.title = t ? `${t} · ${siteName}` : siteName;
-  });
+  createEffect(
+    () => (typeof title === 'function' ? title() : title),
+    (t) => {
+      document.title = t ? `${t} · ${siteName}` : siteName;
+    },
+  );
   // Reset to the bare site name when leaving, so a page without its own title
   // never inherits a stale one.
-  onCleanup(() => {
+  onSettled(() => () => {
     document.title = siteName;
   });
 }
