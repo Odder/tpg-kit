@@ -50,8 +50,8 @@ const storage = (map: Map<string, string>) => ({
   removeItem: (k: string) => void map.delete(k),
   clear: () => map.clear(),
 });
-(globalThis as any).localStorage = storage(LS);
-(globalThis as any).sessionStorage = storage(new Map());
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: storage(LS) });
+Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, writable: true, value: storage(new Map()) });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

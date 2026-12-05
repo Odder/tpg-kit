@@ -41,8 +41,8 @@ describe('the host store keeps its stored names', () => {
     const session = new MapStorage();
     g.indexedDB = factory;
     g.IDBKeyRange = IDBKeyRange;
-    g.localStorage = local;
-    g.sessionStorage = session;
+    Object.defineProperty(g, 'localStorage', { configurable: true, writable: true, value: local });
+    Object.defineProperty(g, 'sessionStorage', { configurable: true, writable: true, value: session });
     local.setItem('tpg_host_v2', '1');
     const Real = globalThis.BroadcastChannel;
     const channels: string[] = [];

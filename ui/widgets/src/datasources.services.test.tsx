@@ -34,7 +34,8 @@ const mount = (view: () => unknown) => {
 const NO_PROVIDER = /useServices\(\) found no <ServicesProvider>/;
 const row = (name: string) =>
   [...document.querySelectorAll('.z-\\[9999\\] button')].find((b) => b.querySelector('span.text-sm')?.textContent === name) as HTMLElement | undefined;
-const field = () => document.querySelector('input[placeholder="Search players, community & files…"]') as HTMLInputElement | null;
+// By its property, not an attribute selector: jsdom 29's selector engine finds nothing for this value.
+const field = () => [...document.querySelectorAll('input')].find((input) => input.placeholder === 'Search players, community & files…') ?? null;
 
 /** The selection each kind of source leaves, as the picker stores it (its JSON, in this key order). */
 const SELECTIONS = {
