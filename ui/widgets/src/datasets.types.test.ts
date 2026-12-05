@@ -4,7 +4,7 @@
 // the store module itself (`roster={closest}`).
 import type { ClosestGroup, ClosestGroupMember, ClosestPlayer, PlayerData, Point, Team } from '@tpg-kit/geo';
 import type { JSX } from '@solidjs/web';
-import type { Accessor, createStore } from 'solid-js';
+import type { Accessor, StoreReturn } from 'solid-js';
 import { describe, expectTypeOf, it } from 'vitest';
 import type {
   DatasetsPlayers,
@@ -25,11 +25,11 @@ import type {
 // ─── the stores' exports, transcribed ───
 
 /** `export const [players, setPlayers] = createStore<ClosestPlayer[]>([])` */
-type OldPlayersStore = ReturnType<typeof createStore<ClosestPlayer[]>>;
+type OldPlayersStore = StoreReturn<ClosestPlayer[]>;
 /** `export const [groups, setGroups] = createStore<ClosestGroup[]>([])` */
-type OldGroupsStore = ReturnType<typeof createStore<ClosestGroup[]>>;
+type OldGroupsStore = StoreReturn<ClosestGroup[]>;
 /** `export const [teams, setTeams] = createStore<Team[]>([])` */
-type OldTeamsStore = ReturnType<typeof createStore<Team[]>>;
+type OldTeamsStore = StoreReturn<Team[]>;
 
 /** stores/closest.ts, the exports DatasetsPlayers read. */
 interface OldClosestPlayersExports {

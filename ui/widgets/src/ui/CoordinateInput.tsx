@@ -8,7 +8,7 @@
  */
 
 import type { JSX } from '@solidjs/web';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 import { Input } from '@tpg-kit/ui';
 
 export interface CoordinateInputProps {
@@ -44,7 +44,8 @@ const pickModeColorClasses = {
 };
 
 export function CoordinateInput(props: CoordinateInputProps) {
-  const [local, rest] = splitProps(props, [
+  const rest = omit(
+    props,
     'value',
     'onInput',
     'label',
@@ -56,32 +57,32 @@ export function CoordinateInput(props: CoordinateInputProps) {
     'pickModeColor',
     'showPickButton',
     'class',
-  ]);
+  );
 
   const handleInput: JSX.EventHandler<HTMLInputElement, InputEvent> = (e) => {
-    local.onInput(e.currentTarget.value);
+    props.onInput(e.currentTarget.value);
   };
 
-  const activeText = () => local.pickModeActiveText ?? 'Click map to set...';
-  const inactiveText = () => local.pickModeInactiveText ?? 'Pick from map';
-  const showButton = () => local.showPickButton !== false && local.onPickModeToggle;
-  const colorClass = () => pickModeColorClasses[local.pickModeColor ?? 'red'];
+  const activeText = () => props.pickModeActiveText ?? 'Click map to set...';
+  const inactiveText = () => props.pickModeInactiveText ?? 'Pick from map';
+  const showButton = () => props.showPickButton !== false && props.onPickModeToggle;
+  const colorClass = () => pickModeColorClasses[props.pickModeColor ?? 'red'];
 
   return (
-    <div class={local.class}>
+    <div class={props.class}>
       <div class={showButton() ? 'flex items-end gap-1' : ''}>
         <div class={showButton() ? 'flex-1' : ''}>
-          <Input label={local.label ?? ''} placeholder={local.placeholder ?? 'lat, lng'} value={local.value} onInput={handleInput} {...rest} />
+          <Input label={props.label ?? ''} placeholder={props.placeholder ?? 'lat, lng'} value={props.value} onInput={handleInput} {...rest} />
         </div>
 
         {showButton() && (
           <button
             type="button"
             class={`flex-shrink-0 p-2 rounded-lg transition-all ${
-              local.isPickMode ? colorClass() : 'bg-bg-tertiary text-text-secondary hover:text-text-primary hover:bg-bg-tertiary/80'
+              props.isPickMode ? colorClass() : 'bg-bg-tertiary text-text-secondary hover:text-text-primary hover:bg-bg-tertiary/80'
             }`}
-            onClick={local.onPickModeToggle}
-            title={local.isPickMode ? activeText() : inactiveText()}
+            onClick={props.onPickModeToggle}
+            title={props.isPickMode ? activeText() : inactiveText()}
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path

@@ -8,7 +8,7 @@
 // the Cyrillic "Лиса" (see translit.ts) so non-Latin names are reachable from a
 // Latin keyboard. Keyboard: ↑/↓ move, Enter picks, Esc closes.
 
-import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { listKey, PICKER_KEYS } from '@tpg-kit/base';
 import { compareNames, nameMatches } from '@tpg-kit/board';
 import { FlagName } from '@tpg-kit/ui';
@@ -46,11 +46,12 @@ export function PlayerCombobox(props: {
   const selectedLabel = () => props.options.find((o) => o.key === props.value)?.label ?? '';
 
   function openList() {
+    // The query is cleared in this same write, so the list is the whole sorted one.
     setQuery('');
     setHi(
       Math.max(
         0,
-        filtered().findIndex((o) => o.key === props.value),
+        sorted().findIndex((o) => o.key === props.value),
       ),
     );
     setOpen(true);
@@ -83,11 +84,13 @@ export function PlayerCombobox(props: {
   const onDocClick = (e: MouseEvent) => {
     if (rootEl && !rootEl.contains(e.target as Node)) close();
   };
-  document.addEventListener('mousedown', onDocClick);
-  onCleanup(() => document.removeEventListener('mousedown', onDocClick));
+  onSettled(() => {
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  });
 
   return (
-    <div class="lb-combo" classList={{ 'lb-combo-lg': props.large }} ref={rootEl}>
+    <div class={['lb-combo', { 'lb-combo-lg': props.large }]} ref={rootEl}>
       <button
         type="button"
         class="lb-combo-trigger"
@@ -121,8 +124,7 @@ export function PlayerCombobox(props: {
               {(o, i) => (
                 <button
                   type="button"
-                  class="lb-combo-opt"
-                  classList={{ 'lb-combo-opt-hi': i() === hi(), 'lb-combo-opt-on': o.key === props.value }}
+                  class={['lb-combo-opt', { 'lb-combo-opt-hi': i() === hi(), 'lb-combo-opt-on': o.key === props.value }]}
                   onMouseEnter={() => setHi(i())}
                   onClick={() => choose(o.key)}
                 >

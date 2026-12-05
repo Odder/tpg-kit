@@ -4,6 +4,7 @@
 // what the goldens recorded in localStorage (results-goldens.json: the same seeds and the same
 // drags): `tpg_lb_height_<key>`, the height in whole pixels.
 import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { recording } from '../../../../../tooling/vitest/goldens.test-utils';
 import goldenFile from '../../__fixtures__/results-goldens.json';
@@ -42,6 +43,7 @@ function mount(storage: Record<string, string>, props: { heightStorageKey?: stri
     pointer(handle(), 'pointerdown', from);
     pointer(document, 'pointermove', to);
     pointer(document, 'pointerup', to);
+    flush(); // the height shows at the flush after the release
   };
   return { control, dispose, list, drag };
 }

@@ -75,7 +75,8 @@ const communityBackend = useServices().api.community;
   options; the four one-argument functions are there too.
 - **`link`, the other** (D45's amendment). The widgets' nine links to other tools'
   pages ask it for the path instead of writing it in, through `InternalLink` (`src/InternalLink.tsx`,
-  internal to the package). With a path it is the router's `<A>` with every other prop passed on.
+  internal to the package). With a path it is a plain `<a href>` with every other prop passed on (the
+  router takes the click, [docs/solid.md](../../docs/solid.md#the-router)).
   With null it is the same content without the link: it keeps the text and hides
   nothing. A link in a sentence, or one that looks like a button, leaves its text alone, unstyled;
   a link that is a row or a card stays a `div` with the link's class, classList, style and title, so
@@ -120,6 +121,8 @@ control.signIn('owner'); control.mock.control.clock.advance(86_400_000); control
   `setSettings`, `signIn`, `signOut`, `syncAuth` (after changing the session through
   `mock.control`), `setTrackerImportedAt`, `setLocalFolderError` (fetchPlayers throws the real
   `LocalFolderError` with playerSource `'local'`), `setPlayers`, `setDatasets`, `calls()`, `storage()`.
+  A control that changes what the services read flushes Solid before it returns, so a test reads the
+  page straight after it.
 - Everything runs on the backend's clock (MOCK_EPOCH, 2030-03-14T12:00:00Z) and is synthetic (D24):
   the cast's names, `example.invalid`, public landmarks. `src/mock/mock.test.ts` pins every member.
 
@@ -222,7 +225,7 @@ CoordinateInput, and their two hooks. Defaults in brackets.
 
 | Export | What |
 |---|---|
-| `TargetCard` | Two prop shapes. **Many targets** (a page's target store): `targets: TargetEntry[]`, `onUpdateTarget(id, input)`, `onUpdateTargetLineEnd(id, input)`, `onAddTarget()`, `onRemoveTarget(id)`, `onClearAll?` (the confirmed "Remove all targets"), `activePickTargetId`, `activePickField` (`'coord'` · `'lineEnd'` · null), `onPickTarget(id, field)`, `onCancelPick()`. **One target** (the legacy pages): `value: Accessor<string>`, `onInput(value)`, `isPickMode`, `onPickModeToggle()`. Both: `title` [Target], `collapsible` [true], `storageKey` (the Card's remembered fold), `frameless` (a bare labelled section, no Card), `showModeSelector` with `targetMode: Accessor<TargetMode>`, `onTargetModeChange`, `circleRadius: Accessor<number>` (km) [500] and `onCircleRadiusChange(km)` (the radius is shown and typed in the user's unit), `onBulkImport(entries)` (paste many, recents, rounds), and `enableRoundImport` with `provenance: Accessor<RoundProvenance \| null>` and `onProvenanceChange` (also needs `onBulkImport`): sets targets only, never players. Four or more targets fold behind a summary; on a phone the input is a tap target that opens MobileSearchOverlay |
+| `TargetCard` | Two prop shapes. **Many targets** (a page's target store): `targets: TargetEntry[]`, `onUpdateTarget(id, input)`, `onUpdateTargetLineEnd(id, input)`, `onAddTarget()` (which returns the new, empty entry: the card fills it before the list shows it), `onRemoveTarget(id)`, `onClearAll?` (the confirmed "Remove all targets"), `activePickTargetId`, `activePickField` (`'coord'` · `'lineEnd'` · null), `onPickTarget(id, field)`, `onCancelPick()`. **One target** (the legacy pages): `value: Accessor<string>`, `onInput(value)`, `isPickMode`, `onPickModeToggle()`. Both: `title` [Target], `collapsible` [true], `storageKey` (the Card's remembered fold), `frameless` (a bare labelled section, no Card), `showModeSelector` with `targetMode: Accessor<TargetMode>`, `onTargetModeChange`, `circleRadius: Accessor<number>` (km) [500] and `onCircleRadiusChange(km)` (the radius is shown and typed in the user's unit), `onBulkImport(entries)` (paste many, recents, rounds), and `enableRoundImport` with `provenance: Accessor<RoundProvenance \| null>` and `onProvenanceChange` (also needs `onBulkImport`): sets targets only, never players. Four or more targets fold behind a summary; on a phone the input is a tap target that opens MobileSearchOverlay |
 | `CoordinateInput` | `value`, `onInput(value)`, `label?`, `placeholder` [lat, lng], `isPickMode?`, `onPickModeToggle?` (shows the pick button), `pickModeActiveText` [Click map to set...], `pickModeInactiveText` [Pick from map], `pickModeColor` (`'red'` · `'blue'` · `'purple'` · `'green'`) [red], `showPickButton` [true], `class` (the wrapper); every other prop goes to the `<input>` |
 | `ProvenanceBar` | `provenance`, `edited`, `rs` (a `RoundSource`), `onOpenSwitch()`: "game · S2 · R4 · live" with ◀ ▶ to the neighbouring rounds |
 | `createRoundSource({ provenance, onImport })` | The card's games: the official games and the community boards of servers the user is in, fetched lazily; `searchSources()`, `importCurrent(ref)`, `neighbor(±1)`, `syncToProvenance()` … (`RoundSource`) |
@@ -441,7 +444,7 @@ the remembered fold). Defaults in brackets.
 | `LiveBadge`, `SoonBadge` | `label?` [Live], `class?`; `class?` |
 | `SubmissionTag`, `SubStatus` | `status`: `'submitted'` · `'missing'` · `'none'` (nothing) |
 | `Stat`, `FormatChip` | `value` (a number, text or an element), `label`; `label` |
-| `OverviewCard` | `href` (an `http(s)://` link opens a new tab; anything else is the router's `<A>`; null, a page the site doesn't ship, is the card without a link), `accent`, `title`, `format`, `meta?`, `badge?`, `strip`, `footer?` |
+| `OverviewCard` | `href` (an `http(s)://` link opens a new tab; anything else is a plain `<a href>`, which the router takes; null, a page the site doesn't ship, is the card without a link), `accent`, `title`, `format`, `meta?`, `badge?`, `strip`, `footer?` |
 | `GameCard` | `game`, `seasons`, `rounds`, `active` (the live round, or null), `players?` [—], `accent?` [accent yellow], `format?` [Standard], `season?` (else the game's region label), `submission?`. Links to `link('games:game', { id })` (`/games/<id>`) |
 | `SeasonCard`, `SeasonWinner` | `href`, `season`, `rounds`, `active` (who's in the lead, or the winner), `winner` (`{ name, discordId, points }`; `undefined` while computing, `null` with no submissions), `estimate?` (a "~"), `accent?` [accent yellow] |
 | `PreGamePanel` | `roster` (`{ key, name }[]`): six faces, then "+N" |
@@ -463,7 +466,7 @@ so it throws once it shows the search. The rest need none.
 
 **What a site supplies for them**, beyond the list above:
 
-- **A router** above the cards that link (`<A>`): CommunityCsvCard (`csv:community`),
+- **A router** above the cards that link (an `<a href>`): CommunityCsvCard (`csv:community`),
   PublishFromEditorPicker (`csv:editor`), GameCard (`games:game`), StandingsTable and RoundLeaderboard
   (`games:player`), their paths from `services.link` (the recorded ones on the mock); and OverviewCard,
   SeasonCard and Hero's back link, at the `href` the page passes.

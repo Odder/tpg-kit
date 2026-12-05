@@ -1,7 +1,7 @@
 // createTargetStore keeps its targets in the storage it's given: it reads and writes that storage,
 // the legacy keys included, and never the localStorage global. The goldens
 // (target-store.equivalence.test.tsx) pin what it keeps and how; this pins where.
-import { createRoot } from 'solid-js';
+import { createRoot, flush } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createTargetStore, type WidgetStorage } from './index';
 
@@ -34,24 +34,25 @@ describe('createTargetStore', () => {
       tpg_closest_targets: JSON.stringify([{ id: 'mine', input: EIFFEL, lineEndInput: '' }]),
       tpg_closest_target_mode: JSON.stringify({ mode: 'line', circleRadius: 40 }),
     });
-    await createRoot(async (dispose) => {
-      const s = createTargetStore('tpg_closest', storage);
-      s.loadTargets();
-      s.loadTargetModeSettings();
-      expect(s.targets.map((t) => t.id)).toEqual(['mine']);
-      expect([s.targetMode(), s.circleRadius()]).toEqual(['line', 40]);
-      s.updateTargetLineEnd('mine', COLOSSEUM);
-      s.setTargetMode('point');
-      s.saveTargetModeSettings();
-      s.setProvenance({ kind: 'board', slug: 'example-board', title: 'Example board', index: 2, live: false, sig: 'sig-a' });
-      await settle();
-      expect(JSON.parse(map.get('tpg_closest_targets')!)).toEqual([{ id: 'mine', input: EIFFEL, lineEndInput: COLOSSEUM }]);
-      expect(JSON.parse(map.get('tpg_closest_target_mode')!)).toEqual({ mode: 'point', circleRadius: 40 });
-      expect(JSON.parse(map.get('tpg_closest_target_prov')!)).toMatchObject({ kind: 'board', slug: 'example-board' });
-      s.setProvenance(null);
-      expect(map.has('tpg_closest_target_prov')).toBe(false);
-      dispose();
-    });
+    // The store is made under a root, as a page makes it at its setup, and used from outside it,
+    // as a page's handlers do: a write from inside the root's own run is refused.
+    const [s, dispose] = createRoot((d) => [createTargetStore('tpg_closest', storage), d] as const);
+    s.loadTargets();
+    s.loadTargetModeSettings();
+    flush();
+    expect(s.targets.map((t) => t.id)).toEqual(['mine']);
+    expect([s.targetMode(), s.circleRadius()]).toEqual(['line', 40]);
+    s.updateTargetLineEnd('mine', COLOSSEUM);
+    s.setTargetMode('point');
+    s.saveTargetModeSettings();
+    s.setProvenance({ kind: 'board', slug: 'example-board', title: 'Example board', index: 2, live: false, sig: 'sig-a' });
+    await settle();
+    expect(JSON.parse(map.get('tpg_closest_targets')!)).toEqual([{ id: 'mine', input: EIFFEL, lineEndInput: COLOSSEUM }]);
+    expect(JSON.parse(map.get('tpg_closest_target_mode')!)).toEqual({ mode: 'point', circleRadius: 40 });
+    expect(JSON.parse(map.get('tpg_closest_target_prov')!)).toMatchObject({ kind: 'board', slug: 'example-board' });
+    s.setProvenance(null);
+    expect(map.has('tpg_closest_target_prov')).toBe(false);
+    dispose();
     expect(JSON.stringify({ ...localStorage })).toBe(before);
   });
 
@@ -60,18 +61,18 @@ describe('createTargetStore', () => {
     localStorage.setItem('tpg_targets', JSON.stringify([{ id: 'global', input: COLOSSEUM }]));
     const closest = memory({ tpg_target_coords: EIFFEL, tpg_closest_line_end: COLOSSEUM });
     const midpoint = memory({ tpg_targets: JSON.stringify([{ id: 'shared', input: EIFFEL, lineEndInput: COLOSSEUM }]) });
-    await createRoot(async (dispose) => {
-      const a = createTargetStore('tpg_closest', closest.storage);
-      const b = createTargetStore('tpg_midpoint', midpoint.storage);
-      a.loadTargets();
-      b.loadTargets();
-      expect(a.targets.map((t) => [t.input, t.lineEndInput])).toEqual([[EIFFEL, COLOSSEUM]]);
-      expect(b.targets.map((t) => [t.id, t.input, t.lineEndInput])).toEqual([['shared', EIFFEL, '']]);
-      await settle();
-      expect(JSON.parse(closest.map.get('tpg_closest_targets')!)).toMatchObject([{ input: EIFFEL, lineEndInput: COLOSSEUM }]);
-      expect(JSON.parse(midpoint.map.get('tpg_midpoint_targets')!)).toEqual([{ id: 'shared', input: EIFFEL, lineEndInput: '' }]);
-      dispose();
-    });
+    const [a, b, dispose] = createRoot(
+      (d) => [createTargetStore('tpg_closest', closest.storage), createTargetStore('tpg_midpoint', midpoint.storage), d] as const,
+    );
+    a.loadTargets();
+    b.loadTargets();
+    flush();
+    expect(a.targets.map((t) => [t.input, t.lineEndInput])).toEqual([[EIFFEL, COLOSSEUM]]);
+    expect(b.targets.map((t) => [t.id, t.input, t.lineEndInput])).toEqual([['shared', EIFFEL, '']]);
+    await settle();
+    expect(JSON.parse(closest.map.get('tpg_closest_targets')!)).toMatchObject([{ input: EIFFEL, lineEndInput: COLOSSEUM }]);
+    expect(JSON.parse(midpoint.map.get('tpg_midpoint_targets')!)).toEqual([{ id: 'shared', input: EIFFEL, lineEndInput: '' }]);
+    dispose();
     expect(localStorage.getItem('tpg_closest_targets')).toBeNull();
     expect(localStorage.getItem('tpg_midpoint_targets')).toBeNull();
   });

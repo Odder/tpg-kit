@@ -22,16 +22,11 @@ export interface ImportModalProps {
 
 export function ImportModal(props: ImportModalProps) {
   const { formatDistance } = useServices().settings;
-  const [checked, setChecked] = createSignal<Set<string>>(new Set());
-
   // The link's sections: @tpg-kit/links' describeURLState.
-  const sections = createMemo(() => {
-    if (!props.state) return [];
-    const s = describeURLState(props.state, formatDistance);
-    // Auto-check all on open
-    setChecked(new Set(s.map((sec) => sec.id)));
-    return s;
-  });
+  const sections = createMemo(() => (props.state ? describeURLState(props.state, formatDistance) : []));
+
+  // Auto-check all on open: whenever the sections are worked out again, all of them are checked.
+  const [checked, setChecked] = createSignal<Set<string>>(() => new Set(sections().map((sec) => sec.id)));
 
   const groups = createMemo(() => {
     const map = new Map<string, URLStateSection[]>();

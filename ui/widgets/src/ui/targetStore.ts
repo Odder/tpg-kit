@@ -47,8 +47,19 @@ export function createTargetStore(storagePrefix: string, storage: WidgetStorage)
 
   const [targets, setTargets] = createStore<TargetEntry[]>([createEmptyTarget()]);
 
-  const [targetMode, setTargetMode] = createSignal<TargetMode>('point');
-  const [circleRadius, setCircleRadius] = createSignal(500);
+  // The mode and the radius, each twice: in a signal for what renders from it, and in `now` for
+  // saveTargetModeSettings, which a page calls straight after setting one, before the signal shows it.
+  const now: StoredTargetMode = { mode: 'point', circleRadius: 500 };
+  const [targetMode, setTargetModeSignal] = createSignal<TargetMode>(now.mode);
+  const [circleRadius, setCircleRadiusSignal] = createSignal(now.circleRadius);
+  function setTargetMode(mode: TargetMode) {
+    now.mode = mode;
+    setTargetModeSignal(mode);
+  }
+  function setCircleRadius(km: number) {
+    now.circleRadius = km;
+    setCircleRadiusSignal(km);
+  }
 
   // Round provenance lives with the targets: pages sharing this store (e.g.
   // midpoint single + multi) see the same "imported from round X" state.
@@ -72,58 +83,64 @@ export function createTargetStore(storagePrefix: string, storage: WidgetStorage)
   });
 
   // ========== CRUD ==========
+  //
+  // Each change queues its save: the write shows at Solid's flush, a microtask that was queued
+  // before the save's, so saveTargets reads the list with the change in it.
 
-  function addTarget() {
-    setTargets((prev) => [...prev, createEmptyTarget()]);
+  /** Adds an empty target and returns it: the list shows it at the next flush. */
+  function addTarget(): TargetEntry {
+    const added = createEmptyTarget();
+    setTargets((list) => {
+      list.push(added);
+    });
     queueMicrotask(saveTargets);
+    return added;
   }
 
   function removeTarget(id: string) {
     if (targets.length <= 1) return;
-    setTargets((prev) => prev.filter((t) => t.id !== id));
+    setTargets((list) => {
+      const i = list.findIndex((t) => t.id === id);
+      if (i >= 0) list.splice(i, 1);
+    });
     queueMicrotask(saveTargets);
+  }
+
+  /** Changes the target with this id, in place. */
+  function patchTarget(id: string, patch: Partial<TargetEntry>) {
+    setTargets((list) => {
+      for (const t of list) if (t.id === id) Object.assign(t, patch);
+    });
   }
 
   /** Remove every target at once, leaving a single empty entry to type into. */
   function clearTargets() {
-    setTargets([createEmptyTarget()]);
+    setTargets(() => [createEmptyTarget()]);
     setProvenance(null);
     queueMicrotask(saveTargets);
   }
 
   function updateTargetInput(id: string, input: string) {
     const coord = parseCoordinate(input);
-    setTargets(
-      (t) => t.id === id,
-      (prev) => ({ ...prev, input, coord }),
-    );
+    patchTarget(id, { input, coord });
     queueMicrotask(saveTargets);
   }
 
   function updateTargetLineEnd(id: string, input: string) {
     const lineEnd = parseCoordinate(input);
-    setTargets(
-      (t) => t.id === id,
-      (prev) => ({ ...prev, lineEndInput: input, lineEnd }),
-    );
+    patchTarget(id, { lineEndInput: input, lineEnd });
     queueMicrotask(saveTargets);
   }
 
   function setTargetCoord(id: string, coord: Coordinate) {
     const input = formatCoordinate(coord.lat, coord.lng, 6);
-    setTargets(
-      (t) => t.id === id,
-      (prev) => ({ ...prev, input, coord }),
-    );
+    patchTarget(id, { input, coord });
     queueMicrotask(saveTargets);
   }
 
   function setTargetLineEndCoord(id: string, coord: Coordinate) {
     const input = formatCoordinate(coord.lat, coord.lng, 6);
-    setTargets(
-      (t) => t.id === id,
-      (prev) => ({ ...prev, lineEndInput: input, lineEnd: coord }),
-    );
+    patchTarget(id, { lineEndInput: input, lineEnd: coord });
     queueMicrotask(saveTargets);
   }
 
@@ -135,7 +152,7 @@ export function createTargetStore(storagePrefix: string, storage: WidgetStorage)
       lineEndInput: e.lineEndInput,
       lineEnd: parseCoordinate(e.lineEndInput),
     }));
-    setTargets(restored);
+    setTargets(() => restored);
     queueMicrotask(saveTargets);
   }
 
@@ -156,11 +173,7 @@ export function createTargetStore(storagePrefix: string, storage: WidgetStorage)
 
   function saveTargetModeSettings() {
     try {
-      const data: StoredTargetMode = {
-        mode: targetMode(),
-        circleRadius: circleRadius(),
-      };
-      storage.setItem(TARGET_MODE_KEY, JSON.stringify(data));
+      storage.setItem(TARGET_MODE_KEY, JSON.stringify(now));
     } catch (e) {
       console.warn('Failed to save target mode settings:', e);
     }
@@ -183,7 +196,7 @@ export function createTargetStore(storagePrefix: string, storage: WidgetStorage)
             lineEndInput: d.lineEndInput || '',
             lineEnd: parseCoordinate(d.lineEndInput || ''),
           }));
-          setTargets(restored);
+          setTargets(() => restored);
           return;
         }
       }
@@ -205,7 +218,7 @@ export function createTargetStore(storagePrefix: string, storage: WidgetStorage)
             entry.lineEndInput = oldLineEnd;
             entry.lineEnd = parseCoordinate(oldLineEnd);
           }
-          setTargets([entry]);
+          setTargets(() => [entry]);
           queueMicrotask(saveTargets);
         }
       }
@@ -223,7 +236,7 @@ export function createTargetStore(storagePrefix: string, storage: WidgetStorage)
               lineEndInput: '',
               lineEnd: null,
             }));
-            setTargets(restored);
+            setTargets(() => restored);
             queueMicrotask(saveTargets);
           }
         }

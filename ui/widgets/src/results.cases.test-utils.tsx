@@ -18,7 +18,7 @@
 // a formatter shows through toLocaleString() reaches 1,000 (distances included, in either unit), so
 // the recordings don't depend on the machine's locale.
 import type { JSX } from '@solidjs/web';
-import { createSignal, For, Show } from 'solid-js';
+import { createSignal, For, Show, untrack } from 'solid-js';
 import { $, $$, type Case, click, type Log, typeInto } from './equiv.test-utils';
 import type { createMockServices as CreateMockServices, MockServicesControl, MockServicesOptions } from './mock';
 import type { Services } from './services';
@@ -882,7 +882,8 @@ export function cases(k: Kit): Case[] {
     };
     const Inside = (p: { log: Log }) => {
       const ctx = k.useLeaderboard();
-      p.log(`inside: ${JSON.stringify([ctx.selectedIndex(), ctx.highlightCount, ctx.accentColor])}`);
+      // logged once, as the component is made: what the context holds then, on purpose not followed
+      p.log(`inside: ${JSON.stringify(untrack(() => [ctx.selectedIndex(), ctx.highlightCount, ctx.accentColor]))}`);
       return (
         <button type="button" class="inside" onClick={() => ctx.select(4)}>
           select the fifth

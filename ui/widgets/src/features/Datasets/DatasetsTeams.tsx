@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, onCleanup, type SetStoreFunction, Show } from 'solid-js';
+import { createEffect, createSignal, For, Show, type StoreSetter } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { SmartInput, type SmartInputRow } from '@tpg-kit/ui';
 import { EntityCard } from './EntityCard';
@@ -16,7 +16,7 @@ import type { PlayerData, Team } from '@tpg-kit/geo';
  */
 export interface TeamsRoster {
   teams: Team[];
-  setTeams: SetStoreFunction<Team[]>;
+  setTeams: StoreSetter<Team[]>;
   addTeam(team?: Team): Team;
   removeTeam(id: string): void;
   updateTeamPlayer(teamId: string, player: 'A' | 'B', data: Partial<PlayerData>): void;
@@ -103,9 +103,7 @@ export function DatasetsTeams(props: DatasetsTeamsProps) {
   const [importing, setImporting] = createSignal(false);
   let matchTimer: ReturnType<typeof setTimeout> | undefined;
 
-  createEffect(() => {
-    const text = raw();
-    clearTimeout(matchTimer);
+  createEffect(raw, (text) => {
     if (!text.trim()) {
       setRowMatches([]);
       return;
@@ -122,8 +120,8 @@ export function DatasetsTeams(props: DatasetsTeamsProps) {
         setMatching(false);
       }
     }, 300);
+    return () => clearTimeout(matchTimer);
   });
-  onCleanup(() => clearTimeout(matchTimer));
 
   async function teamsFromMatches(startIndex: number): Promise<Team[]> {
     const valid = rowMatches().filter(isValidTeamMatch);
@@ -151,7 +149,11 @@ export function DatasetsTeams(props: DatasetsTeamsProps) {
     setImporting(true);
     try {
       const newTeams = await teamsFromMatches(replace ? 0 : teams.length);
-      setTeams(replace ? newTeams : [...teams, ...newTeams]);
+      if (replace) setTeams(() => newTeams);
+      else
+        setTeams((list) => {
+          list.push(...newTeams);
+        });
       queueMicrotask(() => saveTeamsToStorage());
     } catch (e) {
       console.error('[DatasetsTeams] failed to import teams:', e);

@@ -12,7 +12,7 @@
  * content is persisted per-picker and can't reliably reload elsewhere.
  */
 import { type JSX, Portal } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, flush, For, onSettled, Show } from 'solid-js';
 import { InternalLink } from '../InternalLink';
 import { useIsMobile } from '@tpg-kit/solid';
 import { MobileSearchOverlay } from '@tpg-kit/ui';
@@ -203,8 +203,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
 
   // Re-fetch the community list whenever auth state changes — anonymous
   // and authenticated users see different sets (own private + list-allowed).
-  createEffect(() => {
-    const token = accessToken();
+  createEffect(accessToken, (token) => {
     void (async () => {
       try {
         const list = await communityBackend.listCsvs(token);
@@ -215,8 +214,12 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
     })();
   });
 
+  // Whether the players are being asked for, outside Solid: two opens in one task (a focus and its
+  // click) both get here before `usersLoading` shows the first one's write.
+  let usersRequested = false;
   async function loadUsers() {
-    if (users().length > 0 || usersLoading()) return;
+    if (users().length > 0 || usersRequested) return;
+    usersRequested = true;
     setUsersLoading(true);
     setUsersError(null);
     // Warm the Discord alias map (offline-first) so aliases of one person
@@ -238,6 +241,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
         setUsersError('Failed to load players.');
       }
     } finally {
+      usersRequested = false;
       setUsersLoading(false);
     }
   }
@@ -400,7 +404,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
 
   // ------------------------------------------------------------ restore
 
-  onMount(() => {
+  onSettled(() => {
     // Preload location boundaries in background
     preloadBoundaries();
 
@@ -434,12 +438,14 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
 
   // Load an externally-requested user (e.g. an imported deep link) and reflect
   // it in the control. Runs after mount, so it overrides any restored selection.
-  createEffect(() => {
-    const req = props.userRequest;
-    if (!req) return;
-    void loadPlayer(req.id, req.name, { recent: true });
-    props.onUserRequestConsumed?.();
-  });
+  createEffect(
+    () => props.userRequest,
+    (req) => {
+      if (!req) return;
+      void loadPlayer(req.id, req.name, { recent: true });
+      props.onUserRequestConsumed?.();
+    },
+  );
 
   // ------------------------------------------------ editor files live-sync
 
@@ -450,7 +456,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
     return files.map((f) => `${f.id}:${f.modifiedAt}:${f.pointCount}`).join('|');
   }
 
-  createEffect(() => {
+  onSettled(() => {
     function refreshEditorFiles(): EditorFile[] {
       const files = loadEditorFiles();
       const signature = getEditorFilesSignature(files);
@@ -484,10 +490,10 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
       }
     }, 2000);
 
-    onCleanup(() => {
+    return () => {
       window.removeEventListener('storage', handleStorageChange);
       clearInterval(interval);
-    });
+    };
   });
 
   // ------------------------------------------------------------ dropdown
@@ -511,10 +517,6 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
     setHighlightIndex(-1);
   }
 
-  createEffect(() => {
-    if (open() && !isMobile()) updateDropdownPosition();
-  });
-
   function handleClickOutside(e: MouseEvent) {
     const target = e.target as Node;
     if (inputRef && !inputRef.contains(target) && dropdownRef && !dropdownRef.contains(target)) {
@@ -522,22 +524,22 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
     }
   }
 
-  createEffect(() => {
-    if (open() && !isMobile()) {
+  // While the anchored dropdown is open: placed under the field, and kept there.
+  createEffect(
+    () => open() && !isMobile(),
+    (anchored) => {
+      if (!anchored) return;
+      updateDropdownPosition();
       document.addEventListener('click', handleClickOutside);
       window.addEventListener('scroll', updateDropdownPosition, true);
       window.addEventListener('resize', updateDropdownPosition);
-    } else {
-      document.removeEventListener('click', handleClickOutside);
-      window.removeEventListener('scroll', updateDropdownPosition, true);
-      window.removeEventListener('resize', updateDropdownPosition);
-    }
-    onCleanup(() => {
-      document.removeEventListener('click', handleClickOutside);
-      window.removeEventListener('scroll', updateDropdownPosition, true);
-      window.removeEventListener('resize', updateDropdownPosition);
-    });
-  });
+      return () => {
+        document.removeEventListener('click', handleClickOutside);
+        window.removeEventListener('scroll', updateDropdownPosition, true);
+        window.removeEventListener('resize', updateDropdownPosition);
+      };
+    },
+  );
 
   // --------------------------------------------------------- result model
 
@@ -684,9 +686,9 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
     setQuery(current?.name ?? '');
     openDropdown();
     if (isMobile()) {
-      // Solid renders the overlay synchronously on setOpen — focusing here
-      // stays inside the tap gesture, which is what makes iOS show the
-      // keyboard for a programmatic focus.
+      // iOS shows the keyboard only for a focus made inside the tap, and the overlay mounts when
+      // Solid flushes: flush now, so its input is there to focus before the tap is over.
+      flush();
       overlayInputRef?.focus();
       overlayInputRef?.select();
     } else {
@@ -700,6 +702,8 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
   /** Mobile: open the full-screen overlay from the (input-less) tap target. */
   function openMobileSearch() {
     openDropdown();
+    // As in startEditing: the overlay's input is there to focus only once Solid has flushed.
+    flush();
     overlayInputRef?.focus();
   }
 
@@ -708,8 +712,8 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
    * overlay. `large` bumps rows to comfortable touch-target heights.
    */
   function ListContent(p: { large?: boolean }) {
-    const rowPad = p.large ? 'px-3 py-2.5 min-h-[44px]' : 'px-3 py-1.5';
-    const uploadPad = p.large ? 'px-3 py-3 min-h-[48px]' : 'px-3 py-2';
+    const rowPad = () => (p.large ? 'px-3 py-2.5 min-h-[44px]' : 'px-3 py-1.5');
+    const uploadPad = () => (p.large ? 'px-3 py-3 min-h-[48px]' : 'px-3 py-2');
     return (
       <>
         {/* Searching players you imported? Say so when that dataset has gone
@@ -757,7 +761,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
                   const flatIdx = () => section.start + i();
                   return (
                     <button
-                      class={`w-full flex items-center gap-2 ${rowPad} text-left transition-colors ${
+                      class={`w-full flex items-center gap-2 ${rowPad()} text-left transition-colors ${
                         highlightIndex() === flatIdx() ? 'bg-accent-blue/15' : 'hover:bg-white/5'
                       }`}
                       onClick={item.select}
@@ -781,7 +785,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
 
         {/* Pinned upload action */}
         <button
-          class={`w-full flex items-center gap-2 ${uploadPad} text-left text-sm font-medium border-t border-white/5 transition-colors ${
+          class={`w-full flex items-center gap-2 ${uploadPad()} text-left text-sm font-medium border-t border-white/5 transition-colors ${
             highlightIndex() === sections().total ? 'bg-accent-blue/15 text-text-primary' : 'text-text-secondary hover:text-text-primary hover:bg-white/5'
           }`}
           onClick={() => {

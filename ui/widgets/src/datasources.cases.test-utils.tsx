@@ -17,7 +17,7 @@
 //
 // All synthetic (D24): the mock's cast, datasets and CSVs; public landmarks for coordinates;
 // example.invalid. No number shown through toLocaleString() reaches 1,000.
-import { MemoryRouter } from '@solidjs/router';
+import { routed } from './router.test-utils';
 import type { JSX } from '@solidjs/web';
 import { createSignal, onCleanup } from 'solid-js';
 import { $, $$, type Case, click, key, type Log, type Step, typeInto } from './equiv.test-utils';
@@ -269,7 +269,7 @@ export function cases(k: Kit): Case[] {
     (view: (log: Log) => JSX.Element, options: MockServicesOptions = {}, setup?: (c: Control) => void, wrap?: (s: Services) => Services) =>
     (log: Log) => {
       const s = services(k, log, options, setup, wrap);
-      return <MemoryRouter root={() => <k.Provide services={s}>{view(log)}</k.Provide>} />;
+      return routed(() => <k.Provide services={s}>{view(log)}</k.Provide>);
     };
 
   // ─── DataSourcePicker ───

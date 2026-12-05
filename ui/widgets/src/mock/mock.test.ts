@@ -9,7 +9,7 @@ import { LocalFolderError } from '@tpg-kit/browser/players';
 import { EDITOR_FILES_KEY } from '@tpg-kit/browser/datasets';
 import { createMockApi, MOCK_EPOCH } from '@tpg-kit/client/mock';
 import { matchPlayersToUsers, parseExcelPlayers } from '@tpg-kit/import';
-import { createEffect, createRoot } from 'solid-js';
+import { createEffect, createRoot, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 import { createMockServices, DEFAULT_MAP_THEME, MOCK_DATASETS, MOCK_PLAYERS } from './index';
 
@@ -103,11 +103,20 @@ describe('settings', () => {
     const { services, control } = createMockServices({ settings: { playerSource: 'local' } });
     const seen: string[] = [];
     const dispose = createRoot((d) => {
-      createEffect(() => seen.push(`${services.settings.playerSource()} ${services.settings.formatDistance(0.5)}`));
+      createEffect(
+        () => `${services.settings.playerSource()} ${services.settings.formatDistance(0.5)}`,
+        (line) => {
+          seen.push(line);
+        },
+      );
       return d;
     });
+    // an effect runs at the flush after it's made, and again at the flush after each change
+    flush();
     control.setSettings({ playerSource: 'tracker' });
+    flush();
     control.setSettings({ distanceUnit: 'smoots' });
+    flush();
     dispose();
     expect(seen).toEqual(['local 500 m', 'tracker 500 m', 'tracker 294 smoots']);
   });
@@ -146,25 +155,34 @@ describe('auth (the backend’s session)', () => {
     const { services, control } = createMockServices();
     const seen: (string | null)[] = [];
     const dispose = createRoot((d) => {
-      createEffect(() =>
-        seen.push(
+      createEffect(
+        () =>
           services.auth
             .myTpgServers()
             .map((s) => s.label)
             .join('+') || null,
-        ),
+        (labels) => {
+          seen.push(labels);
+        },
       );
       return d;
     });
+    // The accessors have a control's change at once; the effect runs at the flush after it.
+    flush();
     control.signIn('owner');
     expect(services.auth.accessToken()).not.toBeNull();
+    flush();
     control.signIn('noScope'); // signed in, but no guild data: not in any server
     expect(services.auth.accessToken()).not.toBeNull();
+    flush();
     control.signOut();
     expect(services.auth.accessToken()).toBeNull();
+    flush();
     control.mock.control.signIn('admin');
     expect(services.auth.accessToken()).toBeNull();
+    flush();
     control.syncAuth();
+    flush();
     dispose();
     // noScope: signed in without guild data; signing out re-runs it too (the session changed)
     expect(seen).toEqual([null, 'SERVER-A+SERVER-B', null, null, 'SERVER-B']);

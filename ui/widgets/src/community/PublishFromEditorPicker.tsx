@@ -10,7 +10,7 @@
 // human label. Validation/canonicalization happens here so the host page
 // only ever receives a clean payload.
 
-import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { createSignal, For, onSettled, Show } from 'solid-js';
 import { InternalLink } from '../InternalLink';
 import { validateCommunityCsv } from '@tpg-kit/import';
 import { pointsToPublishCsv } from '@tpg-kit/import';
@@ -71,17 +71,14 @@ export function PublishFromEditorPicker(props: PublishFromEditorPickerProps) {
   };
 
   // Keep the list fresh (edits in another tab, old editor files being copied over).
-  let pollInterval: number | null = null;
-  onMount(() => {
+  onSettled(() => {
     void migrateLegacyFiles().then(() => setDatasets(loadDatasetIndex()));
-    pollInterval = window.setInterval(() => {
+    const pollInterval = window.setInterval(() => {
       const fresh = loadDatasetIndex();
       const sig = (list: DatasetMeta[]) => list.map((d) => `${d.id}:${d.modifiedAt}`).join(',');
       if (sig(fresh) !== sig(datasets())) setDatasets(fresh);
     }, 2000);
-  });
-  onCleanup(() => {
-    if (pollInterval) window.clearInterval(pollInterval);
+    return () => window.clearInterval(pollInterval);
   });
 
   return (

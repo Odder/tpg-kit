@@ -22,7 +22,7 @@
 // `Save changes` is only visible when the working state differs from the
 // last-saved state.
 
-import { batch, createEffect, createMemo, createSignal, For, on, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import type { User } from '@tpg-kit/import';
 import { UserSearch } from '../UserSearch';
 import type { Visibility } from '@tpg-kit/client';
@@ -81,29 +81,15 @@ function arraysEqual(a: readonly string[], b: readonly string[]): boolean {
 }
 
 export function VisibilityPanel(props: VisibilityPanelProps) {
-  const [visibility, setVisibility] = createSignal<Visibility>(props.initialVisibility);
-  const [allowedIds, setAllowedIds] = createSignal<string[]>(props.initialAllowedUsers);
+  // The working state follows the last saved state: whenever the parent ships a new one (the
+  // post-save refresh passes the freshly returned meta), all three start over from it together.
+  const saved = createMemo(() => ({ visibility: props.initialVisibility, allowedUsers: props.initialAllowedUsers }));
+  const [visibility, setVisibility] = createSignal<Visibility>(() => saved().visibility);
+  const [allowedIds, setAllowedIds] = createSignal<string[]>(() => saved().allowedUsers);
+  const [pasteError, setPasteError] = createSignal<string | null>(() => (saved(), null));
   const [showPaste, setShowPaste] = createSignal(false);
   const [pasteId, setPasteId] = createSignal('');
-  const [pasteError, setPasteError] = createSignal<string | null>(null);
   const [collapsed, setCollapsed] = createSignal(true);
-
-  // Re-sync internal state whenever the parent ships a new "saved" state.
-  // This handles the post-save refresh — the parent passes the freshly
-  // returned meta as the new initial values and we adopt them.
-  createEffect(
-    on(
-      () => [props.initialVisibility, props.initialAllowedUsers] as const,
-      ([nextVis, nextAllowed]) => {
-        batch(() => {
-          setVisibility(nextVis);
-          setAllowedIds(nextAllowed);
-          setPasteError(null);
-        });
-      },
-      { defer: true },
-    ),
-  );
 
   const isDirty = createMemo(() => {
     if (visibility() !== props.initialVisibility) return true;
@@ -172,7 +158,7 @@ export function VisibilityPanel(props: VisibilityPanelProps) {
         type="button"
         class="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-white/[0.03] transition-colors"
         onClick={() => setCollapsed((c) => !c)}
-        aria-expanded={!collapsed()}
+        aria-expanded={collapsed() ? 'false' : 'true'}
       >
         <div class="flex items-center gap-2 min-w-0">
           <h3 class="text-sm font-semibold text-text-primary">Who can see this?</h3>

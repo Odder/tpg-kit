@@ -7,8 +7,10 @@
 // - which widgets need a provider: the picker, UserSearch and the notice do; PolygonFilter doesn't,
 //   and reads only the filter it's given (it was a store: one per page);
 // - the entry's exports.
-import { MemoryRouter } from '@solidjs/router';
+import { mounting } from './throws.test-utils';
+import { routed } from './router.test-utils';
 import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { recording } from '../../../tooling/vitest/goldens.test-utils';
 import goldenFile from './__fixtures__/datasources-goldens.json';
@@ -31,7 +33,7 @@ const mount = (view: () => unknown) => {
   // biome-ignore lint/suspicious/noExplicitAny: a test view returns whatever JSX it builds.
   return render(view as any, root);
 };
-const NO_PROVIDER = /useServices\(\) found no <ServicesProvider>/;
+const NO_PROVIDER = /<ServicesProvider> provides them; .* has no provider above this read/;
 const row = (name: string) =>
   [...document.querySelectorAll('.z-\\[9999\\] button')].find((b) => b.querySelector('span.text-sm')?.textContent === name) as HTMLElement | undefined;
 // By its property, not an attribute selector: jsdom 29's selector engine finds nothing for this value.
@@ -63,18 +65,16 @@ describe('the stored selection: tpg_selection_<key>, in the JSON browsers alread
 
   /** The picker over the mock's in-memory storage (its default): localStorage must stay empty. */
   function picker(services: Services, loaded: string[] = []) {
-    return mount(() => (
-      <MemoryRouter
-        root={() => (
-          <ServicesProvider services={services}>
-            <DataSourcePicker
-              storageKey="k"
-              onDataLoaded={(points: unknown[], source: string, name: string) => loaded.push(`${source} ${name} ${points.length}`)}
-            />
-          </ServicesProvider>
-        )}
-      />
-    ));
+    return mount(() =>
+      routed(() => (
+        <ServicesProvider services={services}>
+          <DataSourcePicker
+            storageKey="k"
+            onDataLoaded={(points: unknown[], source: string, name: string) => loaded.push(`${source} ${name} ${points.length}`)}
+          />
+        </ServicesProvider>
+      )),
+    );
   }
   const pick = async (name: string) => {
     field()!.focus();
@@ -182,9 +182,9 @@ function filter(fileName: string | null, polygons: number): PolygonFilterWidgetS
 
 describe('what needs the services', () => {
   it('the picker, UserSearch and the notice throw without a provider', () => {
-    expect(() => mount(() => <MemoryRouter root={() => <DataSourcePicker onDataLoaded={() => {}} />} />)).toThrow(NO_PROVIDER);
-    expect(() => mount(() => <MemoryRouter root={() => <UserSearch onSelect={() => {}} />} />)).toThrow(NO_PROVIDER);
-    expect(() => mount(() => <TrackerPausedNotice />)).toThrow(NO_PROVIDER);
+    expect(mounting(() => routed(() => <DataSourcePicker onDataLoaded={() => {}} />))).toThrow(NO_PROVIDER);
+    expect(mounting(() => routed(() => <UserSearch onSelect={() => {}} />))).toThrow(NO_PROVIDER);
+    expect(mounting(() => <TrackerPausedNotice />)).toThrow(NO_PROVIDER);
   });
 
   it('PolygonFilter needs none, and reads only the filter it is given', () => {
@@ -200,6 +200,7 @@ describe('what needs the services', () => {
     expect(rowA.textContent).toContain('inside 2 polygons');
     expect(rowB.textContent).toContain('off');
     rowA.click();
+    flush(); // the row opens at the flush, and its buttons are in it
     [...document.querySelectorAll('button')].find((e) => e.textContent === 'Keep outside')!.click();
     [...document.querySelectorAll('button')].find((e) => e.textContent === 'Clear')!.click();
     expect(a.calls).toEqual(['mode outside', 'clear']);

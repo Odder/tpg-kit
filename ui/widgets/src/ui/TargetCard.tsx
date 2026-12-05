@@ -22,7 +22,7 @@
  * value/onInput and get a single chip ↔ live input.
  */
 import { Portal } from '@solidjs/web';
-import { type Accessor, createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { type Accessor, createEffect, createMemo, createSignal, flush, For, onSettled, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { MobileSearchOverlay } from '@tpg-kit/ui';
 import { useIsMobile } from '@tpg-kit/solid';
@@ -46,8 +46,11 @@ interface MultiTargetProps {
   onUpdateTarget: (id: string, input: string) => void;
   /** Update a target's line end input */
   onUpdateTargetLineEnd: (id: string, input: string) => void;
-  /** Add a new target */
-  onAddTarget: () => void;
+  /**
+   * Add a new, empty target, and return it: the card fills it or picks it straight away, and the
+   * list it reads shows the new entry only at Solid's next flush.
+   */
+  onAddTarget: () => TargetEntry;
   /** Remove a target */
   onRemoveTarget: (id: string) => void;
   /** Remove all targets at once (optional — enables the "Clear all" action) */
@@ -228,26 +231,30 @@ export function TargetCard(props: TargetCardProps) {
   }
 
   /**
-   * Set a coordinate as a target: fills the first empty entry, otherwise
-   * appends. In legacy mode it replaces the single target. Returns the
-   * receiving entry's id.
+   * Set coordinates as targets: each fills the next empty entry, otherwise
+   * appends. In legacy mode each replaces the single target. Returns the
+   * receiving entries' ids.
+   *
+   * The empty entries are listed once, before the first write: the list shows what this fills and
+   * adds only at the next flush, so a second look would find the same empty entry again.
    */
-  function commitCoord(input: string): string {
+  function commitCoords(inputs: string[]): string[] {
     if (isLegacyMode()) {
-      (props as LegacyTargetProps).onInput(input);
+      for (const input of inputs) (props as LegacyTargetProps).onInput(input);
       setEditingId(null);
-      return LEGACY_ID;
+      return inputs.map(() => LEGACY_ID);
     }
     const mp = props as MultiTargetProps;
-    let entry = mp.targets.find((t) => !t.input.trim());
-    if (!entry) {
-      mp.onAddTarget();
-      entry = mp.targets[mp.targets.length - 1];
-    }
-    if (!entry) return LEGACY_ID;
-    mp.onUpdateTarget(entry.id, input);
-    return entry.id;
+    const empty = mp.targets.filter((t) => !t.input.trim()).map((t) => t.id);
+    return inputs.map((input) => {
+      const id = empty.shift() ?? mp.onAddTarget().id;
+      mp.onUpdateTarget(id, input);
+      return id;
+    });
   }
+
+  /** Set one coordinate as a target (see commitCoords). Returns the receiving entry's id. */
+  const commitCoord = (input: string): string => commitCoords([input])[0];
 
   // ================= chips / inline editing =================
 
@@ -268,9 +275,10 @@ export function TargetCard(props: TargetCardProps) {
       setQuery(entry.input);
       setRawText(entry.input);
       if (isMobile()) {
-        // Solid mounts the overlay synchronously — focusing here stays inside
-        // the tap gesture, which is what makes iOS show the keyboard.
+        // iOS shows the keyboard only for a focus made inside the tap, and the overlay mounts when
+        // Solid flushes: flush now, so its input is there to focus before the tap is over.
         openDropdown();
+        flush();
         overlayInputRef?.focus();
         overlayInputRef?.select();
       } else {
@@ -288,21 +296,30 @@ export function TargetCard(props: TargetCardProps) {
   // Multi-target edits close on Enter/Escape (row keydown) or any press
   // outside the row — no "done" button. While a map pick is in flight for
   // this entry the row stays open, so a line's start → end picks flow.
-  createEffect(() => {
-    if (isLegacyMode() || !editingId()) return;
-    const handler = (e: MouseEvent) => {
-      if ((props as MultiTargetProps).activePickTargetId === editingId()) return;
-      if (editRowRef && !editRowRef.contains(e.target as Node)) setEditingId(null);
-    };
-    document.addEventListener('mousedown', handler);
-    onCleanup(() => document.removeEventListener('mousedown', handler));
-  });
+  createEffect(
+    () => (isLegacyMode() ? null : editingId()),
+    (editing) => {
+      if (!editing) return;
+      const handler = (e: MouseEvent) => {
+        if ((props as MultiTargetProps).activePickTargetId === editing) return;
+        if (editRowRef && !editRowRef.contains(e.target as Node)) setEditingId(null);
+      };
+      document.addEventListener('mousedown', handler);
+      return () => document.removeEventListener('mousedown', handler);
+    },
+  );
 
-  // Geocode chip labels — both endpoints in line mode.
-  createEffect(() => {
-    const coords = effectiveTargets().flatMap((t) => [...(t.coord ? [t.coord] : []), ...(t.lineEnd ? [t.lineEnd] : [])]);
-    if (coords.length) prefetchLocations(coords);
-  });
+  // Geocode chip labels — both endpoints in line mode. Plain copies: the entries may be a store's.
+  createEffect(
+    () =>
+      effectiveTargets().flatMap((t) => [
+        ...(t.coord ? [{ lat: t.coord.lat, lng: t.coord.lng }] : []),
+        ...(t.lineEnd ? [{ lat: t.lineEnd.lat, lng: t.lineEnd.lng }] : []),
+      ]),
+    (coords) => {
+      if (coords.length) prefetchLocations(coords);
+    },
+  );
 
   // Long lists collapse behind a one-line summary.
   const COLLAPSE_AT = 4;
@@ -313,7 +330,6 @@ export function TargetCard(props: TargetCardProps) {
   // "Clear all" is destructive, so it requires a second click to confirm.
   const [confirmClear, setConfirmClear] = createSignal(false);
   let clearConfirmTimer: ReturnType<typeof setTimeout> | undefined;
-  onCleanup(() => clearConfirmTimer && clearTimeout(clearConfirmTimer));
 
   // ================= map picking =================
 
@@ -344,12 +360,8 @@ export function TargetCard(props: TargetCardProps) {
       mp.onCancelPick();
       return;
     }
-    let entry = mp.targets.find((t) => !t.input.trim());
-    if (!entry) {
-      mp.onAddTarget();
-      entry = mp.targets[mp.targets.length - 1];
-    }
-    if (entry) mp.onPickTarget(entry.id, 'coord');
+    const entry = mp.targets.find((t) => !t.input.trim()) ?? mp.onAddTarget();
+    mp.onPickTarget(entry.id, 'coord');
   }
 
   const pickNewActive = () => {
@@ -402,11 +414,12 @@ export function TargetCard(props: TargetCardProps) {
   }
 
   // A cleared card is no longer "the imported round".
-  createEffect(() => {
-    if (roundEnabled() && validCount() === 0 && provenance()) {
-      props.onProvenanceChange!(null);
-    }
-  });
+  createEffect(
+    () => roundEnabled() && validCount() === 0 && !!provenance(),
+    (cleared) => {
+      if (cleared) props.onProvenanceChange!(null);
+    },
+  );
 
   function clearProvenance() {
     if (roundEnabled() && provenance()) props.onProvenanceChange!(null);
@@ -416,8 +429,7 @@ export function TargetCard(props: TargetCardProps) {
 
   // Snapshot the whole state a few seconds after it settles.
   let snapTimer: ReturnType<typeof setTimeout> | undefined;
-  createEffect(() => {
-    const sig = currentSig();
+  createEffect(currentSig, (sig) => {
     if (!sig) return;
     clearTimeout(snapTimer);
     snapTimer = setTimeout(() => {
@@ -433,7 +445,11 @@ export function TargetCard(props: TargetCardProps) {
       });
     }, 3000);
   });
-  onCleanup(() => clearTimeout(snapTimer));
+  // The card's two timers end with it.
+  onSettled(() => () => {
+    clearTimeout(snapTimer);
+    clearTimeout(clearConfirmTimer);
+  });
 
   function restoreRecent(r: TargetRecentState) {
     if (isLegacyMode()) {
@@ -449,20 +465,23 @@ export function TargetCard(props: TargetCardProps) {
       if (roundEnabled()) props.onProvenanceChange!(r.provenance);
       setEditingId(null);
     } else {
-      for (const t of r.targets) commitCoord(t.input);
+      commitCoords(r.targets.map((t) => t.input));
     }
     clearInput();
     closeDropdown();
   }
 
   // Geocode the first coordinate of each recent for its display label.
-  createEffect(() => {
-    const firsts = recents().flatMap((r) => {
-      const c = parseCoordinate(r.targets[0]?.input ?? '');
-      return c ? [c] : [];
-    });
-    if (firsts.length) prefetchLocations(firsts);
-  });
+  createEffect(
+    () =>
+      recents().flatMap((r) => {
+        const c = parseCoordinate(r.targets[0]?.input ?? '');
+        return c ? [c] : [];
+      }),
+    (firsts) => {
+      if (firsts.length) prefetchLocations(firsts);
+    },
+  );
 
   function recentLabel(r: TargetRecentState): { name: string; detail: string } {
     const first = parseCoordinate(r.targets[0]?.input ?? '');
@@ -523,6 +542,8 @@ export function TargetCard(props: TargetCardProps) {
   /** Mobile: open the full-screen overlay from the (input-less) tap target. */
   function openMobileTargetSearch() {
     openDropdown();
+    // As in startEditing: the overlay's input is there to focus only once Solid has flushed.
+    flush();
     overlayInputRef?.focus();
   }
 
@@ -615,7 +636,7 @@ export function TargetCard(props: TargetCardProps) {
           section: 'Coordinates found',
           label: a.label,
           run: () => {
-            for (const input of a.inputs()) commitCoord(input);
+            commitCoords(a.inputs());
             clearInput();
             closeDropdown();
           },
@@ -748,32 +769,27 @@ export function TargetCard(props: TargetCardProps) {
     }
   }
 
-  createEffect(() => {
-    if (open() && !isMobile()) {
+  createEffect(
+    () => open() && !isMobile(),
+    (anchored) => {
+      if (!anchored) return;
       updateDropdownPosition();
       document.addEventListener('mousedown', handleClickOutside);
       window.addEventListener('scroll', updateDropdownPosition, true);
       window.addEventListener('resize', updateDropdownPosition);
-    } else {
-      document.removeEventListener('mousedown', handleClickOutside);
-      window.removeEventListener('scroll', updateDropdownPosition, true);
-      window.removeEventListener('resize', updateDropdownPosition);
-    }
-    onCleanup(() => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      window.removeEventListener('scroll', updateDropdownPosition, true);
-      window.removeEventListener('resize', updateDropdownPosition);
-    });
-  });
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+        window.removeEventListener('scroll', updateDropdownPosition, true);
+        window.removeEventListener('resize', updateDropdownPosition);
+      };
+    },
+  );
 
   // The common shape is ONE target (typed once, or a round import) — with
   // exactly one set, the add input folds into a quiet "add more targets" link.
   // Multi-coordinate pastes land on the input shown at 0 targets, so bulk
-  // journeys never need the link.
-  const [expandAdd, setExpandAdd] = createSignal(false);
-  createEffect(() => {
-    if (validCount() !== 1) setExpandAdd(false);
-  });
+  // journeys never need the link: it folds back whenever the count isn't one.
+  const [expandAdd, setExpandAdd] = createSignal<boolean>((prev) => validCount() === 1 && !!prev);
 
   // Hide the smart input in legacy mode while the single target is set — the
   // chip takes its place (edit via chip click), exactly one control at a time.
@@ -789,7 +805,7 @@ export function TargetCard(props: TargetCardProps) {
    * the remove buttons visible (there's no hover on touch).
    */
   function RowsList(p: { large?: boolean }) {
-    const rowPad = p.large ? 'px-3 py-2.5 min-h-[44px]' : 'px-3 py-1.5';
+    const rowPad = () => (p.large ? 'px-3 py-2.5 min-h-[44px]' : 'px-3 py-1.5');
     return (
       <Show when={view() === 'main'}>
         <For each={rows()}>
@@ -799,7 +815,7 @@ export function TargetCard(props: TargetCardProps) {
                 <div class="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted">{row.section}</div>
               </Show>
               <div
-                class={`group flex items-center gap-2 ${rowPad} cursor-pointer transition-colors ${
+                class={`group flex items-center gap-2 ${rowPad()} cursor-pointer transition-colors ${
                   highlightIndex() === i() ? 'bg-accent-red/15' : 'hover:bg-white/5'
                 }`}
                 onClick={row.run}

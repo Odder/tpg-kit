@@ -2,7 +2,7 @@
 // finds the nearest <ServicesProvider> and throws without one. Widgets that never call it (the
 // pilots) render without a provider.
 import { render } from '@solidjs/web';
-import { createEffect, createRoot } from 'solid-js';
+import { createEffect, createRoot, flush } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AddPointModal, AirgapBadge, BackendSuggestionModal, EntropyProgress, ManualBeacon, VoronoiWarningModal } from './index';
 import { createMockServices } from './mock';
@@ -61,9 +61,12 @@ describe('useServices()', () => {
     const { services } = createMockServices();
     let seen: Services | undefined;
     function Reader() {
-      createEffect(() => {
-        seen = useServices();
-      });
+      createEffect(
+        () => useServices(),
+        (s) => {
+          seen = s;
+        },
+      );
       return null;
     }
     const dispose = mount(() => (
@@ -71,6 +74,7 @@ describe('useServices()', () => {
         <Reader />
       </ServicesProvider>
     ));
+    flush();
     expect(seen).toBe(services);
     dispose();
   });
@@ -80,17 +84,25 @@ describe('useServices()', () => {
       useServices();
       return null;
     }
-    expect(() => mount(() => <Reader />)).toThrow(/useServices\(\) found no <ServicesProvider>.*createMockServices\(\)/);
+    // The context has no default (docs/solid.md): the error is Solid's, and carries the context's
+    // name, which says what to mount.
+    expect(() =>
+      createRoot((d) => {
+        mount(() => <Reader />);
+        d();
+      }),
+    ).toThrow(/<ServicesProvider> provides them; .*createMockServices\(\) from @tpg-kit\/widgets\/mock.* has no provider above this read/);
   });
 
   it('throws outside any component (an event handler, a promise callback), so call it at setup', () => {
-    expect(() => useServices()).toThrow(/no <ServicesProvider>/);
+    // with no owner there's no context to look in at all
+    expect(() => useServices()).toThrow('Context can only be accessed under a reactive root.');
     expect(() =>
       createRoot((dispose) => {
         useServices();
         return dispose;
       }),
-    ).toThrow(/no <ServicesProvider>/);
+    ).toThrow(/no provider above this read/);
   });
 });
 

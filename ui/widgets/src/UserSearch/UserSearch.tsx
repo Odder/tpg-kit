@@ -1,5 +1,5 @@
 import { Portal } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { InternalLink } from '../InternalLink';
 import { fuzzySearchPlayers, type User } from '@tpg-kit/import';
 import { LocalFolderError } from '@tpg-kit/browser/players';
@@ -42,7 +42,8 @@ export function UserSearch(props: UserSearchProps) {
   const [users, setUsers] = createSignal<User[]>([]);
   const [loading, setLoading] = createSignal(false);
   const [loadError, setLoadError] = createSignal<string | null>(null);
-  const [searchQuery, setSearchQuery] = createSignal(props.initialQuery ?? '');
+  // Seeded from the initial query: it follows that prop until something is typed or picked.
+  const [searchQuery, setSearchQuery] = createSignal(() => props.initialQuery ?? '');
   const [dropdownOpen, setDropdownOpen] = createSignal(false);
   const [highlightIndex, setHighlightIndex] = createSignal(-1);
   const [dropdownPosition, setDropdownPosition] = createSignal({ top: 0, left: 0, width: 0 });
@@ -118,22 +119,19 @@ export function UserSearch(props: UserSearchProps) {
     }
   }
 
-  onMount(() => {
+  onSettled(() => {
     if (props.autofocus && searchInputRef) {
       searchInputRef.focus();
     }
   });
 
-  // Update position when dropdown opens
-  createEffect(() => {
-    if (dropdownOpen()) {
-      updateDropdownPosition();
-    }
-  });
-
+  // Whether the players are being asked for, outside Solid: a second focus in the same task gets
+  // here before `loading` shows the first one's write.
+  let usersRequested = false;
   async function loadUsers() {
-    if (users().length > 0 || loading()) return;
+    if (users().length > 0 || usersRequested) return;
 
+    usersRequested = true;
     setLoading(true);
     setLoadError(null);
     try {
@@ -153,6 +151,7 @@ export function UserSearch(props: UserSearchProps) {
         setLoadError('Failed to load players.');
       }
     } finally {
+      usersRequested = false;
       setLoading(false);
     }
   }
@@ -206,21 +205,18 @@ export function UserSearch(props: UserSearchProps) {
     }
   }
 
-  createEffect(() => {
-    if (dropdownOpen()) {
-      document.addEventListener('click', handleClickOutside);
-      window.addEventListener('scroll', updateDropdownPosition, true);
-      window.addEventListener('resize', updateDropdownPosition);
-    } else {
+  // While the dropdown is open: placed under the field, and kept there.
+  createEffect(dropdownOpen, (isOpen) => {
+    if (!isOpen) return;
+    updateDropdownPosition();
+    document.addEventListener('click', handleClickOutside);
+    window.addEventListener('scroll', updateDropdownPosition, true);
+    window.addEventListener('resize', updateDropdownPosition);
+    return () => {
       document.removeEventListener('click', handleClickOutside);
       window.removeEventListener('scroll', updateDropdownPosition, true);
       window.removeEventListener('resize', updateDropdownPosition);
-    }
-    onCleanup(() => {
-      document.removeEventListener('click', handleClickOutside);
-      window.removeEventListener('scroll', updateDropdownPosition, true);
-      window.removeEventListener('resize', updateDropdownPosition);
-    });
+    };
   });
 
   return (

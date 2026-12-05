@@ -8,11 +8,12 @@
 //   PlayerSource built from it), and the inline add reads the same two;
 // - the label (D24, the owner's decision): a member's player dataset reads "Player · <name>";
 // - the entry's exports.
-import { MemoryRouter } from '@solidjs/router';
+import { mounting } from './throws.test-utils';
+import { routed } from './router.test-utils';
 import type { ClosestGroup, ClosestPlayer, Team } from '@tpg-kit/geo';
 import type { User } from '@tpg-kit/import';
 import { type JSX, render } from '@solidjs/web';
-import { createStore } from 'solid-js';
+import { createStore, flush } from 'solid-js';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { deterministicIds } from './datasets.cases.test-utils';
 import { $$, click, key, paste, typeInto } from './equiv.test-utils';
@@ -50,9 +51,8 @@ const mount = (view: () => unknown) => {
   // biome-ignore lint/suspicious/noExplicitAny: a test view returns whatever JSX it builds.
   return render(view as any, root);
 };
-const under = (services: Services, view: () => JSX.Element) =>
-  mount(() => <MemoryRouter root={() => <ServicesProvider services={services}>{view()}</ServicesProvider>} />);
-const NO_PROVIDER = /useServices\(\) found no <ServicesProvider>/;
+const under = (services: Services, view: () => JSX.Element) => mount(() => routed(() => <ServicesProvider services={services}>{view()}</ServicesProvider>));
+const NO_PROVIDER = /<ServicesProvider> provides them; .* has no provider above this read/;
 const textOf = (selector: string) => $$(selector).map((e) => e.textContent?.trim());
 
 // ─── minimal rosters: a store and every call, by name ───
@@ -63,15 +63,16 @@ function players(seed: ClosestPlayer[] = []): PlayersRoster & { calls: string[] 
   return {
     calls,
     players: list,
-    setPlayers: ((...a: unknown[]) => {
+    setPlayers: (fn) => {
       calls.push('setPlayers');
-      // biome-ignore lint/suspicious/noExplicitAny: SetStoreFunction's overloads, forwarded.
-      (setList as any)(...a);
-    }) as PlayersRoster['setPlayers'],
+      setList(fn);
+    },
     addPlayer: (p) => {
       calls.push(`addPlayer ${p?.name ?? ''}`);
       const player = p ?? { id: `new-${list.length}`, name: 'Player', color: '#808080', data: { source: null, name: '', points: [] } };
-      setList((l) => [...l, player]);
+      setList((l) => {
+        l.push(player);
+      });
       return player;
     },
     removePlayer: (id) => {
@@ -80,11 +81,9 @@ function players(seed: ClosestPlayer[] = []): PlayersRoster & { calls: string[] 
     },
     updatePlayer: (id, data) => {
       calls.push(`updatePlayer ${id} ${data.points?.length ?? '-'}`);
-      setList(
-        (p) => p.id === id,
-        'data',
-        (d) => ({ ...d, ...data }),
-      );
+      setList((l) => {
+        for (const p of l) if (p.id === id) Object.assign(p.data, data);
+      });
     },
     savePlayersToStorage: () => calls.push('savePlayersToStorage'),
   };
@@ -95,11 +94,10 @@ function teams(seed: Team[] = []): TeamsRoster & { calls: string[] } {
   return {
     calls,
     teams: list,
-    setTeams: ((...a: unknown[]) => {
+    setTeams: (fn) => {
       calls.push('setTeams');
-      // biome-ignore lint/suspicious/noExplicitAny: SetStoreFunction's overloads, forwarded.
-      (setList as any)(...a);
-    }) as TeamsRoster['setTeams'],
+      setList(fn);
+    },
     addTeam: (t) => {
       calls.push('addTeam');
       const team = t ?? {
@@ -109,7 +107,9 @@ function teams(seed: Team[] = []): TeamsRoster & { calls: string[] } {
         playerA: { source: null, name: '', points: [] },
         playerB: { source: null, name: '', points: [] },
       };
-      setList((l) => [...l, team]);
+      setList((l) => {
+        l.push(team);
+      });
       return team;
     },
     removeTeam: (id) => calls.push(`removeTeam ${id}`),
@@ -127,11 +127,10 @@ function groups(seed: ClosestGroup[]): GroupsRoster & { calls: string[] } {
   return {
     calls,
     groups: list,
-    setGroups: ((...a: unknown[]) => {
+    setGroups: (fn) => {
       calls.push('setGroups');
-      // biome-ignore lint/suspicious/noExplicitAny: SetStoreFunction's overloads, forwarded.
-      (setList as any)(...a);
-    }) as GroupsRoster['setGroups'],
+      setList(fn);
+    },
     addGroup: (g) => {
       calls.push('addGroup');
       return g ?? list[0];
@@ -202,9 +201,9 @@ const row = (label: string) =>
 
 describe('what needs the services', () => {
   it('DatasetsPlayers, DatasetsTeams and TeamManagementModal throw without a provider', () => {
-    expect(() => mount(() => <MemoryRouter root={() => <DatasetsPlayers roster={players()} polygonFilter={filterOff()} />} />)).toThrow(NO_PROVIDER);
-    expect(() => mount(() => <MemoryRouter root={() => <DatasetsTeams roster={teams()} polygonFilter={filterOff()} />} />)).toThrow(NO_PROVIDER);
-    expect(() => mount(() => <TeamManagementModal isOpen onClose={() => {}} roster={groups([])} />)).toThrow(NO_PROVIDER);
+    expect(mounting(() => routed(() => <DatasetsPlayers roster={players()} polygonFilter={filterOff()} />))).toThrow(NO_PROVIDER);
+    expect(mounting(() => routed(() => <DatasetsTeams roster={teams()} polygonFilter={filterOff()} />))).toThrow(NO_PROVIDER);
+    expect(mounting(() => <TeamManagementModal isOpen onClose={() => {}} roster={groups([])} />)).toThrow(NO_PROVIDER);
   });
 
   it('EntityCard needs none: it reads only its props', () => {
@@ -298,6 +297,7 @@ describe('the rosters: each component reads and changes only its own', () => {
     const add = dialogs[1].querySelector('input[placeholder="Add member by username..."]') as HTMLInputElement;
     deterministicIds();
     typeInto(add, 'player-q');
+    flush(); // the field's value shows at the flush, and the key reads it
     key(add, 'Enter');
     await settle();
     expect(b.calls).toEqual(['removeGroup b-g', 'toggleMemberEnabled b-g b-m', 'addMemberToGroup b-g player-q', 'updateMemberData b-g id-1']);
@@ -357,6 +357,7 @@ describe('matching goes through services.sources (the PlayerSource built from it
     expect(roster.groups.map((g) => g.members.map((m) => m.data.discordId))).toEqual([['elsewhere:player-q', 'elsewhere:player-r']]);
     const add = document.querySelector('input[placeholder="Add member by username..."]') as HTMLInputElement;
     typeInto(add, 'player-r');
+    flush(); // the field's value shows at the flush, and the key reads it
     key(add, 'Enter');
     await settle();
     expect(asked.slice(3)).toEqual(['fetchUserList', 'fetchUserPoints elsewhere:player-r']);

@@ -28,7 +28,8 @@ interface CollapsibleProps {
  */
 export function Collapsible(props: CollapsibleProps) {
   const { storage } = useServices();
-  const [open, setOpen] = createSignal(load(props.storageKey, props.defaultOpen ?? false, storage));
+  // Seeded from what's remembered, or from the default: it follows those props until it's toggled.
+  const [open, setOpen] = createSignal(() => load(props.storageKey, props.defaultOpen ?? false, storage));
   const toggle = () => {
     const next = !open();
     setOpen(next);

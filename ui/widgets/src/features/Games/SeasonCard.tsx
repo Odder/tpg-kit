@@ -1,5 +1,4 @@
 import { Show } from 'solid-js';
-import { A } from '@solidjs/router';
 import { Avatar } from './Avatar';
 import { LiveBadge } from './LiveBadge';
 import { formatPoints } from '@tpg-kit/board';
@@ -32,7 +31,7 @@ export function SeasonCard(props: SeasonCardProps) {
   const accent = () => props.accent ?? THEMES[DEFAULT_THEME]['accent-yellow'];
 
   return (
-    <A
+    <a
       href={props.href}
       class="group relative block rounded-2xl border border-white/10 bg-bg-secondary/60 overflow-hidden hover:-translate-y-0.5 hover:border-white/20 transition-all duration-200"
       style={{ 'border-left': `3px solid ${accent()}` }}
@@ -94,6 +93,6 @@ export function SeasonCard(props: SeasonCardProps) {
           </Show>
         </div>
       </div>
-    </A>
+    </a>
   );
 }

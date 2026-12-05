@@ -140,21 +140,28 @@ function MultiHost(p: { k: Kit; log: Log; o: MultiOptions }) {
   const [mode, setMode] = createSignal<TargetMode>(o.mode ?? 'point');
   const [radius, setRadius] = createSignal(o.radius ?? 500);
   const [provenance, setProvenance] = createSignal<RoundProvenance | null>(o.provenance ?? null);
-  const at = (id: string) => targets.findIndex((t) => t.id === id);
+  const patch = (id: string, change: Partial<TargetEntry>) =>
+    setTargets((list) => {
+      for (const t of list) if (t.id === id) Object.assign(t, change);
+    });
   return (
     <k.TargetCard
       targets={targets}
       onUpdateTarget={(id: string, input: string) => {
         log(`updateTarget ${id} ${JSON.stringify(input)}`);
-        setTargets(at(id), { input, coord: k.parseCoordinate(input) });
+        patch(id, { input, coord: k.parseCoordinate(input) });
       }}
       onUpdateTargetLineEnd={(id: string, input: string) => {
         log(`updateTargetLineEnd ${id} ${JSON.stringify(input)}`);
-        setTargets(at(id), { lineEndInput: input, lineEnd: k.parseCoordinate(input) });
+        patch(id, { lineEndInput: input, lineEnd: k.parseCoordinate(input) });
       }}
       onAddTarget={() => {
         log('addTarget');
-        setTargets(targets.length, make({ input: '' }));
+        const added = make({ input: '' });
+        setTargets((list) => {
+          list.push(added);
+        });
+        return added;
       }}
       onRemoveTarget={(id: string) => {
         log(`removeTarget ${id}`);
@@ -164,7 +171,7 @@ function MultiHost(p: { k: Kit; log: Log; o: MultiOptions }) {
         o.clearAll
           ? () => {
               log('clearAll');
-              setTargets([make({ input: '' })]);
+              setTargets(() => [make({ input: '' })]);
             }
           : undefined
       }
@@ -201,7 +208,7 @@ function MultiHost(p: { k: Kit; log: Log; o: MultiOptions }) {
         o.bulk
           ? (entries: { input: string; lineEndInput: string }[]) => {
               log(`bulkImport ${JSON.stringify(entries)}`);
-              setTargets((entries.length ? entries : [{ input: '' }]).map(make));
+              setTargets(() => (entries.length ? entries : [{ input: '' }]).map(make));
             }
           : undefined
       }

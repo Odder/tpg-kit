@@ -176,20 +176,18 @@ export interface WidgetStorage {
   removeItem(key: string): void;
 }
 
-const ServicesContext = createContext<Services>();
+// No default: a read with no provider above it throws, and Solid's error carries this name, which
+// says what to mount.
+const ServicesContext = createContext<Services>(undefined, {
+  name: "@tpg-kit/widgets' services: the shell's <ServicesProvider> provides them; tests and the gallery use createMockServices() from @tpg-kit/widgets/mock",
+});
 
 /** Provides the site's services to everything under it. */
 export function ServicesProvider(props: { services: Services; children: JSX.Element }): JSX.Element {
-  return <ServicesContext.Provider value={props.services}>{props.children}</ServicesContext.Provider>;
+  return <ServicesContext value={props.services}>{props.children}</ServicesContext>;
 }
 
 /** The site's services. Call it at a component's or hook's setup; it throws without a provider. */
 export function useServices(): Services {
-  const services = useContext(ServicesContext);
-  if (!services) {
-    throw new Error(
-      '@tpg-kit/widgets: useServices() found no <ServicesProvider> above this component. The shell provides one; tests and the gallery use createMockServices() from @tpg-kit/widgets/mock.',
-    );
-  }
-  return services;
+  return useContext(ServicesContext);
 }

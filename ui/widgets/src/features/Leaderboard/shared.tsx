@@ -59,27 +59,27 @@ export interface RankBadgeProps {
 export function RankBadge(props: RankBadgeProps) {
   const classes = () => getAccentClasses(props.accentColor);
 
-  // If entity has a color (player/team), use that
-  if (props.entityColor) {
-    return (
+  // If entity has a color (player/team), use that. Otherwise use accent-based styling.
+  return (
+    <Show
+      when={props.entityColor}
+      fallback={
+        <span
+          class={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${
+            props.isSelected || props.isHighlighted ? classes().badge : classes().badgeMuted
+          }`}
+        >
+          {props.rank}
+        </span>
+      }
+    >
       <span
         class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold text-white flex-shrink-0"
         style={{ background: props.entityColor }}
       >
         {props.rank}
       </span>
-    );
-  }
-
-  // Otherwise use accent-based styling
-  return (
-    <span
-      class={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${
-        props.isSelected || props.isHighlighted ? classes().badge : classes().badgeMuted
-      }`}
-    >
-      {props.rank}
-    </span>
+    </Show>
   );
 }
 

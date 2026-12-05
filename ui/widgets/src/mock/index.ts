@@ -1,7 +1,7 @@
 // @tpg-kit/widgets/mock: `createMockServices()`, a whole `Services` (D45) for the gallery and the
 // tests. Its `api` is the mock backend (`createMockApi()`, D40): the real client over a fake Worker,
-// whose world supplies the community CSVs, boards, games and alias map. The rest is held here in
-// signals: the settings (the defaults), the sign-in (read from the backend's session), the tracker's
+// whose world supplies the community CSVs, boards, games and alias map. The rest is held here, in
+// cells (plain values Solid is told about): the settings (the defaults), the sign-in (read from the backend's session), the tracker's
 // players and the CSV editor's datasets (./data.ts), and an in-memory storage. `link` gives the
 // paths the goldens hold. All synthetic (D24).
 //
@@ -13,7 +13,7 @@ import type { AliasMapPayload } from '@tpg-kit/client';
 import { type CastKey, createMockApi, MOCK_SERVERS, type MockApi } from '@tpg-kit/client/mock';
 import { convertDistance, type DistanceUnit, formatDistance, getDistanceUnitLabel, kmFromDisplay, type Point, type PrecisionMode } from '@tpg-kit/geo';
 import type { DatasetMeta, User } from '@tpg-kit/import';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import type { DiscordGuild, MapTheme, PlayerSource, Services, StoredUpload, TpgServer, WidgetStorage } from '../services';
 import { DEFAULT_MAP_THEME, MOCK_DATASETS, MOCK_PLAYERS, MOCK_TRACKER_IMPORTED_AT, type MockDataset, type MockPlayer } from './data';
 
@@ -100,6 +100,33 @@ const LOCAL_FOLDER_MESSAGES: Record<LocalFolderErrorCode, string> = {
   'no-permission': 'Permission to read the local CSV folder was not granted.',
 };
 
+/**
+ * One piece of the mock's world. The value itself is plain, so a control's change is there at once
+ * for whatever is called next (`peek`), as a backend's or a store's own state is. A counter beside
+ * it tells Solid, and `set` then flushes (as @tpg-kit/map's mock does): what read the value in a
+ * computation (`get`) has run again when a control returns, so a test reads the page straight
+ * after it. The counter takes a write from anywhere (`ownedWrite`): it is this adapter's own
+ * state, and a test pulls a control from wherever it stands, a view's setup included.
+ */
+function cell<T>(initial: T) {
+  let value = initial;
+  const [changes, setChanges] = createSignal(0, { ownedWrite: true });
+  return {
+    /** The value, for what the services call reactive: tracked. */
+    get: (): T => {
+      changes();
+      return value;
+    },
+    /** The value, for what they don't (a fetch, a storage read that callers poll): not tracked. */
+    peek: (): T => value,
+    set: (next: T): void => {
+      value = next;
+      setChanges((n) => n + 1);
+      flush();
+    },
+  };
+}
+
 /** A whole `Services` over the mock backend and synthetic data, with the controls to change it. */
 export function createMockServices(options: MockServicesOptions = {}): { services: Services; control: MockServicesControl } {
   const mock = options.mock ?? createMockApi(options.signedInAs ? { signedInAs: options.signedInAs } : {});
@@ -115,8 +142,8 @@ export function createMockServices(options: MockServicesOptions = {}): { service
   };
 
   // ─── settings ───
-  const [settings, setSettings] = createSignal<MockSettings>({ ...DEFAULT_MOCK_SETTINGS, ...options.settings });
-  const distanceFormat = () => ({ unit: settings().distanceUnit, precision: settings().precisionMode });
+  const settings = cell<MockSettings>({ ...DEFAULT_MOCK_SETTINGS, ...options.settings });
+  const distanceFormat = () => ({ unit: settings.get().distanceUnit, precision: settings.get().precisionMode });
 
   // ─── servers ───
   const servers: readonly TpgServer[] = MOCK_SERVERS;
@@ -138,19 +165,15 @@ export function createMockServices(options: MockServicesOptions = {}): { service
     const user = users[s.userId];
     return user ? { token: s.token, user } : null;
   };
-  const [session, setSession] = createSignal(readSession());
+  const session = cell(readSession());
+  const guildsOf = (s: ReturnType<typeof readSession>): string[] | null => (s?.user.guildsScope ? s.user.guilds : null);
   /** The user's guild ids, or null when there's no guild data (signed out, or no `guilds` scope). */
-  const guilds = (): string[] | null => {
-    const s = session();
-    return s?.user.guildsScope ? s.user.guilds : null;
-  };
+  const guilds = (): string[] | null => guildsOf(session.get());
 
   // ─── the tracker and the players ───
-  const [players, setPlayers] = createSignal<readonly MockPlayer[]>(options.players ?? MOCK_PLAYERS);
-  const [importedAt, setImportedAt] = createSignal<number | null>(
-    options.trackerImportedAt === undefined ? MOCK_TRACKER_IMPORTED_AT : options.trackerImportedAt,
-  );
-  const [folderError, setFolderError] = createSignal<LocalFolderErrorCode | null>(null);
+  const players = cell<readonly MockPlayer[]>(options.players ?? MOCK_PLAYERS);
+  const importedAt = cell<number | null>(options.trackerImportedAt === undefined ? MOCK_TRACKER_IMPORTED_AT : options.trackerImportedAt);
+  const folderError = cell<LocalFolderErrorCode | null>(null);
   const toUser = (p: MockPlayer): User => ({
     discord_id: p.id,
     name: p.name,
@@ -159,26 +182,30 @@ export function createMockServices(options: MockServicesOptions = {}): { service
     // the tracker list always carries the other spellings, empty or not
     aliases: [...(p.aliases ?? [])],
   });
-  const trackerReady = () => importedAt() !== null;
+  const trackerReady = () => importedAt.get() !== null;
+  const trackerHasData = () => importedAt.peek() !== null;
   // The tracker list, most points first (a stable sort, so ties keep
   // their order). `forceRefresh` only re-reads a local folder; the mock has no cache to skip.
   async function fetchPlayers(_forceRefresh?: boolean): Promise<User[]> {
-    if (settings().playerSource === 'local') {
-      const code = folderError();
+    if (settings.peek().playerSource === 'local') {
+      const code = folderError.peek();
       if (code) throw new LocalFolderError(code, LOCAL_FOLDER_MESSAGES[code]);
       return [];
     }
-    return trackerReady()
-      ? players()
+    return trackerHasData()
+      ? players
+          .peek()
           .map(toUser)
           .sort((a, b) => b.pointCount - a.pointCount)
       : [];
   }
-  const playerById = (id: string) => (trackerReady() ? players().find((p) => p.id === id) : undefined);
+  const playerById = (id: string) => (trackerHasData() ? players.peek().find((p) => p.id === id) : undefined);
   const copyPoints = (points: readonly Point[]) => points.map((p) => ({ ...p }));
 
   // ─── the CSV editor's datasets ───
-  const [datasets, setDatasets] = createSignal<readonly MockDataset[]>(options.datasets ?? MOCK_DATASETS);
+  // Read by functions the services call "not reactive" (callers poll them), so always peeked.
+  const datasetsCell = cell<readonly MockDataset[]>(options.datasets ?? MOCK_DATASETS);
+  const datasets = datasetsCell.peek;
   const legacyIds = options.legacyIds ?? {};
   const resolveEditorFileId = (id: string) => (datasets().some((d) => d.id === id) ? id : (legacyIds[id] ?? id));
   const datasetById = (id: string) => datasets().find((d) => d.id === resolveEditorFileId(id));
@@ -191,12 +218,12 @@ export function createMockServices(options: MockServicesOptions = {}): { service
   };
 
   // ─── the alias map (the backend's, fetched when signed in) ───
-  const [aliasIndex, setAliasIndex] = createSignal<AliasIndex | null>(null);
+  const aliasIndex = cell<AliasIndex | null>(null);
 
   const services: Services = {
     settings: {
-      playerSource: () => settings().playerSource,
-      mapTheme: () => settings().mapTheme,
+      playerSource: () => settings.get().playerSource,
+      mapTheme: () => settings.get().mapTheme,
       distanceFormat,
       formatDistance: (km) => formatDistance(km, distanceFormat()),
       convertDistance: (km) => convertDistance(km, distanceFormat()),
@@ -204,7 +231,7 @@ export function createMockServices(options: MockServicesOptions = {}): { service
       getDistanceUnitLabel: () => getDistanceUnitLabel(distanceFormat()),
     },
     auth: {
-      accessToken: () => session()?.token ?? null,
+      accessToken: () => session.get()?.token ?? null,
       isInServer: (labelOrId) => {
         const server = resolveServer(labelOrId);
         return server ? (guilds() ?? []).includes(server.id) : false;
@@ -213,7 +240,7 @@ export function createMockServices(options: MockServicesOptions = {}): { service
       // The user's guilds as the sign-in keeps them: the mock's servers by name, any other guild by its id.
       ensureGuilds: async (): Promise<DiscordGuild[] | null> => {
         calls.push('ensureGuilds()');
-        const ids = guilds();
+        const ids = guildsOf(session.peek());
         return ids ? ids.map((id) => ({ id, name: servers.find((s) => s.id === id)?.name ?? id, icon: null })) : null;
       },
       login: async (returnTo) => {
@@ -236,11 +263,11 @@ export function createMockServices(options: MockServicesOptions = {}): { service
       trackerReady,
       // The tracker store's formulas, on the backend's clock.
       trackerUpdatesPaused: () => {
-        const t = importedAt();
+        const t = importedAt.get();
         return t !== null && guilds() === null && now() - t >= AUTO_UPDATE_MAX_AGE_MS;
       },
       trackerAgeLabel: () => {
-        const t = importedAt();
+        const t = importedAt.get();
         if (t === null) return '';
         const days = Math.max(1, Math.floor((now() - t) / DAY));
         if (days < 14) return days === 1 ? 'a day' : `${days} days`;
@@ -296,16 +323,16 @@ export function createMockServices(options: MockServicesOptions = {}): { service
     aliases: {
       ensureAliasMap: async () => {
         calls.push('ensureAliasMap()');
-        const token = session()?.token;
+        const token = session.peek()?.token;
         if (!token) return;
         // As the store does: offline or a fault keeps whatever map there is, and
         // never rejects, because callers fire it and forget (void ensureAliasMap()).
         try {
           const payload = await mock.api.community.getAliases(token);
-          if (payload && Array.isArray(payload.players)) setAliasIndex(buildAliasIndex(payload.players));
+          if (payload && Array.isArray(payload.players)) aliasIndex.set(buildAliasIndex(payload.players));
         } catch {}
       },
-      allNamesFor: (displayName, username) => allNamesFor(aliasIndex(), displayName, username),
+      allNamesFor: (displayName, username) => allNamesFor(aliasIndex.get(), displayName, username),
     },
     servers: {
       resolveServer,
@@ -317,20 +344,20 @@ export function createMockServices(options: MockServicesOptions = {}): { service
 
   const control: MockServicesControl = {
     mock,
-    setSettings: (patch) => setSettings((s) => ({ ...s, ...patch })),
+    setSettings: (patch) => settings.set({ ...settings.peek(), ...patch }),
     signIn: (who) => {
       mock.control.signIn(who);
-      setSession(readSession());
+      session.set(readSession());
     },
     signOut: () => {
       mock.control.signOut();
-      setSession(null);
+      session.set(null);
     },
-    syncAuth: () => setSession(readSession()),
-    setTrackerImportedAt: (ms) => setImportedAt(ms),
-    setLocalFolderError: (code) => setFolderError(code),
-    setPlayers: (list) => setPlayers(list),
-    setDatasets: (list) => setDatasets(list),
+    syncAuth: () => session.set(readSession()),
+    setTrackerImportedAt: (ms) => importedAt.set(ms),
+    setLocalFolderError: (code) => folderError.set(code),
+    setPlayers: (list) => players.set(list),
+    setDatasets: (list) => datasetsCell.set(list),
     calls: () => [...calls],
     storage: () => Object.fromEntries(memory),
   };

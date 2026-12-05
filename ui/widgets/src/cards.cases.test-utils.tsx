@@ -21,7 +21,8 @@
 //
 // All synthetic (D24): the mock's cast, ids, servers and datasets; public landmarks;
 // example.invalid. No number shown through toLocaleString() reaches 1,000.
-import { MemoryRouter, useLocation } from '@solidjs/router';
+import { useLocation } from '@solidjs/router';
+import { routed } from './router.test-utils';
 import type { Game, Round, ScoredSubmission, SeasonStanding } from '@tpg-kit/board';
 import type { JSX } from '@solidjs/web';
 import { createSignal, onCleanup, Show } from 'solid-js';
@@ -337,16 +338,12 @@ export function cases(k: Kit): Case[] {
     (view: (log: Log) => JSX.Element, options: MockServicesOptions = {}, setup?: (c: Control) => void, wrap?: (s: Services) => Services) =>
     (log: Log) => {
       const s = services(k, options, setup, wrap);
-      return (
-        <MemoryRouter
-          root={() => (
-            <k.Provide services={s}>
-              <Where />
-              {view(log)}
-            </k.Provide>
-          )}
-        />
-      );
+      return routed(() => (
+        <k.Provide services={s}>
+          <Where />
+          {view(log)}
+        </k.Provide>
+      ));
     };
 
   // ─── VisibilityBadge ───

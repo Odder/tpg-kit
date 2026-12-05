@@ -12,13 +12,18 @@ import { setUiPlatform } from '@tpg-kit/ui';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import goldenFile from './__fixtures__/targets-goldens.json';
 import { distinctFrames, firstDifference, fromGoldens, type Goldens, play, expectSource, goldenRecorder, recording, RUNS } from './equiv.test-utils';
+import { RECORDED_WITH, VERSIONS } from './recorded-with.test-utils';
 import { DATA_URL, geodataFetch } from './geodata.test-utils';
 import { CLOCK, cases } from './targets.cases.test-utils';
 import { kit } from './targets.kit.test-utils';
 
 const goldens = goldenFile as unknown as Goldens;
 const all = cases(kit);
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/targets-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/targets-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH,
+});
 const fetch = geodataFetch();
 
 beforeAll(async () => {
@@ -37,13 +42,7 @@ afterAll(() => {
 describe.skipIf(recording())('the goldens', () => {
   it('carry their source and the versions they were recorded with', () => {
     expectSource(goldens.source);
-    expect(goldens.recordedWith).toEqual({
-      'solid-js': '1.9.20',
-      jsdom: '31.0.1',
-      'vite-plugin-solid': '2.11.17',
-      vitest: '5.1.2',
-      'babel-preset-solid': '1.9.19',
-    });
+    expect(goldens.recordedWith).toEqual(VERSIONS);
   });
 
   it('hold one recording per case, no more and no fewer', () => {

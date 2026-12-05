@@ -22,7 +22,7 @@
 //
 // All synthetic (D24): the mock's cast, datasets and CSVs; public landmarks for coordinates. No number
 // shown through toLocaleString() reaches 1,000.
-import { MemoryRouter } from '@solidjs/router';
+import { routed } from './router.test-utils';
 import type { ClosestGroup, ClosestGroupMember, ClosestPlayer, PlayerData, Point, Team } from '@tpg-kit/geo';
 import type { JSX } from '@solidjs/web';
 import { createSignal, createStore, onCleanup } from 'solid-js';
@@ -169,10 +169,22 @@ function closestRoster(k: Kit, log: Log, seed: { players?: ClosestPlayer[]; grou
   const [players, setPlayers] = createStore<ClosestPlayer[]>(clone(seed.players ?? []));
   const [groups, setGroups] = createStore<ClosestGroup[]>(clone(seed.groups ?? []));
 
-  const reassignPlayerColors = () =>
-    players.forEach((player, index) => {
+  // Each change is one draft write: what it adds or removes, and the colours by position after it
+  // (a second write would read the list before the first one shows).
+  const recolor = (list: { color: string }[]) =>
+    list.forEach((item, index) => {
       const color = k.getColor(index);
-      if (player.color !== color) setPlayers((p) => p.id === player.id, 'color', color);
+      if (item.color !== color) item.color = color;
+    });
+  const drop = (list: { id: string }[], id: string) => {
+    const i = list.findIndex((x) => x.id === id);
+    if (i >= 0) list.splice(i, 1);
+  };
+  /** One draft write on a member of a group. */
+  const onMember = (groupId: string, memberId: string, change: (m: ClosestGroupMember) => void) =>
+    setGroups((gs) => {
+      const m = gs.find((g) => g.id === groupId)?.members.find((x) => x.id === memberId);
+      if (m) change(m);
     });
   const createPlayer = (): ClosestPlayer => ({
     id: crypto.randomUUID(),
@@ -182,11 +194,7 @@ function closestRoster(k: Kit, log: Log, seed: { players?: ClosestPlayer[]; grou
   });
   const generatePlayerName = (data: PlayerData) => data.name.replace(/\.[^.]+$/, '').slice(0, 8) || '';
 
-  const reassignGroupColors = () =>
-    groups.forEach((group, index) => {
-      const color = k.getColor(index);
-      if (group.color !== color) setGroups((g) => g.id === group.id, 'color', color);
-    });
+  const reassignGroupColors = () => setGroups(recolor);
   const createGroup = (name?: string): ClosestGroup => ({
     id: crypto.randomUUID(),
     name: name ?? `Team ${groups.length + 1}`,
@@ -204,83 +212,75 @@ function closestRoster(k: Kit, log: Log, seed: { players?: ClosestPlayer[]; grou
     players,
     groups,
     ...recorded(log, {
-      // biome-ignore lint/suspicious/noExplicitAny: SetStoreFunction's overloads, forwarded.
-      setPlayers: (...a: any[]) => (setPlayers as any)(...a),
+      setPlayers: (fn: Parameters<typeof setPlayers>[0]) => setPlayers(fn),
       addPlayer: (player?: ClosestPlayer) => {
         const p = player || createPlayer();
-        setPlayers((ps) => [...ps, p]);
-        reassignPlayerColors();
+        setPlayers((ps) => {
+          ps.push(p);
+          recolor(ps);
+        });
         return p;
       },
       removePlayer: (id: string) => {
-        setPlayers((ps) => ps.filter((p) => p.id !== id));
-        reassignPlayerColors();
+        setPlayers((ps) => {
+          drop(ps, id);
+          recolor(ps);
+        });
       },
       updatePlayer: (playerId: string, data: Partial<PlayerData>) => {
-        setPlayers(
-          (p) => p.id === playerId,
-          'data',
-          (prev) => ({ ...prev, ...data }),
-        );
-        const player = players.find((p) => p.id === playerId);
-        if (player) {
-          const name = generatePlayerName({ ...player.data, ...data });
-          if (name) setPlayers((p) => p.id === playerId, 'name', name);
-        }
+        setPlayers((ps) => {
+          const player = ps.find((p) => p.id === playerId);
+          if (!player) return;
+          Object.assign(player.data, data);
+          const name = generatePlayerName(player.data);
+          if (name) player.name = name;
+        });
       },
       savePlayersToStorage: () => {},
-      // biome-ignore lint/suspicious/noExplicitAny: SetStoreFunction's overloads, forwarded.
-      setGroups: (...a: any[]) => (setGroups as any)(...a),
+      setGroups: (fn: Parameters<typeof setGroups>[0]) => setGroups(fn),
       addGroup: (group?: ClosestGroup) => {
         const g = group ?? createGroup();
-        setGroups((gs) => [...gs, g]);
-        reassignGroupColors();
+        setGroups((gs) => {
+          gs.push(g);
+          recolor(gs);
+        });
         return g;
       },
       removeGroup: (id: string) => {
-        setGroups((gs) => gs.filter((g) => g.id !== id));
-        reassignGroupColors();
+        setGroups((gs) => {
+          drop(gs, id);
+          recolor(gs);
+        });
       },
-      renameGroup: (id: string, name: string) => setGroups((g) => g.id === id, 'name', name),
+      renameGroup: (id: string, name: string) =>
+        setGroups((gs) => {
+          const g = gs.find((x) => x.id === id);
+          if (g) g.name = name;
+        }),
       addMemberToGroup: (groupId: string, member?: ClosestGroupMember) => {
         const m = member ?? createGroupMember();
-        setGroups(
-          (g) => g.id === groupId,
-          'members',
-          (ms) => [...ms, m],
-        );
+        setGroups((gs) => {
+          gs.find((g) => g.id === groupId)?.members.push(m);
+        });
         return m;
       },
       removeMemberFromGroup: (groupId: string, memberId: string) =>
-        setGroups(
-          (g) => g.id === groupId,
-          'members',
-          (ms) => ms.filter((m) => m.id !== memberId),
-        ),
+        setGroups((gs) => {
+          const g = gs.find((x) => x.id === groupId);
+          if (g) drop(g.members, memberId);
+        }),
       toggleMemberEnabled: (groupId: string, memberId: string) =>
-        setGroups(
-          (g) => g.id === groupId,
-          'members',
-          (m) => m.id === memberId,
-          'enabled',
-          (prev) => !prev,
-        ),
+        onMember(groupId, memberId, (m) => {
+          m.enabled = !m.enabled;
+        }),
       renameMember: (groupId: string, memberId: string, name: string) =>
-        setGroups(
-          (g) => g.id === groupId,
-          'members',
-          (m) => m.id === memberId,
-          'name',
-          name,
-        ),
+        onMember(groupId, memberId, (m) => {
+          m.name = name;
+        }),
       updateMemberData: (groupId: string, memberId: string, data: Partial<PlayerData>) =>
-        setGroups(
-          (g) => g.id === groupId,
-          'members',
-          (m) => m.id === memberId,
-          'data',
-          (prev) => ({ ...prev, ...data }),
-        ),
+        onMember(groupId, memberId, (m) => {
+          Object.assign(m.data, data);
+        }),
       reassignGroupColors,
       saveGroupsToStorage: () => {},
     }),
@@ -291,10 +291,11 @@ function closestRoster(k: Kit, log: Log, seed: { players?: ClosestPlayer[]; grou
 
 function teamsRoster(k: Kit, log: Log, seed: Team[] = []) {
   const [teams, setTeams] = createStore<Team[]>(clone(seed));
-  const reassignTeamColors = () =>
-    teams.forEach((team, index) => {
+  // As the closest roster's: one draft write a change, the colours by position after it.
+  const recolor = (list: Team[]) =>
+    list.forEach((team, index) => {
       const color = k.getColor(index);
-      if (team.color !== color) setTeams((t) => t.id === team.id, 'color', color);
+      if (team.color !== color) team.color = color;
     });
   const createTeam = (): Team => ({
     id: crypto.randomUUID(),
@@ -315,32 +316,30 @@ function teamsRoster(k: Kit, log: Log, seed: Team[] = []) {
   return {
     teams,
     ...recorded(log, {
-      // biome-ignore lint/suspicious/noExplicitAny: SetStoreFunction's overloads, forwarded.
-      setTeams: (...a: any[]) => (setTeams as any)(...a),
+      setTeams: (fn: Parameters<typeof setTeams>[0]) => setTeams(fn),
       addTeam: (team?: Team) => {
         const t = team || createTeam();
-        setTeams((ts) => [...ts, t]);
-        reassignTeamColors();
+        setTeams((ts) => {
+          ts.push(t);
+          recolor(ts);
+        });
         return t;
       },
       removeTeam: (id: string) => {
-        setTeams((ts) => ts.filter((t) => t.id !== id));
-        reassignTeamColors();
+        setTeams((ts) => {
+          const i = ts.findIndex((t) => t.id === id);
+          if (i >= 0) ts.splice(i, 1);
+          recolor(ts);
+        });
       },
       updateTeamPlayer: (teamId: string, player: 'A' | 'B', data: Partial<PlayerData>) => {
-        const field = player === 'A' ? 'playerA' : 'playerB';
-        setTeams(
-          (t) => t.id === teamId,
-          field,
-          (prev) => ({ ...prev, ...data }),
-        );
-        const team = teams.find((t) => t.id === teamId);
-        if (team) {
-          const a = player === 'A' ? { ...team.playerA, ...data } : team.playerA;
-          const b = player === 'B' ? { ...team.playerB, ...data } : team.playerB;
-          const name = generateTeamName(a, b);
-          if (name) setTeams((t) => t.id === teamId, 'name', name);
-        }
+        setTeams((ts) => {
+          const team = ts.find((t) => t.id === teamId);
+          if (!team) return;
+          Object.assign(player === 'A' ? team.playerA : team.playerB, data);
+          const name = generateTeamName(team.playerA, team.playerB);
+          if (name) team.name = name;
+        });
       },
       saveTeamsToStorage: () => {},
     }),
@@ -487,7 +486,7 @@ export function cases(k: Kit): Case[] {
     (view: (log: Log) => JSX.Element, options: MockServicesOptions = {}, setup?: (c: Control) => void, wrap?: (s: Services) => Services) =>
     (log: Log) => {
       const s = services(k, log, options, setup, wrap);
-      return <MemoryRouter root={() => <k.Provide services={s}>{view(log)}</k.Provide>} />;
+      return routed(() => <k.Provide services={s}>{view(log)}</k.Provide>);
     };
 
   // ─── DatasetsPlayers ───

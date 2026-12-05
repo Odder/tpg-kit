@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { type JSX, render } from '@solidjs/web';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { maps, resetTrace, trace } from '../../map/src/fake-maplibre.test-utils';
+import { mounting } from './throws.test-utils';
 import { mapSettingsFor, setDesktop } from './maps.cases.test-utils';
 import { createMockServices } from './mock';
 import { DEFAULT_MAP_THEME } from './mock/data';
@@ -27,8 +28,8 @@ const { kit } = await import('./maps.kit.test-utils');
 const { CommunityMap, GamesMap, MapPreviewModal, ServicesProvider } = widgets;
 
 const SRC = dirname(fileURLToPath(import.meta.url));
-const NO_SERVICES = /useServices\(\) found no <ServicesProvider>/;
-const NO_MAP_SETTINGS = /useMapSettings\(\) found no <MapSettingsProvider>/;
+const NO_SERVICES = /<ServicesProvider> provides them; .* has no provider above this read/;
+const NO_MAP_SETTINGS = /<MapSettingsProvider> provides them; .* has no provider above this read/;
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
 const POINTS = [
   { lat: 48.8584, lng: 2.2945, description: 'Eiffel Tower' },
@@ -87,7 +88,7 @@ const loaded = async () => {
 
 describe('which widget needs which provider', () => {
   it('GamesMap: the map settings (its <Map>), not the services', async () => {
-    expect(() => mount(() => <GamesMap target={{ lat: 50.8949, lng: 4.3415 }} />)).toThrow(NO_MAP_SETTINGS);
+    expect(mounting(() => <GamesMap target={{ lat: 50.8949, lng: 4.3415 }} />)).toThrow(NO_MAP_SETTINGS);
     mount(() => (
       <MapSettingsProvider settings={mapSettings()}>
         <GamesMap target={{ lat: 50.8949, lng: 4.3415 }} field={[{ coord: POINTS[0], place: 1 }]} />
@@ -99,16 +100,16 @@ describe('which widget needs which provider', () => {
   });
 
   it('CommunityMap: the services always (the map theme), and the map settings once it has points', () => {
-    expect(() => mount(() => <CommunityMap points={[]} />)).toThrow(NO_SERVICES);
-    expect(() =>
-      mount(() => (
+    expect(mounting(() => <CommunityMap points={[]} />)).toThrow(NO_SERVICES);
+    expect(
+      mounting(() => (
         <MapSettingsProvider settings={mapSettings()}>
           <CommunityMap points={POINTS} />
         </MapSettingsProvider>
       )),
     ).toThrow(NO_SERVICES);
-    expect(() =>
-      mount(() => (
+    expect(
+      mounting(() => (
         <ServicesProvider services={services()}>
           <CommunityMap points={POINTS} />
         </ServicesProvider>
@@ -125,9 +126,9 @@ describe('which widget needs which provider', () => {
   it('MapPreviewModal: neither while closed; open, what CommunityMap needs', () => {
     mount(() => <MapPreviewModal isOpen={false} onClose={() => {}} title="Points" points={POINTS} />);
     expect(document.body.textContent).toBe('');
-    expect(() => mount(() => <MapPreviewModal isOpen onClose={() => {}} title="Points" points={POINTS} />)).toThrow(NO_SERVICES);
-    expect(() =>
-      mount(() => (
+    expect(mounting(() => <MapPreviewModal isOpen onClose={() => {}} title="Points" points={POINTS} />)).toThrow(NO_SERVICES);
+    expect(
+      mounting(() => (
         <ServicesProvider services={services()}>
           <MapPreviewModal isOpen onClose={() => {}} title="Points" points={POINTS} />
         </ServicesProvider>

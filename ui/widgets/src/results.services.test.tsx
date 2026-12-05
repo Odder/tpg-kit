@@ -3,7 +3,7 @@
 // Simulator's distance results need a provider, and each reads the NEAREST one; PointDetailRow,
 // useShowMore and the rest of the Simulator don't. And what no case reaches: the entry's exports.
 import { render } from '@solidjs/web';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   ImportModal,
@@ -18,6 +18,7 @@ import {
   SimulatorContent,
   useShowMore,
 } from './index';
+import { mounting } from './throws.test-utils';
 import { createMockServices } from './mock';
 
 afterEach(() => {
@@ -30,7 +31,7 @@ const mount = (view: () => unknown) => {
   // biome-ignore lint/suspicious/noExplicitAny: a test view returns whatever JSX it builds.
   return render(view as any, root);
 };
-const NO_PROVIDER = /useServices\(\) found no <ServicesProvider>/;
+const NO_PROVIDER = /<ServicesProvider> provides them; .* has no provider above this read/;
 const EIFFEL = { lat: 48.8584, lng: 2.2945 };
 const none = () => undefined;
 const km = createMockServices().services;
@@ -60,8 +61,8 @@ function simulator(distanceResults: { participant: typeof participant; avgDistan
 
 describe('what needs the services', () => {
   it('the leaderboard throws without a provider (its stored height)', () => {
-    expect(() =>
-      mount(() => (
+    expect(
+      mounting(() => (
         <Leaderboard selectedIndex={() => null} setSelectedIndex={() => {}}>
           {null}
         </Leaderboard>
@@ -96,8 +97,8 @@ describe('what needs the services', () => {
   });
 
   it('the import modal throws without a provider, open or closed', () => {
-    expect(() => mount(() => <ImportModal isOpen={false} state={null} onClose={() => {}} onApply={() => {}} />)).toThrow(NO_PROVIDER);
-    expect(() => mount(() => <ImportModal isOpen state={{ targets: { type: 'c', entries: [[1, 2, 3]] } }} onClose={() => {}} onApply={() => {}} />)).toThrow(
+    expect(mounting(() => <ImportModal isOpen={false} state={null} onClose={() => {}} onApply={() => {}} />)).toThrow(NO_PROVIDER);
+    expect(mounting(() => <ImportModal isOpen state={{ targets: { type: 'c', entries: [[1, 2, 3]] } }} onClose={() => {}} onApply={() => {}} />)).toThrow(
       NO_PROVIDER,
     );
   });
@@ -122,8 +123,8 @@ describe('what needs the services', () => {
     expect(document.body.textContent).toContain('Simulator');
     disposeCard();
     const results = [{ participant, avgDistance: 345.6, avgLandDistance: 12.345 }];
-    expect(() => mount(simulator(results))).toThrow(NO_PROVIDER);
-    expect(() => mount(simulator(results, true))).toThrow(NO_PROVIDER);
+    expect(mounting(simulator(results))).toThrow(NO_PROVIDER);
+    expect(mounting(simulator(results, true))).toThrow(NO_PROVIDER);
   });
 
   it('the Simulator’s distance results read the nearest provider', () => {
@@ -149,9 +150,11 @@ describe('what needs the services', () => {
     more!.showMore();
     more!.showMore();
     more!.showMore();
+    flush();
     expect(more!.visibleCount()).toBe(45);
     expect(more!.slice(Array.from({ length: 50 }, (_, i) => i))).toHaveLength(45);
     setTotal(44);
+    flush();
     expect(more!.visibleCount()).toBe(20);
   });
 });

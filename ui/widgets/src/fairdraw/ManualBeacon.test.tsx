@@ -7,6 +7,7 @@
 // signature, as in @tpg-kit/fairdraw's tests.
 import { bytesToHex, hexToBytes, sha256 } from '@tpg-kit/fairdraw';
 import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { $, $$, click, typeInto } from '../equiv.test-utils';
 import { ManualBeacon } from './ManualBeacon';
@@ -32,12 +33,14 @@ function pasteInto(text: string, rounds = [ROUND]) {
   document.body.append(root);
   const dispose = render(() => <ManualBeacon rounds={rounds} chainHash={CHAIN_HASH} onVerify={(r) => verified.push(r)} />, root);
   typeInto($('textarea'), text);
+  flush(); // the notes and the button follow the paste at the flush
   const button = $('button') as HTMLButtonElement; // its only button
   const shown = {
     notes: $$('p').map((p) => p.textContent),
     enabled: !button.disabled,
   };
   click(button);
+  flush();
   dispose();
   return { ...shown, verified };
 }

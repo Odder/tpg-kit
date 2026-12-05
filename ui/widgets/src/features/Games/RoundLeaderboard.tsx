@@ -38,11 +38,13 @@ export function RoundLeaderboard(props: RoundLeaderboardProps) {
           <InternalLink
             as="div"
             href={link('games:player', { id: s.discordId })}
-            class="grid grid-cols-[2.5rem_1fr_5rem_5rem] items-center gap-3 px-3 py-2 rounded-lg border border-transparent hover:border-white/10 transition-all animate-fade-in"
-            classList={{
-              'bg-accent-orange/[0.06] hover:bg-accent-orange/[0.1]': s.pending,
-              'bg-white/[0.02] hover:bg-white/[0.06]': !s.pending,
-            }}
+            class={[
+              'grid grid-cols-[2.5rem_1fr_5rem_5rem] items-center gap-3 px-3 py-2 rounded-lg border border-transparent hover:border-white/10 transition-all animate-fade-in',
+              {
+                'bg-accent-orange/[0.06] hover:bg-accent-orange/[0.1]': s.pending,
+                'bg-white/[0.02] hover:bg-white/[0.06]': !s.pending,
+              },
+            ]}
             style={{ 'animation-delay': `${Math.min(i() * 20, 360)}ms` }}
             title={
               !s.pending && s.points.distance > 0

@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, onCleanup, type SetStoreFunction, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show, type StoreSetter } from 'solid-js';
 import { InternalLink } from '../../InternalLink';
 import { Card } from '@tpg-kit/ui';
 import { SmartInput, type SmartInputRow } from '@tpg-kit/ui';
@@ -23,7 +23,7 @@ import { useServices } from '../../services';
  */
 export interface PlayersRoster {
   players: ClosestPlayer[];
-  setPlayers: SetStoreFunction<ClosestPlayer[]>;
+  setPlayers: StoreSetter<ClosestPlayer[]>;
   addPlayer(player?: ClosestPlayer): ClosestPlayer;
   removePlayer(id: string): void;
   updatePlayer(playerId: string, data: Partial<PlayerData>): void;
@@ -140,14 +140,21 @@ export function DatasetsPlayers(props: DatasetsPlayersProps) {
         .then(setCommunity)
         .catch((e) => console.warn('[DatasetsPlayers] failed to load community list:', e));
     }
-    if (!users().length && !usersLoading()) {
+    if (!users().length && !usersRequested) {
+      usersRequested = true;
       setUsersLoading(true);
       void fetchPlayers()
         .then(setUsers)
         .catch((e) => console.warn('[DatasetsPlayers] failed to load players:', e))
-        .finally(() => setUsersLoading(false));
+        .finally(() => {
+          usersRequested = false;
+          setUsersLoading(false);
+        });
     }
   }
+  // Whether the players are being asked for, outside Solid: a second open in the same task gets
+  // here before `usersLoading` shows the first one's write.
+  let usersRequested = false;
 
   const needsTrackerImport = () => playerSource() === 'tracker' && !trackerReady();
 
@@ -173,28 +180,28 @@ export function DatasetsPlayers(props: DatasetsPlayersProps) {
   const [nameMatches, setNameMatches] = createSignal<MatchedPlayerRow[]>([]);
   const [matching, setMatching] = createSignal(false);
   let matchTimer: ReturnType<typeof setTimeout> | undefined;
-  createEffect(() => {
-    const text = raw();
-    const lines = nameLines();
-    clearTimeout(matchTimer);
-    if (lines.length === 0) {
-      setNameMatches([]);
-      return;
-    }
-    setMatching(true);
-    matchTimer = setTimeout(async () => {
-      try {
-        const matches = await matchPlayersToUsers(parseExcelPlayers(text), userSource);
-        setNameMatches(matches);
-      } catch (e) {
-        console.warn('[DatasetsPlayers] name matching failed:', e);
+  createEffect(
+    () => ({ text: raw(), lines: nameLines() }),
+    ({ text, lines }) => {
+      if (lines.length === 0) {
         setNameMatches([]);
-      } finally {
-        setMatching(false);
+        return;
       }
-    }, 300);
-  });
-  onCleanup(() => clearTimeout(matchTimer));
+      setMatching(true);
+      matchTimer = setTimeout(async () => {
+        try {
+          const matches = await matchPlayersToUsers(parseExcelPlayers(text), userSource);
+          setNameMatches(matches);
+        } catch (e) {
+          console.warn('[DatasetsPlayers] name matching failed:', e);
+          setNameMatches([]);
+        } finally {
+          setMatching(false);
+        }
+      }, 300);
+      return () => clearTimeout(matchTimer);
+    },
+  );
 
   // Single-line query → live search across ALL dataset sources, at parity
   // with the DataSourcePicker omnibox: playerbase, community CSVs and your
@@ -267,12 +274,14 @@ export function DatasetsPlayers(props: DatasetsPlayersProps) {
   }
 
   function replaceRoster(newPlayers: ClosestPlayer[]) {
-    setPlayers(newPlayers);
+    setPlayers(() => newPlayers);
     queueMicrotask(() => savePlayersToStorage());
   }
 
   function appendRoster(newPlayers: ClosestPlayer[]) {
-    setPlayers((p) => [...p, ...newPlayers]);
+    setPlayers((list) => {
+      list.push(...newPlayers);
+    });
     queueMicrotask(() => savePlayersToStorage());
   }
 
