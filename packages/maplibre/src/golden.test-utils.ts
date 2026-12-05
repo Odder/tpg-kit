@@ -276,6 +276,8 @@ export async function runScript<C>(side: Side<C>, script: Script<C>): Promise<{ 
   g.createImageBitmap = fakeCreateImageBitmap;
   try {
     await side.prepare?.(script);
+    // The script's clock starts here: loading the modules reads performance.now too (vitest 5 times every import).
+    clock = 1000;
     const host = new FakeHost();
     const workers: FakeWorker[] = [];
     let made = 0;
