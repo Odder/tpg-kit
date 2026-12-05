@@ -42,7 +42,8 @@ const require = createRequire(import.meta.url);
 const { ADAPTERS, isCore } = require('../layers.cjs');
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const tsc = require.resolve('typescript/bin/tsc', { paths: [repoRoot] });
+// TypeScript 7 exports only its package.json and version: its tsc is found beside the former.
+const tsc = join(dirname(require.resolve('typescript/package.json', { paths: [repoRoot] })), 'bin', 'tsc');
 const rel = (p) => relative(repoRoot, resolve(repoRoot, p)).replaceAll('\\', '/');
 
 const NODE_TYPES = /(?:^|\/)node_modules\/@types\/node\//;

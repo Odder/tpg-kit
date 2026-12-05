@@ -74,7 +74,7 @@ vi.mock('../settings/settings', () => ({ autoUpdateTracker: () => false }));
 
 function installLocalStorage() {
   const store = new Map<string, string>();
-  (globalThis as any).localStorage = {
+  const local = {
     get length() {
       return store.size;
     },
@@ -84,6 +84,7 @@ function installLocalStorage() {
     removeItem: (k: string) => void store.delete(k),
     clear: () => store.clear(),
   };
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: local });
   return store;
 }
 

@@ -1,15 +1,15 @@
 {
   "BUDGET": {
-    "10: 5 km": "jfkekpifcfdbhhjcfhlnedmjibdknodalimlhbpgeineedljmbamebcfpgomlmlb",
-    "1: 5 km": "dkimjkdkbomohhibmmogcmfehbdfanfaoiabidjkjgkhpekfpdaoahpobdmbmocc",
-    "2: 10 km": "jbkihcamjahgnceflapmmffchnjlehpjnmdhijicpogfpnhldbolmhcimclgoohf",
-    "3: 20 km": "cmjcjchdjhmeocabfjgpjoopmklbhaaobfifpkihdmjcfleknmnnlchchbikgmlh",
-    "4: 30 km": "daebomiidcdbadkmajdjeamghmojmihjidjblllibleebdijaghcokibfmcagpan",
-    "5: 40 km": "liojdmlgfifihnijngpnndgakfckbeklejckpfejepibbmhmfnhabbhhcffcgnma",
-    "6: 50 km": "jndaolilhehiajblfodffdacohjfbogehgomnmdekcoihkgjihdcdgmgffkdapch",
-    "7: 60 km": "cihcnlfpapbagnjpefpjlnfjgmampbgelodaolgjpbilchhmcdnagkodkklfafnb",
-    "8: 70 km": "gljacbpcnghofngnfdonppmhdojegkhpodpmdcaadooodkocmijfpendnbmmihcj",
-    "9: 80 km": "fnnogahcanpmbhgedjbgllmchckgbkahlgmdoijkneiacgdbgofpjgbhkjcapfmf"
+    "10: 5 km": "dbkiinhoijidffnhlfdniieodjilhehjkpkedlmkgoiadoajpabnfoopmkmjnckn",
+    "1: 5 km": "bplelmgiikehadpnbelbemhkhkoihjegepphbolphnhbcjejodjciojiaogkjiog",
+    "2: 10 km": "kcenbhghgpnpgmcclmpkohckeehnikbildfojkofeepijhiameocpkjnibommmnd",
+    "3: 20 km": "hojcioinhpjejpdackfjoiacicdgjlbdpabeipidkpeohjemlmahfbcnjfgaadkm",
+    "4: 30 km": "kiiopgfbkefobfefigdpnbdahbljalhifmlolgfmbajopgppgcjjckllkdihlmog",
+    "5: 40 km": "mhlmojfdlikcfdgoboaphmejofpgfjeldokpnaofmjmekdmjdkdhhgljpepmhfmi",
+    "6: 50 km": "oihbmbkhnhnpnbaefpbjbbfkofbjkehobabfefkmpdndgckmdkcaahgoflmhidgj",
+    "7: 60 km": "hdgmncidapojmhndoodndcimjnmmgoadehjamfbohifmamclmabdpmigggcpjeih",
+    "8: 70 km": "lgjofcbipiceahpibeinjjaeddaoggdnjlghkhhjpbfopempdamobpfkmgnghdjo",
+    "9: 80 km": "ebidmejfjcffkfibggnnakdcpbhengfehfonalikpfollipipbfmhnpofmiheflm"
   },
   "ENCODE": {
     "cases 0-499": "pjbeefhoogfmbjhfhlipglpmjnfanbebcbbjaanaodolemcckbfnmiidfclbkeog",
@@ -20,19 +20,19 @@
     "cases 500-999": "cjhonobncnmcemcihpeploaejlbgieajgaildfllkeoingcchpbnfoggnlclndai"
   },
   "SERVICE": {
-    "antimeridian": "alfmnngpomlapdhkmileeoghldkfhpcmiacdebbmdjocifdcccbjlfpjkdhfgmcm",
-    "clusters": "ebmaegcgdolkjohhocbioaacdiomdphgemfomnhaphafblmmkabokohgaabnkdld",
-    "duplicates": "ppockjfakalanmlikjfklakimoodoindpdeaidkdcacfpfifkkbdekeilgjaofhp",
-    "grid": "fkcomgjcobdijodhmfkgmcimmnonemonpneblemnehkihockicaoefemkgbfogfo",
-    "poles": "cpdbjgfipjoabgfbonnilkfmodggppgmapekjeefgadjogpaedahakhpmbbhejpf",
-    "ring": "baamkjdefpmkoikngajjfbakiakelbfnhefeggfanajohhcgfjkcjjenlagldilm",
-    "sphere1": "ikadfddagekadjenbhbgeifpafadhmcdioiiekdjjfoafeiddijdbegihcmfhfeg",
-    "sphere10": "mhldhncbkedhbidcckffjhphkglfmhnbjfcconmkllghamaphgdfklonmiamfhii",
-    "sphere2": "diblglnigfejldopliophbcmhmpcpbfpecdfabnfegkhfnmcnnndmblphifhijdk",
-    "sphere3": "kdebnbnllkgpmjnhfbgenccfnloncihfackfckjikkomdifgodnfpibbdemaocok",
-    "sphere3000": "dcbjeffdkogecnfpfimbejplpbmnjhdimmlebpmbljacdbflfphddpbjnikbgpnf",
-    "sphere400": "jeogclhdokgjaeonboopmomnegkdbkgcbkjnghhegaiacmnehophlonacppaahef",
-    "sphere60": "loeajpdhbngkidbepipaajieadincellidekedhfgmopfdbbhjaekckkichginkd",
-    "tight": "fhebhnfbbbmmponnfobnppncpfbgndiaiigkddbfjbbalokckhohnjnfgkkcandp"
+    "antimeridian": "jaohhlomapkmbmjfijikkibkdajofkohgdjnhogicliepmndjfchekhhihifaaml",
+    "clusters": "fpphhoapgojkkkfdbnigaekmalecfhlcfmikihpjilnnoiefgpgiildnlgonjfhk",
+    "duplicates": "ickdcloeecmplmnebdonhbilppaecepmbgceekpiajnlajfifkbnccccdpjpiejb",
+    "grid": "ihipiphofjipjjnhmlhjkkjibljhdopmlgpogpikainlgeeclhmgegfkhgkiobpg",
+    "poles": "kggcdmnjcmokgfnjgfjfoihddlafbhfddencmcahcjakclboejjhffmjobiffpop",
+    "ring": "mbdbpolpcnddohlpoaggkkcdjcgabdpjkgljkgjifjedpefaoiedmihndnddohep",
+    "sphere1": "godoodmpoifpkdofgldeagdcdcebjbnmjghiiojncdlpmgfjcnafkhbkpkfohhcj",
+    "sphere10": "ljcmmgblpogibgbfnbjdmgllhpgdmflmafmhlodecbhakeojabikahelgcjfjfni",
+    "sphere2": "ibaobfmcfhbmpmhkljnkekknklkpeajdglileiciidkcgclmipgmpobpcjolefih",
+    "sphere3": "ekkoaicdoeogfbkfhholaleofbdapimhcljejffcjljeeilhbbjaejilldmngihg",
+    "sphere3000": "hcjkeijfehojlbodbagboheekbmpbbmdndemllhfpdfifbodhnohdagphpmmphnj",
+    "sphere400": "ildkgpnlojafmnhohnmjlhdillhgheggepejoknbfdgngbkekfehpgneljhpcpmm",
+    "sphere60": "neaebfnfmicebameidmoednkalolbolekacpmmcagneknefccgolgnnbndehlocl",
+    "tight": "hdmbnhipffjenbncmpcfjhofhmpgngmphnhiedinpginielhaejfkckiedbkanjd"
   }
 }

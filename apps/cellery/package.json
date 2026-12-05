@@ -58,7 +58,7 @@
   "devDependencies": {
     "@tpg-kit/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "autoprefixer": "catalog:",
+    "@tailwindcss/postcss": "catalog:",
     "fake-indexeddb": "catalog:",
     "jsdom": "catalog:",
     "miniflare": "catalog:",
@@ -66,6 +66,7 @@
     "postcss-value-parser": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
+    "typescript-api": "catalog:",
     "vite": "catalog:",
     "vite-plugin-pwa": "catalog:",
     "vite-plugin-solid": "catalog:",

@@ -1,11 +1,11 @@
 {
- "source": "tpg-kit ui/widgets/src/results.equivalence.test.tsx @ 3dba00342e",
+ "source": "tpg-kit ui/widgets/src/results.equivalence.test.tsx @ 6b2f440236 + uncommitted changes",
  "recordedWith": {
-  "solid-js": "1.9.10",
-  "jsdom": "25.0.1",
-  "vite-plugin-solid": "2.11.10",
-  "vitest": "4.0.16",
-  "babel-preset-solid": "1.9.10"
+  "solid-js": "1.9.20",
+  "jsdom": "31.0.1",
+  "vite-plugin-solid": "2.11.17",
+  "vitest": "5.1.2",
+  "babel-preset-solid": "1.9.19"
  },
  "frames": [
   "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"flex items-start gap-1.5\">\n        <span style=\"color: rgb(225 29 72);\">\n          \"●\"\n        <div class=\"min-w-0 flex-1\">\n          <div class=\"text-text-secondary\">\n            \"Midpoint\"\n          <div class=\"text-text-primary truncate\">\n            \"Eiffel Tower\"\n          <div class=\"text-text-muted truncate\">\n            <span>\n              \"🇫🇷 France, Paris\"\n          <div class=\"font-mono text-text-muted/70\">\n            \"48.858400\"\n            \", \"\n            \"2.294500\"\n      <div class=\"flex items-start gap-1.5\">\n        <span style=\"color: rgb(14 165 233);\">\n          \"●\"\n        <div class=\"min-w-0 flex-1\">\n          <button class=\"block w-full overflow-hidden rounded-md border border-white/10 bg-bg-tertiary/40 hover:border-white/25 transition-colors\" title=\"Open image in new tab\" type=\"button\">\n            <img alt=\"Preview\" class=\"w-full object-contain max-h-40 opacity-0 max-h-32\" loading=\"lazy\" referrerpolicy=\"no-referrer\" src=\"https://example.invalid/photos/bridge.jpg\">\n          <div class=\"text-text-muted truncate\">\n            <span>\n              \"🇬🇧 United Kingdom, London\"\n          <div class=\"font-mono text-text-muted/70\">\n            \"51.505500\"\n            \", \"\n            \"-0.075400\"\n      <div class=\"flex items-start gap-1.5\">\n        <span style=\"color: rgb(132 204 22);\">\n          \"●\"\n        <div class=\"min-w-0 flex-1\">\n          <div class=\"text-text-primary truncate\">\n            \"https://example.invalid/round/4\"\n          <div class=\"font-mono text-text-muted/70\">\n            \"-33.856800\"\n            \", \"\n            \"151.215300\"\n      <div class=\"flex items-start gap-1.5\">\n        <span style=\"color: rgb(244 114 182);\">\n          \"●\"\n        <div class=\"min-w-0 flex-1\">\n          <div class=\"font-mono text-text-muted/70\">\n            \"-0.000001\"\n            \", \"\n            \"180.000000\"\n",

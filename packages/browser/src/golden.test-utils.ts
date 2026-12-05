@@ -137,7 +137,7 @@ export function installIdb(): IDBFactory {
 
 export function installLocal(failIf?: (key: string, value: string) => boolean): MemoryStorage {
   const storage = new MemoryStorage(failIf);
-  g.localStorage = storage;
+  Object.defineProperty(g, 'localStorage', { configurable: true, writable: true, value: storage });
   return storage;
 }
 

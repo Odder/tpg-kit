@@ -114,10 +114,8 @@ describe("the page's client, against the recorded client", () => {
       // A fresh module (its client made at its first call), on a protocol registry of the script's.
       vi.resetModules();
       vi.doMock('maplibre-gl', () => ({
-        default: {
-          addProtocol: (name: string, load: never) => holder.host!.addProtocol(name, load),
-          removeProtocol: (name: string) => holder.host!.removeProtocol(name),
-        },
+        addProtocol: (name: string, load: never) => holder.host!.addProtocol(name, load),
+        removeProtocol: (name: string) => holder.host!.removeProtocol(name),
       }));
       vi.stubGlobal(
         'Worker',
@@ -169,13 +167,18 @@ describe("the page's client, against the recorded client", () => {
   it('claims tpghash:// at its first call, not as it loads', async () => {
     vi.resetModules();
     const host = { added: [] as string[], addProtocol: (name: string) => void host.added.push(name), removeProtocol: () => {} };
-    vi.doMock('maplibre-gl', () => ({ default: host }));
+    vi.doMock('maplibre-gl', () => ({
+      addProtocol: (...args: Parameters<typeof host.addProtocol>) => host.addProtocol(...args),
+      removeProtocol: (...args: Parameters<typeof host.removeProtocol>) => host.removeProtocol(...args),
+    }));
     const api = await import('./hash/hash-client');
     // The claim is the client's, made with it (the registration waits for the first field's URLs): while
     // the module has made none, another client can claim the protocol on the same MapLibre (and give it back).
     const { createHashClient } = await import('@tpg-kit/maplibre/hash');
+    // The page's MapLibre is the module itself, so that is the one another client would be given.
+    const maplibre = await import('maplibre-gl');
     const another = () =>
-      createHashClient(host, () => {
+      createHashClient(maplibre, () => {
         throw new Error('no Worker here');
       });
     another().dispose();

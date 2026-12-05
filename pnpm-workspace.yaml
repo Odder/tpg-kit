@@ -5,8 +5,8 @@ packages:
   - apps/*
   - tooling/*
 
-# One Vite for the whole workspace. vitest accepts Vite 6, 7 or 8 and would otherwise bring its own
-# newer one next to the catalog's 6.4.6, the version everything here builds with (and tests with).
+# One Vite for the whole workspace: the catalog's, the version everything here builds with (and tests
+# with), whatever range a plugin or vitest asks for.
 overrides:
   vite: 'catalog:'
   # The Solid JSX compiler, which vite-plugin-solid brings in, at the catalog's versions too. Its
@@ -27,6 +27,14 @@ overrides:
   # @babel/preset-env asks for (^7.29.7), which is
   # harmless: Babel runs only on workbox-build's generateSW path, and VitePWA here uses injectManifest.
   "@babel/plugin-transform-literals": 7.27.1
+
+# dependency-cruiser reads TypeScript files with whatever `typescript` it finds, and can't use 7.0 (it
+# says so, and then skips every .ts file and reports no violations). It gets TypeScript 6 of its own;
+# the same version as the catalog's typescript-api.
+packageExtensions:
+  dependency-cruiser:
+    dependencies:
+      typescript: 6.0.3
 
 # pnpm 10 runs no dependency's install scripts unless they're listed here. esbuild's postinstall
 # checks (and if need be fetches) its native binary for this platform.
@@ -57,9 +65,9 @@ catalog:
   dompurify: 3.5.0
   exifr: 7.1.3
   fast-xml-parser: 5.12.1
-  geojson-vt: 4.0.3
+  geojson-vt: 5.0.4
   katex: 0.18.10
-  maplibre-gl: 5.24.1
+  maplibre-gl: 6.20.0
   marked: 18.3.0
   marked-katex-extension: 5.1.13
   solid-js: 1.9.20
@@ -71,19 +79,23 @@ catalog:
   "@types/d3-delaunay": 6.0.4
   "@types/d3-force": 3.0.10
   "@types/delaunator": 5.0.3
-  "@types/node": 22.20.7
+  "@types/node": 26.6.11
   "@webgpu/types": 0.1.74
-  autoprefixer: 10.7.0
   fake-indexeddb: 6.2.8
-  postcss: 8.5.33
-  tailwindcss: 3.4.19
-  typescript: 5.9.3
-  vite: 6.4.6
+  postcss: 8.5.34
+  "@tailwindcss/postcss": 4.3.5
+  tailwindcss: 4.3.5
+  typescript: 7.0.2
+  # TypeScript 7.0 is the native compiler and has no JavaScript API to parse with. The tools that read
+  # TypeScript's syntax tree (the private-code guard in apps/cellery, the hard-coded checks in ui/, and
+  # dependency-cruiser, through packageExtensions above) use TypeScript 6's, under this name.
+  typescript-api: npm:typescript@6.0.3
+  vite: 8.4.0
   vite-plugin-pwa: 2.0.0
   vite-plugin-singlefile: 2.3.4
   vite-plugin-solid: 2.11.17
-  vitest: 4.1.12
-  wrangler: 4.116.0
+  vitest: 5.1.2
+  wrangler: 4.169.0
 
   # imported directly: vector tiles, GeoJSON types and the service worker's Workbox modules
   "@mapbox/vector-tile": 3.0.0
@@ -106,14 +118,15 @@ catalog:
   postcss-value-parser: 4.2.0
 
   # the Worker's own: the Workers runtime types
-  "@cloudflare/workers-types": 5.20260730.1
+  "@cloudflare/workers-types": 5.20261128.1
 
-  # the Worker's local runtime and the bundler the catalog's wrangler 4.116.0 pins (D72)
-  # (the contract subject runs the Worker on Miniflare, bundled as wrangler bundles it)
-  esbuild: 0.28.1
-  miniflare: 4.20260730.0
+  # the Worker's local runtime and the bundler the catalog's wrangler 4.169.0 pins (D72)
+  # (the contract subject runs the Worker on Miniflare, bundled as wrangler bundles it). Since 4.117 wrangler pins
+  # a Miniflare 5 pre-release, so this is one too; the tests give it Miniflare 4's options, converted.
+  esbuild: 0.28.2
+  miniflare: 5.20261127.0-beta
 
   # the repo's own tooling
   "@biomejs/biome": 2.6.9
   dependency-cruiser: 18.9.0
-  jsdom: 25.0.1
+  jsdom: 31.0.1

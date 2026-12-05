@@ -1,4 +1,4 @@
-// A recording fake of what the map components use of MapLibre (maplibre-gl 5.x): the map's sources,
+// A recording fake of what the map components use of MapLibre (maplibre-gl 6.x): the map's sources,
 // layers, paint, layout, filters, events, canvas cursor, images and camera calls, and the Marker and
 // MapMouseEvent classes. Every call goes into one trace, with values written canonically (key order
 // kept, numbers exact, functions by a handle number per case), so two runs compare line by line.
@@ -441,13 +441,16 @@ export class FakeMapGL extends FakeMap {
   }
 }
 
-const maplibregl = {
-  Map: FakeMapGL,
-  AttributionControl: FakeAttributionControl,
-  NavigationControl: FakeNavigationControl,
-  Marker: FakeMarker,
-  MapMouseEvent: FakeMapMouseEvent,
-  addProtocol: (name: string) => t(`addProtocol ${name}`),
-  removeProtocol: (name: string) => t(`removeProtocol ${name}`),
+// The library's own names (maplibre-gl 6 has no default export), exported under aliases so the file's
+// own Map stays JavaScript's.
+export {
+  FakeMapGL as Map,
+  FakeAttributionControl as AttributionControl,
+  FakeNavigationControl as NavigationControl,
+  FakeMarker as Marker,
+  FakeMapMouseEvent as MapMouseEvent,
 };
-export default maplibregl;
+export const addProtocol = (name: string) => t(`addProtocol ${name}`);
+export const removeProtocol = (name: string) => t(`removeProtocol ${name}`);
+/** Map.tsx names the library's worker file as it loads: nothing to record. */
+export const setWorkerUrl = (_url: string) => {};

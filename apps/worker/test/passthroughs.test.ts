@@ -2,6 +2,7 @@
 // forwards only what its allow-list names, so neither is an open proxy. The contract suite covers
 // a forwarded read of each, the relayed 429, the 502 and one refused path; this pins the edges.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { URL } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { handleOfficialProxy } from '../src/routes/official';
 import { handleSheetsProxy } from '../src/routes/sheets';

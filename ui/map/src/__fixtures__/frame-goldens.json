@@ -1,6 +1,6 @@
 {
-  "source": "tpg-kit ui/map/src/frame.equivalence.test.tsx @ 3dba00342e",
-  "recordedWith": {"vitest":"4.0.16"},
+  "source": "tpg-kit ui/map/src/frame-touch.equivalence.test.tsx @ 6b2f440236 + uncommitted changes",
+  "recordedWith": {"vitest":"5.1.2"},
   "ContextMenu: a place on the map, identified; the targets, a stat; every option; copying, in km then miles": [53,"npnmgilgmddndhfjnkbdmepdglipbfchnajecgmliikcalhifmegnmgmanakokap"],
   "ContextMenu: on a target, at sea (no label); the map theme changes": [10,"jcckgillceoejhldhlpfogcdlpgdbjplfmbekinoofcpnlpoaaiiockgjklkbjin"],
   "ContextMenu: a point with metadata, links and rounds; ranked, renamed; ignore and filter": [24,"cnilglocaloncamijhpfahkklbppnhilhjnpkkgmgmjfblcdhelkdegheebnmaeo"],

@@ -1,13 +1,19 @@
 // @vitest-environment-options {"url": "http://localhost:3000/gallery/map/map/context-menu"}
 // The gallery site passes the shell's registry (createSiteRegistry: every check the install runs),
-// on the mock backend with a whole platform, and its Tailwind safelist holds its nav's colours.
+// on the mock backend with a whole platform, and its stylesheet names its nav's colours.
 // The file runs on a state page's nested path (the line above), where the site config is read, so
 // the map data's URL is checked from where the states load it.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createSiteRegistry } from '@tpg-kit/shell';
-import { navSafelist } from '@tpg-kit/shell/tailwind';
+import { navSafelist, navSourceInline } from '@tpg-kit/shell/tailwind';
+import { COLOR_TOKENS } from '@tpg-kit/tokens';
 import { describe, expect, it } from 'vitest';
-import tailwind from '../tailwind.config';
 import site from './site.config';
+
+const ACCENTS = COLOR_TOKENS.filter((token) => token.startsWith('accent-')).map((color) => ({ color }));
+const MAIN_CSS = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'main.css'), 'utf8');
 
 describe('the gallery site', () => {
   it('passes the registry: the gallery and the demo pages routed, the gallery unlisted, the state page standalone', () => {
@@ -54,12 +60,14 @@ describe('the gallery site', () => {
     expect(new URL(site.platform?.dataUrl ?? '').pathname).toBe('/data/');
   });
 
-  it('safelists the classes its nav builds, and those of every other accent', () => {
+  it('names the classes its nav builds in its stylesheet, and those of every other accent', () => {
     const nav = navSafelist(site.nav);
     expect(nav.length).toBeGreaterThan(0);
-    expect(nav.filter((cls) => !tailwind.safelist.includes(cls))).toEqual([]);
+    const all = navSafelist(ACCENTS);
+    expect(MAIN_CSS).toContain(navSourceInline(ACCENTS));
+    expect(nav.filter((cls) => !all.includes(cls))).toEqual([]);
     // five classes for each of the seven accents
-    expect(tailwind.safelist.length).toBe(35);
-    expect(tailwind.safelist).toContain('border-accent-cyan/30');
+    expect(all.length).toBe(35);
+    expect(all).toContain('border-accent-cyan/30');
   });
 });

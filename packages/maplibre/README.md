@@ -1,7 +1,7 @@
 # @tpg-kit/maplibre
 
 The MapLibre adapter: the three protocol clients that serve the toolkit's tiles to a MapLibre map
-(maplibre-gl 5.x), whatever framework draws the page. An adapter, not core
+(maplibre-gl 6.x), whatever framework draws the page. An adapter, not core
 ([architecture.md § Layers](../../docs/architecture.md#layers-and-dependency-rules)): it uses the
 browser's platform (`ImageData`, `createImageBitmap`, `navigator`, `AbortController`), never Solid,
 `ui/`, `tools/` or `apps/`.

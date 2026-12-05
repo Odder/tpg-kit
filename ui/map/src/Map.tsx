@@ -1,5 +1,8 @@
+// The worker file's import below is declared in this file, for every program that loads Map.tsx as source.
+/// <reference path="./maplibre-worker.d.ts" />
 import { createSignal, createEffect, onMount, onCleanup, type JSX, Show, For } from 'solid-js';
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type { Coordinate, Point } from '@tpg-kit/geo';
 import { MapProvider } from './MapContext';
 import {
@@ -16,6 +19,9 @@ import {
 } from './ContextMenu';
 import { MapTools, type MapToolsApi, type ToolRequest } from './MapTools';
 import { type MapStorage, useMapSettings } from './settings';
+
+// maplibre-gl 6 is an ES module and can't find its own worker file once a bundler has moved it: it is told.
+maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
 // Touch devices summon the context menu via tap / long-press; desktop uses
 // right-click only (a left-click never opens it).

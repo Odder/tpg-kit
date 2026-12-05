@@ -1,7 +1,7 @@
 {
- "source": "tpg-kit apps/cellery/test/sw/sw.equivalence.test.ts @ 3dba00342e",
+ "source": "tpg-kit apps/cellery/test/sw/sw.equivalence.test.ts @ 6b2f440236 + uncommitted changes",
  "recordedWith": {
-  "vitest": "4.0.16"
+  "vitest": "5.1.2"
  },
  "worker": {
   "startUp": {

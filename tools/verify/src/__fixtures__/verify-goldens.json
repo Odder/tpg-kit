@@ -1,12 +1,12 @@
 {
- "source": "tpg-kit tools/verify/src/verify.equivalence.test.tsx @ 3dba00342e",
+ "source": "tpg-kit tools/verify/src/verify.equivalence.test.tsx @ 6b2f440236 + uncommitted changes",
  "recordedWith": {
-  "solid-js": "1.9.10",
-  "jsdom": "25.0.1",
-  "vite-plugin-solid": "2.11.10",
-  "vitest": "4.0.16",
-  "babel-preset-solid": "1.9.10",
-  "@solidjs/router": "0.15.4"
+  "solid-js": "1.9.20",
+  "jsdom": "31.0.1",
+  "vite-plugin-solid": "2.11.17",
+  "vitest": "5.1.2",
+  "babel-preset-solid": "1.9.19",
+  "@solidjs/router": "1.0.3"
  },
  "frames": [
   "<body>\n  <div id=\"root\">\n    <div class=\"h-full flex flex-col md:flex-row bg-bg-primary text-text-primary\">\n      <div class=\"w-full md:w-[430px] md:h-full overflow-y-auto border-r border-white/10 p-4 space-y-3\">\n        <div class=\"flex items-start justify-between gap-2\">\n          <div class=\"space-y-0.5\">\n            <h1 class=\"text-lg font-semibold flex items-center gap-2\">\n              <svg class=\"w-5 h-5 text-accent-green flex-shrink-0\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\">\n                <path d=\"M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\">\n              \"Fair Draw\"\n            <p class=\"text-[11px] text-text-muted\">\n              \"Locked in advance, drawn by public randomness — check it yourself.\"\n          <button class=\"flex-shrink-0 inline-flex items-center gap-1 text-[11px] text-accent-blue hover:underline pt-1 disabled:opacity-60\" title=\"A single self-contained file — verify any draw without trusting this site\">\n            \"Offline verifier\"\n            \" ↓\"\n        <div class=\"rounded-xl bg-bg-secondary/50 border border-white/10 p-3.5\">\n          <div class=\"space-y-2.5\">\n            <p class=\"text-xs text-text-secondary\">\n              \"This page checks that a TPG round was drawn fairly. Open a draw's verify link — or paste its contract below — and I'll recompute the coordinates myself, on your device.\"\n            <button class=\"bg-bg-tertiary hover:bg-bg-tertiary/80 text-text-primary border border-white/10 focus:ring-white/20 px-3 py-1.5 text-sm w-full rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed\">\n              \"Paste a draw contract\"\n      <div class=\"relative flex-1 min-h-[300px]\">\n        <div data-probe=\"Map\" data-props=\"{\"flyToBounds\":null,\"showNavigationControl\":true}\">\n",

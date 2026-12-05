@@ -3,18 +3,23 @@
 // redirects and route names, its nav, its flags and its Storage tab rules are the lists' (the
 // shell's fixture of the tools' rules, TOOL_STORAGE_RULES, is what the real manifests carry, word for
 // word; routes.test.ts renders the routes). Plus its config: the mock backend, the origin, the
-// platform, the trackers sheet and the Tailwind safelist.
+// platform, the trackers sheet and the nav's classes in the stylesheet.
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { MOCK_SERVERS } from '@tpg-kit/client/mock';
 import { assembleStorageRules, createSiteRegistry, type ToolManifest } from '@tpg-kit/shell';
-import { navSafelist } from '@tpg-kit/shell/tailwind';
+import { navSafelist, navSourceInline } from '@tpg-kit/shell/tailwind';
+import { COLOR_TOKENS } from '@tpg-kit/tokens';
 import { describe, expect, it } from 'vitest';
 import { RULES as STORAGE_RULES } from '../../../ui/shell/src/storage-rules.test-utils';
 import { TOOL_STORAGE_RULES } from '../../../ui/shell/src/tool-storage-rules.test-utils';
-import tailwind from '../tailwind.config';
 import SITE_FLAGS from './__fixtures__/flags.json';
 import site from './site.config';
 
+const ACCENTS = COLOR_TOKENS.filter((token) => token.startsWith('accent-')).map((color) => ({ color }));
+const MAIN_CSS = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'main.css'), 'utf8');
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 const registry = createSiteRegistry(site);
 
@@ -126,10 +131,11 @@ describe('the site', () => {
     expect(sha(site.tracker?.defaultSheetUrl ?? '')).toBe('833d106e7deb6519c1e40c47cca89096c7c947c7db2f6ca94d691d3c93cc1f97');
   });
 
-  it('safelists the classes its nav builds', () => {
+  it('names the classes its nav builds in its stylesheet, with those of every other accent', () => {
     const nav = navSafelist(site.nav);
     expect(nav.length).toBeGreaterThan(0);
-    expect(nav.filter((cls) => !tailwind.safelist.includes(cls))).toEqual([]);
+    expect(MAIN_CSS).toContain(navSourceInline(ACCENTS));
+    expect(nav.filter((cls) => !navSafelist(ACCENTS).includes(cls))).toEqual([]);
   });
 });
 

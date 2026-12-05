@@ -8,12 +8,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 const registry = vi.hoisted(() => ({ added: [] as string[], removed: [] as string[] }));
 vi.mock('maplibre-gl', () => ({
-  default: {
-    addProtocol: (name: string) => void registry.added.push(name),
-    removeProtocol: (name: string) => void registry.removed.push(name),
-  },
+  addProtocol: (name: string) => void registry.added.push(name),
+  removeProtocol: (name: string) => void registry.removed.push(name),
 }));
-const maplibregl = (await import('maplibre-gl')).default;
+const maplibregl = await import('maplibre-gl');
 const noWorker = () => {
   throw new Error('no Worker here');
 };

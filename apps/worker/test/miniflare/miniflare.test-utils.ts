@@ -1,4 +1,4 @@
-// One Worker on Miniflare 4 (workerd, the real runtime; D72), with its bucket seeded and every
+// One Worker on Miniflare 5 (workerd, the real runtime; D72), with its bucket seeded and every
 // request it makes of its own answered by a function: a fresh instance per scenario costs about a
 // tenth of a second (apps/worker/README.md). Two Workers run in it, and a third that seeds and lists
 // the bucket for the tests (BUCKET):
@@ -10,8 +10,7 @@
 //     the router fetches a closed port instead, which rejects the Worker's fetch as a lost
 //     connection does.
 
-import type { Readable } from 'node:stream';
-import { Miniflare, type Request as MiniflareRequest, Response as MiniflareResponse } from 'miniflare';
+import { convertV4MiniflareOptions, Miniflare, type Request as MiniflareRequest, Response as MiniflareResponse } from 'miniflare';
 import type { MockR2Object } from '@tpg-kit/client/mock';
 
 const NETWORK_FAILURE = 'x-tpg-network-failure';
@@ -94,57 +93,57 @@ async function toNode(res: { status: number; statusText: string; headers: Iterab
 }
 
 export async function startWorker(options: StartOptions): Promise<RunningWorker> {
-  const mf = new Miniflare({
-    workers: [
-      {
-        name: 'worker',
-        modules: true,
-        script: options.script,
-        compatibilityDate: options.compatibilityDate,
-        compatibilityFlags: options.compatibilityFlags,
-        r2Buckets: ['CSV_BUCKET'],
-        bindings: options.bindings,
-        outboundService: 'outbound',
-      },
-      {
-        name: 'outbound',
-        modules: true,
-        script: ROUTER,
-        compatibilityDate: options.compatibilityDate,
-        serviceBindings: {
-          NODE: async (request: MiniflareRequest) => {
-            try {
-              const init: RequestInit = { method: request.method, headers: [...request.headers] };
-              if (request.method !== 'GET' && request.method !== 'HEAD') init.body = await request.arrayBuffer();
-              const res = await options.outbound(new Request(request.url, init));
-              const body = bodiless(request.method, res.status) ? null : await res.arrayBuffer();
-              return new MiniflareResponse(body, { status: res.status, statusText: res.statusText, headers: [...res.headers] });
-            } catch {
-              return new MiniflareResponse(null, { status: 204, headers: { [NETWORK_FAILURE]: '1' } });
-            }
-          },
-          CLOSED: { external: { address: '127.0.0.1:1', http: {} } },
+  const mf = new Miniflare(
+    convertV4MiniflareOptions({
+      workers: [
+        {
+          name: 'worker',
+          modules: true,
+          script: options.script,
+          compatibilityDate: options.compatibilityDate,
+          compatibilityFlags: options.compatibilityFlags,
+          r2Buckets: ['CSV_BUCKET'],
+          bindings: options.bindings,
+          outboundService: 'outbound',
         },
+        {
+          name: 'outbound',
+          modules: true,
+          script: ROUTER,
+          compatibilityDate: options.compatibilityDate,
+          serviceBindings: {
+            NODE: async (request: MiniflareRequest) => {
+              try {
+                const init: RequestInit = { method: request.method, headers: [...request.headers] };
+                if (request.method !== 'GET' && request.method !== 'HEAD') init.body = await request.arrayBuffer();
+                const res = await options.outbound(new Request(request.url, init));
+                const body = bodiless(request.method, res.status) ? null : await res.arrayBuffer();
+                return new MiniflareResponse(body, { status: res.status, statusText: res.statusText, headers: [...res.headers] });
+              } catch {
+                return new MiniflareResponse(null, { status: 204, headers: { [NETWORK_FAILURE]: '1' } });
+              }
+            },
+            CLOSED: { external: { address: '127.0.0.1:1', http: {} } },
+          },
+        },
+        // The same bucket (its id is its name). Requests to any other host go to the first Worker.
+        {
+          name: 'bucket',
+          modules: true,
+          script: BUCKET,
+          compatibilityDate: options.compatibilityDate,
+          r2Buckets: ['CSV_BUCKET'],
+          routes: [`${BUCKET_HOST}/*`],
+        },
+      ],
+      // workerd reports the closed port's refused connection on stderr: expected, so not shown.
+      handleStructuredLogs({ level, message }) {
+        if (!/refused|ConnectEx|jsgInternalError|stack: /.test(message))
+          (level === 'error' || level === 'warn' ? process.stderr : process.stdout).write(`${message}
+`);
       },
-      // The same bucket (its id is its name). Requests to any other host go to the first Worker.
-      {
-        name: 'bucket',
-        modules: true,
-        script: BUCKET,
-        compatibilityDate: options.compatibilityDate,
-        r2Buckets: ['CSV_BUCKET'],
-        routes: [`${BUCKET_HOST}/*`],
-      },
-    ],
-    // workerd reports the closed port's refused connection on stderr: expected, so not shown.
-    handleRuntimeStdio(stdout: Readable, stderr: Readable) {
-      stdout.on('data', (d: Buffer) => process.stdout.write(d));
-      stderr.on('data', (d: Buffer) => {
-        const text = String(d);
-        if (!/refused|ConnectEx|jsgInternalError|stack: /.test(text)) process.stderr.write(d);
-      });
-    },
-  });
+    }),
+  );
   await mf.ready;
   const seeded = await mf.dispatchFetch(`http://${BUCKET_HOST}/`, { method: 'POST', body: JSON.stringify(options.objects) });
   if (seeded.status !== 204) throw new Error(`seeding the bucket: ${seeded.status} ${await seeded.text()}`);

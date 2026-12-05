@@ -4,7 +4,7 @@ import type * as maplibre from 'maplibre-gl';
 import { describe, expect, it } from 'vitest';
 import { claimProtocol, type ProtocolHost, type WorkerLike } from './protocol';
 
-// Compile-time: these two lines fail the typecheck if maplibre-gl 5.x or a DOM Worker stop fitting.
+// Compile-time: these two lines fail the typecheck if maplibre-gl 6.x or a DOM Worker stop fitting.
 export const fromMaplibre = (m: typeof maplibre): ProtocolHost => m;
 export const fromWorker = (w: Worker): WorkerLike => w;
 

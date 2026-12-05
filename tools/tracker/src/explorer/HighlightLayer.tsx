@@ -2,6 +2,7 @@
 // dots, the dot under the cursor, the one picked. A small GeoJSON source of its
 // own, so hovering never touches the big submissions layer.
 
+import type * as maplibregl from 'maplibre-gl';
 import { createEffect, createMemo, onCleanup } from 'solid-js';
 import { useMapContext } from '@tpg-kit/map';
 

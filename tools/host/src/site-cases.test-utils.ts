@@ -147,8 +147,8 @@ export async function playOnSite<M extends { host: HostStore }>(
   const session = new MapStorage();
   g.indexedDB = factory;
   g.IDBKeyRange = IDBKeyRange;
-  g.localStorage = local;
-  g.sessionStorage = session;
+  Object.defineProperty(g, 'localStorage', { configurable: true, writable: true, value: local });
+  Object.defineProperty(g, 'sessionStorage', { configurable: true, writable: true, value: session });
   local.setItem('tpg_host_v2', '1');
   const random = Math.random;
   const now = Date.now;

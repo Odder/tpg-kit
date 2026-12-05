@@ -6,7 +6,7 @@
 import { convertDistance, type DistanceUnit, formatDistance, getDistanceUnitLabel, kmFromDisplay, type PrecisionMode } from '@tpg-kit/geo';
 import { DEFAULT_TPG_TEMPLATE } from '@tpg-kit/import';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
-import type maplibregl from 'maplibre-gl';
+import type * as maplibregl from 'maplibre-gl';
 import { createSignal } from 'solid-js';
 import type { MapSettings, MapStorage, MapTheme } from '../settings';
 
