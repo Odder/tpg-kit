@@ -65,7 +65,7 @@ export default defineConfig({
     emptyOutDir: true,
     cssCodeSplit: false,
     assetsInlineLimit: 100_000_000,
-    rollupOptions: {
+    rolldownOptions: {
       input: here('./src/verify.html'),
     },
   },

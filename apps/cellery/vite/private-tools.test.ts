@@ -3,10 +3,11 @@
 // source scan or the resolve-time check, "would ship" the output checks.
 
 import { linkSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
-import type { ConfigEnv, UserConfig } from 'vite';
+import type { ConfigEnv, Plugin, UserConfig } from 'vite';
 import { afterEach, describe, expect, it } from 'vitest';
 import cellery from '../vite.config';
 import { buildError, makeRepo, type Repo } from './guard.test-utils';
+import { privateTools } from './private-tools';
 
 const repos: Repo[] = [];
 const repo = (files: Record<string, string | Buffer>) => {
@@ -162,6 +163,48 @@ describe('a CSS module that a plain CSS @import pulls in (D25)', () => {
       'apps/site/src/b.css': '.b { color: blue; }\n',
     });
     expect(await buildError(r)).toBeNull();
+  });
+});
+
+describe('a file the build read (a plugin names it with this.addWatchFile)', () => {
+  // No import and no output leads to the file, so only this layer can stop it. Both shapes of a hook.
+  const readers = (file: string): Record<string, Plugin> => ({
+    'a hook as a function': {
+      name: 'reads-in-transform',
+      transform(_code, id) {
+        if (id.endsWith('main.ts')) this.addWatchFile(file);
+      },
+    },
+    'a hook as an object': {
+      name: 'reads-in-build-start',
+      buildStart: {
+        handler() {
+          this.addWatchFile(file);
+        },
+      },
+    },
+  });
+  const FILES = {
+    'apps/site/index.html': PAGE,
+    'apps/site/src/main.ts': 'console.log(1);\n',
+    'apps/site/src/notes.txt': 'public\n',
+    'private/notes.txt': 'private\n',
+  };
+
+  it('fails when the file is private', async () => {
+    const r = repo(FILES);
+    for (const [shape, reader] of Object.entries(readers(`${r.root}/private/notes.txt`))) {
+      const error = await buildError(r, { extra: { plugins: [privateTools({ repoRoot: r.root }), reader] } });
+      expect(error, shape).toMatch(WOULD_SHIP);
+      expect(error, shape).toMatch(/private\/notes\.txt: the build read it/);
+    }
+  });
+
+  it('passes when it is public', async () => {
+    const r = repo(FILES);
+    for (const [shape, reader] of Object.entries(readers(`${r.app}/src/notes.txt`))) {
+      expect(await buildError(r, { extra: { plugins: [privateTools({ repoRoot: r.root }), reader] } }), shape).toBeNull();
+    }
   });
 });
 

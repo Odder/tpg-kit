@@ -4,7 +4,7 @@
 //
 // - the .wgsl is the reference shader, byte for byte (its git blob id);
 // - the generated module is exactly what renderShaderModule() makes of it, which is what Vite's
-//   ?raw loader compiles the import to (vite 6.4.1, plugin vite:asset, load():
+//   ?raw loader compiles the import to (vite 8.4.0, plugin vite:asset, load():
 //   `export default ${JSON.stringify(await fsp.readFile(file, "utf-8"))}`), under a header;
 // - its default export is the .wgsl's text.
 //
