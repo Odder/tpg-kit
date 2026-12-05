@@ -294,7 +294,7 @@ export function createConnections() {
       seen[s] = pieces.length;
       for (let h = 0; h < piece.length; h++) {
         const v = piece[h];
-        for (let e = gr.offsets[v]; e < gr.offsets[v + 1]; e++) {
+        for (let e: number = gr.offsets[v]; e < gr.offsets[v + 1]; e++) {
           const w = gr.adj[e];
           if (seen[w] === -1) { seen[w] = pieces.length; piece.push(w); }
         }

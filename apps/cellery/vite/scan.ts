@@ -17,7 +17,7 @@
 
 import postcss from 'postcss';
 import valueParser from 'postcss-value-parser';
-import type * as TS from 'typescript';
+import type * as TS from 'typescript-api';
 
 export type ReferenceKind = 'module' | 'url' | 'glob';
 
