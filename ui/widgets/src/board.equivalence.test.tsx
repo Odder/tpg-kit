@@ -12,11 +12,11 @@ import { comboKit, territoryKit } from './board.kit.test-utils';
 import { type Case, distinctFrames, firstDifference, fromGoldens, type Goldens, play, expectSource, goldenRecorder, recording, RUNS } from './equiv.test-utils';
 
 const RECORDED_WITH = {
-  'solid-js': '1.9.10',
-  jsdom: '25.0.1',
-  'vite-plugin-solid': '2.11.10',
-  vitest: '4.0.16',
-  'babel-preset-solid': '1.9.10',
+  'solid-js': '1.9.20',
+  jsdom: '31.0.1',
+  'vite-plugin-solid': '2.11.17',
+  vitest: '5.1.2',
+  'babel-preset-solid': '1.9.19',
 };
 
 const sets: [name: string, goldens: Goldens, cases: Case[], covers: string[], path: string][] = [

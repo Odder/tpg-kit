@@ -107,10 +107,9 @@ vi.mock('@tpg-kit/import', async (original) => ({
 }));
 // maplibre-gl's protocol registry is the world's recording one (the rest of the library as it is).
 vi.mock('maplibre-gl', async (original) => {
-  const real = await original<{ default: object }>();
+  const real = await original<object>();
   const { protocolHost } = await import('./hash.world.test-utils');
-  const lib = new Proxy(real.default, { get: (t, k) => (k === 'addProtocol' || k === 'removeProtocol' ? protocolHost[k] : Reflect.get(t, k)) });
-  return { ...real, default: lib };
+  return { ...real, addProtocol: protocolHost.addProtocol, removeProtocol: protocolHost.removeProtocol };
 });
 
 const goldens = goldenFile as unknown as Goldens;
@@ -172,11 +171,11 @@ describe.skipIf(recording())('the goldens', () => {
     expectSource(goldens.source);
     expect(goldens.recordedWith).toEqual({
       'solid-js': '1.9.20',
-      jsdom: '25.0.1',
+      jsdom: '31.0.1',
       'vite-plugin-solid': '2.11.17',
-      vitest: '4.1.12',
+      vitest: '5.1.2',
       'babel-preset-solid': '1.9.19',
-      '@solidjs/router': '0.15.4',
+      '@solidjs/router': '1.0.3',
     });
   });
 

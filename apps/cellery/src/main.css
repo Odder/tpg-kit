@@ -1,13 +1,28 @@
 /* The site's one stylesheet, as the gallery's (apps/gallery/src/main.css): the tokens, Tailwind with
-   the tokens preset (tailwind.config.ts), the shell's base styles, then MapLibre's own CSS and the
-   map's overrides of it (D46). Every part is an @import, so Vite's postcss-import inlines them in
-   this order into one stylesheet before Tailwind runs: base.css's @apply and @layer utilities need
-   Tailwind's directives in the same one. A tool's own CSS (worldcup.css, tournament.css, Pinpoint's
-   maths.css) comes with its pages. */
+   the tokens preset (tailwind.config.ts) and the Tailwind 3 look the components were written for
+   (tailwind3.css), the shell's base styles, then MapLibre's own CSS and the map's overrides of it
+   (D46). Every part is an @import, so they come into one stylesheet in this order before Tailwind
+   runs: base.css's @apply needs Tailwind in the same one. A tool's own CSS (worldcup.css,
+   tournament.css, Pinpoint's maths.css) comes with its pages. */
 @import '@tpg-kit/tokens/tokens.css';
-@import 'tailwindcss/base';
-@import 'tailwindcss/components';
-@import 'tailwindcss/utilities';
+@import 'tailwindcss' source(none);
+@import '@tpg-kit/tokens/tailwind3.css';
 @import '@tpg-kit/shell/base.css';
 @import 'maplibre-gl/dist/maplibre-gl.css';
 @import '@tpg-kit/map/map.css';
+
+@config '../tailwind.config.ts';
+
+/* Every source a page of the site can render: this app, the tools and the ui packages. Tailwind reads
+   nothing else (source(none) above). Not private/: a public build must not read a file there
+   (vite/private-tools.ts), so a private tool's classes come from the public sources. */
+@source '../index.html';
+@source '../src/**/*.{ts,tsx}';
+@source '../../../tools/*/src/**/*.{ts,tsx}';
+@source '../../../ui/*/src/**/*.{ts,tsx}';
+
+/* The nav builds a section's colour classes at run time (`bg-${color}`), where Tailwind's scanner
+   can't see them, so the classes it builds for every accent are named here: any nav the site has is
+   covered (the site's nav comes with its tools). The line is the one @tpg-kit/shell/tailwind's
+   navSourceInline writes for the seven accents, and src/site.test.ts holds it to that. */
+@source inline('bg-accent-blue bg-accent-blue/20 bg-accent-blue/15 text-accent-blue border-accent-blue/30 bg-accent-green bg-accent-green/20 bg-accent-green/15 text-accent-green border-accent-green/30 bg-accent-red bg-accent-red/20 bg-accent-red/15 text-accent-red border-accent-red/30 bg-accent-orange bg-accent-orange/20 bg-accent-orange/15 text-accent-orange border-accent-orange/30 bg-accent-purple bg-accent-purple/20 bg-accent-purple/15 text-accent-purple border-accent-purple/30 bg-accent-yellow bg-accent-yellow/20 bg-accent-yellow/15 text-accent-yellow border-accent-yellow/30 bg-accent-cyan bg-accent-cyan/20 bg-accent-cyan/15 text-accent-cyan border-accent-cyan/30');

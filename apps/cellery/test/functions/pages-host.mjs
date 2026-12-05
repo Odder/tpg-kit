@@ -7,7 +7,7 @@
 // ASSETS and every fetch the Functions make go to the parent's two HTTP servers (`assets`,
 // `outbound`: host:port), in the HTTP proxy style, so the request line carries the whole URL.
 
-import { Miniflare } from 'miniflare';
+import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 
 /** HttpOptions_Style.PROXY: the request line holds the full URL. */
 const PROXY = 1;
@@ -21,21 +21,47 @@ const HOP = /^(mf-|transfer-encoding$|connection$|keep-alive$)/i;
 const send = (message) => process.send?.(message);
 
 async function start({ script, vars, compatibilityDate, assets, outbound }) {
-  mf = new Miniflare({
-    modules: true,
-    script,
-    compatibilityDate,
-    bindings: vars,
-    serviceBindings: { ASSETS: { external: { address: assets, http: { style: PROXY } } } },
-    outboundService: { external: { address: outbound, http: { style: PROXY } } },
-    // workerd reports a dropped connection (the parent's network failures) on stderr: expected.
-    handleRuntimeStdio(stdout, stderr) {
-      stdout.on('data', (d) => process.stdout.write(d));
-      stderr.on('data', (d) => {
-        if (!/disconnected|Network connection lost|refused|jsgInternalError|stack: |aborted/i.test(String(d))) process.stderr.write(d);
-      });
-    },
-  });
+  mf = new Miniflare(
+    convertV4MiniflareOptions({
+      workers: [
+        {
+          name: 'site',
+          modules: true,
+          script,
+          compatibilityDate,
+          bindings: vars,
+          serviceBindings: { ASSETS: { external: { address: assets, http: { style: PROXY } } } },
+          outboundService: 'outbound',
+        },
+        // Miniflare 5 takes a Worker as the outbound service, not an address: this one hands every
+        // request to the parent's server. A network failure there comes back as a marked answer
+        // (pages.test-utils.ts), and the fetch of a closed port rejects the site's fetch in its place:
+        // workerd sends a GET again when its connection drops, so the parent can't just drop it.
+        {
+          name: 'outbound',
+          modules: true,
+          script: `export default {
+  async fetch(request, env) {
+    const answer = await env.PARENT.fetch(request);
+    if (answer.headers.has('x-tpg-network-failure')) return env.CLOSED.fetch('http://closed.invalid/');
+    return answer;
+  },
+};`,
+          compatibilityDate,
+          serviceBindings: {
+            PARENT: { external: { address: outbound, http: { style: PROXY } } },
+            CLOSED: { external: { address: '127.0.0.1:1', http: {} } },
+          },
+        },
+      ],
+      // workerd reports a dropped connection (the parent's network failures) on stderr: expected.
+      handleStructuredLogs({ level, message }) {
+        if (!/disconnected|Network connection lost|refused|ConnectEx|jsgInternalError|stack: |aborted/i.test(message))
+          (level === 'error' || level === 'warn' ? process.stderr : process.stdout).write(`${message}
+`);
+      },
+    }),
+  );
   await mf.ready;
   send({ type: 'ready' });
 }

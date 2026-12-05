@@ -15,7 +15,7 @@ import type { Coordinate, Point, PointOccurrence } from '@tpg-kit/geo';
 import { createRadiusClient } from '@tpg-kit/maplibre/radius';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 import type { GalleryEntry } from '@tpg-kit/ui';
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
 import { createSignal, type JSX } from 'solid-js';
 import { DraggableMarker } from './DraggableMarker';
 import { InfoPopup, type PopupData } from './InfoPopup';

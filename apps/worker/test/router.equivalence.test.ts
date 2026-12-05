@@ -2,6 +2,7 @@
 // handler a stand-in (router-markers), every case the same answer, which handler with which arguments, and
 // the router's own answers (404, 405, the preflight, CORS, the 500 guard).
 import { readFileSync } from 'node:fs';
+import { URL } from 'node:url';
 import { goldenRecorder, recording, withoutMeta } from '../../../tooling/vitest/goldens.test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import worker from '../src/index';

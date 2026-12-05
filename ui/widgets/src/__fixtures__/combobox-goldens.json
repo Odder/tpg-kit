@@ -1,11 +1,11 @@
 {
- "source": "tpg-kit ui/widgets/src/board.equivalence.test.tsx @ 3dba00342e",
+ "source": "tpg-kit ui/widgets/src/board.equivalence.test.tsx @ 6b2f440236 + uncommitted changes",
  "recordedWith": {
-  "solid-js": "1.9.10",
-  "jsdom": "25.0.1",
-  "vite-plugin-solid": "2.11.10",
-  "vitest": "4.0.16",
-  "babel-preset-solid": "1.9.10"
+  "solid-js": "1.9.20",
+  "jsdom": "31.0.1",
+  "vite-plugin-solid": "2.11.17",
+  "vitest": "5.1.2",
+  "babel-preset-solid": "1.9.19"
  },
  "frames": [
   "<body>\n  <div id=\"root\">\n    <div>\n      <div class=\"lb-combo\">\n        <button class=\"lb-combo-trigger\" type=\"button\">\n          <span class=\"truncate\">\n            \"Select…\"\n          <svg class=\"lb-combo-caret\" fill=\"none\" height=\"16\" stroke-width=\"2\" stroke=\"currentColor\" viewBox=\"0 0 24 24\" width=\"16\">\n            <path d=\"M6 9l6 6 6-6\">\n      <p id=\"outside\">\n        \"elsewhere on the page\"\n",

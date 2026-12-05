@@ -3,6 +3,7 @@
 // island picked, a ripple) only swaps the layer's paint expressions, so it's
 // instant even with ~60k points — re-uploading the GeoJSON took ~250 ms a go.
 
+import type * as maplibregl from 'maplibre-gl';
 import { createEffect, createMemo, onCleanup } from 'solid-js';
 import { useMapContext } from '@tpg-kit/map';
 import type { People } from '@tpg-kit/connections';

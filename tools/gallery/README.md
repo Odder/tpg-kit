@@ -79,7 +79,7 @@ In `ci:local`:
   specifier; `src/entries.test.ts` loads all four packages' entries (ids unique across packages, each in
   its own package, every state in the run's list) and checks the manifest against the shell's registry;
   `src/search.test.ts`; `src/coverage.test.ts` checks that the coverage helper sees what it looks for.
-- `apps/gallery/src/site.test.ts`: the site passes `createSiteRegistry`, and its safelist is its nav's.
+- `apps/gallery/src/site.test.ts`: the site passes `createSiteRegistry`, and its stylesheet names its nav's classes.
 
 ## The browser run (`scripts/shoot.mjs`)
 

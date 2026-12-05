@@ -1,7 +1,7 @@
 {
- "source": "tpg-kit ui/shell/src/flags/flags.equivalence.test.ts @ 3dba00342e",
+ "source": "tpg-kit ui/shell/src/flags/flags.equivalence.test.ts @ 6b2f440236 + uncommitted changes",
  "recordedWith": {
-  "vitest": "4.0.16"
+  "vitest": "5.1.2"
  },
  "search 0": [
   "load snapshot {\"fairDraw\":false,\"pairingFormats\":false,\"analysisLinks\":false,\"botHook\":false} enabled [false,false,false,false] stored [] memo false runs 1"

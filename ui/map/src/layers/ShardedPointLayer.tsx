@@ -1,5 +1,5 @@
 import { createEffect, onCleanup } from 'solid-js';
-import type maplibregl from 'maplibre-gl';
+import type * as maplibregl from 'maplibre-gl';
 import { useMapContext } from '../MapContext';
 
 /**

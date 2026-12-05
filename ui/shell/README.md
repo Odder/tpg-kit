@@ -28,7 +28,7 @@ One per area (D47). A tool imports a store from its entry.
 | `./photos` | `photoDecoder()`: the site's photo decode, `openPhoto`'s `decode` argument, over the site's decode Worker (D41, D60; [the platform](#the-platform-srcplatformts)) |
 | `./env` | `isLocalhost()` |
 | `./markdown` | `renderMathMarkdown(md)` (marked, katex and dompurify, loaded on demand) |
-| `./tailwind` | `navColorClasses(color)`, `navSafelist(sections)`, `DEFAULT_NAV_COLOR`: the classes the nav builds from a section's colour, for the site's Tailwind `safelist`. Imports nothing |
+| `./tailwind` | `navColorClasses(color)`, `navSafelist(sections)`, `navSourceInline(sections)`, `DEFAULT_NAV_COLOR`: the classes the nav builds from a section's colour, and the `@source inline(…)` line that names them in the site's stylesheet. Imports nothing |
 | `./base.css` | the site's base styles, which the site's Tailwind processes |
 | `./gallery` | the frame's gallery entries (`gallery: GalleryEntry[]`), which [`tools/gallery`](../../tools/gallery/README.md) renders on its mock-backed site, and the demo nav that site installs (`DEMO_NAV`, `DEMO_TOOLS`: synthetic sections and placeholder pages, which the Nav and UserChip entries show). `.` never loads it; `src/gallery.test.ts` checks every component has one, Nav, UserChip, AuthCallback and ShortRedirect too |
 
@@ -433,13 +433,14 @@ ShellApp's layout and what's on it, built from the installed site (D47).
 - **The page's share**: `usePageShare` and `pageShareHandler` are `@tpg-kit/solid`'s, re-exported from
   the root: one signal, which the nav reads.
 - **Colours (D38)**: the nav's section colours are the five classes `navColorClasses` builds (`./tailwind`;
-  a section without a colour is `accent-blue`), which the site safelists with `navSafelist(site.nav)`;
+  a section without a colour is `accent-blue`), which the site's stylesheet names with the line
+  `navSourceInline(site.nav)` writes;
   RequireAuth's artwork takes the tokens' constants (accent blue and purple, the same strings). Discord's
   brand colours (the sign-in buttons, the callback's spinner) and the keyhole's dark are no theme values.
 - **`base.css`** (`./base.css`): the base styles under a header. The site's
-  main stylesheet imports it after its three `@tailwind` directives (postcss-import), so its `@apply`
-  classes are the tokens preset's and its `@layer utilities` (`.glass`, `.pt-safe`, `.pb-safe`) joins the
-  site's. The map's overrides are `@tpg-kit/map/map.css`.
+  main stylesheet imports it after `@import 'tailwindcss'`, so its `@apply` classes are the tokens
+  preset's. Its element styles are in Tailwind's base layer (a utility class on the same element wins)
+  and its three classes (`.glass`, `.pt-safe`, `.pb-safe`) are utilities (`@utility`). The map's overrides are `@tpg-kit/map/map.css`.
 
 ## Links (`src/link.ts`)
 
@@ -675,10 +676,11 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
   of `tool-link.cases.test-utils.ts` (`__fixtures__/tool-link-goldens.json`), and reactively.
 - **Tailwind and the base styles:** `tailwind.test.ts`: the nav's five classes per colour, the safelist
   (each class once; the fixed safelist's for the colours the sections still have), that the nav builds
-  no colour class another way, and both under Tailwind 3.4.19 with the tokens preset (the safelist's
-  classes as the colour variables; `base.css` compiling to the page's colours, the scrollbar, the safe
-  areas and `.glass`); `base.css` is the recorded base styles (`__fixtures__/base-styles.css`, digest pinned)
-  under its header.
+  no colour class another way, the stylesheet line for them (`navSourceInline`), and all of it under
+  Tailwind 4 with the tokens preset (the safelist's classes as the colour variables; `base.css`
+  compiling to the page's colours, the scrollbar, the safe areas and `.glass`); `base.css` is the
+  recorded base styles (`__fixtures__/base-styles.css`, digest pinned) under its header, the element
+  styles in the base layer and the three classes as utilities.
 
 ## Known limits
 

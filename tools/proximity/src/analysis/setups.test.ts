@@ -30,8 +30,8 @@ async function fresh(seed: Record<string, string> = {}, session: Record<string, 
   const sess = fakeStorage();
   for (const [k, v] of Object.entries(seed)) local.store.set(k, v);
   for (const [k, v] of Object.entries(session)) sess.store.set(k, v);
-  (globalThis as any).localStorage = local.api;
-  (globalThis as any).sessionStorage = sess.api;
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: local.api });
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, writable: true, value: sess.api });
   vi.resetModules();
   const mod = await import('./setups');
   return { mod, local: local.store, session: sess.store };

@@ -33,6 +33,7 @@
  * Kept separate from Proximity on purpose: its own storage (tpg_hash_*), no
  * setups or share links (those round coordinates to 5 decimals), no midpoint.
  */
+import type * as maplibregl from 'maplibre-gl';
 import { createSignal, createMemo, createEffect, For, Show, onMount, onCleanup } from 'solid-js';
 import { TargetCard } from '@tpg-kit/widgets';
 import { DataSourcePicker } from '@tpg-kit/widgets';

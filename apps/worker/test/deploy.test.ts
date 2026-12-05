@@ -2,6 +2,7 @@
 // wrangler reads it). The values themselves (names, the bucket, the routes) are compared, never
 // shown: a failure here says which check, not what the file holds.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { URL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';

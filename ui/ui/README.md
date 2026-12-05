@@ -126,7 +126,7 @@ ScoreAsIcon). There are no image files and no icon library.
 
 ## Tests
 
-Every test runs in vitest's **jsdom** environment (jsdom 25.0.1) on Solid's **browser** build,
+Every test runs in vitest's **jsdom** environment (jsdom 31.0.1) on Solid's **browser** build,
 through vite-plugin-solid, with Solid's own `render` and plain DOM events ([D44](../../docs/decisions.md)).
 The ui packages' shared vitest preset (`tooling/vitest/solid.ts`) sets up what jsdom lacks before
 every test file (`tooling/vitest/jsdom.test-utils.ts`; `src/viewport.test-utils.ts` hands its

@@ -1,3 +1,4 @@
+import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onCleanup } from 'solid-js';
 import { useMapContext } from '@tpg-kit/map';
 import { HASH_TILE_SIZE, hashFieldMaxZoom, hashFieldUrls, type FieldDetail } from './hash-client';

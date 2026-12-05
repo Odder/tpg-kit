@@ -1,3 +1,4 @@
+import type * as maplibregl from 'maplibre-gl';
 import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import { voronoiCellsToGeoJSON } from '@tpg-kit/geo';

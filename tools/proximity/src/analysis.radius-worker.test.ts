@@ -107,10 +107,8 @@ describe("the page's client, against the recorded client", () => {
       // A fresh module (its client made at its first call), on a protocol registry of the script's.
       vi.resetModules();
       vi.doMock('maplibre-gl', () => ({
-        default: {
-          addProtocol: (name: string, load: never) => holder.host!.addProtocol(name, load),
-          removeProtocol: (name: string) => holder.host!.removeProtocol(name),
-        },
+        addProtocol: (name: string, load: never) => holder.host!.addProtocol(name, load),
+        removeProtocol: (name: string) => holder.host!.removeProtocol(name),
       }));
       vi.stubGlobal(
         'Worker',

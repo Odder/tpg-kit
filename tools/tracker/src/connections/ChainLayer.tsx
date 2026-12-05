@@ -2,6 +2,7 @@
 // the chain crossed paths), joined by great-circle arcs. Each arc is one
 // person's own trip — both its ends are places they guessed.
 
+import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onCleanup } from 'solid-js';
 import { useMapContext } from '@tpg-kit/map';
 import { greatCircleSegments, type Coordinate } from '@tpg-kit/geo';

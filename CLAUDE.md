@@ -58,7 +58,7 @@ once the repo has a remote and the three secrets its header names. More: [apps/w
 ## Commands
 
 ```bash
-pnpm install          # pnpm 10 (packageManager), Node >= 22
+pnpm install          # pnpm 10 (packageManager), Node >= 26
 pnpm dev              # the site's dev server (pnpm --filter cellery dev), on the mock: port 4114, or $PORT
 pnpm check:format     # Biome's formatter, check mode; `pnpm exec biome format --write .` fixes
 pnpm check:lint       # Biome's linter, any error or warning fails; `pnpm exec biome lint --write .` applies

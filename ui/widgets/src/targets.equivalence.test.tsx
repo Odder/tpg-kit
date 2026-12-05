@@ -38,11 +38,11 @@ describe.skipIf(recording())('the goldens', () => {
   it('carry their source and the versions they were recorded with', () => {
     expectSource(goldens.source);
     expect(goldens.recordedWith).toEqual({
-      'solid-js': '1.9.10',
-      jsdom: '25.0.1',
-      'vite-plugin-solid': '2.11.10',
-      vitest: '4.0.16',
-      'babel-preset-solid': '1.9.10',
+      'solid-js': '1.9.20',
+      jsdom: '31.0.1',
+      'vite-plugin-solid': '2.11.17',
+      vitest: '5.1.2',
+      'babel-preset-solid': '1.9.19',
     });
   });
 

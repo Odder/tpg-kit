@@ -29,10 +29,8 @@ import type { WorkerLike } from '../../../packages/maplibre/src/protocol';
 /** maplibre-gl as the client module sees it: the protocol registry of the script that's running. */
 const held = vi.hoisted(() => ({ host: null as FakeHost | null, spawn: null as (() => unknown) | null }));
 vi.mock('maplibre-gl', () => ({
-  default: {
-    addProtocol: (name: string, load: unknown) => held.host!.addProtocol(name, load as never),
-    removeProtocol: (name: string) => held.host!.removeProtocol(name),
-  },
+  addProtocol: (name: string, load: unknown) => held.host!.addProtocol(name, load as never),
+  removeProtocol: (name: string) => held.host!.removeProtocol(name),
 }));
 
 // Before the engine loads: the script's paints sort labels with table.ts's collator.

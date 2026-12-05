@@ -43,8 +43,8 @@ const g = globalThis as Record<string, unknown>;
 beforeEach(() => {
   g.indexedDB = new IDBFactory();
   g.IDBKeyRange = IDBKeyRange;
-  g.localStorage = storage(new Map([['tpg_host_v2', '1']]));
-  g.sessionStorage = storage(new Map());
+  Object.defineProperty(g, 'localStorage', { configurable: true, writable: true, value: storage(new Map([['tpg_host_v2', '1']])) });
+  Object.defineProperty(g, 'sessionStorage', { configurable: true, writable: true, value: storage(new Map()) });
   stored.length = 0;
 });
 

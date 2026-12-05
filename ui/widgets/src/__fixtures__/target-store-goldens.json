@@ -1,11 +1,11 @@
 {
- "source": "tpg-kit ui/widgets/src/target-store.equivalence.test.tsx @ 3dba00342e",
+ "source": "tpg-kit ui/widgets/src/target-store.equivalence.test.tsx @ 6b2f440236 + uncommitted changes",
  "recordedWith": {
-  "solid-js": "1.9.10",
-  "jsdom": "25.0.1",
-  "vite-plugin-solid": "2.11.10",
-  "vitest": "4.0.16",
-  "babel-preset-solid": "1.9.10"
+  "solid-js": "1.9.20",
+  "jsdom": "31.0.1",
+  "vite-plugin-solid": "2.11.17",
+  "vitest": "5.1.2",
+  "babel-preset-solid": "1.9.19"
  },
  "frames": [
   "<body>\n  <div id=\"root\">\n    <div>\n      <pre id=\"targets\">\n        \"[{\"id\":\"uuid-1\",\"input\":\"\",\"coord\":null,\"lineEndInput\":\"\",\"lineEnd\":null}]\"\n      <p id=\"mode\">\n        \"point\"\n        \" \"\n        \"500\"\n      <p id=\"prov\">\n        \"null\"\n      <p id=\"valid\">\n      <p id=\"first\">\n        \"null\"\n",

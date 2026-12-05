@@ -2,7 +2,7 @@
 // layer, line + polygon features, boolean properties. Enough for MapLibre to
 // read the radius outline as a vector source.
 
-import type { Tile, TileFeature } from 'geojson-vt';
+import type { LegacyTile as Tile, LegacyFeature as TileFeature } from 'geojson-vt';
 import { Writer } from '@tpg-kit/base';
 
 const zigzag = (n: number) => (n << 1) ^ (n >> 31);

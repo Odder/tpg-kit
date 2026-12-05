@@ -1,13 +1,12 @@
 // @tpg-kit/shell/tailwind: the classes the nav builds from a section's colour, for the site's
-// Tailwind config. The nav writes them at run time (`bg-${color}`), where Tailwind's scanner can't
-// see them, so the site lists them in its `safelist`:
+// Tailwind. The nav writes them at run time (`bg-${color}`), where Tailwind's scanner can't see
+// them, so the site's stylesheet names them (Tailwind 4 reads no safelist from a config):
 //
-//   import { navSafelist } from '@tpg-kit/shell/tailwind';
-//   import site from './src/site.config';
-//   export default { presets: [preset], content: [...], safelist: navSafelist(site.nav) };
+//   @source inline('bg-accent-purple bg-accent-purple/20 …');
 //
-// It imports nothing, so a Tailwind config can load it without the shell's components. The nav
-// builds its classes with navColorClasses, so the two can't drift apart.
+// navSourceInline(site.nav) writes that line, and a site's test holds its stylesheet to it. It
+// imports nothing, so anything can load it without the shell's components. The nav builds its
+// classes with navColorClasses, so the two can't drift apart.
 
 /** A section's colour when it gives none: a tokens colour name. */
 export const DEFAULT_NAV_COLOR = 'accent-blue';
@@ -31,4 +30,9 @@ export function navSafelist(sections: readonly { color?: string }[]): string[] {
   const out: string[] = [];
   for (const section of sections) for (const cls of Object.values(navColorClasses(section.color))) if (!out.includes(cls)) out.push(cls);
   return out;
+}
+
+/** The line that names those classes in a site's stylesheet, for Tailwind to write them. */
+export function navSourceInline(sections: readonly { color?: string }[]): string {
+  return `@source inline('${navSafelist(sections).join(' ')}');`;
 }

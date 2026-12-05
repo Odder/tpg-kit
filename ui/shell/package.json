@@ -54,9 +54,9 @@
     "@tpg-kit/tsconfig": "workspace:*",
     "fake-indexeddb": "catalog:",
     "jsdom": "catalog:",
-    "postcss": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
+    "typescript-api": "catalog:",
     "vite-plugin-solid": "catalog:",
     "vitest": "catalog:"
   }

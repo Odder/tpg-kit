@@ -1,6 +1,6 @@
 # @tpg-kit/map
 
-The map components over MapLibre (maplibre-gl 5.x)
+The map components over MapLibre (maplibre-gl 6.x)
 ([architecture.md § UI packages](../../docs/architecture.md#ui-packages)): `<Map>`, its context, every
 layer, the draggable marker, the context menu, the popups, the display options and the measuring
 tools. Props in, events out. Site-wide settings come through `MapSettingsProvider`, the map itself

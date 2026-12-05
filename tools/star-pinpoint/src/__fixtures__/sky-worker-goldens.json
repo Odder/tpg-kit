@@ -1,7 +1,7 @@
 {
- "source": "tpg-kit tools/star-pinpoint/src/sky-worker.equivalence.test.ts @ 3dba00342e",
+ "source": "tpg-kit tools/star-pinpoint/src/sky-worker.equivalence.test.ts @ 6b2f440236 + uncommitted changes",
  "recordedWith": {
-  "vitest": "4.0.16",
+  "vitest": "5.1.2",
   "astronomy-engine": "2.1.19"
  },
  "stories": {

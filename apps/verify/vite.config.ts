@@ -24,8 +24,7 @@
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import autoprefixer from 'autoprefixer';
-import tailwindcss from 'tailwindcss';
+import tailwindcss from '@tailwindcss/postcss';
 import { defineConfig, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import solid from 'vite-plugin-solid';
@@ -58,14 +57,14 @@ export default defineConfig({
     alias: [{ find: /^\.\/osm-sampling$/, replacement: here('./src/osm-sampling-stub.ts') }],
   },
   css: {
-    postcss: { plugins: [tailwindcss({ config: here('./tailwind.config.ts') }), autoprefixer()] },
+    postcss: { plugins: [tailwindcss()] },
   },
   build: {
     outDir: here('./dist'),
     emptyOutDir: true,
     cssCodeSplit: false,
     assetsInlineLimit: 100_000_000,
-    rollupOptions: {
+    rolldownOptions: {
       input: here('./src/verify.html'),
     },
   },
