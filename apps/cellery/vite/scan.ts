@@ -90,7 +90,7 @@ const specs = (raw: string, pulledIn = false): Reference[] =>
 // The patterns Vite 8.4.0 rewrites CSS urls with (its css plugin's cssUrlRE and cssImageSetRE,
 // and parseSrcset's imageCandidateRegex). Vite runs them over each declaration's value as postcss
 // gives it, comments gone but strings kept, so a `url(…)` inside a string is a real load for Vite.
-const VITE_CSS_URL = /(?<!@import\s+)(?<=^|[^\w\-\u0080-\uffff])url\((\s*('[^']+'|"[^"]+")\s*|(?:\.|[^'")\])+)\)/g;
+const VITE_CSS_URL = /(?<!@import\s+)(?<=^|[^\w\-\u0080-\uffff])url\((\s*('[^']+'|"[^"]+")\s*|(?:\\.|[^'")\\])+)\)/g;
 const VITE_IMAGE_SET = /(?<=image-set\()((?:[\w-]{1,256}\([^)]*\)|[^)])*)(?=\))/g;
 const VITE_IMAGE_CANDIDATE = /(?:^|\s|(?<=,))(?<url>[\w-]+\([^)]*\)|"[^"]*"|'[^']*'|[^,]\S*[^,])\s*(?:\s(?<descriptor>[\w.][^,]+))?(?:,|$)/g;
 const unquote = (s: string) => (/^(["'])[\s\S]*\1$/.test(s) ? s.slice(1, -1) : s);
