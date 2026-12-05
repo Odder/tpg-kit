@@ -1,6 +1,7 @@
 // ALLOWED_ORIGINS (D71): the CORS and open-redirect allow-list is a var, which index.ts hands to
 // lib/cors.ts before routing; any localhost origin is allowed besides.
 import { readFileSync } from 'node:fs';
+import { URL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import worker from '../src/index';
 import { corsHeaders, isAllowedAppOrigin, parseOrigins, useAllowedOrigins } from '../src/lib/cors';
