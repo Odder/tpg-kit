@@ -33,6 +33,10 @@ overrides:
 onlyBuiltDependencies:
   - esbuild
 
+# A version must be a week old before pnpm will pick it (in minutes): a bad release is usually caught and pulled within
+# days. A security fix that can't wait goes in minimumReleaseAgeExclude, with its reason.
+minimumReleaseAge: 10080
+
 # One version of every shared dependency, each an exact version. A package refers to an entry
 # with "catalog:".
 catalog:
