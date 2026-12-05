@@ -9,7 +9,10 @@
 // names the golden case it mirrors (the "mock:" one where both exist, since the site is the mock).
 // The frame's components that read the router (Nav, UserChip, AuthCallback, ShortRedirect) run in a
 // memory router of their own (createRouter over memoryHistory), as the golden cases mount them, so
-// nothing a state does moves the gallery's page. Every name is the mock's synthetic cast (player-a …) and servers (SERVER-A …), D24.
+// each reads the location its state names. Router 2 has one link handler a document, though: inside
+// the gallery's own ShellApp the page's router takes a click on a state's link (the demo pages are
+// real pages of that site, with a link back), and Solid's development build warns about the router
+// inside a router. Every name is the mock's synthetic cast (player-a …) and servers (SERVER-A …), D24.
 import { createRouter, memoryHistory, useLocation } from '@solidjs/router';
 import type { CastKey } from '@tpg-kit/client/mock';
 import type { GalleryEntry } from '@tpg-kit/ui';
