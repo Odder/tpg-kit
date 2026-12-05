@@ -1,3 +1,4 @@
+import type * as maplibregl from 'maplibre-gl';
 import { Show, For, createSignal, createMemo, createEffect, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { useLocation } from '@solidjs/router';

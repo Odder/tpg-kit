@@ -22,6 +22,7 @@
  * points it touches. "On screen" re-picks the top N as the map moves.
  */
 
+import type * as maplibregl from 'maplibre-gl';
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, untrack, type Accessor } from 'solid-js';
 import { useMapContext } from '@tpg-kit/map';
 import { DistanceFieldLayer, RadiusLayer } from '@tpg-kit/map';

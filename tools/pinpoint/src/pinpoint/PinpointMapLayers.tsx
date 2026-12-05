@@ -5,7 +5,7 @@
  */
 
 import { createEffect, onCleanup } from 'solid-js';
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
 import { useMapContext } from '@tpg-kit/map';
 import type { Coordinate } from '@tpg-kit/base';
 import type { PinpointSolution } from '@tpg-kit/pinpoint';

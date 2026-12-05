@@ -8,7 +8,7 @@
 // everything on the main thread. The page, HashFieldLayer and HashSpeed import its five calls, the two
 // tile constants and the types.
 import { createHashClient, type HashClient } from '@tpg-kit/maplibre/hash';
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
 
 export { HASH_TILE_SIZE, hashFieldMaxZoom } from '@tpg-kit/maplibre/hash';
 export type { CellCount, FieldDetail, FieldSpec, HashSpeed, LatLngBox, NearSpot, SearchRun, Spot, TileRun } from '@tpg-kit/maplibre/hash';

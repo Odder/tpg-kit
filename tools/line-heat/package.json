@@ -33,6 +33,7 @@
     "@types/node": "catalog:",
     "fake-indexeddb": "catalog:",
     "jsdom": "catalog:",
+    "maplibre-gl": "catalog:",
     "typescript": "catalog:",
     "vite-plugin-solid": "catalog:",
     "vitest": "catalog:"

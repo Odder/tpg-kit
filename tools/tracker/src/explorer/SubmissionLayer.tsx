@@ -6,6 +6,7 @@
 // two swap once it's in, so the map never blanks between versions (MapLibre
 // clears a vector source's tiles the moment its URL changes).
 
+import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onCleanup } from 'solid-js';
 import { useMapContext } from '@tpg-kit/map';
 import { setSubmissionPaint, setSubmissionPoints, submissionTileUrl } from './tile-client';

@@ -16,6 +16,7 @@
  * The TPGs: presets rebuilt from public boards (European Lines), every line
  * generator in this browser's host contexts, or a context YAML.
  */
+import type * as maplibregl from 'maplibre-gl';
 import { createSignal, createMemo, createEffect, For, Show, onCleanup, onMount, batch } from 'solid-js';
 import { Map as MapComponent, useMapContext, type CoordinateStat } from '@tpg-kit/map';
 import { BatchedArcLayer } from '@tpg-kit/map';

@@ -7,7 +7,7 @@
 // that can't be made leaves everything on the main thread. Deadzones.tsx and useRadiusContours.ts
 // import its four calls.
 import { createRadiusClient, type RadiusClient } from '@tpg-kit/maplibre/radius';
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
 
 export type { Deadzone, FieldInfo, OutlineInfo } from '@tpg-kit/maplibre/radius';
 

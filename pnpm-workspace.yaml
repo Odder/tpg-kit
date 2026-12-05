@@ -59,7 +59,7 @@ catalog:
   fast-xml-parser: 5.12.1
   geojson-vt: 4.0.3
   katex: 0.18.10
-  maplibre-gl: 5.24.1
+  maplibre-gl: 6.20.0
   marked: 18.3.0
   marked-katex-extension: 5.1.13
   solid-js: 1.9.20

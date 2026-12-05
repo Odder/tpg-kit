@@ -17,7 +17,7 @@
 //
 // A tool's own map state (the KML overlay, the polygon filter) isn't here: it comes in as an
 // argument (getKmlLayerOption(kml), getPolygonFilterLayerOption(filter)).
-import type maplibregl from 'maplibre-gl';
+import type * as maplibregl from 'maplibre-gl';
 import { type Accessor, createContext, type JSX, useContext } from 'solid-js';
 
 export interface MapSettings {

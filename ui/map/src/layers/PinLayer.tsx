@@ -4,6 +4,7 @@
  * on the dark map. Meant for the few points that ARE a destination (targets),
  * not for dataset dots — pins read as "the place", circles read as "data".
  */
+import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onCleanup } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import type { Coordinate } from '@tpg-kit/geo';
