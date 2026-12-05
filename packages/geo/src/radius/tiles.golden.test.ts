@@ -15,7 +15,7 @@ describe('the radius tiles, against their recording', () => {
     const { sections, counts } = serviceCorpus(RadiusService);
     // 210 of the tiles are a layer with no features (15 bytes), not null: every feature in them
     // encoded to nothing. A known limit (README, "Known limits").
-    expect(counts).toEqual({ tilesets: 96, tilesAsked: 23460, tiles: 14386, featureless: 210, bytes: 3207457 });
+    expect(counts).toEqual({ tilesets: 96, tilesAsked: 23460, tiles: 14386, featureless: 210, bytes: 3205008 });
     golden.check(digests(sections), 'SERVICE');
   });
 

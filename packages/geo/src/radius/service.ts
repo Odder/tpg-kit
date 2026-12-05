@@ -4,7 +4,7 @@
 // a few hundred thousand points' worth of outline costs the main thread only
 // the tile buffers it relays.
 
-import geojsonvt, { type GeoJSONVT } from 'geojson-vt';
+import GeoJSONVT from 'geojson-vt';
 import { buildRadiusGraph, keepPolygonsContaining, radiusContours, type RadiusGeometry, type RadiusGraph } from './engine';
 import { buildVoronoiField, findDeadzones, regionSites, type Deadzone, type VoronoiField } from './deadzones';
 import { radiusGeoJSON } from './geojson';
@@ -168,7 +168,7 @@ export class RadiusService {
 
     const geometries = [build()].flat();
     const features = geometries.flatMap((g) => radiusGeoJSON(g).features);
-    const index = geojsonvt(
+    const index = new GeoJSONVT(
       { type: 'FeatureCollection', features },
       {
         maxZoom: RADIUS_TILE_MAXZOOM,

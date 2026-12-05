@@ -1,7 +1,3 @@
-/// <reference path="./radius/geojson-vt.d.ts" />
-// The geojson-vt declarations the radius tiler compiles against, referenced here so every program
-// that compiles this package has them.
-
 export type {
   ClosestGroup,
   ClosestGroupMember,
