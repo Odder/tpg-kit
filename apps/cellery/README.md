@@ -141,7 +141,7 @@ tools (`virtual:tpg-private-tools` is `src/no-private-tools.test-utils.ts`, as i
   flags and Storage tab rules are the recorded lists'. The shell's fixture of the tools' rules
   (`ui/shell/src/tool-storage-rules.test-utils.ts`) is what the real manifests carry, word for word, but
   Mystery's (a private tool); with it, the whole list. The config: the mock, the origin, the
-  platform, the trackers sheet (by its SHA-256) and the Tailwind safelist.
+  platform, the trackers sheet (by its SHA-256) and the nav's classes in the stylesheet.
 - `src/routes.test.ts`: the site rendered in jsdom at each of the recorded 60 routes, with a query and
   a hash: the page, the sign-in gate or the redirect's target, the query and the hash kept, no nav on a
   standalone page, no console error; and the route names the widgets link to, through `link()`.

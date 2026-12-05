@@ -30,9 +30,9 @@ describe('the entries', () => {
     });
   });
 
-  // A site's Tailwind config loads it, so it holds the nav's colour classes and imports nothing.
+  // A site's Tailwind set-up loads it, so it holds the nav's colour classes and imports nothing.
   it('@tpg-kit/shell/tailwind holds the nav’s colour classes and their safelist, and imports nothing', async () => {
-    expect(Object.keys(await import('./tailwind')).sort()).toEqual(['DEFAULT_NAV_COLOR', 'navColorClasses', 'navSafelist']);
+    expect(Object.keys(await import('./tailwind')).sort()).toEqual(['DEFAULT_NAV_COLOR', 'navColorClasses', 'navSafelist', 'navSourceInline']);
     expect(readFileSync(join(ROOT, 'src/tailwind.ts'), 'utf8')).not.toMatch(/^\s*import\s/m);
   });
 

@@ -3,7 +3,7 @@
 The design tokens: the site's colours and fonts, in three forms that always agree.
 
 - **`tokens.css`**: the values as CSS variables, set per theme.
-- **A Tailwind preset** (Tailwind 3): the site's class names (`bg-bg-primary`, `text-accent-blue/20`,
+- **A Tailwind preset** (Tailwind 4 loads it with `@config`): the site's class names (`bg-bg-primary`, `text-accent-blue/20`,
   `border-text-muted`) read those variables.
 - **TS constants**: the same values, for places that can't read a CSS variable cheaply (MapLibre
   paint, canvas, SVG built in code).
@@ -56,9 +56,9 @@ doesn't matter: the variables apply wherever they're read.
 import '@tpg-kit/tokens/tokens.css';
 ```
 
-**2. Add the preset to the site's Tailwind config.** The site sets `content` and `safelist`
-itself: Tailwind takes each of those from the first config that sets it and never merges them
-across presets, so the preset sets neither.
+**2. Add the preset to the site's Tailwind config, and name the config in the site's stylesheet.**
+Tailwind 4 takes the rest from the stylesheet: the files it reads for class names (`@source`), and
+the classes built at run time, which no file holds (`@source inline`).
 
 ```ts
 // tailwind.config.ts
@@ -66,10 +66,28 @@ import tokens from '@tpg-kit/tokens/tailwind';
 
 export default {
   presets: [tokens],
-  content: ['./index.html', './src/**/*.{ts,tsx}' /* , the ui/ and tools/ sources … */],
-  safelist: [/* classes built at run time, such as Nav's section colours */],
 };
 ```
+
+```css
+/* src/main.css */
+@import '@tpg-kit/tokens/tokens.css';
+@import 'tailwindcss' source(none);
+@import '@tpg-kit/tokens/tailwind3.css';
+
+@config '../tailwind.config.ts';
+@source '../index.html';
+@source '../src/**/*.{ts,tsx}'; /* and the ui/ and tools/ sources … */
+@source inline('bg-accent-purple bg-accent-purple/20'); /* such as the nav's section colours */
+```
+
+**`tailwind3.css` keeps Tailwind 3's look.** The components were written with Tailwind 3's class
+names and defaults. Tailwind 4 gave some of those names new values (`shadow-sm`, `rounded-sm`,
+`blur-sm`, a bare `ring`), dropped a few (`flex-shrink-0`), changed the palette to OKLCH, and
+resets more of the browser's own styles (a border's colour, a placeholder's, a button's cursor, a
+text field's background). The file puts each of those back, and says why beside it, so a site on the
+toolkit looks the same under Tailwind 4. A site that imports none of the toolkit's components
+doesn't need it.
 
 The preset extends Tailwind's default theme (it doesn't set `presets` itself), so the default
 palette classes still work.
@@ -144,8 +162,8 @@ Per D38's addendum, these aren't tokens: Tailwind's own palette classes (`border
 pages' own looks (the board's, the tournament's, the World Cup's and the maths CSS), and data
 palettes (`lib/colors.ts`, whose output is saved into teams and players, and core's palettes baked
 into published snapshots). The base styles and the MapLibre overrides belong to the shell and
-`ui/map`, and the Nav safelist to the site's Tailwind config (the shell
-owns it later).
+`ui/map`, and the nav's run-time classes to the site's stylesheet (the shell
+lists them: `navSafelist`).
 
 ## Tests
 
@@ -155,10 +173,10 @@ owns it later).
 - `src/tokens-css.test.ts`: the committed `tokens.css` is what `themes.ts` renders; every theme's
   block sets every token to its channels on the theme selector; the fonts, the roles, no other
   colour, and no at-rule.
-- `src/tailwind.test.ts`: the preset under the real Tailwind 3.4.19. Every key of the reference
+- `src/tailwind.test.ts`: the preset under the real Tailwind 4. Every key of the reference
   config (copied into the test) maps onto a
   variable that `tokens.css` declares, and the preset holds no colour literal (the glow reads
-  `--tpg-accent-purple`). A fixed list of 1,000+ rules (every colour utility over
-  every reference key, with modifiers and a variant, the animations, the fonts, the base layer and
-  the Nav safelist) compiles to the same values as the reference config. Every Nav safelist class is
-  generated.
+  `--tpg-accent-purple`). With the dark theme's values written in, the preset compiles a fixed
+  list of classes (every colour utility over every reference key, with modifiers and a variant, the
+  animations, the fonts and the nav's classes: 1,000+ rules) to the very stylesheet the reference
+  config gives. Every class the nav builds is generated.

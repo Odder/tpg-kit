@@ -1,6 +1,6 @@
-// The Tailwind 3 preset. A site's tailwind.config lists it in `presets` and sets its own
-// `content` and `safelist`: Tailwind takes those two from the first config that sets them and
-// never merges them across presets, so the preset sets neither.
+// The Tailwind preset. A site's tailwind.config lists it in `presets`, and the site's stylesheet
+// loads that config (`@config`, Tailwind 4) and names the files Tailwind reads and any class built
+// at run time (`@source`): the preset sets only the theme.
 //
 // It imports nothing but this package (not even Tailwind's types), so `tokens` stays a layer
 // that imports nothing. The test program checks it against Tailwind's Config type.

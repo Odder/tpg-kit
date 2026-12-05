@@ -81,10 +81,10 @@ catalog:
   "@types/delaunator": 5.0.3
   "@types/node": 24.19.4
   "@webgpu/types": 0.1.74
-  autoprefixer: 10.7.1
   fake-indexeddb: 6.2.8
   postcss: 8.5.34
-  tailwindcss: 3.4.19
+  "@tailwindcss/postcss": 4.3.5
+  tailwindcss: 4.3.5
   typescript: 7.0.2
   # TypeScript 7.0 is the native compiler and has no JavaScript API to parse with. The tools that read
   # TypeScript's syntax tree (the private-code guard in apps/cellery, the hard-coded checks in ui/, and

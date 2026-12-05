@@ -83,8 +83,10 @@ describe('the built verify.html', () => {
     expect(html).not.toContain(ORIGIN);
     expect(html).toContain(WORKER);
     const hosts = new Set([...html.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1]));
+    // tailwindcss.com is in the licence line Tailwind 4 puts at the top of its stylesheet: a comment, nothing loads it.
     expect([...hosts].sort()).toEqual(
-      ['api.drand.sh', 'api2.drand.sh', 'api3.drand.sh', 'drand.cloudflare.com', 'worker.site.test', 'www.google.com', 'www.w3.org'].sort(),
+      ['api.drand.sh', 'api2.drand.sh', 'api3.drand.sh', 'drand.cloudflare.com', 'tailwindcss.com', 'worker.site.test', 'www.google.com', 'www.w3.org'].sort(),
     );
+    expect(html).toContain('/*! tailwindcss v');
   });
 });

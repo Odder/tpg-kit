@@ -32,11 +32,13 @@ Orchestrator runs the dev server as `tpg-kit-gallery` (`http://tpg-kit-gallery.l
 - `index.html`: the site's Google Fonts (Inter, JetBrains Mono, Big Shoulders Display).
 - `src/main.css`, all `@import`s, which Vite inlines in order into one stylesheet before PostCSS runs:
   `@tpg-kit/tokens/tokens.css`, Tailwind's base, components and utilities, `@tpg-kit/shell/base.css`
-  (it `@apply`s the preset's classes and adds to `@layer utilities`, so it needs Tailwind's directives in
-  the same stylesheet), `maplibre-gl/dist/maplibre-gl.css`, then `@tpg-kit/map/map.css` (D46).
-- `tailwind.config.ts`: the tokens' preset (D38); `content` is this app, `tools/gallery/src` and the four
-  ui packages' sources; `safelist` is the classes the nav builds at run time for every accent
-  (`navSafelist`, `@tpg-kit/shell/tailwind`), so the config never loads the site's nav. `postcss.config.js`: Tailwind and autoprefixer.
+  (it `@apply`s the preset's classes and adds three utilities, so it needs Tailwind in the same
+  stylesheet), `maplibre-gl/dist/maplibre-gl.css`, then `@tpg-kit/map/map.css` (D46).
+- `tailwind.config.ts`: the tokens' preset (D38). The rest is in `main.css`, where Tailwind 4 reads it: the
+  sources (`@source`: this app, `tools/gallery/src` and the four ui packages'), and the classes the nav
+  builds at run time for every accent (`@source inline`, the line `navSourceInline` writes,
+  `@tpg-kit/shell/tailwind`), so nothing loads the site's nav. `@tpg-kit/tokens/tailwind3.css` keeps the
+  Tailwind 3 look the components were written for. `postcss.config.js`: Tailwind.
 
 ## Vite (`vite.config.ts`)
 
@@ -49,4 +51,4 @@ deploys it.
 ## Tests
 
 `src/site.test.ts` (`vitest.config.ts`: jsdom and Solid's browser build): the site passes the shell's
-registry, it's on the mock with its platform, and its safelist holds its nav's colours.
+registry, it's on the mock with its platform, and its stylesheet names its nav's colours.
