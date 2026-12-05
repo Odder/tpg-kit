@@ -1,0 +1,145 @@
+# How this repo writes Solid 2
+
+The ui packages, the tools and the apps are on Solid 2 (`solid-js`, `@solidjs/web`, `@solidjs/router` 2). Solid 2 is not
+Solid 1 with new names: writes are batched, effects are split, async is part of every computation, and the router has no
+components. This page is what the code here does about each, and why. Solid's own references are its
+[migration guide](https://github.com/solidjs/solid/blob/main/documentation/solid-2.0/MIGRATION.md) and the cheatsheet
+that ships in the package (`ui/solid/node_modules/solid-js/CHEATSHEET.md`, once installed): read the cheatsheet before writing Solid here.
+
+## Where things live
+
+- `solid-js`: signals, memos, effects, stores (`createStore`, `reconcile`, `snapshot`), control flow, context.
+- `@solidjs/web`: `render`, `Portal`, `dynamic`, `isServer`, and the JSX types (`JSX`, `ComponentProps`). Every package
+  with JSX depends on it, and `tooling/tsconfig/ui.json` takes its JSX from it.
+- `@solidjs/vite-plugin`: the compiler, for Vite and vitest.
+
+## A write shows at the next flush
+
+`setX(1); x()` still returns the old value. Signals, memos, stores and everything made of them (`fromReadable`, the host
+database's store) show a write when Solid flushes, a microtask later. There is no `batch`: every write is batched.
+
+- **Don't read back what you just wrote.** Keep the value in a local and use that. A handler that writes, then computes
+  from several signals, computes from the values it has.
+- An external engine is current at once: `db.engine.view.get()` has an edit as soon as `edit` returns, `db.state` at the
+  next flush.
+- `flush()` is for tests, and for the rare place that must hand a settled DOM to code outside Solid (a measurement
+  straight after a write). Each use outside a test says why beside it.
+- In a test, flush before asserting: `setCount(1); flush(); expect(count()).toBe(1)`. A test that awaits anything has
+  flushed already.
+
+## Effects have two halves
+
+`createEffect(compute, apply)`: `compute` reads (and is the whole dependency list), `apply` does the work with what
+`compute` returned and may return a cleanup. `apply` tracks nothing, so everything it needs comes through `compute`.
+
+```ts
+createEffect(
+  () => [props.center, zoom()] as const,
+  ([center, z]) => {
+    map.jumpTo({ center, zoom: z });
+  },
+);
+```
+
+- `on(deps, fn)` is the same thing: the deps are `compute`. `{ defer: true }` is `createEffect`'s own option.
+- An effect runs first at the flush after it's made, not while the component is being set up.
+- **An effect that only copies state into other state is a memo.** `createEffect(() => setB(f(a())))` and every
+  `createComputed` become `createMemo(() => f(a()))`, or, when the copy is also written by hand,
+  `createSignal(() => props.value)` (a writable derived signal: it follows the prop until it's set).
+- Writing a signal or a store from `compute`, from a memo or from a component's body throws in development. Write from
+  event handlers, from `apply`, from `onSettled`. `{ ownedWrite: true }` (and `runWithOwner(null, …)` for a store) is
+  only for an adapter's own state over something outside Solid, as in `ui/solid`, and says so beside it.
+
+## Lifecycles settle
+
+- `onMount` is `onSettled`, and it returns its cleanup: `onSettled(() => { subscribe(); return unsubscribe; })`.
+  `onCleanup` inside `onSettled` throws.
+- A component's setup-and-teardown goes in `onSettled`. `onCleanup` stays where a cleanup belongs to a reactive run: in
+  a hook or a primitive, in a memo, in a directive's setup. An `onCleanup` never writes a signal (it throws when the
+  row or the branch goes away): a cleanup that writes is returned from `onSettled` or from `apply`.
+- A `ref` callback has no owner. It keeps the element and nothing else: `onCleanup` and new primitives in it throw.
+  Work that needs the element and a teardown goes in `onSettled`, or in a directive factory (`ref={tooltip(opts)}`,
+  whose setup runs in the component and whose returned function is the ref).
+- A `createRoot` made under an owner now ends with it. State that must outlive where it was made is made with no owner:
+  `appMemo` (`@tpg-kit/solid`), or `runWithOwner(null, …)`.
+
+## A component reads where it renders
+
+A component's body runs once and tracks nothing. In development Solid warns about a signal, a prop or a store value
+read there (`STRICT_READ_UNTRACKED`): it would never update.
+
+- Read in JSX, in a memo, in an effect's `compute`, or in the handler. A hook takes an accessor
+  (`usePageTitle(() => props.name, site)`), never a value read on the way in.
+- Props are never destructured. `splitProps` is `omit` for the rest, and `props.x` for what was split off.
+- Local state seeded from a prop is `createSignal(() => props.initial)`. `untrack` is for a value that must never follow
+  its source, and says why beside it. It is never how a warning is silenced.
+- An event handler is bound once: `onClick={cond() ? a : b}` never changes. Decide inside the handler.
+
+## Async is a computation, and loading is a boundary
+
+There is no `createResource`. A memo (or `createStore(fn)`) that returns a promise is async, and a read of it that isn't
+ready yet waits at the nearest `<Loading>`.
+
+```tsx
+const board = createMemo(() => client.board(props.id));
+
+<Errored fallback={(err, reset) => <LoadFailed error={err()} onRetry={reset} />}>
+  <Loading fallback={<BoardSkeleton />}>
+    <Board data={board()} />
+  </Loading>
+</Errored>
+```
+
+- **First load is `<Loading>`**, placed where the spinner or skeleton shows today. The data's type has no
+  `| undefined` for "still loading".
+- **A change on the way is `isPending(() => board())`**, read under that boundary: the page keeps what it shows and
+  marks it, as the old `resource.loading` did after the first load. `<Loading on={props.id}>` shows the fallback again
+  for a new id, where the old content would be wrong to keep.
+- **A failure is `<Errored>`** (or an effect's `{ effect, error }`), not a branch on `.error`.
+- `refetch()` is `refresh(board)`, from a handler. A refresh is quiet; `affects(board); refresh(board)` marks it pending.
+- A value the page really renders before the first answer (an empty list that fills in) is the memo's `loadingValue`,
+  not a boundary.
+- Read async values in JSX or a memo. A read of a pending one in a component's body or in `apply` throws.
+- **Code that loads later is `lazy()` under a `<Loading>`**, which is where its fallback comes from. A lazy component
+  with no boundary above it holds the whole page until it arrives.
+- A request is cancelled from its own run: `onCleanup(() => controller.abort())` before the first `await`.
+
+Saving goes through what already owns it: the host database's edits and commands
+([tools/host](../tools/host/README.md#the-store)) and the client's calls. Solid's `action` and optimistic stores are
+not used for host data.
+
+## Stores, context, lists and the DOM
+
+- A store setter takes a draft: `setStore((s) => { s.user.name = 'A'; })`. There are no path setters and no `produce`.
+  `reconcile(next, 'id')(draft.list)` runs inside the setter. `snapshot(store)` gives plain data.
+- A store knows a node by the object it came from: don't put one object in two places of a store, and don't keep
+  changing an object after a store has it.
+- The context is its own provider: `<Theme value={…}>`. `createContext<T>()` with no default throws where there's no
+  provider, so a `useX` wrapper that only threw is gone. An optional context holds `null`, never `undefined`.
+- `<For>` gives the item and an index accessor; `<For keyed={false}>` (the old `<Index>`) an item accessor and a plain
+  index. Read an accessor in JSX or a memo, not at the top of the callback. `<Show>` and `<Match>` function children
+  get accessors.
+- Conditional classes are `class={['card', { active: isActive() }]}`. There is no `classList`.
+- Attributes are HTML's, lowercase (`tabindex`, `readonly`); events stay camelCase (`onClick`). A boolean attribute is
+  there or not.
+- A component chosen at run time is `dynamic(() => …)`, made once in the component's body.
+
+## The router
+
+`@solidjs/router` 2 has no `<Router>`, `<Route>`, `<A>` or `<Navigate>`.
+
+- The routes are config objects, and `createRouter({ routes })` returns the provider. The shell builds them from the
+  tools' manifests.
+- A link is an `<a href>`. The router takes same-origin clicks itself; `replace`, `noscroll` and `state` are
+  attributes. The active link is CSS: `[aria-current="page"]` (this exact page) and `[data-active]` (this page or
+  under it).
+- A redirect while rendering is `useNavigate()` called in the component's setup.
+- Tests mount with `createRouter({ routes, history: memoryHistory('/start') })`.
+
+## Tests and goldens
+
+- The ui packages' tests run on Solid's browser build through the shared preset
+  ([tooling/vitest](../tooling/vitest/README.md)). In development builds Solid's checks are on, so a write from a
+  scope or an `onCleanup` in a ref fails the test that does it.
+- A golden moves only for a reason Solid 2 gives (markers, attribute spelling, the frame a write shows in), and its
+  diff is read like code ([CLAUDE.md](../CLAUDE.md#commands)).
