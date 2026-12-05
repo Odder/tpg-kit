@@ -1,6 +1,7 @@
 // One Worker on Miniflare 4 (workerd, the real runtime; D72), with its bucket seeded and every
 // request it makes of its own answered by a function: a fresh instance per scenario costs about a
-// tenth of a second (apps/worker/README.md). Two Workers run in it:
+// tenth of a second (apps/worker/README.md). Two Workers run in it, and a third that lists the bucket
+// for the tests (LISTER):
 //   - the Worker under test, its CSV_BUCKET an in-memory R2 bucket, its vars and secrets the
 //     bindings given;
 //   - `outbound`, which every fetch the Worker makes goes to: it hands the request to `outbound`
@@ -23,6 +24,23 @@ const ROUTER = `export default {
   },
 };`;
 
+// The bucket listed inside workerd, every page, and sent back as one JSON answer. Read from Node,
+// each listed object is a proxy, and each of its fields a synchronous round trip to workerd (about
+// 14 ms): a bucket of 60 objects took 3.5 s, and blocked Node's event loop, the other instances'
+// requests with it, all that time.
+const LISTER = `export default {
+  async fetch(request, env) {
+    const out = [];
+    let cursor;
+    do {
+      const page = await env.CSV_BUCKET.list({ cursor, limit: 1000 });
+      for (const o of page.objects) out.push({ key: o.key, etag: o.etag, size: o.size, uploaded: o.uploaded.getTime() });
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+    return Response.json(out);
+  },
+};`;
+
 export interface StartOptions {
   /** The bundled Worker (build.test-utils.ts). */
   script: string;
@@ -41,17 +59,22 @@ export interface RunningWorker {
   fetch(request: Request): Promise<Response>;
   /** The bucket, as the Worker sees it. */
   bucket(): Promise<R2BucketLike>;
+  /** Every object in the bucket (listAll). */
+  objects(): Promise<StoredObject[]>;
   dispose(): Promise<void>;
 }
 
 /** The part of Miniflare's R2 bucket the tests use. */
 export interface R2BucketLike {
   put(key: string, value: string, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
-  list(options?: { cursor?: string; limit?: number }): Promise<{
-    objects: { key: string; etag: string; size: number; uploaded: Date }[];
-    truncated: boolean;
-    cursor?: string;
-  }>;
+}
+
+/** An object in the bucket: its key, etag, size and when it was written. */
+export interface StoredObject {
+  key: string;
+  etag: string;
+  size: number;
+  uploaded: number;
 }
 
 /** No body for these. */
@@ -96,6 +119,8 @@ export async function startWorker(options: StartOptions): Promise<RunningWorker>
           CLOSED: { external: { address: '127.0.0.1:1', http: {} } },
         },
       },
+      // The same bucket (its id is its name), for listAll.
+      { name: 'bucket-list', modules: true, script: LISTER, compatibilityDate: options.compatibilityDate, r2Buckets: ['CSV_BUCKET'] },
     ],
     // workerd reports the closed port's refused connection on stderr: expected, so not shown.
     handleRuntimeStdio(stdout: Readable, stderr: Readable) {
@@ -119,18 +144,15 @@ export async function startWorker(options: StartOptions): Promise<RunningWorker>
       return toNode(await mf.dispatchFetch(request.url, init), request.method);
     },
     bucket: async () => bucket,
+    async objects() {
+      const res = await (await mf.getWorker('bucket-list')).fetch('http://bucket-list/');
+      return (await res.json()) as StoredObject[];
+    },
     dispose: () => mf.dispose(),
   };
 }
 
-/** Every object in the bucket: its key, etag, size and when it was written. */
-export async function listAll(bucket: R2BucketLike): Promise<{ key: string; etag: string; size: number; uploaded: number }[]> {
-  const out: { key: string; etag: string; size: number; uploaded: number }[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await bucket.list({ cursor, limit: 1000 });
-    for (const o of page.objects) out.push({ key: o.key, etag: o.etag, size: o.size, uploaded: o.uploaded.getTime() });
-    cursor = page.truncated ? page.cursor : undefined;
-  } while (cursor);
-  return out;
+/** Every object in the Worker's bucket: its key, etag, size and when it was written. */
+export function listAll(worker: Pick<RunningWorker, 'objects'>): Promise<StoredObject[]> {
+  return worker.objects();
 }

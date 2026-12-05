@@ -347,7 +347,7 @@ export async function play(steps: Step[], index: number, script: (control: MockC
         body: text.length <= 80 ? text : `sha256:${sha256(text).slice(0, 16)} (${text.length} characters)`,
       });
     }
-    const objects = await listAll(await worker.bucket());
+    const objects = await listAll(worker);
     const bucket = `${objects.length} objects, sha256:${sha256(json(objects.map((o) => [o.key, o.etag, o.size]))).slice(0, 16)}`;
     return { answers, bucket };
   } finally {
