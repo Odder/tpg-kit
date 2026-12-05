@@ -150,7 +150,7 @@ const goldens = goldenFile as unknown as RoundGoldens;
 const cases = roundCases();
 
 /**
- * vi.resetModules for the mocked modules too. vitest 4.0.16's resetModules leaves every `mock:` entry
+ * vi.resetModules for the mocked modules too. vitest 4.1.12's resetModules leaves every `mock:` entry
  * evaluated, and the mocker keeps each factory's result, so the modules this file mocks (and the originals
  * their factories spread) would stay the first tab's: its Solid, its signals. Every page made in a later
  * tab under them then stops updating once anything changes (a navigation, a round picked). A tab is a fresh
@@ -160,11 +160,11 @@ const VITEST = vitestPackage.version;
 function resetMockedModules(): void {
   // It reaches into vitest's internals: on another vitest it may find them moved and do nothing, which shows
   // as a golden that differs, read as a bug in the page. So it says so instead.
-  if (VITEST !== '4.0.16') throw new Error(`round.equivalence: resetMockedModules is written for vitest 4.0.16, not ${VITEST}`);
+  if (VITEST !== '4.1.12') throw new Error(`round.equivalence: resetMockedModules is written for vitest 4.1.12, not ${VITEST}`);
   type Node = { promise?: unknown; exports?: unknown; evaluated: boolean; importers: Set<string> };
   const state = (globalThis as { __vitest_worker__?: { evaluatedModules?: { idToModuleMap: Map<string, Node> } } }).__vitest_worker__;
   const modules = state?.evaluatedModules?.idToModuleMap;
-  if (!modules) throw new Error("round.equivalence: vitest's module map isn't where 4.0.16 keeps it");
+  if (!modules) throw new Error("round.equivalence: vitest's module map isn't where 4.1.12 keeps it");
   let mocked = 0;
   for (const [path, node] of modules) {
     if (!path.startsWith('mock:')) continue;
@@ -177,7 +177,7 @@ function resetMockedModules(): void {
   // And each factory's result, which the mocker keeps on the mock itself (@vitest/mocker's ManualMockedModule.cache).
   type Mocks = { getMockerRegistry(): { registryById: Map<string, { cache?: unknown }> } };
   const mocker = (globalThis as { __vitest_mocker__?: Mocks }).__vitest_mocker__;
-  if (!mocker) throw new Error("round.equivalence: vitest's mocker isn't where 4.0.16 keeps it");
+  if (!mocker) throw new Error("round.equivalence: vitest's mocker isn't where 4.1.12 keeps it");
   let cached = 0;
   for (const mock of mocker.getMockerRegistry().registryById.values()) {
     if (!('cache' in mock)) continue;
@@ -187,7 +187,7 @@ function resetMockedModules(): void {
   // After the first tab, every mocked module this file loads is evaluated and its factory's result kept.
   if (resets++ > 0 && (mocked === 0 || cached === 0))
     throw new Error(
-      `round.equivalence: resetMockedModules reset ${mocked} mocked modules and ${cached} factory results, where vitest 4.0.16 keeps some of each`,
+      `round.equivalence: resetMockedModules reset ${mocked} mocked modules and ${cached} factory results, where vitest 4.1.12 keeps some of each`,
     );
 }
 let resets = 0;

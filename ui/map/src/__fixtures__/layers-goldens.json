@@ -1,6 +1,6 @@
 {
-  "source": "tpg-kit ui/map/src/layers.equivalence.test.tsx @ 3dba00342e",
-  "recordedWith": {"vitest":"4.0.16"},
+  "source": "tpg-kit ui/map/src/layers.equivalence.test.tsx @ b1c2ec8a47 + uncommitted changes",
+  "recordedWith": {"vitest":"4.1.12"},
   "ArcLayer: defaults, then styled; across the antimeridian and near a pole": [23,"gbfgkioikmbaklgikagbigoihhnjoogbpchiaijldjgpmgmmmcihjikonmbmchkn"],
   "ArcLayer: dashed, on a map that arrives late": [10,"nnafmepdoobbabfegjbidmoeedgdhhkldcpkhbcahjcmilbogfchaibfmdhdcgfm"],
   "ArcLayer: a short arc, where the point floor decides": [13,"cgmggdfffibapcgiimknibgbbkbalkelfdefgfodmajefpjfbnbbojopgfceopdf"],
@@ -28,7 +28,7 @@
   "VoronoiLayer: empty until WASM and three points; selection, opacity, the click highlight, a cell click": [66,"eigfcfbkhbemafccgaojoclmdjccgenieialfkehinpmdopbohjfpecfmbdapidc"],
   "VoronoiLayer: a cell menu, and a computation that fails": [44,"edhjhcpbmjniamjpelmimgegglefkaolcikfkhkohlpmmabgpfdnfenlmofnmocm"],
   "VoronoiLayer: eight cells, every palette colour": [29,"glogocncnlgllmpfdhkjdgoeklcfjilenmfkndebhoglddmbeblkambnlbpfbcho"],
-  "PlayerVoronoiLayer: two players, the selected player, opacity, a cell click and the highlight": [62,"acbgilmodkgmmmomloaiiejdaijglnoghijgiojkedjmhjodimbmfeejdpjncpee"],
+  "PlayerVoronoiLayer: two players, the selected player, opacity, a cell click and the highlight": [62,"baohicmcgepaliigchdbgnanbcignjdjefekpfcfaenhfhglddpgkdphmhbckhmc"],
   "PlayerVoronoiLayer: a cell menu; too few points": [43,"jhioaklhnjcgpjebkaiplgcdombeegnhokemdhhdhjomdchdfhipdmlinhbmcjpc"],
   "ShardedPointLayer: one shard; clicks, menus and hover; patches; restyled": [44,"hbemjnipmandejepnpahcjjabgfgmkknphfjamecbedghnnkdafbkfedoeoiolhm"],
   "ShardedPointLayer: dense shards over frames; a patch while loading reloads; a quick second reset; fewer shards": [64,"pijgeniffjonhdkpnaepigkkbohcecifdhiekigmnfflladhhepfejmajaadlnhl"],

@@ -1,11 +1,11 @@
 {
- "source": "tpg-kit tools/tracker/src/aliases.equivalence.test.tsx @ 3dba00342e",
+ "source": "tpg-kit tools/tracker/src/aliases.equivalence.test.tsx @ b1c2ec8a47 + uncommitted changes",
  "recordedWith": {
-  "solid-js": "1.9.10",
+  "solid-js": "1.9.20",
   "jsdom": "25.0.1",
-  "vite-plugin-solid": "2.11.10",
-  "vitest": "4.0.16",
-  "babel-preset-solid": "1.9.10",
+  "vite-plugin-solid": "2.11.17",
+  "vitest": "4.1.12",
+  "babel-preset-solid": "1.9.19",
   "@solidjs/router": "0.15.4"
  },
  "frames": [
