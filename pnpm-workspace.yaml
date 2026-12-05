@@ -28,6 +28,14 @@ overrides:
   # harmless: Babel runs only on workbox-build's generateSW path, and VitePWA here uses injectManifest.
   "@babel/plugin-transform-literals": 7.27.1
 
+# dependency-cruiser reads TypeScript files with whatever `typescript` it finds, and can't use 7.0 (it
+# says so, and then skips every .ts file and reports no violations). It gets TypeScript 6 of its own;
+# the same version as the catalog's typescript-api.
+packageExtensions:
+  dependency-cruiser:
+    dependencies:
+      typescript: 6.0.3
+
 # pnpm 10 runs no dependency's install scripts unless they're listed here. esbuild's postinstall
 # checks (and if need be fetches) its native binary for this platform.
 onlyBuiltDependencies:
@@ -77,7 +85,11 @@ catalog:
   fake-indexeddb: 6.2.8
   postcss: 8.5.34
   tailwindcss: 3.4.19
-  typescript: 5.9.3
+  typescript: 7.0.2
+  # TypeScript 7.0 is the native compiler and has no JavaScript API to parse with. The tools that read
+  # TypeScript's syntax tree (the private-code guard in apps/cellery, the hard-coded checks in ui/, and
+  # dependency-cruiser, through packageExtensions above) use TypeScript 6's, under this name.
+  typescript-api: npm:typescript@6.0.3
   vite: 6.4.6
   vite-plugin-pwa: 2.0.0
   vite-plugin-singlefile: 2.3.4

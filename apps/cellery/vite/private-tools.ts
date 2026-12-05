@@ -81,7 +81,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import type * as TS from 'typescript';
+import type * as TS from 'typescript-api';
 import type { Plugin, ResolvedConfig, Rollup, UserConfig } from 'vite';
 import {
   cleanId,
@@ -135,7 +135,7 @@ export interface PrivateToolsOptions {
 // TypeScript, loaded once per process for public builds (the app and its Worker bundles).
 let typescript: Promise<typeof TS> | undefined;
 const loadTypeScript = () => {
-  typescript ??= import('typescript').then((m) => m.default);
+  typescript ??= import('typescript-api').then((m) => m.default);
   return typescript;
 };
 

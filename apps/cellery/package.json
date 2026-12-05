@@ -66,6 +66,7 @@
     "postcss-value-parser": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
+    "typescript-api": "catalog:",
     "vite": "catalog:",
     "vite-plugin-pwa": "catalog:",
     "vite-plugin-solid": "catalog:",
