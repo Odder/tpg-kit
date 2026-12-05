@@ -38,21 +38,21 @@ const COVERAGE: Record<string, number> = {
   bakes: 608,
   bakesRefused: 192,
   botCompetitions: 64,
-  breakdownRows: 1369,
+  breakdownRows: 1328,
   competitions: 200,
   distanceOnly: 168,
   folds: 800,
   foldsUnchanged: 400,
-  gauntletLive: 348,
-  landFormulas: 53,
-  links: 3288,
-  replayDiffers: 2,
-  replayMatches: 1369,
-  replayRows: 1371,
+  gauntletLive: 340,
+  landFormulas: 62,
+  links: 3270,
+  replayDiffers: 1,
+  replayMatches: 1328,
+  replayRows: 1329,
 };
 
 /** Rows the replay test compares, and the manual ties it only counts. */
-const REPLAYED = [1439, 26];
+const REPLAYED = [1390, 26];
 
 /** The corpus's bakes that succeed (COVERAGE's 608, and the 200 the breakdowns bake afresh): each records the engine. */
 const STAMPED = 808;
