@@ -1,6 +1,7 @@
 // One Worker on Miniflare 4 (workerd, the real runtime; D72), with its bucket seeded and every
 // request it makes of its own answered by a function: a fresh instance per scenario costs about a
-// tenth of a second (apps/worker/README.md). Two Workers run in it:
+// tenth of a second (apps/worker/README.md). Two Workers run in it, and a third that seeds and lists
+// the bucket for the tests (BUCKET):
 //   - the Worker under test, its CSV_BUCKET an in-memory R2 bucket, its vars and secrets the
 //     bindings given;
 //   - `outbound`, which every fetch the Worker makes goes to: it hands the request to `outbound`
@@ -23,6 +24,30 @@ const ROUTER = `export default {
   },
 };`;
 
+// The bucket seeded (POST, the objects as JSON) and listed (GET, every page, as one JSON answer)
+// inside workerd, reached with a plain request on its own host. Through Miniflare's Node proxy
+// (getR2Bucket) both block Node's event loop, and every other instance's requests with it: the proxy
+// takes about 200 ms to set up, synchronously, and each field of each listed object is a
+// synchronous round trip (about 14 ms), so listing 60 objects took 3.5 s.
+const BUCKET_HOST = 'bucket.test.invalid';
+const BUCKET = `export default {
+  async fetch(request, env) {
+    if (request.method === 'POST') {
+      const objects = await request.json();
+      await Promise.all(objects.map((o) => env.CSV_BUCKET.put(o.key, o.body, o.contentType ? { httpMetadata: { contentType: o.contentType } } : undefined)));
+      return new Response(null, { status: 204 });
+    }
+    const out = [];
+    let cursor;
+    do {
+      const page = await env.CSV_BUCKET.list({ cursor, limit: 1000 });
+      for (const o of page.objects) out.push({ key: o.key, etag: o.etag, size: o.size, uploaded: o.uploaded.getTime() });
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+    return Response.json(out);
+  },
+};`;
+
 export interface StartOptions {
   /** The bundled Worker (build.test-utils.ts). */
   script: string;
@@ -41,17 +66,22 @@ export interface RunningWorker {
   fetch(request: Request): Promise<Response>;
   /** The bucket, as the Worker sees it. */
   bucket(): Promise<R2BucketLike>;
+  /** Every object in the bucket (listAll). */
+  objects(): Promise<StoredObject[]>;
   dispose(): Promise<void>;
 }
 
 /** The part of Miniflare's R2 bucket the tests use. */
 export interface R2BucketLike {
   put(key: string, value: string, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
-  list(options?: { cursor?: string; limit?: number }): Promise<{
-    objects: { key: string; etag: string; size: number; uploaded: Date }[];
-    truncated: boolean;
-    cursor?: string;
-  }>;
+}
+
+/** An object in the bucket: its key, etag, size and when it was written. */
+export interface StoredObject {
+  key: string;
+  etag: string;
+  size: number;
+  uploaded: number;
 }
 
 /** No body for these. */
@@ -96,6 +126,15 @@ export async function startWorker(options: StartOptions): Promise<RunningWorker>
           CLOSED: { external: { address: '127.0.0.1:1', http: {} } },
         },
       },
+      // The same bucket (its id is its name). Requests to any other host go to the first Worker.
+      {
+        name: 'bucket',
+        modules: true,
+        script: BUCKET,
+        compatibilityDate: options.compatibilityDate,
+        r2Buckets: ['CSV_BUCKET'],
+        routes: [`${BUCKET_HOST}/*`],
+      },
     ],
     // workerd reports the closed port's refused connection on stderr: expected, so not shown.
     handleRuntimeStdio(stdout: Readable, stderr: Readable) {
@@ -107,8 +146,10 @@ export async function startWorker(options: StartOptions): Promise<RunningWorker>
     },
   });
   await mf.ready;
-  const bucket = (await mf.getR2Bucket('CSV_BUCKET')) as unknown as R2BucketLike;
-  await Promise.all(options.objects.map((o) => bucket.put(o.key, o.body, o.contentType ? { httpMetadata: { contentType: o.contentType } } : undefined)));
+  const seeded = await mf.dispatchFetch(`http://${BUCKET_HOST}/`, { method: 'POST', body: JSON.stringify(options.objects) });
+  if (seeded.status !== 204) throw new Error(`seeding the bucket: ${seeded.status} ${await seeded.text()}`);
+  // Miniflare's proxy, for the tests that put and get by hand: set up only when one asks.
+  let bucket: Promise<R2BucketLike> | undefined;
   return {
     async fetch(request) {
       // credentials 'omit': with credentials, Node's fetch (undici) follows the Fetch standard's
@@ -118,19 +159,17 @@ export async function startWorker(options: StartOptions): Promise<RunningWorker>
       if (request.method !== 'GET' && request.method !== 'HEAD') init.body = await request.arrayBuffer();
       return toNode(await mf.dispatchFetch(request.url, init), request.method);
     },
-    bucket: async () => bucket,
+    bucket: () => (bucket ??= mf.getR2Bucket('CSV_BUCKET') as unknown as Promise<R2BucketLike>),
+    async objects() {
+      const res = await mf.dispatchFetch(`http://${BUCKET_HOST}/`);
+      if (res.status !== 200) throw new Error(`listing the bucket: ${res.status} ${await res.text()}`);
+      return (await res.json()) as StoredObject[];
+    },
     dispose: () => mf.dispose(),
   };
 }
 
-/** Every object in the bucket: its key, etag, size and when it was written. */
-export async function listAll(bucket: R2BucketLike): Promise<{ key: string; etag: string; size: number; uploaded: number }[]> {
-  const out: { key: string; etag: string; size: number; uploaded: number }[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await bucket.list({ cursor, limit: 1000 });
-    for (const o of page.objects) out.push({ key: o.key, etag: o.etag, size: o.size, uploaded: o.uploaded.getTime() });
-    cursor = page.truncated ? page.cursor : undefined;
-  } while (cursor);
-  return out;
+/** Every object in the Worker's bucket: its key, etag, size and when it was written. */
+export function listAll(worker: Pick<RunningWorker, 'objects'>): Promise<StoredObject[]> {
+  return worker.objects();
 }

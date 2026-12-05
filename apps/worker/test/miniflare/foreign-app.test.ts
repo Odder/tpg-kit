@@ -107,7 +107,7 @@ beforeAll(async () => {
   // One world for the foreign tokens: signed out, then another app's token, request by request.
   const a = await worldWorker();
   running.push(a.worker);
-  const before = await listAll(await a.worker.bucket());
+  const before = await listAll(a.worker);
   const foreign = new Map<CastKey, string>();
   const anon: Answer[] = [];
   const elsewhere: Answer[] = [];
@@ -119,7 +119,7 @@ beforeAll(async () => {
     elsewhere.push(await a.ask(ask, foreign.get(ask.who)!));
     if (checks() === before) unchecked.push(label(ask));
   }
-  bucketKept = JSON.stringify(await listAll(await a.worker.bucket())) === JSON.stringify(before);
+  bucketKept = JSON.stringify(await listAll(a.worker)) === JSON.stringify(before);
   // A second world for the callers' own tokens (their writes change it, so it's apart).
   const b = await worldWorker();
   running.push(b.worker);

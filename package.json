@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter cellery dev",
-    "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present run typecheck",
+    "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present --no-sort --workspace-concurrency=12 run typecheck",
     "typecheck:private": "node -e \"const fs=require('node:fs');if(!fs.existsSync('private/package.json')){console.log('typecheck:private: skipped, no private/ checkout');process.exit(0)}const r=require('node:child_process').spawnSync('pnpm',['-C','private','run','typecheck'],{stdio:'inherit',shell:true});process.exit(r.status??1)\"",
     "test:private": "node -e \"const fs=require('node:fs');if(!fs.existsSync('private/package.json')){console.log('test:private: skipped, no private/ checkout');process.exit(0)}const r=require('node:child_process').spawnSync('pnpm',['-C','private','run','test'],{stdio:'inherit',shell:true});process.exit(r.status??1)\"",
     "check:core-types": "node tooling/scripts/check-core-types.mjs",
