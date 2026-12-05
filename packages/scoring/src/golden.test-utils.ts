@@ -161,6 +161,19 @@ type Rng = () => number;
 const int = (rng: Rng, lo: number, hi: number): number => lo + Math.floor(rng() * (hi - lo + 1));
 const pick = <T>(rng: Rng, list: readonly T[]): T => list[Math.floor(rng() * list.length)];
 const chance = (rng: Rng, p: number): boolean => rng() < p;
+/**
+ * A shuffle that draws the same numbers on every engine (Fisher-Yates). A random comparator handed to
+ * sort() doesn't: how often sort() calls it is the engine's business, and Node 26's V8 calls it a
+ * different number of times than Node 24's did, which moved every draw after it.
+ */
+const shuffle = <T>(rng: Rng, list: readonly T[]): T[] => {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+};
 const round5 = (x: number): number => Math.round(x * 1e5) / 1e5;
 const coordOf = (rng: Rng, spread = 1): { lat: number; lng: number } => ({
   lat: round5((rng() * 140 - 70) * spread),
@@ -409,7 +422,7 @@ function messagesFor(rng: Rng, o: MessageOptions): ParsedThreadMessage[] {
 }
 
 function teamsFor(rng: Rng, players: string[]): HostTeam[] {
-  const shuffled = [...players].sort(() => rng() - 0.5);
+  const shuffled = shuffle(rng, players);
   const teams: HostTeam[] = [];
   let i = 0;
   while (i < shuffled.length) {
@@ -480,7 +493,7 @@ function formatFor(rng: Rng, players: string[], api: GoldenApi): CompetitionForm
       mode: 'tournament',
       ...(chance(rng, 0.5) ? { bracket: pick(rng, ['single', 'double'] as const) } : {}),
       ...(chance(rng, 0.5) ? { seeding: pick(rng, ['standings', 'random', 'roster'] as const) } : {}),
-      ...(chance(rng, 0.4) ? { seeds: [...players].sort(() => rng() - 0.5).map((id) => api.competitorKey([id])) } : {}),
+      ...(chance(rng, 0.4) ? { seeds: shuffle(rng, players).map((id) => api.competitorKey([id])) } : {}),
     };
   }
   if (r < 0.92) return { mode: 'swiss', ...(chance(rng, 0.6) ? { swissRounds: int(rng, 0, 4) } : {}) };

@@ -19,17 +19,17 @@ const golden = digestGoldens(import.meta.url);
 /** What the corpus exercised when it was recorded: the same counts here mean the same paths ran. */
 const COVERAGE: Record<string, number> = {
   'leaderboards': 400,
-  'rows': 1344,
-  'warnings': 554,
-  'landRead': 48,
-  'reviewTerms': 44,
-  'rulings': 220,
+  'rows': 1337,
+  'warnings': 569,
+  'landRead': 47,
+  'reviewTerms': 46,
+  'rulings': 216,
   'manualTies': 45,
   'competitions': 120,
-  'eliminations': 170,
-  'matches': 175,
+  'eliminations': 207,
+  'matches': 189,
   'errors': 0,
-  'roundTrips': 37,
+  'roundTrips': 33,
   'contextFiles': 43,
 };
 
