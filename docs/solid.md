@@ -50,6 +50,20 @@ createEffect(
   event handlers, from `apply`, from `onSettled`. `{ ownedWrite: true }` (and `runWithOwner(null, …)` for a store) is
   only for an adapter's own state over something outside Solid, as in `ui/solid`, and says so beside it.
 
+## Things outside Solid
+
+MapLibre, the DOM's own events, a worker, a timer: they call back with no owner and outside any flush.
+
+- **An object made once and then updated** (a map layer, a marker) is one effect: `compute` reads the map and the
+  props, `apply` makes the thing when it isn't there and updates it when it is, and the teardown is an `onSettled`
+  cleanup. [ui/map](../ui/map/README.md) writes every layer this way.
+- **A write and its opposite in one tick is no write.** `setFly(null); setFly(sameBounds)` used to fly again; now the
+  two land together and nothing changed. A "do it again" is its own value: a counter, or a new object each time.
+- **A callback from outside that needs the effects to have run** (MapLibre's `load`, before a shared view flies in)
+  calls `flush()` first, with the reason beside it.
+- State that only the outside thing shows (which cell is highlighted on the map) is written to it from the handler. It
+  doesn't need a signal and an effect to carry it there.
+
 ## Lifecycles settle
 
 - `onMount` is `onSettled`, and it returns its cleanup: `onSettled(() => { subscribe(); return unsubscribe; })`.
