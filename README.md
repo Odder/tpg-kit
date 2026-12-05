@@ -9,7 +9,7 @@ them, and the tools people use, like Proximity, the Tracker and the Host tool.
 
 ## Get started
 
-You need [Node](https://nodejs.org) 22 or newer and [pnpm](https://pnpm.io/installation) 10. Then,
+You need [Node](https://nodejs.org) 26 or newer and [pnpm](https://pnpm.io/installation) 10. Then,
 in the repo's folder:
 
 ```bash
