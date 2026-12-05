@@ -89,7 +89,7 @@ another (`app-worker-only-cellery-servers`) and no other (`app-no-other-app`).
 - `test/miniflare/`: the harness, the contract suite and the gate on a running Worker (below).
 
 **The contract subject (D72).** `test/miniflare/contract.test.ts` runs `@tpg-kit/client/contract` (113
-scenarios) on this Worker in Miniflare 4 (workerd), a fresh instance per scenario, on the mock's world:
+scenarios) on this Worker in Miniflare 5 (workerd), a fresh instance per scenario, on the mock's world:
 the bucket seeded with `mockR2Objects`, the Worker's own requests (Discord's API as the cast's accounts,
 the official API, Sheets, the bot) answered by the mock's fakes (`control.outbound`), its clock the
 mock's (an `x-tpg-clock` header the test build reads), and `cellery/servers` the mock's servers. Every

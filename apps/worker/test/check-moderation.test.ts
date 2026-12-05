@@ -3,6 +3,7 @@
 // nothing else: no entry, no byte of the file, not the parse error (which quotes the file's start).
 // The files here are synthetic; the README's own command is run as written, on one of them.
 import { spawnSync } from 'node:child_process';
+import { URL } from 'node:url';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

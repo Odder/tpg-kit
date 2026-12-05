@@ -153,7 +153,15 @@ interface HostMessage {
 /** The site on Miniflare: the Functions in front, ASSETS behind them. */
 export async function startPages(options: StartOptions): Promise<RunningPages> {
   const assetServer = await serve(assets);
-  const outboundServer = await serve((request) => options.outbound(request));
+  // A network failure goes back as a marked answer, which the host's outbound Worker turns into a
+  // rejected fetch (pages-host.mjs).
+  const outboundServer = await serve(async (request) => {
+    try {
+      return await options.outbound(request);
+    } catch {
+      return new Response(null, { status: 204, headers: { 'x-tpg-network-failure': '1' } });
+    }
+  });
   // No Node flags: vitest's export conditions stay out of the host (pages-host.mjs).
   const host = fork(join(HERE, 'pages-host.mjs'), [], { execArgv: [], stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
   const pending = new Map<number, (m: HostMessage) => void>();
