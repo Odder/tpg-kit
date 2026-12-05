@@ -148,7 +148,10 @@ export function digestGoldens(testUrl: string, recording = recordingFrom(process
   const checked: Path[] = [];
   const recorded: Record<string, unknown> = {};
 
-  afterAll((suite) => {
+  // Since vitest 4.1 a suite hook gets its fixtures first and the suite second, and vitest reads the
+  // first parameter's source: it has to be an object pattern, so this one asks for no fixtures.
+  // biome-ignore lint/correctness/noEmptyPattern: vitest parses this pattern for the fixtures it names
+  afterAll(({}, suite) => {
     const passed = allPassed(testsOf(suite));
     if (recording) {
       if (!passed) throw new Error(`${name}: not recorded, as not every test of the file ran and passed`);

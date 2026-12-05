@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 // MapLibre's own vector tile reader (its dependencies) — decoding with it is
 // the honest check on the hand-written encoder.
-import Pbf from 'pbf';
+import { PbfReader } from 'pbf';
 import { VectorTile } from '@mapbox/vector-tile';
 import { RadiusService } from './service';
 import { RADIUS_TILE_LAYER, RADIUS_TILE_EXTENT } from './constants';
 
 function decode(bytes: Uint8Array) {
-  return new VectorTile(new Pbf(bytes)).layers[RADIUS_TILE_LAYER];
+  return new VectorTile(new PbfReader(bytes)).layers[RADIUS_TILE_LAYER];
 }
 
 describe('radius service tiles', () => {

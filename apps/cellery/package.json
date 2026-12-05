@@ -45,7 +45,7 @@
     "@tpg-kit/tool-verify": "workspace:*",
     "@tpg-kit/tool-worldcup": "workspace:*",
     "@tpg-kit/tracker": "workspace:*",
-    "libheif-js": "1.23.2",
+    "libheif-js": "1.23.5",
     "maplibre-gl": "catalog:",
     "solid-js": "catalog:",
     "workbox-cacheable-response": "catalog:",
