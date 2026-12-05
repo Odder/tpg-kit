@@ -123,6 +123,15 @@ not used for host data.
 - Attributes are HTML's, lowercase (`tabindex`, `readonly`); events stay camelCase (`onClick`). A boolean attribute is
   there or not.
 - A component chosen at run time is `dynamic(() => …)`, made once in the component's body.
+- An attribute that takes the words `true` and `false` (`aria-checked`, `aria-expanded`, `draggable`) is given the
+  string: `aria-checked={on() ? 'true' : 'false'}`. A boolean there would add or remove the attribute.
+- A `<Portal>` puts its children straight into its mount (the `<body>`): there is no wrapper `<div>` around them.
+
+## An error nobody catches stops Solid
+
+An error thrown while rendering or in an effect, with no `<Errored>` above it, halts every update on the page for good
+(`REACTIVITY_HALTED`), where Solid 1 logged it and carried on. So what may fail at run time (storage, a parse, a
+request) is caught where it happens or sits under an `<Errored>`, and a page never relies on a throw being harmless.
 
 ## The router
 

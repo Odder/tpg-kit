@@ -174,7 +174,7 @@ describe('in a module graph of its own', () => {
   async function fresh(site: ReturnType<typeof frameSite>, onLogin?: () => void) {
     vi.resetModules();
     const solid = await import('solid-js');
-    const web = await import('solid-js/web');
+    const web = await import('@solidjs/web');
     const { installSite: install } = await import('../site');
     install(site);
     const { MockLoginForm: Form } = await import('./MockLoginForm');

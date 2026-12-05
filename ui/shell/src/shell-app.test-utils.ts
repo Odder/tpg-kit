@@ -50,7 +50,7 @@ export async function renderShell(site: SiteConfig, path: string, ready: () => b
   );
   window.history.replaceState({}, '', path);
   const solid = await import('solid-js');
-  const { render } = await import('solid-js/web');
+  const { render } = await import('@solidjs/web');
   const { ShellApp } = await import('./ShellApp');
   const container = document.createElement('div');
   document.body.append(container);
