@@ -16,7 +16,7 @@
  * content and detach the clicked node before a click listener runs).
  */
 import { createSignal, createMemo, createEffect, For, Show, onCleanup, type JSX } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
 import { FlagText } from './FlagText';
 import { MobileSearchOverlay } from './MobileSearchOverlay';
 import { useIsMobile } from '@tpg-kit/solid';

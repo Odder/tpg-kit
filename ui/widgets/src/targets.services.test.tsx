@@ -7,7 +7,7 @@
 import type { LeaderboardSnapshot, Round, SnapshotRound } from '@tpg-kit/board';
 import type { LoadResult } from '@tpg-kit/client';
 import { setGeocoderPlatform } from '@tpg-kit/geocoder';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DATA_URL, geodataFetch } from './geodata.test-utils';
 import { CoordinateInput, createRoundSource, payloadForBoardRound, resolveRoundPayload, type RoundApi, TargetCard, useLocationCache } from './index';

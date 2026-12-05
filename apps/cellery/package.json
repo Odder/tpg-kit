@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@solidjs/router": "catalog:",
+    "@solidjs/web": "catalog:",
     "@tpg-kit/base": "workspace:*",
     "@tpg-kit/board": "workspace:*",
     "@tpg-kit/bracket": "workspace:*",
@@ -56,9 +57,10 @@
     "workbox-strategies": "catalog:"
   },
   "devDependencies": {
+    "@solidjs/vite-plugin": "catalog:",
+    "@tailwindcss/postcss": "catalog:",
     "@tpg-kit/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "@tailwindcss/postcss": "catalog:",
     "fake-indexeddb": "catalog:",
     "jsdom": "catalog:",
     "miniflare": "catalog:",
@@ -69,7 +71,6 @@
     "typescript-api": "catalog:",
     "vite": "catalog:",
     "vite-plugin-pwa": "catalog:",
-    "vite-plugin-solid": "catalog:",
     "vitest": "catalog:",
     "wrangler": "catalog:"
   }

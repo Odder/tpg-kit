@@ -20,7 +20,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { COLOR_TOKENS, channels, DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 import { type Accessor, createSignal, type JSX, type Setter } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { vi } from 'vitest';
 import { FakeMap, type Hit, mouse, resetTrace, trace } from './fake-maplibre.test-utils';
 import { BY_ID, type GoldenFormat } from './equiv.test-utils';

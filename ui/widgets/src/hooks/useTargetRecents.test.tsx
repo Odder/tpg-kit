@@ -3,7 +3,7 @@
 // the storage, as the shell does), so these run on the mock's own in-memory storage and compare it
 // with the goldens' localStorage (targets-goldens.json, the same seeds and calls): both keys,
 // `tpg_target_history` read and `tpg_target_recents` written, byte for byte.
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it } from 'vitest';
 import { recording } from '../../../../tooling/vitest/goldens.test-utils';
 import goldenFile from '../__fixtures__/targets-goldens.json';

@@ -12,7 +12,7 @@
  * overflow and the map paints over in-flow dropdowns.
  */
 import { createSignal, createMemo, For, Show, onCleanup } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
 import { FlagText } from '@tpg-kit/ui';
 import {
   setups,

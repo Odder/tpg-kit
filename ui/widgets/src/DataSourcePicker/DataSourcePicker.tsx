@@ -12,7 +12,7 @@
  * content is persisted per-picker and can't reliably reload elsewhere.
  */
 import { createSignal, createEffect, createMemo, For, Show, onCleanup, onMount, type JSX } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
 import { InternalLink } from '../InternalLink';
 import { useIsMobile } from '@tpg-kit/solid';
 import { MobileSearchOverlay } from '@tpg-kit/ui';

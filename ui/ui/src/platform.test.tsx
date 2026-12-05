@@ -2,7 +2,7 @@
 // the components match their goldens (equivalence.test.tsx). This file pins the rest:
 // the slot itself, and what Card and CollapsibleSidebar do without a platform or with a storage
 // that fails. (The flags without a folder: equivalence-windows.test.tsx.)
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cases } from './cases.test-utils';
 import { $, type Case, click, play, type Run } from './equiv.test-utils';

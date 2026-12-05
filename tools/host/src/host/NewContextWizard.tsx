@@ -8,7 +8,7 @@
 // lib/host/context-wizard.ts so the config and tour content are testable.
 
 import { For, Show, Switch, Match, createSignal, createEffect } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createStore } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { Modal } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';

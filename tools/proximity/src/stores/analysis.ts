@@ -1,4 +1,4 @@
-import { createStore } from 'solid-js/store';
+import { createStore } from 'solid-js';
 import type { Team, PlayerData } from '@tpg-kit/geo';
 import { startTimer, detectExcessiveCalls } from '@tpg-kit/base';
 import { getColor } from '@tpg-kit/base';

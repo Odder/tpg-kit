@@ -1,6 +1,6 @@
 import { perfConfig } from '@tpg-kit/base';
 import { ShellApp } from '@tpg-kit/shell';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import './main.css';
 import site from './site.config';
 

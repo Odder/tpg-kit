@@ -20,7 +20,7 @@
 // preset (solid.ts) sets up before every test file, so `play` drives the same `matchMedia` the
 // components read.
 import type { JSX } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import type { GoldenFormat } from './goldens.test-utils';
 import { setViewport } from './jsdom.test-utils';
 

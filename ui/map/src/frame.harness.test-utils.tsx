@@ -18,7 +18,7 @@
 // viewport's width. Colours are folded to one spelling, so a D38 replacement compares equal to the
 // literal it replaced.
 import { type Accessor, createSignal, type JSX, type Setter } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { vi } from 'vitest';
 import { serialise } from './equiv.test-utils';
 import { canon, FakeMap, type FakeMapGL, type Hit, maps, mouse, resetTrace, trace } from './fake-maplibre.test-utils';

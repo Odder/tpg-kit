@@ -8,7 +8,7 @@
  */
 
 import { createSignal, createMemo, createEffect, onMount, onCleanup, Show, For } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createStore } from 'solid-js';
 import { Map } from '@tpg-kit/map';
 import { useMapContext } from '@tpg-kit/map';
 import { Button } from '@tpg-kit/ui';

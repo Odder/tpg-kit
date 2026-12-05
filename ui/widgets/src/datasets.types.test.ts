@@ -4,7 +4,7 @@
 // the store module itself (`roster={closest}`).
 import type { ClosestGroup, ClosestGroupMember, ClosestPlayer, PlayerData, Point, Team } from '@tpg-kit/geo';
 import type { Accessor, JSX } from 'solid-js';
-import type { createStore } from 'solid-js/store';
+import type { createStore } from 'solid-js';
 import { describe, expectTypeOf, it } from 'vitest';
 import type {
   DatasetsPlayers,

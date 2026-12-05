@@ -4,7 +4,7 @@
 // over the screen for competitions with many rounds.
 
 import { createMemo, createSignal, For, Show, onCleanup } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
 import { isTargetOnly, rowKey, type LeaderboardSnapshot, type SnapshotRound, type SnapshotRow } from '@tpg-kit/board';
 import { FlagName } from '@tpg-kit/ui';
 import { SectionLabel, UnverifiedMark } from './parts';

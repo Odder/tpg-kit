@@ -1,5 +1,5 @@
 import { createSignal, createMemo, createEffect, on, onCleanup, untrack, Show, For, Index } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
 import { Button } from '@tpg-kit/ui';
 import { Map as MapComponent, type TargetLabel, type ContextMenuExtraOption } from '@tpg-kit/map';
 import { MarkerLayer, BatchedArcLayer, BatchedMarkerLayer, type ArcDefinition, type MarkerDefinition } from '@tpg-kit/map';

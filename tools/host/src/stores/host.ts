@@ -31,7 +31,7 @@ import { createSignal, createMemo, createRoot, createComputed, batch } from 'sol
 import { appMemo, createHostDbStore, type HostDbStore } from '@tpg-kit/solid';
 import { planBotRound, planIsEmpty } from '../lib/bot/adapter';
 import type { BotSubmission } from '@tpg-kit/client';
-import { createStore, reconcile, unwrap } from 'solid-js/store';
+import { createStore, reconcile, unwrap } from 'solid-js';
 import { toGeneratedTargets } from '@tpg-kit/targets';
 import {
   defaultContext,

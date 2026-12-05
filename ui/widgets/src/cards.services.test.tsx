@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { JSX } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it } from 'vitest';
 import { recording } from '../../../tooling/vitest/goldens.test-utils';
 import goldenFile from './__fixtures__/cards-goldens.json';

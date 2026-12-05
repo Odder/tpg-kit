@@ -1,6 +1,6 @@
 import type * as maplibregl from 'maplibre-gl';
 import { Show, For, createSignal, createMemo, createEffect, onCleanup } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
 import { useLocation } from '@solidjs/router';
 import { useIsMobile } from '@tpg-kit/solid';
 import { encodeURLState, type URLState } from '@tpg-kit/links';

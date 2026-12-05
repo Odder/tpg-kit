@@ -7,7 +7,7 @@
 // api/site-api.test.ts, where siteFetch() is the global fetch.)
 import { createMemoryHistory, MemoryRouter } from '@solidjs/router';
 import { installSite } from '@tpg-kit/shell';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MOCK_CONTRACT_CODE } from '../../../packages/client/src/mock/seed';
 import verify from './tool';

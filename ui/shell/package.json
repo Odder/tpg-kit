@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@solidjs/router": "catalog:",
+    "@solidjs/web": "catalog:",
     "@tpg-kit/base": "workspace:*",
     "@tpg-kit/browser": "workspace:*",
     "@tpg-kit/client": "workspace:*",
@@ -51,13 +52,13 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
+    "@solidjs/vite-plugin": "catalog:",
     "@tpg-kit/tsconfig": "workspace:*",
     "fake-indexeddb": "catalog:",
     "jsdom": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "typescript-api": "catalog:",
-    "vite-plugin-solid": "catalog:",
     "vitest": "catalog:"
   }
 }

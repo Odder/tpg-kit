@@ -3,7 +3,7 @@
 // click a hit to spotlight it on the map (and vice-versa).
 
 import { createSignal, createMemo, createEffect, createResource, onCleanup, For, Show, type Accessor } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
 import { colorMapOf, type LeaderboardSnapshot } from '@tpg-kit/board';
 import { Map as MapView } from '@tpg-kit/map';
 import { BatchedCircleLayer, type CircleGroup } from '@tpg-kit/map';

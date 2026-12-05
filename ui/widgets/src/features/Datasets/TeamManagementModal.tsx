@@ -1,5 +1,5 @@
 import { Show, For, createSignal, createMemo, createContext, useContext } from 'solid-js';
-import type { SetStoreFunction } from 'solid-js/store';
+import type { SetStoreFunction } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Card } from '@tpg-kit/ui';
 import { DataSourcePicker } from '../../DataSourcePicker';

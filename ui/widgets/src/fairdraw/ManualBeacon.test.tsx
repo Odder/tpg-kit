@@ -6,7 +6,7 @@
 // don't cover this. The drand values are the pilots': QuickNet's round 29168212 and its public
 // signature, as in @tpg-kit/fairdraw's tests.
 import { bytesToHex, hexToBytes, sha256 } from '@tpg-kit/fairdraw';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it } from 'vitest';
 import { $, $$, click, typeInto } from '../equiv.test-utils';
 import { ManualBeacon } from './ManualBeacon';

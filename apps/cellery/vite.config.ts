@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import solid from 'vite-plugin-solid';
+import solid from '@solidjs/vite-plugin';
 import { backendCheck } from './vite/backend-check';
 import { geodata } from './vite/geodata';
 import { offlineVerifier } from './vite/offline-verifier';

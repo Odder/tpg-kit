@@ -1,5 +1,5 @@
 import { Show, For, createSignal, createMemo } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
 import { type URLState, type URLStateSection, describeURLState, pickURLState } from '@tpg-kit/links';
 import { clearURLParams } from '@tpg-kit/browser';
 import { useServices } from '../services';

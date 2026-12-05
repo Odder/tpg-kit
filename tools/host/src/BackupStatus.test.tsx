@@ -1,6 +1,6 @@
 // The cloud backup's status line in the user chip's menu (BackupStatus.tsx), over lib/backup/status.ts: nothing
 // until this tab's scheduler has run, then what it's doing, in its words and colours.
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import BackupStatus from './BackupStatus';
 import { setBackupError, setBackupStatus, setLastBackupAt } from './lib/backup/status';

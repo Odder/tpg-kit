@@ -4,7 +4,7 @@
 // only then), the keyboard inset, and ExportButtons' 2-second tick.
 import { useIsMobile } from '@tpg-kit/solid';
 import { createSignal, type JSX } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { $, click, key } from './equiv.test-utils';
 import { CollapsibleSidebar, ExportButtons, MobileSearchOverlay, Modal, SmartInput, VirtualList } from './index';

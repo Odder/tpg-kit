@@ -4,7 +4,7 @@
 // so here the readiness is a Readable the test sets, and the sandbox's scorings are counted.
 import type { Readable } from '@tpg-kit/base';
 import { geocoderReady } from '@tpg-kit/geocoder';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { describe, expect, it, vi } from 'vitest';
 import { SCORED } from './board.cases.test-utils';
 import { scoredBoard } from './boards.world.test-utils';

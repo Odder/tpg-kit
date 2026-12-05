@@ -8,7 +8,7 @@
 import { MemoryRouter } from '@solidjs/router';
 import { CAST, MOCK_IDS } from '@tpg-kit/client/mock';
 import type { JSX } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setViewport } from '../../../../tooling/vitest/jsdom.test-utils';
 import { siteMockBackend } from '../api/site-api';

@@ -33,7 +33,7 @@ import { createMockMapSettings } from '@tpg-kit/map/mock';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 import { countryCodeToTwemojiUrl, type GalleryEntry, type GalleryState } from '@tpg-kit/ui';
 import { createSignal, For, type JSX, untrack } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createStore } from 'solid-js';
 import {
   AddPointModal,
   AirgapBadge,

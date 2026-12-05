@@ -1,5 +1,5 @@
 import { createSignal } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createStore } from 'solid-js';
 import type { Coordinate, PlayerData, Point, ClosestGroup, ClosestGroupMember } from '@tpg-kit/geo';
 import { createEmptyPlayer } from './analysis';
 import { getColor } from '@tpg-kit/base';

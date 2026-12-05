@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@solidjs/router": "catalog:",
+    "@solidjs/web": "catalog:",
     "@tpg-kit/base": "workspace:*",
     "@tpg-kit/board": "workspace:*",
     "@tpg-kit/browser": "workspace:*",
@@ -32,12 +33,12 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
+    "@solidjs/vite-plugin": "catalog:",
     "@tpg-kit/tokens": "workspace:*",
     "@tpg-kit/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "jsdom": "catalog:",
     "typescript": "catalog:",
-    "vite-plugin-solid": "catalog:",
     "vitest": "catalog:"
   }
 }

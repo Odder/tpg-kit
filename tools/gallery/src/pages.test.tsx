@@ -4,7 +4,7 @@
 import { createMemoryHistory, MemoryRouter, Route } from '@solidjs/router';
 import type { GalleryEntry } from '@tpg-kit/ui';
 import type { Component } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const SMOKE: GalleryEntry[] = [

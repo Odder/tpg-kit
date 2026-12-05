@@ -22,7 +22,7 @@
  * value/onInput and get a single chip ↔ live input.
  */
 import { type Accessor, createSignal, createMemo, Show, For, createEffect, onCleanup } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
 import { Card } from '@tpg-kit/ui';
 import { MobileSearchOverlay } from '@tpg-kit/ui';
 import { useIsMobile } from '@tpg-kit/solid';

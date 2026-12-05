@@ -3,7 +3,7 @@
 // storage, as the shell does), so these run on the mock's own in-memory storage and compare it with
 // what the goldens recorded in localStorage (results-goldens.json: the same seeds and the same
 // drags): `tpg_lb_height_<key>`, the height in whole pixels.
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it } from 'vitest';
 import { recording } from '../../../../../tooling/vitest/goldens.test-utils';
 import goldenFile from '../../__fixtures__/results-goldens.json';

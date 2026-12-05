@@ -9,6 +9,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
+    "@solidjs/web": "catalog:",
     "@tpg-kit/tsconfig": "workspace:*",
     "solid-js": "catalog:",
     "typescript": "catalog:",

@@ -5,7 +5,9 @@
   "license": "MIT",
   "description": "The TPG components: TargetCard, DataSourcePicker, the dataset cards, leaderboard items, the Simulator, Games and community cards, the Fair Draw badges and the board's CSS, reading site-wide state through useServices() (D45)",
   "type": "module",
-  "sideEffects": ["**/*.css"],
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./mock": "./src/mock/index.ts",
@@ -18,6 +20,7 @@
   },
   "dependencies": {
     "@solidjs/router": "catalog:",
+    "@solidjs/web": "catalog:",
     "@tpg-kit/base": "workspace:*",
     "@tpg-kit/board": "workspace:*",
     "@tpg-kit/browser": "workspace:*",
@@ -35,6 +38,7 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
+    "@solidjs/vite-plugin": "catalog:",
     "@tpg-kit/geocoder": "workspace:*",
     "@tpg-kit/tsconfig": "workspace:*",
     "jsdom": "catalog:",
@@ -42,7 +46,6 @@
     "typescript": "catalog:",
     "typescript-api": "catalog:",
     "vite": "catalog:",
-    "vite-plugin-solid": "catalog:",
     "vitest": "catalog:"
   }
 }

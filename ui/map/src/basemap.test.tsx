@@ -1,7 +1,7 @@
 // <Map> without its basemap: when the basemap's style can't be fetched (offline, or a mock site that
 // blocks the basemap's host), <Map> warns once and makes the map without its basemap, an empty style,
 // which isn't cached: the next map, or the next style change, tries again.
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { maps } from './fake-maplibre.test-utils';
 import { createMockMapSettings } from './mock';

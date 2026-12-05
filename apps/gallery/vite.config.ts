@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import solid from 'vite-plugin-solid';
+import solid from '@solidjs/vite-plugin';
 import { geodata } from './vite/geodata';
 
 // The public repo's root (apps/gallery/../..): the dev server reads the ui packages' sources there.

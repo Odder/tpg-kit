@@ -11,7 +11,7 @@
  */
 
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createStore } from 'solid-js';
 import { Map } from '@tpg-kit/map';
 import { openPhoto, PhotoLoadError, type OpenedPhoto } from '@tpg-kit/browser/photos';
 import { PHOTO_ACCEPT, isPhotoCandidate } from '@tpg-kit/pinpoint';

@@ -6,7 +6,7 @@ import { DataSourcePicker } from '../../DataSourcePicker';
 import { PolygonFilter } from '../../PolygonFilter';
 import { parseExcelTeams, matchTeamsToUsers, loadMatchedTeams, isValidTeamMatch, type MatchedTeamRow } from '@tpg-kit/import';
 import { getColor } from '@tpg-kit/base';
-import type { SetStoreFunction } from 'solid-js/store';
+import type { SetStoreFunction } from 'solid-js';
 import type { PolygonFilterWidgetState } from '../../PolygonFilter/PolygonFilter';
 import { useServices } from '../../services';
 import type { PlayerData, Team } from '@tpg-kit/geo';

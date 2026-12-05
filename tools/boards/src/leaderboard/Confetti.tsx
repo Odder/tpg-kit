@@ -9,7 +9,7 @@
 // re-explode) and never for viewers who asked for reduced motion.
 
 import { onCleanup, onMount } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
 
 /** Site palette + gold — reads as celebration, not noise. */
 const COLORS = ['#fbbf24', '#f59e0b', '#3b82f6', '#a855f7', '#22c55e', '#ef4444', '#ec4899', '#eab308'];

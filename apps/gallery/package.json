@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@solidjs/router": "catalog:",
+    "@solidjs/web": "catalog:",
     "@tpg-kit/base": "workspace:*",
     "@tpg-kit/client": "workspace:*",
     "@tpg-kit/geo-wasm": "workspace:*",
@@ -27,15 +28,15 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
+    "@solidjs/vite-plugin": "catalog:",
+    "@tailwindcss/postcss": "catalog:",
     "@tpg-kit/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "@tailwindcss/postcss": "catalog:",
     "jsdom": "catalog:",
     "postcss": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vite-plugin-solid": "catalog:",
     "vitest": "catalog:"
   }
 }

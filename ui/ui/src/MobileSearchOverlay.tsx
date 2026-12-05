@@ -16,7 +16,7 @@
  * shows the keyboard for focus calls made within a user gesture.
  */
 import { createSignal, createEffect, onCleanup, Show, type JSX } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
 
 export interface MobileSearchOverlayProps {
   open: boolean;

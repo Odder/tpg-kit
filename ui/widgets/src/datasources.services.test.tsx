@@ -8,7 +8,7 @@
 //   and reads only the filter it's given (it was a store: one per page);
 // - the entry's exports.
 import { MemoryRouter } from '@solidjs/router';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it } from 'vitest';
 import { recording } from '../../../tooling/vitest/goldens.test-utils';
 import goldenFile from './__fixtures__/datasources-goldens.json';

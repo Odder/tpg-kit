@@ -7,7 +7,7 @@
 //   the page);
 // - the seven swatches that are theme values are the tokens' constants, the same strings (D38, D47).
 import { Show, For, createSignal, createEffect, onCleanup } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
 import { settings, setSettings, mapTheme, setMapTheme, resetMapTheme, defaultMapTheme, type MapTheme } from '../settings/settings';
 import { isGpuAvailable } from '@tpg-kit/geo-gpu';
 import { clearAllUserCache } from '../sources/players';

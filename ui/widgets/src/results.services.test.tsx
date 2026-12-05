@@ -3,7 +3,7 @@
 // Simulator's distance results need a provider, and each reads the NEAREST one; PointDetailRow,
 // useShowMore and the rest of the Simulator don't. And what no case reaches: the entry's exports.
 import { createSignal } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   ImportModal,

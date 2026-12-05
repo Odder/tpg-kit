@@ -10,7 +10,7 @@
 import { parseDelimitedSubmissions as parseDelimited } from '@tpg-kit/import';
 import { createMemoryHistory, MemoryRouter } from '@solidjs/router';
 import { createSignal, type JSX } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { caseSite } from './site-cases.test-utils';
 
 // biome-ignore lint/suspicious/noExplicitAny: the pages' components are taken as they are
