@@ -61,6 +61,8 @@ MapLibre, the DOM's own events, a worker, a timer: they call back with no owner 
   two land together and nothing changed. A "do it again" is its own value: a counter, or a new object each time.
 - **A callback from outside that needs the effects to have run** (MapLibre's `load`, before a shared view flies in)
   calls `flush()` first, with the reason beside it.
+- **Map layers stack in the order they're added**, and one under a `<Show>` is added after its plain siblings. Layers
+  whose order matters all sit under a `<Show>`, or none does.
 - State that only the outside thing shows (which cell is highlighted on the map) is written to it from the handler. It
   doesn't need a signal and an effect to carry it there.
 
@@ -111,8 +113,12 @@ const board = createMemo(() => client.board(props.id));
   for a new id, where the old content would be wrong to keep.
 - **A failure is `<Errored>`** (or an effect's `{ effect, error }`), not a branch on `.error`.
 - `refetch()` is `refresh(board)`, from a handler. A refresh is quiet; `affects(board); refresh(board)` marks it pending.
-- A value the page really renders before the first answer (an empty list that fills in) is the memo's `loadingValue`,
-  not a boundary.
+- **Where there is no spinner today** (a list that renders empty and fills in), the request is
+  `createDeferred(() => fetch(), { loadingValue: EMPTY })`: it never waits at a boundary, and a new question keeps
+  the last answer on screen while the new one loads. `isPending` is false during that first flight, so "still loading"
+  is read from the answer (it carries what it answers). `ui/widgets`' `TargetRoundImport` is the worked example.
+- A request that may fail and has no `<Errored>` above it catches its own failure (`.then(ok, failed)`) and answers
+  with a value that says so. Left to throw, it would stop Solid.
 - Read async values in JSX or a memo. A read of a pending one in a component's body or in `apply` throws.
 - **Code that loads later is `lazy()` under a `<Loading>`**, which is where its fallback comes from. A lazy component
   with no boundary above it holds the whole page until it arrives.
@@ -158,6 +164,8 @@ request) is caught where it happens or sits under an `<Errored>`, and a page nev
   under it).
 - A redirect while rendering is `useNavigate()` called in the component's setup.
 - Tests mount with `createRouter({ routes, history: memoryHistory('/start') })`.
+- A test that mounts something to see it throw mounts it under an `<Errored>` and rethrows what that caught
+  (`mounting()` in `ui/widgets/src/throws.test-utils.tsx`): an uncaught throw would stop Solid for the rest of the file.
 
 ## Tests and goldens
 
