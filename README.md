@@ -15,7 +15,7 @@ in the repo's folder:
 ```bash
 pnpm install   # the dependencies (again after a pull that changes them)
 pnpm dev       # the site, at http://localhost:4114
-pnpm test      # every test, about 7 minutes
+pnpm test      # every test, about 5 minutes
 ```
 
 `pnpm install` may warn that it ignored build scripts for `sharp` and `workerd`. That's fine: the
@@ -59,7 +59,7 @@ pnpm ci:local
 ```
 
 It's the full gate: an install from the lockfile, formatting and lint, type checks, every test, the layer rules, the
-package conventions, the docs' links, a privacy check and the build. Give it 10 to 15 minutes. GitHub only runs the
+package conventions, the docs' links, a privacy check and the build. Give it about 9 minutes. GitHub only runs the
 quick checks (a few minutes), so this one is yours to run. If formatting or lint fails,
 `pnpm exec biome format --write .` and `pnpm exec biome lint --write .` fix most of it.
 
