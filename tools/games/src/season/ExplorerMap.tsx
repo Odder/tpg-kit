@@ -1,3 +1,4 @@
+import type * as maplibregl from 'maplibre-gl';
 import { createEffect, createMemo, createSignal, onCleanup, Show } from 'solid-js';
 import { Map as MapView } from '@tpg-kit/map';
 import { useMapContext } from '@tpg-kit/map';

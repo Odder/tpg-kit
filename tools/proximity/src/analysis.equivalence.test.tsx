@@ -147,10 +147,9 @@ vi.mock('@tpg-kit/geo-wasm', async (original) => ({
 }));
 // maplibre-gl's protocol registry is the world's recording one (the rest of the library as it is).
 vi.mock('maplibre-gl', async (original) => {
-  const real = await original<{ default: object }>();
+  const real = await original<object>();
   const { protocolHost } = await import('./analysis.world.test-utils');
-  const lib = new Proxy(real.default, { get: (t, k) => (k === 'addProtocol' || k === 'removeProtocol' ? protocolHost[k] : Reflect.get(t, k)) });
-  return { ...real, default: lib };
+  return { ...real, addProtocol: protocolHost.addProtocol, removeProtocol: protocolHost.removeProtocol };
 });
 
 const goldens = goldenFile as unknown as Goldens;

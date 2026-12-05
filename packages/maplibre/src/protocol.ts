@@ -4,8 +4,8 @@
 export type ProtocolLoad = (params: { url: string }, abort: AbortController) => Promise<{ data: unknown }>;
 
 /**
- * What a client uses of a MapLibre library: its protocol registry. maplibre-gl (5.x) is one as it
- * is (`import maplibregl from 'maplibre-gl'`). The registry belongs to that copy of the library,
+ * What a client uses of a MapLibre library: its protocol registry. maplibre-gl (6.x) is one as it
+ * is (`import * as maplibregl from 'maplibre-gl'`). The registry belongs to that copy of the library,
  * so a page with two copies passes the one its maps come from.
  */
 export interface ProtocolHost {

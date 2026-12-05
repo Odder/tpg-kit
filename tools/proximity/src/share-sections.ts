@@ -1,6 +1,7 @@
 // What the nav's Share button can put in a link (ShareModal): getShareableSections and the helpers it
 // reads storage with. The rest of the URL state is @tpg-kit/links', which leaves these here: they read
 // localStorage (the pages' targets, the map's style and projection, the overlays).
+import type * as maplibregl from 'maplibre-gl';
 import { parseCoordinate } from '@tpg-kit/geo';
 import type { TargetMode } from '@tpg-kit/geo';
 import { targetModeToUrlType, type URLState, type URLTargetState } from '@tpg-kit/links';

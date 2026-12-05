@@ -1,3 +1,4 @@
+import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onCleanup } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import type { Coordinate } from '@tpg-kit/geo';

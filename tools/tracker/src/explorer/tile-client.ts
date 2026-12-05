@@ -5,7 +5,7 @@
 // claims nothing. The Worker comes at the client's first request. SubmissionLayer imports its three
 // calls from here.
 import { createSubmissionTileClient, type SubmissionTileClient } from '@tpg-kit/maplibre/explorer';
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
 
 let tiles: SubmissionTileClient | null = null;
 const client = (): SubmissionTileClient =>
