@@ -1,7 +1,7 @@
 {
- "source": "tpg-kit tools/host/src/stores/store.golden.test.ts @ 3dba00342e",
+ "source": "tpg-kit tools/host/src/stores/store.golden.test.ts @ 6b2f440236 + uncommitted changes",
  "recordedWith": {
-  "vitest": "4.0.16"
+  "vitest": "5.1.2"
  },
  "create, import and duplicate a context": [
   "-- a fresh database: one starter context",

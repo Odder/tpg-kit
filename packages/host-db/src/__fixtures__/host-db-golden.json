@@ -1,10 +1,10 @@
 {
  "about": "Golden summaries for equiv.test.ts: what the host database does in each seeded two-tab scenario of equiv.test-utils.ts (runRecorded, summarize). Every value is a digest (SHA-256, hex written a-p) of one part of the trace.",
- "source": "tpg-kit packages/host-db/src/equiv.test.ts @ 3dba00342e",
+ "source": "tpg-kit packages/host-db/src/equiv.test.ts @ 6b2f440236 + uncommitted changes",
  "recordedWith": {
-  "solid-js": "1.9.10",
-  "fake-indexeddb": "6.2.7",
-  "vitest": "4.0.16"
+  "solid-js": "1.9.20",
+  "fake-indexeddb": "6.2.8",
+  "vitest": "5.1.2"
  },
  "scenarios": {
   "memory 1": {

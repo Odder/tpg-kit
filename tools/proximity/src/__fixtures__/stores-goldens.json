@@ -1,7 +1,7 @@
 {
- "source": "tpg-kit tools/proximity/src/stores.equivalence.test.ts @ 3dba00342e",
+ "source": "tpg-kit tools/proximity/src/stores.equivalence.test.ts @ 6b2f440236 + uncommitted changes",
  "recordedWith": {
-  "vitest": "4.0.16"
+  "vitest": "5.1.2"
  },
  "closest: players added, named by their data, recoloured, removed; saved and restored": [
   "-- stored",
