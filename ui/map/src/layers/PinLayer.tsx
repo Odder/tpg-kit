@@ -5,7 +5,7 @@
  * not for dataset dots — pins read as "the place", circles read as "data".
  */
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import type { Coordinate } from '@tpg-kit/geo';
 
@@ -59,49 +59,55 @@ export function PinLayer(props: PinLayerProps) {
   const { map, isReady } = useMapContext();
   let lastSignature = '';
 
-  const imageId = () => `pin-${props.color}-${props.height ?? 34}`;
+  createEffect(
+    () => {
+      const m = map();
+      if (!m || !isReady()) return null;
+      return { m, id: props.id, color: props.color, height: props.height ?? 34, points: props.points };
+    },
+    (next) => {
+      if (!next) return;
+      const { m, points } = next;
 
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
+      const sourceId = `${next.id}-source`;
+      const layerId = `${next.id}-layer`;
+      const imageId = `pin-${next.color}-${next.height}`;
 
-    const sourceId = `${props.id}-source`;
-    const layerId = `${props.id}-layer`;
+      if (!m.hasImage(imageId)) {
+        const { image, pixelRatio } = makePinImage(next.color, next.height);
+        m.addImage(imageId, image, { pixelRatio });
+      }
 
-    if (!m.hasImage(imageId())) {
-      const { image, pixelRatio } = makePinImage(props.color, props.height ?? 34);
-      m.addImage(imageId(), image, { pixelRatio });
-    }
+      const signature = points.map((p) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`).join('|');
 
-    const signature = props.points.map((p) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`).join('|');
-
-    const existingSource = m.getSource(sourceId);
-    if (existingSource) {
-      if (signature !== lastSignature) {
+      const existingSource = m.getSource(sourceId);
+      if (existingSource) {
+        if (signature !== lastSignature) {
+          lastSignature = signature;
+          (existingSource as maplibregl.GeoJSONSource).setData(toGeoJSON(points));
+        }
+        if (m.getLayer(layerId)) {
+          m.setLayoutProperty(layerId, 'icon-image', imageId);
+        }
+      } else {
         lastSignature = signature;
-        (existingSource as maplibregl.GeoJSONSource).setData(toGeoJSON(props.points));
+        m.addSource(sourceId, { type: 'geojson', data: toGeoJSON(points) });
+        m.addLayer({
+          id: layerId,
+          type: 'symbol',
+          source: sourceId,
+          layout: {
+            'icon-image': imageId,
+            'icon-anchor': 'bottom',
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
+          },
+        });
       }
-      if (m.getLayer(layerId)) {
-        m.setLayoutProperty(layerId, 'icon-image', imageId());
-      }
-    } else {
-      lastSignature = signature;
-      m.addSource(sourceId, { type: 'geojson', data: toGeoJSON(props.points) });
-      m.addLayer({
-        id: layerId,
-        type: 'symbol',
-        source: sourceId,
-        layout: {
-          'icon-image': imageId(),
-          'icon-anchor': 'bottom',
-          'icon-allow-overlap': true,
-          'icon-ignore-placement': true,
-        },
-      });
-    }
-  });
+    },
+  );
 
-  onCleanup(() => {
+  onSettled(() => () => {
     const m = map();
     if (!m) return;
     const sourceId = `${props.id}-source`;

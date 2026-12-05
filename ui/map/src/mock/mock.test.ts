@@ -3,7 +3,7 @@
 // <Map> reports.
 import * as geo from '@tpg-kit/geo';
 import { DEFAULT_TPG_TEMPLATE } from '@tpg-kit/import';
-import { createEffect, createRoot } from 'solid-js';
+import { createEffect, createRoot, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 import { createMockMapSettings, DEFAULT_MAP_THEME } from './index';
 
@@ -46,9 +46,15 @@ describe('createMockMapSettings', () => {
     ]);
     const seen: string[] = [];
     const dispose = createRoot((d) => {
-      createEffect(() => seen.push(`${settings.formatDistance(1)} ${settings.mapTheme().colorB} ${settings.settings().tpgCopyTemplate}`));
+      createEffect(
+        () => `${settings.formatDistance(1)} ${settings.mapTheme().colorB} ${settings.settings().tpgCopyTemplate}`,
+        (line) => void seen.push(line),
+      );
       return d;
     });
+    // The effect first runs at the flush after it's made. Each control flushes by itself, so every
+    // change below is a run of its own.
+    flush();
     control.setUnit('km');
     control.setPrecision('smart');
     control.setMapTheme({ colorB: '#020202' });

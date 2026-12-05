@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, createMemo, onCleanup } from 'solid-js';
+import { createEffect, createMemo, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import type { Coordinate } from '@tpg-kit/geo';
 import { greatCircleSegments } from '@tpg-kit/geo';
@@ -161,6 +161,9 @@ function getArcsSignature(arcs: ArcDefinition[]): string {
 export function BatchedArcLayer(props: BatchedArcLayerProps) {
   const { map, isReady } = useMapContext();
   let lastArcsSignature = '';
+  // Whether the last run found the layer or made it: until then the effect also reads what only
+  // making it uses.
+  let made = false;
 
   // Memoize GeoJSON generation - only recalculate when arcs change
   const geoJsonData = createMemo(() => {
@@ -172,78 +175,101 @@ export function BatchedArcLayer(props: BatchedArcLayerProps) {
     return arcsToGeoJSON(props.arcs, resolution, props.groupColors, props.id, props.adaptive);
   });
 
-  createEffect(() => {
-    const effectTimer = startTimer('EFFECT', `BatchedArcLayer:update:${props.id}`);
-    detectExcessiveCalls(`BatchedArcLayer:effect:${props.id}`, 10);
+  createEffect(
+    () => {
+      const id = props.id;
+      const m = map();
+      if (!m || !isReady()) return { id, m: null };
 
-    const m = map();
-    if (!m || !isReady()) {
-      effectTimer.stop({ status: 'not_ready' });
-      return;
-    }
+      // Check if arcs actually changed before updating
+      const arcs = props.arcs;
+      const signature = getArcsSignature(arcs);
 
-    const sourceId = `${props.id}-batched-arc-source`;
-    const layerId = `${props.id}-batched-arc-layer`;
+      // Use data-driven styling when per-arc or group styling is provided. The
+      // same expressions serve both the create AND update paths — updating with
+      // a bare constant used to wipe the per-arc opacity coalesce, freezing dims.
+      const hasPerArcStyling = arcs.some((arc) => arc.color !== undefined || arc.opacity !== undefined);
+      const hasGroupColors = props.groupColors !== undefined;
 
-    // Check if arcs actually changed before updating
-    const newSignature = getArcsSignature(props.arcs);
-    const arcsChanged = newSignature !== lastArcsSignature;
+      const lineColor = hasPerArcStyling || hasGroupColors ? ['coalesce', ['get', 'color'], props.color ?? '#ffffff'] : (props.color ?? '#ffffff');
 
-    // Use data-driven styling when per-arc or group styling is provided. The
-    // same expressions serve both the create AND update paths — updating with
-    // a bare constant used to wipe the per-arc opacity coalesce, freezing dims.
-    const hasPerArcStyling = props.arcs.some((arc) => arc.color !== undefined || arc.opacity !== undefined);
-    const hasGroupColors = props.groupColors !== undefined;
+      // Support per-arc opacity when specified
+      const lineOpacity = hasPerArcStyling ? ['coalesce', ['get', 'opacity'], props.opacity ?? 0.8] : (props.opacity ?? 0.8);
 
-    const lineColor = hasPerArcStyling || hasGroupColors ? ['coalesce', ['get', 'color'], props.color ?? '#ffffff'] : (props.color ?? '#ffffff');
+      // What only making the layer uses is read only until it's made, and the data only when it
+      // goes to the source, so a later change to either re-runs nothing.
+      const make = made ? null : { dashArray: props.dashArray, data: geoJsonData() };
+      return {
+        id,
+        m,
+        arcs: arcs.length,
+        signature,
+        changed: !make && signature !== lastArcsSignature ? geoJsonData() : null,
+        lineColor: lineColor as maplibregl.ExpressionSpecification | string,
+        lineOpacity: lineOpacity as maplibregl.ExpressionSpecification | number,
+        width: props.width ?? 2,
+        make,
+      };
+    },
+    (next) => {
+      const effectTimer = startTimer('EFFECT', `BatchedArcLayer:update:${next.id}`);
+      detectExcessiveCalls(`BatchedArcLayer:effect:${next.id}`, 10);
 
-    // Support per-arc opacity when specified
-    const lineOpacity = hasPerArcStyling ? ['coalesce', ['get', 'opacity'], props.opacity ?? 0.8] : (props.opacity ?? 0.8);
-
-    const existingSource = m.getSource(sourceId);
-    if (existingSource) {
-      // Only update if arcs actually changed
-      if (arcsChanged) {
-        lastArcsSignature = newSignature;
-        const data = geoJsonData();
-        (existingSource as maplibregl.GeoJSONSource).setData(data);
+      if (!next.m) {
+        made = false;
+        effectTimer.stop({ status: 'not_ready' });
+        return;
       }
-      // Always update paint properties reactively
-      if (m.getLayer(layerId)) {
-        m.setPaintProperty(layerId, 'line-width', props.width ?? 2);
-        m.setPaintProperty(layerId, 'line-color', lineColor as maplibregl.ExpressionSpecification | string);
-        m.setPaintProperty(layerId, 'line-opacity', lineOpacity as maplibregl.ExpressionSpecification | number);
+      const { m } = next;
+
+      const sourceId = `${next.id}-batched-arc-source`;
+      const layerId = `${next.id}-batched-arc-layer`;
+
+      const existingSource = m.getSource(sourceId);
+      if (existingSource) {
+        // Only update if arcs actually changed
+        const changed = next.changed ?? (next.signature !== lastArcsSignature ? next.make?.data : null);
+        if (changed) {
+          lastArcsSignature = next.signature;
+          (existingSource as maplibregl.GeoJSONSource).setData(changed);
+        }
+        // Always update paint properties reactively
+        if (m.getLayer(layerId)) {
+          m.setPaintProperty(layerId, 'line-width', next.width);
+          m.setPaintProperty(layerId, 'line-color', next.lineColor);
+          m.setPaintProperty(layerId, 'line-opacity', next.lineOpacity);
+        }
+        effectTimer.stop({ arcs: next.arcs, isUpdate: true, skipped: !changed });
+      } else if (next.make) {
+        lastArcsSignature = next.signature;
+        m.addSource(sourceId, {
+          type: 'geojson',
+          data: next.make.data,
+        });
+
+        m.addLayer({
+          id: layerId,
+          type: 'line',
+          source: sourceId,
+          paint: {
+            'line-color': next.lineColor,
+            'line-width': next.width,
+            'line-opacity': next.lineOpacity,
+            ...(next.make.dashArray ? { 'line-dasharray': next.make.dashArray } : {}),
+          },
+          layout: {
+            'line-cap': 'round',
+            'line-join': 'round',
+          },
+        });
+
+        effectTimer.stop({ arcs: next.arcs, isUpdate: false });
       }
-      effectTimer.stop({ arcs: props.arcs.length, isUpdate: true, skipped: !arcsChanged });
-    } else {
-      lastArcsSignature = newSignature;
-      const data = geoJsonData();
-      m.addSource(sourceId, {
-        type: 'geojson',
-        data,
-      });
+      made = true;
+    },
+  );
 
-      m.addLayer({
-        id: layerId,
-        type: 'line',
-        source: sourceId,
-        paint: {
-          'line-color': lineColor as maplibregl.ExpressionSpecification | string,
-          'line-width': props.width ?? 2,
-          'line-opacity': lineOpacity as maplibregl.ExpressionSpecification | number,
-          ...(props.dashArray ? { 'line-dasharray': props.dashArray } : {}),
-        },
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-      });
-
-      effectTimer.stop({ arcs: props.arcs.length, isUpdate: false });
-    }
-  });
-
-  onCleanup(() => {
+  onSettled(() => () => {
     const m = map();
     if (!m) return;
 

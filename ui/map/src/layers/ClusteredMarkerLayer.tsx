@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import type { Coordinate, Point } from '@tpg-kit/geo';
 
@@ -52,154 +52,179 @@ export function ClusteredMarkerLayer(props: ClusteredMarkerLayerProps) {
   let clusterClickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let lastPointsSignature = '';
+  // Whether the last run found the layer or made it: until then the effect also reads what only
+  // making it uses.
+  let made = false;
 
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
+  createEffect(
+    () => {
+      const m = map();
+      if (!m || !isReady()) return null;
 
-    const sourceId = `${props.id}-source`;
-    const clusterLayerId = `${props.id}-clusters`;
-    const unclusteredLayerId = `${props.id}-unclustered`;
-
-    const newSignature = getPointsSignature(props.points);
-    const pointsChanged = newSignature !== lastPointsSignature;
-
-    const strokeW = props.strokeWidth ?? 2;
-
-    const existingSource = m.getSource(sourceId);
-    if (existingSource) {
-      if (pointsChanged) {
-        lastPointsSignature = newSignature;
-        const data = toGeoJSON(props.points);
-        (existingSource as maplibregl.GeoJSONSource).setData(data);
-      }
-      // Update paint properties reactively
-      if (m.getLayer(clusterLayerId)) {
-        m.setPaintProperty(clusterLayerId, 'circle-color', props.color);
-      }
-      if (m.getLayer(unclusteredLayerId)) {
-        m.setPaintProperty(unclusteredLayerId, 'circle-radius', props.size ?? 6);
-        m.setPaintProperty(unclusteredLayerId, 'circle-color', props.color);
-        m.setPaintProperty(unclusteredLayerId, 'circle-stroke-width', strokeW);
-        m.setPaintProperty(unclusteredLayerId, 'circle-opacity', props.opacity ?? 1);
-        m.setPaintProperty(unclusteredLayerId, 'circle-stroke-opacity', props.opacity ?? 1);
-      }
-    } else {
-      lastPointsSignature = newSignature;
-      const data = toGeoJSON(props.points);
-      m.addSource(sourceId, {
-        type: 'geojson',
-        data,
-        cluster: true,
-        clusterMaxZoom: 14,
-        clusterRadius: 5,
-      });
-
-      const baseOpacity = props.opacity ?? 1;
-      const baseSize = props.size ?? 6;
-      const baseStrokeW = strokeW;
-
-      // Layer 1: Cluster circles
-      m.addLayer({
-        id: clusterLayerId,
-        type: 'circle',
-        source: sourceId,
-        filter: ['has', 'point_count'],
-        paint: {
-          'circle-color': props.color,
-          'circle-opacity': baseOpacity * 0.8,
-          'circle-radius': ['step', ['get', 'point_count'], 4, 100, 6, 1000, 8, 10000, 10],
-          'circle-stroke-width': 0,
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-opacity': baseOpacity * 0.6,
-        },
-      });
-
-      // Layer 2: Unclustered points
-      m.addLayer({
-        id: unclusteredLayerId,
-        type: 'circle',
-        source: sourceId,
-        filter: ['!', ['has', 'point_count']],
-        paint: {
-          'circle-radius': baseSize,
-          'circle-color': props.color,
-          'circle-opacity': baseOpacity,
-          'circle-stroke-width': baseStrokeW,
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-opacity': baseOpacity,
-        },
-      });
-
-      // Click on cluster → zoom in
-      clusterClickHandler = (e: maplibregl.MapMouseEvent) => {
-        const features = m.queryRenderedFeatures(e.point, { layers: [clusterLayerId] });
-        if (features.length === 0) return;
-        const clusterId = features[0].properties?.cluster_id;
-        const source = m.getSource(sourceId) as maplibregl.GeoJSONSource;
-        source.getClusterExpansionZoom(clusterId).then((zoom) => {
-          const coords = (features[0].geometry as GeoJSON.Point).coordinates;
-          m.easeTo({ center: [coords[0], coords[1]], zoom });
-        });
+      const id = props.id;
+      return {
+        id,
+        m,
+        points: props.points,
+        strokeW: props.strokeWidth ?? 2,
+        color: props.color,
+        size: props.size ?? 6,
+        opacity: props.opacity ?? 1,
+        // What only making the layer uses is read only until it's made, so a later change to it
+        // re-runs nothing.
+        make: made ? null : { onContextMenu: !!props.onContextMenu, onClick: !!props.onClick },
       };
-      m.on('click', clusterLayerId, clusterClickHandler);
+    },
+    (next) => {
+      if (!next) {
+        made = false;
+        return;
+      }
 
-      // Context menu handler — used for both right-click and left-click on points
-      if (props.onContextMenu) {
-        const handleContextAction = (e: maplibregl.MapMouseEvent) => {
-          const features = m.queryRenderedFeatures(e.point, { layers: [unclusteredLayerId] });
-          if (features.length > 0) {
-            (e.originalEvent as any)._layerHandled = true;
-            const feature = features[0];
-            const index = feature.properties?.index ?? 0;
-            const point = props.points[index];
-            if (point) {
-              props.onContextMenu!(point, { x: e.originalEvent.clientX, y: e.originalEvent.clientY }, index);
-            }
-          }
+      const sourceId = `${next.id}-source`;
+      const clusterLayerId = `${next.id}-clusters`;
+      const unclusteredLayerId = `${next.id}-unclustered`;
+      const { m, make, points, strokeW } = next;
+
+      const newSignature = getPointsSignature(points);
+      const pointsChanged = newSignature !== lastPointsSignature;
+
+      const existingSource = m.getSource(sourceId);
+      if (existingSource) {
+        if (pointsChanged) {
+          lastPointsSignature = newSignature;
+          const data = toGeoJSON(points);
+          (existingSource as maplibregl.GeoJSONSource).setData(data);
+        }
+        // Update paint properties reactively
+        if (m.getLayer(clusterLayerId)) {
+          m.setPaintProperty(clusterLayerId, 'circle-color', next.color);
+        }
+        if (m.getLayer(unclusteredLayerId)) {
+          m.setPaintProperty(unclusteredLayerId, 'circle-radius', next.size);
+          m.setPaintProperty(unclusteredLayerId, 'circle-color', next.color);
+          m.setPaintProperty(unclusteredLayerId, 'circle-stroke-width', strokeW);
+          m.setPaintProperty(unclusteredLayerId, 'circle-opacity', next.opacity);
+          m.setPaintProperty(unclusteredLayerId, 'circle-stroke-opacity', next.opacity);
+        }
+      } else if (make) {
+        lastPointsSignature = newSignature;
+        const data = toGeoJSON(points);
+        m.addSource(sourceId, {
+          type: 'geojson',
+          data,
+          cluster: true,
+          clusterMaxZoom: 14,
+          clusterRadius: 5,
+        });
+
+        const baseOpacity = next.opacity;
+        const baseSize = next.size;
+        const baseStrokeW = strokeW;
+
+        // Layer 1: Cluster circles
+        m.addLayer({
+          id: clusterLayerId,
+          type: 'circle',
+          source: sourceId,
+          filter: ['has', 'point_count'],
+          paint: {
+            'circle-color': next.color,
+            'circle-opacity': baseOpacity * 0.8,
+            'circle-radius': ['step', ['get', 'point_count'], 4, 100, 6, 1000, 8, 10000, 10],
+            'circle-stroke-width': 0,
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-opacity': baseOpacity * 0.6,
+          },
+        });
+
+        // Layer 2: Unclustered points
+        m.addLayer({
+          id: unclusteredLayerId,
+          type: 'circle',
+          source: sourceId,
+          filter: ['!', ['has', 'point_count']],
+          paint: {
+            'circle-radius': baseSize,
+            'circle-color': next.color,
+            'circle-opacity': baseOpacity,
+            'circle-stroke-width': baseStrokeW,
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-opacity': baseOpacity,
+          },
+        });
+
+        // Click on cluster → zoom in
+        clusterClickHandler = (e: maplibregl.MapMouseEvent) => {
+          const features = m.queryRenderedFeatures(e.point, { layers: [clusterLayerId] });
+          if (features.length === 0) return;
+          const clusterId = features[0].properties?.cluster_id;
+          const source = m.getSource(sourceId) as maplibregl.GeoJSONSource;
+          source.getClusterExpansionZoom(clusterId).then((zoom) => {
+            const coords = (features[0].geometry as GeoJSON.Point).coordinates;
+            m.easeTo({ center: [coords[0], coords[1]], zoom });
+          });
         };
-        contextMenuHandler = handleContextAction;
-        m.on('contextmenu', unclusteredLayerId, contextMenuHandler);
-        // Desktop summons the menu via right-click only; on touch a tap opens it.
-        if (isTouchDevice) {
-          clickHandler = handleContextAction;
+        m.on('click', clusterLayerId, clusterClickHandler);
+
+        // Context menu handler — used for both right-click and left-click on points
+        if (make.onContextMenu) {
+          const handleContextAction = (e: maplibregl.MapMouseEvent) => {
+            const features = m.queryRenderedFeatures(e.point, { layers: [unclusteredLayerId] });
+            if (features.length > 0) {
+              (e.originalEvent as any)._layerHandled = true;
+              const feature = features[0];
+              const index = feature.properties?.index ?? 0;
+              const point = props.points[index];
+              if (point) {
+                props.onContextMenu!(point, { x: e.originalEvent.clientX, y: e.originalEvent.clientY }, index);
+              }
+            }
+          };
+          contextMenuHandler = handleContextAction;
+          m.on('contextmenu', unclusteredLayerId, contextMenuHandler);
+          // Desktop summons the menu via right-click only; on touch a tap opens it.
+          if (isTouchDevice) {
+            clickHandler = handleContextAction;
+            m.on('click', unclusteredLayerId, clickHandler);
+          }
+        } else if (make.onClick) {
+          clickHandler = (e: maplibregl.MapMouseEvent) => {
+            const features = m.queryRenderedFeatures(e.point, { layers: [unclusteredLayerId] });
+            if (features.length > 0) {
+              e.originalEvent.stopPropagation();
+              const feature = features[0];
+              const index = feature.properties?.index ?? 0;
+              const point = props.points[index];
+              if (point) {
+                props.onClick!(point, { x: e.point.x, y: e.point.y }, index);
+              }
+            }
+          };
           m.on('click', unclusteredLayerId, clickHandler);
         }
-      } else if (props.onClick) {
-        clickHandler = (e: maplibregl.MapMouseEvent) => {
-          const features = m.queryRenderedFeatures(e.point, { layers: [unclusteredLayerId] });
-          if (features.length > 0) {
-            e.originalEvent.stopPropagation();
-            const feature = features[0];
-            const index = feature.properties?.index ?? 0;
-            const point = props.points[index];
-            if (point) {
-              props.onClick!(point, { x: e.point.x, y: e.point.y }, index);
-            }
-          }
+
+        // Cursor changes on hover
+        const setCursor = () => {
+          m.getCanvas().style.cursor = 'pointer';
         };
-        m.on('click', unclusteredLayerId, clickHandler);
+        const resetCursor = () => {
+          m.getCanvas().style.cursor = '';
+        };
+
+        m.on('mouseenter', clusterLayerId, setCursor);
+        m.on('mouseleave', clusterLayerId, resetCursor);
+
+        if (make.onClick || make.onContextMenu) {
+          m.on('mouseenter', unclusteredLayerId, setCursor);
+          m.on('mouseleave', unclusteredLayerId, resetCursor);
+        }
       }
+      made = true;
+    },
+  );
 
-      // Cursor changes on hover
-      const setCursor = () => {
-        m.getCanvas().style.cursor = 'pointer';
-      };
-      const resetCursor = () => {
-        m.getCanvas().style.cursor = '';
-      };
-
-      m.on('mouseenter', clusterLayerId, setCursor);
-      m.on('mouseleave', clusterLayerId, resetCursor);
-
-      if (props.onClick || props.onContextMenu) {
-        m.on('mouseenter', unclusteredLayerId, setCursor);
-        m.on('mouseleave', unclusteredLayerId, resetCursor);
-      }
-    }
-  });
-
-  onCleanup(() => {
+  onSettled(() => () => {
     const m = map();
     if (!m) return;
 

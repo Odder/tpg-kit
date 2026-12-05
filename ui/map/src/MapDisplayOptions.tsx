@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { createSignal, For, onSettled, Show } from 'solid-js';
 import { useIsMobile } from '@tpg-kit/solid';
 import { useMapSettings } from './settings';
 
@@ -186,6 +186,16 @@ function NumberSubSetting(props: { setting: LayerSubSetting }) {
  * Supports grouped layers (with icons/colors) and settings.
  */
 export function MapDisplayOptions(props: MapDisplayOptionsProps) {
+  // Nothing to show is no panel at all, for as long as that holds.
+  const hasContent = () => (props.layers?.length ?? 0) > 0 || (props.settings?.length ?? 0) > 0;
+  return (
+    <Show when={hasContent()}>
+      <DisplayOptionsPanel {...props} />
+    </Show>
+  );
+}
+
+function DisplayOptionsPanel(props: MapDisplayOptionsProps) {
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = createSignal(false);
   const [expandedSubSettings, setExpandedSubSettings] = createSignal<string | null>(null);
@@ -215,7 +225,7 @@ export function MapDisplayOptions(props: MapDisplayOptionsProps) {
   let containerRef: HTMLDivElement | undefined;
   let swallowNextClick = false;
 
-  onMount(() => {
+  onSettled(() => {
     const handleDown = (e: MouseEvent) => {
       if (expanded() && containerRef && !containerRef.contains(e.target as Node)) {
         swallowNextClick = true;
@@ -232,15 +242,11 @@ export function MapDisplayOptions(props: MapDisplayOptionsProps) {
     };
     document.addEventListener('mousedown', handleDown, true);
     document.addEventListener('click', handleClick, true);
-    onCleanup(() => {
+    return () => {
       document.removeEventListener('mousedown', handleDown, true);
       document.removeEventListener('click', handleClick, true);
-    });
+    };
   });
-
-  const hasContent = () => (props.layers?.length ?? 0) > 0 || (props.settings?.length ?? 0) > 0;
-
-  if (!hasContent()) return null;
 
   return (
     <div ref={containerRef} class={`absolute ${expanded() ? 'z-30' : 'z-10'} ${isMobile() ? 'top-2 right-2' : 'bottom-4 left-2'}`}>

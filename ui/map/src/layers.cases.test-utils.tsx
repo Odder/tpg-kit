@@ -2,6 +2,7 @@
 // changes, map events and animation frames, played on the components `k` (the kit,
 // layers.kit.test-utils.ts) to record the goldens or to compare with them. Synthetic data only:
 // "Place 1", made-up coordinates, generated point sets.
+import { flush } from 'solid-js';
 import type { Hit } from './fake-maplibre.test-utils';
 import { failNextVoronoi } from './fake-wasm.test-utils';
 import type { Case, Ctx } from './layers.harness.test-utils';
@@ -884,6 +885,7 @@ export const cases: Case[] = [
           const m = markers[markers.length - 1];
           m.handlers.dragstart?.({});
           c.set({ coord: { lat: 0, lng: 0 } }); // a prop change mid-drag doesn't move it
+          flush(); // a drag lasts many frames: the change reaches the marker while it's dragged, not after
           m.lngLat = { lng: 200.5, lat: 12.25 };
           m.handlers.dragend?.({});
           trace.push(`marker style ${m.options.element.style.cssText}`);

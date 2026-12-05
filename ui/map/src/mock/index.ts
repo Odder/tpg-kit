@@ -7,7 +7,7 @@ import { convertDistance, type DistanceUnit, formatDistance, getDistanceUnitLabe
 import { DEFAULT_TPG_TEMPLATE } from '@tpg-kit/import';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 import type * as maplibregl from 'maplibre-gl';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import type { MapSettings, MapStorage, MapTheme } from '../settings';
 
 const theme = THEMES[DEFAULT_THEME];
@@ -43,6 +43,11 @@ export interface MockMapSettingsOptions {
   onMapCreated?(map: maplibregl.Map): void;
 }
 
+/**
+ * The controls a test or the gallery changes the settings with. Each change is there when its call
+ * returns: the control flushes Solid, so a read straight after it sees the new value and the effects
+ * have run (a signal alone would show the write at the next flush).
+ */
 export interface MockMapSettingsControl {
   setUnit(unit: DistanceUnit): void;
   setPrecision(precision: PrecisionMode): void;
@@ -77,6 +82,13 @@ export function createMockMapSettings(options: MockMapSettingsOptions = {}): { s
   const storage: MapStorage = isStorage(options.storage) ? options.storage : (memory as MapStorage);
   const maps: maplibregl.Map[] = [];
   const format = () => ({ unit: unit(), precision: precision() });
+  /** A control: the write, then Solid flushed (see MockMapSettingsControl). */
+  const now =
+    <T>(write: (value: T) => unknown) =>
+    (value: T) => {
+      write(value);
+      flush();
+    };
 
   const settings: MapSettings = {
     settings: () => ({ tpgCopyTemplate: template() }),
@@ -94,10 +106,10 @@ export function createMockMapSettings(options: MockMapSettingsOptions = {}): { s
   return {
     settings,
     control: {
-      setUnit,
-      setPrecision,
-      setMapTheme: (update) => setMapTheme((t) => ({ ...t, ...update })),
-      setTpgCopyTemplate: setTemplate,
+      setUnit: now(setUnit),
+      setPrecision: now(setPrecision),
+      setMapTheme: now((update) => setMapTheme((t) => ({ ...t, ...update }))),
+      setTpgCopyTemplate: now(setTemplate),
       storage: () => memory?.entries() ?? {},
       maps: () => [...maps],
     },

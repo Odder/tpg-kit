@@ -94,20 +94,18 @@ export interface PolygonFilterState {
   clearPolygonFilter(): void;
 }
 
-const MapSettingsContext = createContext<MapSettings>();
+// No default: a read with no provider above it throws, and Solid's error carries this name, which
+// says what to mount.
+const MapSettingsContext = createContext<MapSettings>(undefined, {
+  name: "@tpg-kit/map's settings: the shell's <MapSettingsProvider> provides them; tests and the gallery use createMockMapSettings() from @tpg-kit/map/mock",
+});
 
 /** Provides the site's map settings to everything under it. */
 export function MapSettingsProvider(props: { settings: MapSettings; children: JSX.Element }): JSX.Element {
-  return <MapSettingsContext.Provider value={props.settings}>{props.children}</MapSettingsContext.Provider>;
+  return <MapSettingsContext value={props.settings}>{props.children}</MapSettingsContext>;
 }
 
 /** The site's map settings. Call it at a component's setup; it throws without a provider. */
 export function useMapSettings(): MapSettings {
-  const settings = useContext(MapSettingsContext);
-  if (!settings) {
-    throw new Error(
-      '@tpg-kit/map: useMapSettings() found no <MapSettingsProvider> above this component. The shell provides one; tests and the gallery use createMockMapSettings() from @tpg-kit/map/mock.',
-    );
-  }
-  return settings;
+  return useContext(MapSettingsContext);
 }

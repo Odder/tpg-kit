@@ -17,8 +17,13 @@
 // 100 km and up with it, so the machine's locale would otherwise show), and the
 // viewport's width. Colours are folded to one spelling, so a D38 replacement compares equal to the
 // literal it replaced.
+//
+// Solid shows a write at its next flush, a microtask later. A map event is a task of its own in the
+// browser, so `emit` and `emitLayerMap` flush once the event's listeners have run: a step that
+// sends several sees each one land, as a person's clicks do. A step's prop changes (`set`) are not
+// flushed: those made in one step land together, unless the step flushes between them.
 import { type JSX, render } from '@solidjs/web';
-import { type Accessor, createSignal, type Setter } from 'solid-js';
+import { type Accessor, createSignal, flush as flushSolid, type Setter } from 'solid-js';
 import { vi } from 'vitest';
 import { serialise } from './equiv.test-utils';
 import { canon, FakeMap, type FakeMapGL, type Hit, maps, mouse, resetTrace, trace } from './fake-maplibre.test-utils';
@@ -188,8 +193,14 @@ export async function playFrame(kit: FrameKit, c: FrameCase): Promise<{ text: st
         if (!m) throw new Error('no map made yet');
         return m;
       },
-      emit: (type, x, y, hits = [], extra = {}) => ctx.gl().emit(type, mouse(x, y, extra), hits),
-      emitLayerMap: (type, x, y, hits = [], extra = {}) => map.emit(type, mouse(x, y, extra), hits),
+      emit: (type, x, y, hits = [], extra = {}) => {
+        ctx.gl().emit(type, mouse(x, y, extra), hits);
+        flushSolid();
+      },
+      emitLayerMap: (type, x, y, hits = [], extra = {}) => {
+        map.emit(type, mouse(x, y, extra), hits);
+        flushSolid();
+      },
       advance: async (ms) => {
         t(`-- ${ms} ms later`);
         await vi.advanceTimersByTimeAsync(ms);

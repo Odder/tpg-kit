@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, createMemo, onCleanup } from 'solid-js';
+import { createEffect, createMemo, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import type { Point } from '@tpg-kit/geo';
 import { startTimer, detectExcessiveCalls } from '@tpg-kit/base';
@@ -83,6 +83,9 @@ export function BatchedCircleLayer(props: BatchedCircleLayerProps) {
   const { map, isReady } = useMapContext();
   let clickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
+  // Whether the last run found the layer or made it: until then the effect also reads what only
+  // making it uses.
+  let made = false;
 
   // Memoize GeoJSON generation
   const geoJsonData = createMemo(() => {
@@ -106,123 +109,139 @@ export function BatchedCircleLayer(props: BatchedCircleLayerProps) {
     return lookup;
   });
 
-  createEffect(() => {
-    const effectTimer = startTimer('EFFECT', `BatchedCircleLayer:update:${props.id}`);
-    detectExcessiveCalls(`BatchedCircleLayer:effect:${props.id}`, 10);
+  createEffect(
+    () => {
+      const id = props.id;
+      const m = map();
+      if (!m || !isReady()) return { id, m: null };
 
-    const m = map();
-    if (!m || !isReady()) {
-      effectTimer.stop({ status: 'not_ready' });
-      return;
-    }
+      const isInteractive = !!(props.onClick || props.onContextMenu);
+      const hitPad = isTouchDevice && isInteractive ? MOBILE_HIT_PAD : 0;
+      const baseStrokeW = props.strokeWidth ?? 1;
+      return {
+        id,
+        m,
+        data: geoJsonData(),
+        minRadius: props.minPixelRadius ?? 4,
+        strokeW: hitPad > 0 ? Math.max(baseStrokeW, hitPad) : baseStrokeW,
+        strokeOpacity: hitPad > 0 && baseStrokeW === 0 ? 0 : 0.8,
+        // What only making the layer uses is read only until it's made, so a later change to it
+        // re-runs nothing.
+        make: made ? null : { opacity: props.opacity ?? 1, onContextMenu: !!props.onContextMenu, onClick: !!props.onClick },
+      };
+    },
+    (next) => {
+      const effectTimer = startTimer('EFFECT', `BatchedCircleLayer:update:${next.id}`);
+      detectExcessiveCalls(`BatchedCircleLayer:effect:${next.id}`, 10);
 
-    const sourceId = `${props.id}-batched-circle-source`;
-    const layerId = `${props.id}-batched-circle-layer`;
-    const data = geoJsonData();
-    const minRadius = props.minPixelRadius ?? 4;
-
-    const isInteractive = !!(props.onClick || props.onContextMenu);
-    const hitPad = isTouchDevice && isInteractive ? MOBILE_HIT_PAD : 0;
-    const baseStrokeW = props.strokeWidth ?? 1;
-    const strokeW = hitPad > 0 ? Math.max(baseStrokeW, hitPad) : baseStrokeW;
-    const strokeOpacity = hitPad > 0 && baseStrokeW === 0 ? 0 : 0.8;
-
-    const existingSource = m.getSource(sourceId);
-    if (existingSource) {
-      const updateTimer = startTimer('RENDER', `BatchedCircleLayer:setData:${props.id}`);
-      (existingSource as maplibregl.GeoJSONSource).setData(data);
-      updateTimer.stop({ features: data.features.length });
-      // Update paint properties reactively
-      if (m.getLayer(layerId)) {
-        m.setPaintProperty(layerId, 'circle-radius', ['interpolate', ['linear'], ['zoom'], 0, minRadius, 8, minRadius, 12, minRadius + 2, 16, minRadius + 4]);
-        m.setPaintProperty(layerId, 'circle-stroke-width', strokeW);
-        m.setPaintProperty(layerId, 'circle-stroke-opacity', strokeOpacity);
+      if (!next.m) {
+        made = false;
+        effectTimer.stop({ status: 'not_ready' });
+        return;
       }
-      effectTimer.stop({ features: data.features.length, isUpdate: true });
-    } else {
-      m.addSource(sourceId, {
-        type: 'geojson',
-        data,
-      });
 
-      // Data-driven styling for per-point colors and opacity
-      m.addLayer({
-        id: layerId,
-        type: 'circle',
-        source: sourceId,
-        paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, minRadius, 8, minRadius, 12, minRadius + 2, 16, minRadius + 4],
-          'circle-color': ['get', 'color'],
-          'circle-opacity': ['coalesce', ['get', 'opacity'], props.opacity ?? 1],
-          'circle-stroke-width': strokeW,
-          'circle-stroke-color': ['get', 'color'],
-          'circle-stroke-opacity': strokeOpacity,
-        },
-      });
+      const sourceId = `${next.id}-batched-circle-source`;
+      const layerId = `${next.id}-batched-circle-layer`;
+      const { m, make, data, minRadius, strokeW, strokeOpacity } = next;
 
-      // Context menu handler — right-click on points (and taps, when the
-      // layer has no click action of its own).
-      if (props.onContextMenu) {
-        const handleContextAction = (e: maplibregl.MapMouseEvent) => {
-          const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
-          if (features.length > 0) {
-            (e.originalEvent as any)._layerHandled = true;
-            const feature = features[0];
-            const groupId = feature.properties?.groupId as string;
-            const pointIndex = feature.properties?.pointIndex as number;
-            const lookup = pointLookup();
-            const point = lookup.get(groupId)?.get(pointIndex);
-            if (point) {
-              props.onContextMenu!(point, groupId, { x: e.originalEvent.clientX, y: e.originalEvent.clientY });
+      const existingSource = m.getSource(sourceId);
+      if (existingSource) {
+        const updateTimer = startTimer('RENDER', `BatchedCircleLayer:setData:${next.id}`);
+        (existingSource as maplibregl.GeoJSONSource).setData(data);
+        updateTimer.stop({ features: data.features.length });
+        // Update paint properties reactively
+        if (m.getLayer(layerId)) {
+          m.setPaintProperty(layerId, 'circle-radius', ['interpolate', ['linear'], ['zoom'], 0, minRadius, 8, minRadius, 12, minRadius + 2, 16, minRadius + 4]);
+          m.setPaintProperty(layerId, 'circle-stroke-width', strokeW);
+          m.setPaintProperty(layerId, 'circle-stroke-opacity', strokeOpacity);
+        }
+        effectTimer.stop({ features: data.features.length, isUpdate: true });
+      } else if (make) {
+        m.addSource(sourceId, {
+          type: 'geojson',
+          data,
+        });
+
+        // Data-driven styling for per-point colors and opacity
+        m.addLayer({
+          id: layerId,
+          type: 'circle',
+          source: sourceId,
+          paint: {
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, minRadius, 8, minRadius, 12, minRadius + 2, 16, minRadius + 4],
+            'circle-color': ['get', 'color'],
+            'circle-opacity': ['coalesce', ['get', 'opacity'], make.opacity],
+            'circle-stroke-width': strokeW,
+            'circle-stroke-color': ['get', 'color'],
+            'circle-stroke-opacity': strokeOpacity,
+          },
+        });
+
+        // Context menu handler — right-click on points (and taps, when the
+        // layer has no click action of its own).
+        if (make.onContextMenu) {
+          const handleContextAction = (e: maplibregl.MapMouseEvent) => {
+            const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
+            if (features.length > 0) {
+              (e.originalEvent as any)._layerHandled = true;
+              const feature = features[0];
+              const groupId = feature.properties?.groupId as string;
+              const pointIndex = feature.properties?.pointIndex as number;
+              const lookup = pointLookup();
+              const point = lookup.get(groupId)?.get(pointIndex);
+              if (point) {
+                props.onContextMenu!(point, groupId, { x: e.originalEvent.clientX, y: e.originalEvent.clientY });
+              }
             }
+          };
+          contextMenuHandler = handleContextAction;
+          m.on('contextmenu', layerId, contextMenuHandler);
+          // Touch has no right-click: a tap summons the menu — but only when
+          // the layer doesn't use taps for its own click action.
+          if (isTouchDevice && !make.onClick) {
+            clickHandler = handleContextAction;
+            m.on('click', layerId, clickHandler);
           }
-        };
-        contextMenuHandler = handleContextAction;
-        m.on('contextmenu', layerId, contextMenuHandler);
-        // Touch has no right-click: a tap summons the menu — but only when
-        // the layer doesn't use taps for its own click action.
-        if (isTouchDevice && !props.onClick) {
-          clickHandler = handleContextAction;
+        }
+        // Click handler — independent of the context menu, so a layer can have
+        // BOTH (left-click selects, right-click opens the menu).
+        if (make.onClick) {
+          clickHandler = (e: maplibregl.MapMouseEvent) => {
+            const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
+            if (features.length > 0) {
+              // Marks the click as consumed so Map's background click skips it.
+              (e.originalEvent as any)._layerHandled = true;
+              e.originalEvent.stopPropagation();
+              const feature = features[0];
+              const groupId = feature.properties?.groupId as string;
+              const pointIndex = feature.properties?.pointIndex as number;
+              const lookup = pointLookup();
+              const point = lookup.get(groupId)?.get(pointIndex);
+              if (point) {
+                props.onClick!(point, groupId, { x: e.point.x, y: e.point.y });
+              }
+            }
+          };
           m.on('click', layerId, clickHandler);
         }
-      }
-      // Click handler — independent of the context menu, so a layer can have
-      // BOTH (left-click selects, right-click opens the menu).
-      if (props.onClick) {
-        clickHandler = (e: maplibregl.MapMouseEvent) => {
-          const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
-          if (features.length > 0) {
-            // Marks the click as consumed so Map's background click skips it.
-            (e.originalEvent as any)._layerHandled = true;
-            e.originalEvent.stopPropagation();
-            const feature = features[0];
-            const groupId = feature.properties?.groupId as string;
-            const pointIndex = feature.properties?.pointIndex as number;
-            const lookup = pointLookup();
-            const point = lookup.get(groupId)?.get(pointIndex);
-            if (point) {
-              props.onClick!(point, groupId, { x: e.point.x, y: e.point.y });
-            }
-          }
-        };
-        m.on('click', layerId, clickHandler);
-      }
 
-      // Change cursor on hover if interactive
-      if (props.onClick || props.onContextMenu) {
-        m.on('mouseenter', layerId, () => {
-          m.getCanvas().style.cursor = 'pointer';
-        });
-        m.on('mouseleave', layerId, () => {
-          m.getCanvas().style.cursor = '';
-        });
+        // Change cursor on hover if interactive
+        if (make.onClick || make.onContextMenu) {
+          m.on('mouseenter', layerId, () => {
+            m.getCanvas().style.cursor = 'pointer';
+          });
+          m.on('mouseleave', layerId, () => {
+            m.getCanvas().style.cursor = '';
+          });
+        }
+
+        effectTimer.stop({ features: data.features.length, isUpdate: false });
       }
+      made = true;
+    },
+  );
 
-      effectTimer.stop({ features: data.features.length, isUpdate: false });
-    }
-  });
-
-  onCleanup(() => {
+  onSettled(() => () => {
     const m = map();
     if (!m) return;
 

@@ -7,16 +7,14 @@ interface MapContextValue {
   isReady: Accessor<boolean>;
 }
 
-const MapContext = createContext<MapContextValue>();
+// No default: a read with no <Map> or <MapProvider> above it throws, and Solid's error names this context.
+const MapContext = createContext<MapContextValue>(undefined, { name: 'the map: <Map> or <MapProvider> provides it' });
 
 export function MapProvider(props: { value: MapContextValue; children: JSX.Element }) {
-  return <MapContext.Provider value={props.value}>{props.children}</MapContext.Provider>;
+  return <MapContext value={props.value}>{props.children}</MapContext>;
 }
 
-export function useMapContext() {
-  const context = useContext(MapContext);
-  if (!context) {
-    throw new Error('useMapContext must be used within a MapProvider');
-  }
-  return context;
+/** The map a component is under, and whether its style is loaded. It throws with no <Map> or <MapProvider> above. */
+export function useMapContext(): MapContextValue {
+  return useContext(MapContext);
 }

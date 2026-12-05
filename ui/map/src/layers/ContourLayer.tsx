@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
 
 interface ContourLayerProps {
@@ -40,75 +40,82 @@ function withPolygonFills(data: GeoJSON.FeatureCollection): GeoJSON.FeatureColle
 export function ContourLayer(props: ContourLayerProps) {
   const { map, isReady } = useMapContext();
 
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
+  createEffect(
+    () => {
+      const m = map();
+      if (!m || !isReady()) return null;
+      return { m, id: props.id, data: props.data, fillOpacity: props.fillOpacity ?? 0.2 };
+    },
+    (next) => {
+      if (!next) return;
+      const { m } = next;
 
-    const sourceId = `${props.id}-source`;
-    const fillLayerId = `${props.id}-fill`;
-    const lineLayerId = `${props.id}-line`;
-    const labelLayerId = `${props.id}-label`;
+      const sourceId = `${next.id}-source`;
+      const fillLayerId = `${next.id}-fill`;
+      const lineLayerId = `${next.id}-line`;
+      const labelLayerId = `${next.id}-label`;
 
-    const data = withPolygonFills(props.data);
+      const data = withPolygonFills(next.data);
 
-    const existingSource = m.getSource(sourceId);
-    if (existingSource) {
-      (existingSource as maplibregl.GeoJSONSource).setData(data);
-      if (m.getLayer(fillLayerId)) {
-        m.setPaintProperty(fillLayerId, 'fill-opacity', props.fillOpacity ?? 0.2);
+      const existingSource = m.getSource(sourceId);
+      if (existingSource) {
+        (existingSource as maplibregl.GeoJSONSource).setData(data);
+        if (m.getLayer(fillLayerId)) {
+          m.setPaintProperty(fillLayerId, 'fill-opacity', next.fillOpacity);
+        }
+      } else {
+        m.addSource(sourceId, {
+          type: 'geojson',
+          data,
+        });
+
+        m.addLayer({
+          id: fillLayerId,
+          type: 'fill',
+          source: sourceId,
+          filter: ['==', ['geometry-type'], 'Polygon'],
+          paint: {
+            'fill-color': ['get', 'color'],
+            'fill-opacity': next.fillOpacity,
+          },
+        });
+
+        m.addLayer({
+          id: lineLayerId,
+          type: 'line',
+          source: sourceId,
+          filter: ['==', ['geometry-type'], 'LineString'],
+          paint: {
+            'line-color': ['get', 'color'],
+            'line-width': 2,
+            'line-opacity': 0.9,
+          },
+        });
+
+        m.addLayer({
+          id: labelLayerId,
+          type: 'symbol',
+          source: sourceId,
+          filter: ['==', ['geometry-type'], 'LineString'],
+          layout: {
+            'symbol-placement': 'line',
+            'text-field': ['get', 'label'],
+            'text-size': 11,
+            'text-offset': [0, -0.8],
+            'text-allow-overlap': false,
+            'symbol-spacing': 300,
+          },
+          paint: {
+            'text-color': ['get', 'color'],
+            'text-halo-color': 'rgba(0, 0, 0, 0.8)',
+            'text-halo-width': 1.5,
+          },
+        });
       }
-    } else {
-      m.addSource(sourceId, {
-        type: 'geojson',
-        data,
-      });
+    },
+  );
 
-      m.addLayer({
-        id: fillLayerId,
-        type: 'fill',
-        source: sourceId,
-        filter: ['==', ['geometry-type'], 'Polygon'],
-        paint: {
-          'fill-color': ['get', 'color'],
-          'fill-opacity': props.fillOpacity ?? 0.2,
-        },
-      });
-
-      m.addLayer({
-        id: lineLayerId,
-        type: 'line',
-        source: sourceId,
-        filter: ['==', ['geometry-type'], 'LineString'],
-        paint: {
-          'line-color': ['get', 'color'],
-          'line-width': 2,
-          'line-opacity': 0.9,
-        },
-      });
-
-      m.addLayer({
-        id: labelLayerId,
-        type: 'symbol',
-        source: sourceId,
-        filter: ['==', ['geometry-type'], 'LineString'],
-        layout: {
-          'symbol-placement': 'line',
-          'text-field': ['get', 'label'],
-          'text-size': 11,
-          'text-offset': [0, -0.8],
-          'text-allow-overlap': false,
-          'symbol-spacing': 300,
-        },
-        paint: {
-          'text-color': ['get', 'color'],
-          'text-halo-color': 'rgba(0, 0, 0, 0.8)',
-          'text-halo-width': 1.5,
-        },
-      });
-    }
-  });
-
-  onCleanup(() => {
+  onSettled(() => () => {
     const m = map();
     if (!m) return;
 

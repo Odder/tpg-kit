@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import type { Coordinate } from '@tpg-kit/geo';
 import { greatCircleSegments } from '@tpg-kit/geo';
@@ -51,63 +51,87 @@ function toGeoJSON(start: Coordinate, end: Coordinate) {
 
 export function ArcLayer(props: ArcLayerProps) {
   const { map, isReady } = useMapContext();
+  // Whether the last run found the layer or made it: until then the effect also reads what only
+  // making it uses.
+  let made = false;
 
-  createEffect(() => {
-    const effectTimer = startTimer('EFFECT', `ArcLayer:update:${props.id}`);
-    detectExcessiveCalls(`ArcLayer:effect:${props.id}`, 10);
-
-    const m = map();
-    if (!m || !isReady()) {
-      effectTimer.stop({ status: 'not_ready' });
-      return;
-    }
-
-    const sourceId = `${props.id}-arc-source`;
-    const layerId = `${props.id}-arc-layer`;
-    const data = toGeoJSON(props.start, props.end);
-
-    const existingSource = m.getSource(sourceId);
-    if (existingSource) {
-      (existingSource as maplibregl.GeoJSONSource).setData(data);
-      // Update paint properties reactively
-      if (m.getLayer(layerId)) {
-        m.setPaintProperty(layerId, 'line-color', props.color ?? '#ffffff');
-        m.setPaintProperty(layerId, 'line-width', props.width ?? 2);
-        m.setPaintProperty(layerId, 'line-opacity', props.opacity ?? 0.8);
-      }
-      effectTimer.stop({ isUpdate: true });
-    } else {
-      m.addSource(sourceId, {
-        type: 'geojson',
-        data,
-      });
-
-      const paintConfig: Record<string, unknown> = {
-        'line-color': props.color ?? '#ffffff',
-        'line-width': props.width ?? 2,
-        'line-opacity': props.opacity ?? 0.8,
+  createEffect(
+    () => {
+      const id = props.id;
+      const m = map();
+      if (!m || !isReady()) return { id, m: null };
+      return {
+        id,
+        m,
+        start: props.start,
+        end: props.end,
+        color: props.color ?? '#ffffff',
+        width: props.width ?? 2,
+        opacity: props.opacity ?? 0.8,
+        // What only making the layer uses is read only until it's made, so a later change to it
+        // re-runs nothing.
+        make: made ? null : { dashArray: props.dashArray },
       };
+    },
+    (next) => {
+      const effectTimer = startTimer('EFFECT', `ArcLayer:update:${next.id}`);
+      detectExcessiveCalls(`ArcLayer:effect:${next.id}`, 10);
 
-      if (props.dashArray) {
-        paintConfig['line-dasharray'] = props.dashArray;
+      if (!next.m) {
+        made = false;
+        effectTimer.stop({ status: 'not_ready' });
+        return;
       }
+      const { m } = next;
 
-      m.addLayer({
-        id: layerId,
-        type: 'line',
-        source: sourceId,
-        paint: paintConfig as maplibregl.LineLayerSpecification['paint'],
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-      });
+      const sourceId = `${next.id}-arc-source`;
+      const layerId = `${next.id}-arc-layer`;
+      const data = toGeoJSON(next.start, next.end);
 
-      effectTimer.stop({ isUpdate: false });
-    }
-  });
+      const existingSource = m.getSource(sourceId);
+      if (existingSource) {
+        (existingSource as maplibregl.GeoJSONSource).setData(data);
+        // Update paint properties reactively
+        if (m.getLayer(layerId)) {
+          m.setPaintProperty(layerId, 'line-color', next.color);
+          m.setPaintProperty(layerId, 'line-width', next.width);
+          m.setPaintProperty(layerId, 'line-opacity', next.opacity);
+        }
+        effectTimer.stop({ isUpdate: true });
+      } else if (next.make) {
+        m.addSource(sourceId, {
+          type: 'geojson',
+          data,
+        });
 
-  onCleanup(() => {
+        const paintConfig: Record<string, unknown> = {
+          'line-color': next.color,
+          'line-width': next.width,
+          'line-opacity': next.opacity,
+        };
+
+        if (next.make.dashArray) {
+          paintConfig['line-dasharray'] = next.make.dashArray;
+        }
+
+        m.addLayer({
+          id: layerId,
+          type: 'line',
+          source: sourceId,
+          paint: paintConfig as maplibregl.LineLayerSpecification['paint'],
+          layout: {
+            'line-cap': 'round',
+            'line-join': 'round',
+          },
+        });
+
+        effectTimer.stop({ isUpdate: false });
+      }
+      made = true;
+    },
+  );
+
+  onSettled(() => () => {
     const m = map();
     if (!m) return;
 

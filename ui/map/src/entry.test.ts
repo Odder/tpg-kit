@@ -71,7 +71,9 @@ describe('@tpg-kit/map', () => {
 
   it('throws when a layer has no map around it', async () => {
     const { useMapContext } = await import('./index');
-    expect(() => useMapContext()).toThrow('useMapContext must be used within a MapProvider');
+    const { createRoot } = await import('solid-js');
+    // The context has no default (docs/solid.md): Solid throws, and its error names the context.
+    expect(() => createRoot(() => useMapContext())).toThrow(/the map: <Map> or <MapProvider> provides it.* has no provider above this read/);
   });
 
   it('points ./mock, ./map.css and ./gallery at their files', async () => {

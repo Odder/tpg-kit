@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 
@@ -26,38 +26,46 @@ const DEFAULT_COLOR = THEMES[DEFAULT_THEME]['accent-red'];
  */
 export function PenaltyFillLayer(props: PenaltyFillLayerProps) {
   const { map, isReady } = useMapContext();
-  const sourceId = `${props.id}-source`;
-  const fillId = `${props.id}-fill`;
 
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
+  createEffect(
+    () => {
+      const m = map();
+      if (!m || !isReady()) return null;
+      return { m, id: props.id, features: props.features, color: props.color ?? DEFAULT_COLOR };
+    },
+    (next) => {
+      if (!next) return;
+      const { m, color } = next;
+      const sourceId = `${next.id}-source`;
+      const fillId = `${next.id}-fill`;
 
-    const data: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: props.features };
-    const color = props.color ?? DEFAULT_COLOR;
-    const opacity: maplibregl.ExpressionSpecification = ['coalesce', ['get', 'opacity'], 0.5];
+      const data: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: next.features };
+      const opacity: maplibregl.ExpressionSpecification = ['coalesce', ['get', 'opacity'], 0.5];
 
-    const existing = m.getSource(sourceId);
-    if (existing) {
-      (existing as maplibregl.GeoJSONSource).setData(data);
-      if (m.getLayer(fillId)) {
-        m.setPaintProperty(fillId, 'fill-color', color);
-        m.setPaintProperty(fillId, 'fill-opacity', opacity);
+      const existing = m.getSource(sourceId);
+      if (existing) {
+        (existing as maplibregl.GeoJSONSource).setData(data);
+        if (m.getLayer(fillId)) {
+          m.setPaintProperty(fillId, 'fill-color', color);
+          m.setPaintProperty(fillId, 'fill-opacity', opacity);
+        }
+        return;
       }
-      return;
-    }
-    m.addSource(sourceId, { type: 'geojson', data });
-    m.addLayer({
-      id: fillId,
-      type: 'fill',
-      source: sourceId,
-      paint: { 'fill-color': color, 'fill-opacity': opacity },
-    });
-  });
+      m.addSource(sourceId, { type: 'geojson', data });
+      m.addLayer({
+        id: fillId,
+        type: 'fill',
+        source: sourceId,
+        paint: { 'fill-color': color, 'fill-opacity': opacity },
+      });
+    },
+  );
 
-  onCleanup(() => {
+  onSettled(() => () => {
     const m = map();
     if (!m) return;
+    const sourceId = `${props.id}-source`;
+    const fillId = `${props.id}-fill`;
     if (m.getLayer(fillId)) m.removeLayer(fillId);
     if (m.getSource(sourceId)) m.removeSource(sourceId);
   });

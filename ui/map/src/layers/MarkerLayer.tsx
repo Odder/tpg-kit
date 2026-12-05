@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import type { Coordinate, Point } from '@tpg-kit/geo';
 
@@ -55,113 +55,139 @@ export function MarkerLayer(props: MarkerLayerProps) {
   let clickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let lastPointsSignature = '';
+  // Whether the last run found the layer or made it: until then the effect also reads what only
+  // making it uses.
+  let made = false;
 
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
+  createEffect(
+    () => {
+      const m = map();
+      if (!m || !isReady()) return null;
 
-    const sourceId = `${props.id}-source`;
-    const layerId = `${props.id}-layer`;
+      const id = props.id;
+      const isInteractive = !!(props.onClick || props.onContextMenu);
+      const hitPad = isTouchDevice && isInteractive ? MOBILE_HIT_PAD : 0;
+      const baseStrokeW = props.strokeWidth ?? 2;
+      return {
+        id,
+        m,
+        points: props.points,
+        strokeW: hitPad > 0 ? Math.max(baseStrokeW, hitPad) : baseStrokeW,
+        size: props.size ?? 6,
+        color: props.color,
+        opacity: props.opacity ?? 1,
+        // What only making the layer uses is read only until it's made, so a later change to it
+        // re-runs nothing.
+        make: made ? null : { onContextMenu: !!props.onContextMenu, onClick: !!props.onClick },
+      };
+    },
+    (next) => {
+      if (!next) {
+        made = false;
+        return;
+      }
 
-    // Check if points actually changed before updating
-    const newSignature = getPointsSignature(props.points);
-    const pointsChanged = newSignature !== lastPointsSignature;
+      const sourceId = `${next.id}-source`;
+      const layerId = `${next.id}-layer`;
+      const { m, make, points, strokeW } = next;
 
-    const isInteractive = !!(props.onClick || props.onContextMenu);
-    const hitPad = isTouchDevice && isInteractive ? MOBILE_HIT_PAD : 0;
-    const baseStrokeW = props.strokeWidth ?? 2;
-    const strokeW = hitPad > 0 ? Math.max(baseStrokeW, hitPad) : baseStrokeW;
-    // MarkerLayer has a visible white stroke — keep it opaque even with hit padding
-    const strokeOpacity = props.opacity ?? 1;
+      // Check if points actually changed before updating
+      const newSignature = getPointsSignature(points);
+      const pointsChanged = newSignature !== lastPointsSignature;
 
-    const existingSource = m.getSource(sourceId);
-    if (existingSource) {
-      // Only update if points actually changed
-      if (pointsChanged) {
+      // MarkerLayer has a visible white stroke — keep it opaque even with hit padding
+      const strokeOpacity = next.opacity;
+
+      const existingSource = m.getSource(sourceId);
+      if (existingSource) {
+        // Only update if points actually changed
+        if (pointsChanged) {
+          lastPointsSignature = newSignature;
+          const data = toGeoJSON(points);
+          (existingSource as maplibregl.GeoJSONSource).setData(data);
+        }
+        // Always update paint properties reactively
+        if (m.getLayer(layerId)) {
+          m.setPaintProperty(layerId, 'circle-radius', next.size);
+          m.setPaintProperty(layerId, 'circle-color', next.color);
+          m.setPaintProperty(layerId, 'circle-opacity', next.opacity);
+          m.setPaintProperty(layerId, 'circle-stroke-width', strokeW);
+          m.setPaintProperty(layerId, 'circle-stroke-opacity', strokeOpacity);
+        }
+      } else if (make) {
         lastPointsSignature = newSignature;
-        const data = toGeoJSON(props.points);
-        (existingSource as maplibregl.GeoJSONSource).setData(data);
-      }
-      // Always update paint properties reactively
-      if (m.getLayer(layerId)) {
-        m.setPaintProperty(layerId, 'circle-radius', props.size ?? 6);
-        m.setPaintProperty(layerId, 'circle-color', props.color);
-        m.setPaintProperty(layerId, 'circle-opacity', props.opacity ?? 1);
-        m.setPaintProperty(layerId, 'circle-stroke-width', strokeW);
-        m.setPaintProperty(layerId, 'circle-stroke-opacity', strokeOpacity);
-      }
-    } else {
-      lastPointsSignature = newSignature;
-      const data = toGeoJSON(props.points);
-      m.addSource(sourceId, {
-        type: 'geojson',
-        data,
-      });
+        const data = toGeoJSON(points);
+        m.addSource(sourceId, {
+          type: 'geojson',
+          data,
+        });
 
-      m.addLayer({
-        id: layerId,
-        type: 'circle',
-        source: sourceId,
-        paint: {
-          'circle-radius': props.size ?? 6,
-          'circle-color': props.color,
-          'circle-opacity': props.opacity ?? 1,
-          'circle-stroke-width': strokeW,
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-opacity': strokeOpacity,
-        },
-      });
+        m.addLayer({
+          id: layerId,
+          type: 'circle',
+          source: sourceId,
+          paint: {
+            'circle-radius': next.size,
+            'circle-color': next.color,
+            'circle-opacity': next.opacity,
+            'circle-stroke-width': strokeW,
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-opacity': strokeOpacity,
+          },
+        });
 
-      // Context menu handler — used for both right-click and left-click on points
-      if (props.onContextMenu) {
-        const handleContextAction = (e: maplibregl.MapMouseEvent) => {
-          const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
-          if (features.length > 0) {
-            (e.originalEvent as any)._layerHandled = true;
-            const feature = features[0];
-            const index = feature.properties?.index ?? 0;
-            const point = props.points[index];
-            if (point) {
-              props.onContextMenu!(point, { x: e.originalEvent.clientX, y: e.originalEvent.clientY }, index);
+        // Context menu handler — used for both right-click and left-click on points
+        if (make.onContextMenu) {
+          const handleContextAction = (e: maplibregl.MapMouseEvent) => {
+            const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
+            if (features.length > 0) {
+              (e.originalEvent as any)._layerHandled = true;
+              const feature = features[0];
+              const index = feature.properties?.index ?? 0;
+              const point = props.points[index];
+              if (point) {
+                props.onContextMenu!(point, { x: e.originalEvent.clientX, y: e.originalEvent.clientY }, index);
+              }
             }
+          };
+          contextMenuHandler = handleContextAction;
+          m.on('contextmenu', layerId, contextMenuHandler);
+          // Desktop summons the menu via right-click only; on touch a tap opens it.
+          if (isTouchDevice) {
+            clickHandler = handleContextAction;
+            m.on('click', layerId, clickHandler);
           }
-        };
-        contextMenuHandler = handleContextAction;
-        m.on('contextmenu', layerId, contextMenuHandler);
-        // Desktop summons the menu via right-click only; on touch a tap opens it.
-        if (isTouchDevice) {
-          clickHandler = handleContextAction;
+        } else if (make.onClick) {
+          clickHandler = (e: maplibregl.MapMouseEvent) => {
+            const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
+            if (features.length > 0) {
+              e.originalEvent.stopPropagation();
+              const feature = features[0];
+              const index = feature.properties?.index ?? 0;
+              const point = props.points[index];
+              if (point) {
+                props.onClick!(point, { x: e.point.x, y: e.point.y }, index);
+              }
+            }
+          };
           m.on('click', layerId, clickHandler);
         }
-      } else if (props.onClick) {
-        clickHandler = (e: maplibregl.MapMouseEvent) => {
-          const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
-          if (features.length > 0) {
-            e.originalEvent.stopPropagation();
-            const feature = features[0];
-            const index = feature.properties?.index ?? 0;
-            const point = props.points[index];
-            if (point) {
-              props.onClick!(point, { x: e.point.x, y: e.point.y }, index);
-            }
-          }
-        };
-        m.on('click', layerId, clickHandler);
-      }
 
-      // Change cursor on hover if interactive
-      if (props.onClick || props.onContextMenu) {
-        m.on('mouseenter', layerId, () => {
-          m.getCanvas().style.cursor = 'pointer';
-        });
-        m.on('mouseleave', layerId, () => {
-          m.getCanvas().style.cursor = '';
-        });
+        // Change cursor on hover if interactive
+        if (make.onClick || make.onContextMenu) {
+          m.on('mouseenter', layerId, () => {
+            m.getCanvas().style.cursor = 'pointer';
+          });
+          m.on('mouseleave', layerId, () => {
+            m.getCanvas().style.cursor = '';
+          });
+        }
       }
-    }
-  });
+      made = true;
+    },
+  );
 
-  onCleanup(() => {
+  onSettled(() => () => {
     const m = map();
     if (!m) return;
 

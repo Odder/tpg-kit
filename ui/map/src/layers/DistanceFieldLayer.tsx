@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import { radiusFieldUrl } from '@tpg-kit/maplibre/radius';
 import { FIELD_ENCODING, FIELD_TILE_MAXZOOM, FIELD_TILE_SIZE } from '@tpg-kit/geo';
@@ -21,40 +21,49 @@ interface DistanceFieldLayerProps {
  */
 export function DistanceFieldLayer(props: DistanceFieldLayerProps) {
   const { map, isReady } = useMapContext();
-  const sourceId = `${props.id}-source`;
-  const layerId = `${props.id}-relief`;
 
   const color = (): maplibregl.ExpressionSpecification => ['interpolate', ['linear'], ['elevation'], ...props.stops.flatMap(([km, c]) => [km, c])];
 
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    const url = radiusFieldUrl(props.tileset);
-    const paint = { 'color-relief-color': color(), 'color-relief-opacity': props.opacity ?? 1 };
+  createEffect(
+    () => {
+      const m = map();
+      if (!m || !isReady()) return null;
+      return { m, id: props.id, tileset: props.tileset, color: color(), opacity: props.opacity ?? 1 };
+    },
+    (next) => {
+      if (!next) return;
+      const { m } = next;
+      const sourceId = `${next.id}-source`;
+      const layerId = `${next.id}-relief`;
+      const url = radiusFieldUrl(next.tileset);
+      const paint = { 'color-relief-color': next.color, 'color-relief-opacity': next.opacity };
 
-    const source = m.getSource(sourceId) as maplibregl.RasterDEMTileSource | undefined;
-    if (source) {
-      if (source.tiles?.[0] !== url) source.setTiles([url]);
-      m.setPaintProperty(layerId, 'color-relief-color', paint['color-relief-color']);
-      m.setPaintProperty(layerId, 'color-relief-opacity', paint['color-relief-opacity']);
-      return;
-    }
+      const source = m.getSource(sourceId) as maplibregl.RasterDEMTileSource | undefined;
+      if (source) {
+        if (source.tiles?.[0] !== url) source.setTiles([url]);
+        m.setPaintProperty(layerId, 'color-relief-color', paint['color-relief-color']);
+        m.setPaintProperty(layerId, 'color-relief-opacity', paint['color-relief-opacity']);
+        return;
+      }
 
-    m.addSource(sourceId, {
-      type: 'raster-dem',
-      tiles: [url],
-      tileSize: FIELD_TILE_SIZE,
-      maxzoom: FIELD_TILE_MAXZOOM,
-      encoding: 'custom',
-      ...FIELD_ENCODING,
-    });
-    const labels = m.getStyle().layers.find((l) => l.type === 'symbol')?.id;
-    m.addLayer({ id: layerId, type: 'color-relief', source: sourceId, paint }, labels);
-  });
+      m.addSource(sourceId, {
+        type: 'raster-dem',
+        tiles: [url],
+        tileSize: FIELD_TILE_SIZE,
+        maxzoom: FIELD_TILE_MAXZOOM,
+        encoding: 'custom',
+        ...FIELD_ENCODING,
+      });
+      const labels = m.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+      m.addLayer({ id: layerId, type: 'color-relief', source: sourceId, paint }, labels);
+    },
+  );
 
-  onCleanup(() => {
+  onSettled(() => () => {
     const m = map();
     if (!m) return;
+    const sourceId = `${props.id}-source`;
+    const layerId = `${props.id}-relief`;
     if (m.getLayer(layerId)) m.removeLayer(layerId);
     if (m.getSource(sourceId)) m.removeSource(sourceId);
   });

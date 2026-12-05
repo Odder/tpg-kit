@@ -1,4 +1,4 @@
-import { createEffect, onCleanup, untrack } from 'solid-js';
+import { createEffect, untrack } from 'solid-js';
 import * as maplibregl from 'maplibre-gl';
 import { useMapContext } from './MapContext';
 import type { Coordinate } from '@tpg-kit/geo';
@@ -31,57 +31,76 @@ export function DraggableMarker(props: {
   tag.style.cssText =
     'position:absolute;left:20px;top:50%;transform:translateY(-50%);white-space:nowrap;font:600 12px Inter,system-ui,sans-serif;color:rgb(var(--tpg-text-primary));text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none;';
 
-  createEffect(() => {
-    const m = map();
-    if (!m) return;
-    // created once per map; position/draggable are kept in sync by the effects below
-    marker = untrack(() => new maplibregl.Marker({ element: el, draggable: props.draggable ?? true }).setLngLat([props.coord.lng, props.coord.lat]).addTo(m));
-    // The marker sits above the canvas, so right-clicks on it never reach the
-    // map — hand them over so the point's context menu still opens.
-    const forward = (e: MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      m.fire(new maplibregl.MapMouseEvent('contextmenu', m, e));
-    };
-    el.addEventListener('contextmenu', forward);
-    onCleanup(() => el.removeEventListener('contextmenu', forward));
-    if (props.swallowClicks) {
+  createEffect(
+    () => {
+      const m = map();
+      if (!m) return null;
+      return {
+        m,
+        // The marker is made once per map with the position and the draggable flag it has then: the
+        // effects below keep both in step, so making it must not follow them.
+        start: untrack(() => ({ draggable: props.draggable ?? true, coord: props.coord })),
+        swallowClicks: props.swallowClicks,
+      };
+    },
+    (next) => {
+      if (!next) return;
+      const { m, start } = next;
+      const made = new maplibregl.Marker({ element: el, draggable: start.draggable }).setLngLat([start.coord.lng, start.coord.lat]).addTo(m);
+      marker = made;
+      // The marker sits above the canvas, so right-clicks on it never reach the
+      // map — hand them over so the point's context menu still opens.
+      const forward = (e: MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        m.fire(new maplibregl.MapMouseEvent('contextmenu', m, e));
+      };
+      el.addEventListener('contextmenu', forward);
       const swallow = (e: MouseEvent) => e.stopPropagation();
-      el.addEventListener('click', swallow);
-      onCleanup(() => el.removeEventListener('click', swallow));
-    }
-    marker.on('dragstart', () => {
-      dragging = true;
-      el.style.cursor = 'grabbing';
-    });
-    marker.on('dragend', () => {
-      dragging = false;
-      el.style.cursor = 'grab';
-      const ll = marker!.getLngLat().wrap();
-      props.onDragEnd?.({ lat: ll.lat, lng: ll.lng });
-    });
-    onCleanup(() => {
-      marker?.remove();
-      marker = null;
-    });
-  });
+      if (next.swallowClicks) el.addEventListener('click', swallow);
+      made.on('dragstart', () => {
+        dragging = true;
+        el.style.cursor = 'grabbing';
+      });
+      made.on('dragend', () => {
+        dragging = false;
+        el.style.cursor = 'grab';
+        const ll = made.getLngLat().wrap();
+        props.onDragEnd?.({ lat: ll.lat, lng: ll.lng });
+      });
+      return () => {
+        made.remove();
+        marker = null;
+        el.removeEventListener('click', swallow);
+        el.removeEventListener('contextmenu', forward);
+      };
+    },
+  );
 
-  createEffect(() => {
-    tag.textContent = props.label ?? '';
-    if (props.label && !tag.isConnected) el.appendChild(tag);
-    else if (!props.label && tag.isConnected) tag.remove();
-  });
+  createEffect(
+    () => props.label,
+    (label) => {
+      tag.textContent = label ?? '';
+      if (label && !tag.isConnected) el.appendChild(tag);
+      else if (!label && tag.isConnected) tag.remove();
+    },
+  );
 
-  createEffect(() => {
-    el.style.background = props.color;
-    el.style.cursor = props.draggable === false ? 'default' : 'grab';
-    marker?.setDraggable(props.draggable ?? true);
-  });
+  createEffect(
+    () => ({ color: props.color, draggable: props.draggable }),
+    ({ color, draggable }) => {
+      el.style.background = color;
+      el.style.cursor = draggable === false ? 'default' : 'grab';
+      marker?.setDraggable(draggable ?? true);
+    },
+  );
 
-  createEffect(() => {
-    const { lat, lng } = props.coord;
-    if (marker && !dragging) marker.setLngLat([lng, lat]);
-  });
+  createEffect(
+    () => props.coord,
+    ({ lat, lng }) => {
+      if (marker && !dragging) marker.setLngLat([lng, lat]);
+    },
+  );
 
   return null;
 }

@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import { radiusTileUrl } from '@tpg-kit/maplibre/radius';
 import { RADIUS_TILE_LAYER, RADIUS_TILE_MAXZOOM } from '@tpg-kit/geo';
@@ -26,78 +26,104 @@ const STROKE_FILTER: maplibregl.FilterSpecification = ['any', ['==', ['geometry-
  */
 export function RadiusLayer(props: RadiusLayerProps) {
   const { map, isReady } = useMapContext();
-  const sourceId = `${props.id}-source`;
-  const fillId = `${props.id}-fill`;
-  const lineId = `${props.id}-line`;
-  const labelId = `${props.id}-label`;
+  // Whether the last run found the layers or made them, and whether a label layer is among them.
+  let made = false;
+  let labelled = false;
 
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    const url = radiusTileUrl(props.tileset);
-    const opacity = props.fillOpacity ?? 0.08;
-
-    const source = m.getSource(sourceId) as maplibregl.VectorTileSource | undefined;
-    if (source) {
-      if (source.tiles?.[0] !== url) source.setTiles([url]);
-      m.setPaintProperty(fillId, 'fill-color', props.color);
-      m.setPaintProperty(fillId, 'fill-opacity', opacity);
-      m.setPaintProperty(lineId, 'line-color', props.color);
-      if (m.getLayer(labelId)) {
-        m.setPaintProperty(labelId, 'text-color', props.color);
-        m.setLayoutProperty(labelId, 'text-field', props.label ?? '');
+  createEffect(
+    () => {
+      const m = map();
+      if (!m || !isReady()) return null;
+      const id = props.id;
+      return {
+        m,
+        id,
+        tileset: props.tileset,
+        opacity: props.fillOpacity ?? 0.08,
+        color: props.color,
+        // The label is read while the layers are still to make or there's a label layer to write it
+        // on, so on a layer made without one a later label re-runs nothing.
+        label: !made || labelled ? { text: props.label } : null,
+      };
+    },
+    (next) => {
+      if (!next) {
+        made = false;
+        return;
       }
-      return;
-    }
+      const { m, opacity, color } = next;
+      const sourceId = `${next.id}-source`;
+      const fillId = `${next.id}-fill`;
+      const lineId = `${next.id}-line`;
+      const labelId = `${next.id}-label`;
+      const url = radiusTileUrl(next.tileset);
 
-    m.addSource(sourceId, { type: 'vector', tiles: [url], maxzoom: RADIUS_TILE_MAXZOOM });
-    m.addLayer({
-      id: fillId,
-      type: 'fill',
-      source: sourceId,
-      'source-layer': RADIUS_TILE_LAYER,
-      filter: ['==', ['geometry-type'], 'Polygon'],
-      // No fill antialiasing: it hairlines every polygon edge, including the
-      // synthetic seam where an outline was cut at the antimeridian. The
-      // line layer draws the real outline.
-      paint: { 'fill-color': props.color, 'fill-opacity': opacity, 'fill-antialias': false },
-    });
-    m.addLayer({
-      id: lineId,
-      type: 'line',
-      source: sourceId,
-      'source-layer': RADIUS_TILE_LAYER,
-      filter: STROKE_FILTER,
-      paint: { 'line-color': props.color, 'line-width': 2, 'line-opacity': 0.9 },
-    });
-    if (props.label === undefined) return;
-    m.addLayer({
-      id: labelId,
-      type: 'symbol',
-      source: sourceId,
-      'source-layer': RADIUS_TILE_LAYER,
-      filter: STROKE_FILTER,
-      layout: {
-        'symbol-placement': 'line',
-        'text-field': props.label ?? '',
-        'text-size': 11,
-        'text-offset': [0, -0.8],
-        'text-allow-overlap': false,
-        'symbol-spacing': 300,
-      },
-      paint: {
-        'text-color': props.color,
-        'text-halo-color': 'rgba(0, 0, 0, 0.8)',
-        'text-halo-width': 1.5,
-      },
-    });
-  });
+      const source = m.getSource(sourceId) as maplibregl.VectorTileSource | undefined;
+      made = true;
+      if (source) {
+        if (source.tiles?.[0] !== url) source.setTiles([url]);
+        m.setPaintProperty(fillId, 'fill-color', color);
+        m.setPaintProperty(fillId, 'fill-opacity', opacity);
+        m.setPaintProperty(lineId, 'line-color', color);
+        labelled = !!m.getLayer(labelId);
+        if (labelled && next.label) {
+          m.setPaintProperty(labelId, 'text-color', color);
+          m.setLayoutProperty(labelId, 'text-field', next.label.text ?? '');
+        }
+        return;
+      }
 
-  onCleanup(() => {
+      m.addSource(sourceId, { type: 'vector', tiles: [url], maxzoom: RADIUS_TILE_MAXZOOM });
+      m.addLayer({
+        id: fillId,
+        type: 'fill',
+        source: sourceId,
+        'source-layer': RADIUS_TILE_LAYER,
+        filter: ['==', ['geometry-type'], 'Polygon'],
+        // No fill antialiasing: it hairlines every polygon edge, including the
+        // synthetic seam where an outline was cut at the antimeridian. The
+        // line layer draws the real outline.
+        paint: { 'fill-color': color, 'fill-opacity': opacity, 'fill-antialias': false },
+      });
+      m.addLayer({
+        id: lineId,
+        type: 'line',
+        source: sourceId,
+        'source-layer': RADIUS_TILE_LAYER,
+        filter: STROKE_FILTER,
+        paint: { 'line-color': color, 'line-width': 2, 'line-opacity': 0.9 },
+      });
+      labelled = next.label?.text !== undefined;
+      if (next.label?.text === undefined) return;
+      m.addLayer({
+        id: labelId,
+        type: 'symbol',
+        source: sourceId,
+        'source-layer': RADIUS_TILE_LAYER,
+        filter: STROKE_FILTER,
+        layout: {
+          'symbol-placement': 'line',
+          'text-field': next.label.text,
+          'text-size': 11,
+          'text-offset': [0, -0.8],
+          'text-allow-overlap': false,
+          'symbol-spacing': 300,
+        },
+        paint: {
+          'text-color': color,
+          'text-halo-color': 'rgba(0, 0, 0, 0.8)',
+          'text-halo-width': 1.5,
+        },
+      });
+    },
+  );
+
+  onSettled(() => () => {
     const m = map();
     if (!m) return;
-    for (const id of [labelId, lineId, fillId]) if (m.getLayer(id)) m.removeLayer(id);
-    if (m.getSource(sourceId)) m.removeSource(sourceId);
+    const id = props.id;
+    for (const layer of [`${id}-label`, `${id}-line`, `${id}-fill`]) if (m.getLayer(layer)) m.removeLayer(layer);
+    if (m.getSource(`${id}-source`)) m.removeSource(`${id}-source`);
   });
 
   return null;

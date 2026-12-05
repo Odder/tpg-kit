@@ -78,7 +78,9 @@ control.setUnit('km'); control.setMapTheme({ colorA: '#101010' }); control.maps(
   `DEFAULT_TPG_TEMPLATE`), `storage` (a storage of the caller's, or an in-memory one seeded with these
   entries), `onMapCreated`.
 - **Controls:** `setUnit`, `setPrecision`, `setMapTheme` (merges), `setTpgCopyTemplate`, `storage()`
-  (the in-memory one's entries), `maps()` (the maps `<Map>` made).
+  (the in-memory one's entries), `maps()` (the maps `<Map>` made). A setter flushes Solid before it
+  returns, so the change is there for the next line of a test (a signal alone would show it a
+  microtask later, [docs/solid.md](../../docs/solid.md#a-write-shows-at-the-next-flush)).
 - The distance functions are `@tpg-kit/geo`'s with the mock's unit and precision, as the shell's
   are. `src/mock/mock.test.ts` pins every member.
 
@@ -136,6 +138,26 @@ On touch devices (`'ontouchstart' in window || navigator.maxTouchPoints > 0`, re
 loads) the point layers pad their hit area, a tap opens the menu, a long-press too, and the tools show
 Done and Cancel.
 
+### How a layer is written
+
+Every layer has the same shape ([docs/solid.md](../../docs/solid.md#effects-have-two-halves)):
+
+- **One effect, in two halves.** `compute` reads the map (`map()`, `isReady()`) and the props, and
+  returns `null` (or `{ m: null }`) while there's no ready map. `apply` talks to MapLibre with what
+  `compute` returned and reads no prop or signal itself: it updates the source and the paint when
+  the source is there, and makes the source, the layers and their listeners when it isn't (after a
+  style change MapLibre has dropped them, and `isReady` going false then true runs the effect again).
+- **What only making the layer uses** (a dash array, whether there's a click handler, an opacity
+  that's only in the layer's spec) is read in `compute` only until the layer is made (`make`, behind
+  the `made` flag `apply` keeps), so a later change to it re-runs nothing.
+- **The teardown is `onSettled(() => () => …)`**: it takes the layers and the source off the map
+  the component is under when it unmounts. A cleanup that belongs to one run of an effect (a map's
+  listeners in `ShardedPointLayer`, `MapZoomProbe`, `DraggableMarker`) is returned from `apply`.
+- **MapLibre's events run outside Solid.** A handler reads `props.onClick` and the data when the
+  event comes. What only the map shows (the Voronoi layers' clicked cell) is written to the map by
+  the handler itself, not through a signal and an effect. `<Map>`'s own `load` handler flushes Solid
+  before it flies to a shared link's view, so the camera props and the layers go first.
+
 ## Colours (D38, D46)
 
 - **Theme-valued literals read the tokens, with the same values.** In TS, the tokens' constant
@@ -185,6 +207,12 @@ the Marker.
   the clock moved on per case, `toLocaleString` pinned to 'en-US' in the frame's
   (`formatDistance` uses it), touch set before each file loads the components (jsdom has an
   `ontouchstart` on window: the desktop files take it away), colours folded to one spelling.
+- **When Solid flushes in a case.** A step ends with the harness's wait, which flushes. Inside a
+  step, the frame's map events (`emit`) and the frame cases' clicks, keys and typing flush once
+  the event has run, as each is a task of its own in a browser; prop changes (`set`) made in one
+  step land together unless the step flushes between them, and the steps that do say why.
+- **`load.test.tsx`**: what `<Map>` does when its map loads, in order: the camera props, the layers,
+  then a shared link's view.
 - **`map-css.test.ts`**: `map.css` against its recorded copy (above).
 - **`basemap.test.tsx`**: a basemap style that can't be fetched, when the map is made and on
   a style change: one warning, no error and no unhandled rejection, the map made without its
