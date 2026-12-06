@@ -37,7 +37,7 @@ export function Content(props: { ex: Explorer; point: Pointing }) {
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={ex.state().lens === l.id}
+                  aria-selected={ex.state().lens === l.id ? 'true' : 'false'}
                   class={`flex-1 text-[11px] py-1 rounded-md font-medium transition-colors ${
                     ex.state().lens === l.id ? 'bg-white/10 text-text-primary' : 'text-text-muted hover:text-text-secondary'
                   }`}

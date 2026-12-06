@@ -2,7 +2,7 @@
 // by game (game › season › round) and by place. Clicking a row narrows the
 // query to it; the + on a player adds them to the ones you're comparing.
 
-import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { FlagText } from '@tpg-kit/ui';
 import { countryCodeToFlag } from '@tpg-kit/geo';
 import { playersLens, gamesLens, placesLens, sortPlayers, seasonLabel, shortRound, type GameRef, type PlayerSort } from '@tpg-kit/explorer';
@@ -33,8 +33,11 @@ export function PlayersList(props: ListProps) {
     return t && sel ? playersLens(t, sel, 'wins') : [];
   });
   const rows = createMemo(() => sortPlayers(ex.table()!, [...base()], ex.state().sort));
-  const [shown, setShown] = createSignal(PAGE);
-  createEffect(on(rows, () => setShown(PAGE), { defer: true }));
+  // A page of them, and again from the first page for each new list.
+  const [shown, setShown] = createSignal(() => {
+    rows();
+    return PAGE;
+  });
   const picked = () => ex.query().players;
 
   return (

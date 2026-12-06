@@ -213,13 +213,21 @@ export function Chips(props: { ex: Explorer; mapView: () => MapView | null }) {
       <div class="flex flex-wrap items-center gap-1.5">
         <For each={q().players}>
           {(key) => {
-            const t = ex.table();
-            const p = t?.personByKey.get(key);
+            // Who the key is in the data there is now: read where the chip shows it.
+            const person = () => {
+              const t = ex.table();
+              const p = t?.personByKey.get(key);
+              return t && p !== undefined ? { p, name: t.persons[p].name } : null;
+            };
+            const colour = () => {
+              const who = person();
+              return who ? ex.personColour(who.p) : null;
+            };
             return (
               <Chip
-                label={p !== undefined ? t!.persons[p].name : key}
-                colour={p !== undefined ? ex.personColour(p) : null}
-                title={p === undefined ? 'Not in your tracker data' : undefined}
+                label={person()?.name ?? key}
+                colour={colour()}
+                title={person() ? undefined : 'Not in your tracker data'}
                 onRemove={() => ex.setQuery({ players: q().players.filter((k) => k !== key) })}
               />
             );

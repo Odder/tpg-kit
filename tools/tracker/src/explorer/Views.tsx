@@ -192,6 +192,11 @@ export function PlayerView(props: ViewProps & { person: number }) {
     return r !== null && r < t().n && t().person[r] === props.person ? r : null;
   });
   const spots = createMemo(() => reusedSpots(t(), ex.selection()!, props.person));
+  /** The picked submission, as something a Show can hand its content (row 0 is a submission). */
+  const card = createMemo(() => {
+    const row = picked();
+    return row === null ? null : { row };
+  });
 
   return (
     <div class="pb-2">
@@ -215,7 +220,7 @@ export function PlayerView(props: ViewProps & { person: number }) {
           !Number.isNaN(profile().median) && `${km(profile().median)} median`,
         ]}
       />
-      <Show when={picked() === null} fallback={<SubmissionCard ex={ex} point={props.point} row={picked()!} />}>
+      <Show when={picked() === null} fallback={<Show when={card()}>{(c) => <SubmissionCard ex={ex} point={props.point} row={c().row} />}</Show>}>
         <Countries ex={ex} point={props.point} person={props.person} total={profile().submissions} />
         <Show when={spots().length}>
           <Section label="Most re-used spots">
@@ -295,7 +300,11 @@ const TOP_COUNTRIES = 6;
 const FLAGS_FOLDED = 20;
 
 /** A country's flag; a globe for a code that isn't a real one (Natural Earth's -99s). */
-const Flag = (props: { code: string }) => (/^[A-Z]{2}$/.test(props.code) ? <CountryFlag code={props.code} /> : <span>{'🌍'}</span>);
+const Flag = (props: { code: string }) => (
+  <Show when={/^[A-Z]{2}$/.test(props.code)} fallback={<span>{'🌍'}</span>}>
+    <CountryFlag code={props.code} />
+  </Show>
+);
 
 const share = (part: number, whole: number) => {
   const pc = whole ? (100 * part) / whole : 0;
@@ -315,8 +324,9 @@ function Countries(props: ViewProps & { person: number; total: number }) {
     const pl = ex.places();
     return pl ? playerCountries(t(), ex.selection()!, props.person, pl) : [];
   });
-  const code = (c: number) => ex.places()!.codes[c];
-  const name = (c: number) => ex.places()!.names[c];
+  // The countries go away with a new tracker index, a moment before the rows that name them do.
+  const code = (c: number) => ex.places()?.codes[c] ?? '';
+  const name = (c: number) => ex.places()?.names[c] ?? '';
   const narrow = (c: number) => {
     props.point.rows(null);
     ex.setQuery({ area: { kind: 'country', code: code(c) } });

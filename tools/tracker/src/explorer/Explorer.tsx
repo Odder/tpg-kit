@@ -6,8 +6,7 @@
 // in a right rail; a top bar and a bottom sheet on phones.
 
 import type { JSX } from '@solidjs/web';
-import { createEffect, createMemo, createRoot, createSignal, For, on, onMount, Show } from 'solid-js';
-import { A } from '@solidjs/router';
+import { createEffect, createMemo, createSignal, For, onSettled, Show, until } from 'solid-js';
 import { Map as MapComponent, MapDisplayOptions, LayerIcons } from '@tpg-kit/map';
 import { BatchedArcLayer, PinLayer } from '@tpg-kit/map';
 import type { ClickedPoint, ContextMenuExtraOption, TargetLabel } from '@tpg-kit/map';
@@ -21,7 +20,7 @@ import { formatDistance } from '@tpg-kit/shell/settings';
 import { frameOf, fieldFrame, type MapFrame } from '@tpg-kit/geo';
 import { initTracker, trackerReady } from '@tpg-kit/shell/tracker';
 import { mapTheme } from '@tpg-kit/shell/settings';
-import { COLOUR_MODES, PLAIN, haversineKm, roundStandings, shortRound, shortSeason, usesOf, selectionCsv, csvFileName, type ColourMode, type Table } from '@tpg-kit/explorer';
+import { COLOUR_MODES, PLAIN, haversineKm, roundStandings, shortRound, shortSeason, usesOf, selectionCsv, csvFileName, type ColourMode, type Query, type Table } from '@tpg-kit/explorer';
 import { toCsv } from '@tpg-kit/import';
 import type { PointOccurrence } from '@tpg-kit/import';
 import type { Coordinate } from '@tpg-kit/geo';
@@ -44,26 +43,31 @@ const DENSE = 20000;
 /** Reports where the map is looking, for "this map view" and "around the centre". */
 function ViewProbe(props: { onView: (v: MapView) => void }) {
   const { map, isReady } = useMapContext();
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    const report = () => {
-      const b = m.getBounds();
-      const c = m.getCenter();
-      const wrap = (x: number) => ((((x + 180) % 360) + 360) % 360) - 180;
-      const wide = b.getEast() - b.getWest() >= 360;
-      props.onView({
-        centre: { lat: c.lat, lng: wrap(c.lng) },
-        zoom: m.getZoom(),
-        bounds: wide
-          ? { west: -180, south: b.getSouth(), east: 180, north: b.getNorth() }
-          : { west: wrap(b.getWest()), south: b.getSouth(), east: wrap(b.getEast()), north: b.getNorth() },
-      });
-    };
-    report();
-    m.on('moveend', report);
-    return () => m.off('moveend', report);
-  });
+  createEffect(
+    () => {
+      const m = map();
+      return m && isReady() ? m : null;
+    },
+    (m) => {
+      if (!m) return;
+      const report = () => {
+        const b = m.getBounds();
+        const c = m.getCenter();
+        const wrap = (x: number) => ((((x + 180) % 360) + 360) % 360) - 180;
+        const wide = b.getEast() - b.getWest() >= 360;
+        props.onView({
+          centre: { lat: c.lat, lng: wrap(c.lng) },
+          zoom: m.getZoom(),
+          bounds: wide
+            ? { west: -180, south: b.getSouth(), east: 180, north: b.getNorth() }
+            : { west: wrap(b.getWest()), south: b.getSouth(), east: wrap(b.getEast()), north: b.getNorth() },
+        });
+      };
+      report();
+      m.on('moveend', report);
+      return () => m.off('moveend', report);
+    },
+  );
   return null;
 }
 
@@ -86,35 +90,43 @@ function coreFrame(pts: Coordinate[]): MapFrame | null {
 }
 
 type Pointed = { kind: 'person' | 'round' | 'row'; id: number } | { kind: 'rows'; ids: number[] };
+/** The camera, and the query and the tracker's rows it was last worked out for. */
+interface Framing {
+  frame: MapFrame | null;
+  query: Query;
+  table: Table | null;
+}
+const sameQuery = (a: Query, b: Query) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export function TrackerExplorer() {
   usePageTitle('Tracker · Explore', installedSite().name);
-  const [loaded, setLoaded] = createSignal(trackerReady());
-  onMount(() => { void initTracker().finally(() => setLoaded(true)); });
+  // Whether the tracker has been asked for its data: only then can the page say there is none.
+  const [loaded, setLoaded] = createSignal(false);
+  onSettled(() => { void initTracker().finally(() => setLoaded(true)); });
 
   const ex = createExplorer();
   const isMobile = useIsMobile();
 
-  const [picked, setPicked] = createSignal<number | null>(null);
-  const [pointed, setPointed] = createSignal<Pointed | null>(null);
-  const [hover, setHover] = createSignal<{ row: number; at: { x: number; y: number } } | null>(null);
+  // A new table renumbers rows; a new query keeps the pick only while it's
+  // still in the selection. Each of the three is a signal that works itself out
+  // again when the rows or the selection change, and is set by hand in between.
+  // The pick is kept with the rows that number it.
+  const [pick, setPick] = createSignal<{ row: number; table: Table | null } | null>(held => {
+    const t = ex.table(), sel = ex.selection();
+    if (!held || held.table !== t) return null;
+    return sel && !sel.rows.includes(held.row) ? null : held;
+  });
+  const picked = createMemo(() => pick()?.row ?? null);
+  const setPicked = (row: number | null) => void setPick(row === null ? null : { row, table: ex.table() });
+  const [pointed, setPointed] = createSignal<Pointed | null>(() => { ex.table(); ex.selection(); return null; });
+  const [hover, setHover] = createSignal<{ row: number; at: { x: number; y: number } } | null>(() => { ex.table(); return null; });
   const [mapView, setMapView] = createSignal<MapView | null>(null);
   const [folded, setFolded] = createSignal(false);
   const [sheetOpen, setSheetOpen] = createSignal(false);
   const [showSubmissions, setShowSubmissions] = createSignal(true);
   const [toast, setToast] = createSignal<string | null>(null);
-  const [frame, setFrame] = createSignal<MapFrame | null>(null);
   // The submission right-clicked, for the map's own point menu.
   const [clicked, setClicked] = createSignal<{ row: number; point: ClickedPoint } | null>(null);
-
-  // A new table renumbers rows; a new query keeps the pick only while it's
-  // still in the selection.
-  createEffect(on(ex.table, () => { setPicked(null); setPointed(null); setHover(null); }, { defer: true }));
-  createEffect(on(ex.selection, sel => {
-    setPointed(null);
-    const r = picked();
-    if (r !== null && sel && !sel.rows.includes(r)) setPicked(null);
-  }, { defer: true }));
 
   const flash = (msg: string) => { setToast(msg); setTimeout(() => setToast(null), 1600); };
   const copyLink = () => void copyToClipboard(window.location.href).then(ok => flash(ok ? 'Link copied' : "Couldn't copy the link"));
@@ -129,21 +141,12 @@ export function TrackerExplorer() {
     const sel = ex.selection();
     return canDownload() ? `Download these ${plural(sel!.rows.length, 'submission', 'submissions')} as a CSV` : 'Nothing to download yet';
   };
-  /** Resolves once the countries are worked out (or can't be), for the Country column. */
-  const placesSettled = () => new Promise<void>(resolve => {
-    createRoot(dispose => {
-      createEffect(() => {
-        if (ex.placesState() === 'loading') return;
-        queueMicrotask(dispose);
-        resolve();
-      });
-    });
-  });
   const downloadCsv = async () => {
     if (!canDownload()) return;
     if (ex.placesState() === 'loading') {
       flash('Working out countries first…');
-      await placesSettled();
+      // Once the countries are worked out (or can't be), for the Country column.
+      await until(() => ex.placesState() !== 'loading');
     }
     const t = ex.table(), sel = ex.selection();
     if (!t || !sel || !canDownload()) return;
@@ -165,9 +168,45 @@ export function TrackerExplorer() {
     const t = ex.table()!;
     return { bounds: null, flyTo: { center: { lat: t.lat[row], lng: t.lng[row] }, zoom: Math.max(mapView()?.zoom ?? 0, 7) } };
   };
-  // A pick that comes with its own query (look at a player) frames itself
-  // once that query lands, instead of the query's usual frame.
-  let frameNextOn: number | null = null;
+
+  // ── Camera: frame the selection on arrival and whenever the query changes ──
+  // (As the page opens too: the table is often in before the page mounts, and a link
+  // must open on its view.) The frame is kept with the query and the rows it was
+  // worked out for, so it moves when one of those does and not when the countries
+  // come in or the map is dragged; a click sets it in between (a submission picked
+  // from a list, a player looked at).
+  const [framing, setFraming] = createSignal<Framing>(held => {
+    const q = ex.query(), t = ex.table();
+    if (held && held.table === t && sameQuery(held.query, q)) return held;
+    const kept: Framing = { frame: held?.frame ?? null, query: q, table: t };
+    const sel = ex.selection(), v = ex.view();
+    if (!t || !sel || sel.waiting) return kept;
+    const to = (frame: MapFrame | null): Framing => ({ ...kept, frame });
+    const area = sel.query.area;
+    if (area?.kind === 'view') return kept; // that's where you already are
+    if (v.kind === 'round' && t.rounds[v.round].target) {
+      const st = roundStandings(t, v.round);
+      return to(fieldFrame([t.rounds[v.round].target!], st.map(s => ({ coord: { lat: t.lat[s.row], lng: t.lng[s.row] }, distanceKm: s.dist }))));
+    }
+    if (area?.kind === 'circle') {
+      const dLat = area.km / 111;
+      const dLng = dLat / Math.max(0.2, Math.cos((area.lat * Math.PI) / 180));
+      return to(frameOf([{ lat: area.lat - dLat, lng: area.lng - dLng }, { lat: area.lat + dLat, lng: area.lng + dLng }], { minPad: 0.05 }));
+    }
+    // Games named: their targets are what it's about (a few players submitting
+    // from far away mustn't pull a Japan season out to the planet).
+    if (sel.query.games.length) {
+      const targets = [...sel.hitRounds].map(r => t.rounds[r].target).filter((x): x is Coordinate => !!x);
+      if (targets.length) return to(coreFrame(targets));
+    }
+    const rows = sel.rows;
+    if (!rows.length) return kept;
+    const step = Math.max(1, Math.floor(rows.length / FRAME_SAMPLE));
+    const pts: Coordinate[] = [];
+    for (let k = 0; k < rows.length; k += step) pts.push({ lat: t.lat[rows[k]], lng: t.lng[rows[k]] });
+    return to(coreFrame(pts));
+  });
+  const frame = createMemo(() => framing().frame);
 
   const point: Pointing = {
     person: p => setPointed(p == null ? null : { kind: 'person', id: p }),
@@ -176,7 +215,10 @@ export function TrackerExplorer() {
     rows: ids => setPointed(ids == null ? null : { kind: 'rows', ids }),
     pick: (row, fly) => {
       setPicked(row);
-      if (fly) setFrame(frameOn(row));
+      if (fly) {
+        const on = frameOn(row);
+        setFraming(f => ({ ...f, frame: on }));
+      }
       if (isMobile()) setSheetOpen(false);
     },
     picked,
@@ -186,8 +228,11 @@ export function TrackerExplorer() {
   /** This submission's player, everything they've played, with the submission picked. */
   const lookAt = (row: number) => {
     const t = ex.table()!;
-    frameNextOn = row;
-    ex.replaceQuery({ players: [t.persons[t.person[row]].key], games: [], area: null });
+    const query: Query = { players: [t.persons[t.person[row]].key], games: [], area: null };
+    // A pick that comes with its own query frames itself: the frame is written with the query it's
+    // for, so that query, when it lands, finds its frame made and keeps it instead of its usual one.
+    setFraming({ frame: frameOn(row), query, table: t });
+    ex.replaceQuery(query);
     setPicked(row);
   };
 
@@ -237,44 +282,6 @@ export function TrackerExplorer() {
     const target = t.rounds[r].target!;
     return focusRows().filter(id => id < t.n && t.round[id] === r).map(id => ({ start: { lat: t.lat[id], lng: t.lng[id] }, end: target, color: ex.rowColour(id) }));
   });
-
-  // ── Camera: frame the selection on arrival and whenever the query changes ──
-  // (Not deferred: the table is often in before the page mounts, and a link
-  // must open on its view.)
-  createEffect(on([ex.query, ex.table], () => {
-    const t = ex.table(), sel = ex.selection(), v = ex.view();
-    if (!t || !sel || sel.waiting) return;
-    if (frameNextOn !== null) {
-      const row = frameNextOn;
-      frameNextOn = null;
-      if (row < t.n) { setFrame(frameOn(row)); return; }
-    }
-    const area = sel.query.area;
-    if (area?.kind === 'view') return; // that's where you already are
-    if (v.kind === 'round' && t.rounds[v.round].target) {
-      const st = roundStandings(t, v.round);
-      setFrame(fieldFrame([t.rounds[v.round].target!], st.map(s => ({ coord: { lat: t.lat[s.row], lng: t.lng[s.row] }, distanceKm: s.dist }))));
-      return;
-    }
-    if (area?.kind === 'circle') {
-      const dLat = area.km / 111;
-      const dLng = dLat / Math.max(0.2, Math.cos((area.lat * Math.PI) / 180));
-      setFrame(frameOf([{ lat: area.lat - dLat, lng: area.lng - dLng }, { lat: area.lat + dLat, lng: area.lng + dLng }], { minPad: 0.05 }));
-      return;
-    }
-    // Games named: their targets are what it's about (a few players submitting
-    // from far away mustn't pull a Japan season out to the planet).
-    if (sel.query.games.length) {
-      const targets = [...sel.hitRounds].map(r => t.rounds[r].target).filter((x): x is Coordinate => !!x);
-      if (targets.length) { setFrame(coreFrame(targets)); return; }
-    }
-    const rows = sel.rows;
-    if (!rows.length) return;
-    const step = Math.max(1, Math.floor(rows.length / FRAME_SAMPLE));
-    const pts: Coordinate[] = [];
-    for (let k = 0; k < rows.length; k += step) pts.push({ lat: t.lat[rows[k]], lng: t.lng[rows[k]] });
-    setFrame(coreFrame(pts));
-  }));
 
   // ── The point menu: where a submission's spot was used, as on Analysis ──
   const occurrence = (t: Table, id: number): PointOccurrence => {
@@ -447,9 +454,9 @@ export function TrackerExplorer() {
           <div class={`${PANEL} pointer-events-auto max-w-sm px-5 py-4 space-y-3`}>
             <div class="text-sm font-semibold text-text-primary">No tracker data yet</div>
             <p class="text-xs text-text-secondary">The Explorer reads the tracker data you've imported. Import it once and everything here works offline.</p>
-            <A href="/tracker/settings" class="inline-block px-3 py-1.5 rounded-lg text-xs font-medium bg-accent-purple hover:bg-accent-purple/80 text-white transition-colors">
+            <a href="/tracker/settings" class="inline-block px-3 py-1.5 rounded-lg text-xs font-medium bg-accent-purple hover:bg-accent-purple/80 text-white transition-colors">
               Go to import settings
-            </A>
+            </a>
           </div>
         </div>
       </Show>
@@ -482,7 +489,7 @@ export function TrackerExplorer() {
               <Show when={ex.indexOutdated()}>
                 <p class="px-3.5 py-2 border-t border-white/10 text-[11px] text-text-muted">
                   Your tracker data predates round details, so hosts are missing and decoy rounds get distances.{' '}
-                  <A href="/tracker/settings" class="text-accent-purple hover:underline">Re-import</A> to fix both.
+                  <a href="/tracker/settings" class="text-accent-purple hover:underline">Re-import</a> to fix both.
                 </p>
               </Show>
             </div>

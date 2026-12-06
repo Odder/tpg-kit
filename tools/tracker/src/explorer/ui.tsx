@@ -4,7 +4,6 @@
 
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { A } from '@solidjs/router';
 import { countryCodeToFlag } from '@tpg-kit/geo';
 import { FlagText } from '@tpg-kit/ui';
 import { formatDistance } from '@tpg-kit/shell/settings';
@@ -149,9 +148,11 @@ export function IconButton(props: { d: string; title: string; onClick?: () => vo
         </button>
       }
     >
-      <A class={cls} href={props.href!} title={props.title} aria-label={props.title}>
-        <Icon d={props.d} />
-      </A>
+      {(href) => (
+        <a class={cls} href={href()} title={props.title} aria-label={props.title}>
+          <Icon d={props.d} />
+        </a>
+      )}
     </Show>
   );
 }
