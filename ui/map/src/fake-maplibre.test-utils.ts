@@ -12,9 +12,12 @@
 //   features in that layer (`mouseleave` runs for a layer named in the hits even with none);
 //   a map-level listener runs for every event of its type, in registration order;
 // - `queryRenderedFeatures(geometry, { layers })` answers the scripted features of those layers;
-// - `getStyle().layers` is the basemap's two layers (a background, a symbol layer for the labels),
-//   or a case's own, followed by the layers added so far, lowest first (`order`);
-// - `addLayer(spec, before)` puts the layer under the one named, and refuses a name it doesn't have;
+// - the basemap is two layers (a background, a symbol layer for the labels), or a case's own;
+// - `addLayer(spec, before)` puts the layer under the one named, one of the layers added or one of
+//   the basemap's (two under the same basemap layer keep the order they came in), and refuses a name
+//   it doesn't have;
+// - `getLayersOrder()` and `getStyle().layers` are the whole stacking, the basemap's layers and
+//   the added ones, lowest first; `order` is the added ones of it; `getLayer(id)` answers for both;
 // - `wipe()` drops every source, layer and image, as `setStyle` does.
 
 export let trace: string[] = [];
@@ -118,8 +121,10 @@ export interface Hit {
 export class FakeMap {
   sources = new Map<string, FakeGeoJSONSource | FakeTileSource>();
   layers = new Map<string, Record<string, unknown>>();
-  /** The layers added, lowest first: the stacking. */
-  order: string[] = [];
+  /** The layers added that went under one of the basemap's, each with that layer, in the order they came. */
+  private underBasemap: { id: string; style: string }[] = [];
+  /** The other layers added, lowest first. */
+  private overBasemap: string[] = [];
   container: HTMLElement = document.createElement('div');
   listeners: Listener[] = [];
   images = new Set<string>();
@@ -177,16 +182,31 @@ export class FakeMap {
     return this;
   }
   getLayer(id: string) {
-    return this.layers.get(id);
+    return this.layers.get(id) ?? this.styleLayers.find((l) => l.id === id);
+  }
+  /** Every layer, the basemap's and the added ones, lowest first: MapLibre's getLayersOrder(). */
+  getLayersOrder(): string[] {
+    const out: string[] = [];
+    for (const l of this.styleLayers) {
+      for (const u of this.underBasemap) if (u.style === l.id) out.push(u.id);
+      out.push(l.id);
+    }
+    return [...out, ...this.overBasemap];
+  }
+  /** The layers added, lowest first: the stacking a case reads. */
+  get order(): string[] {
+    return this.getLayersOrder().filter((id) => this.layers.has(id));
   }
   addLayer(spec: Record<string, unknown>, ...rest: unknown[]) {
     t(`addLayer ${canon(spec)}${rest.length ? ` before ${canon(rest[0])}` : ''}`);
     const id = spec.id as string;
     const before = rest[0] as string | undefined;
-    // On top, or under the layer named: one of the layers added, or one of the basemap's (under them all).
-    if (before === undefined) this.order.push(id);
-    else if (this.order.includes(before)) this.order.splice(this.order.indexOf(before), 0, id);
-    else if (this.styleLayers.some((l) => l.id === before)) this.order.unshift(id);
+    // On top, or under the layer named: one of the layers added, or one of the basemap's.
+    const under = this.underBasemap.findIndex((u) => u.id === before);
+    if (before === undefined) this.overBasemap.push(id);
+    else if (this.overBasemap.includes(before)) this.overBasemap.splice(this.overBasemap.indexOf(before), 0, id);
+    else if (under !== -1) this.underBasemap.splice(under, 0, { id, style: this.underBasemap[under].style });
+    else if (this.styleLayers.some((l) => l.id === before)) this.underBasemap.push({ id, style: before });
     else throw new Error(`Cannot add layer "${id}" before non-existing layer "${before}".`);
     this.layers.set(id, spec);
     return this;
@@ -198,7 +218,8 @@ export class FakeMap {
   removeLayer(id: string) {
     t(`removeLayer ${id}`);
     this.layers.delete(id);
-    this.order = this.order.filter((l) => l !== id);
+    this.overBasemap = this.overBasemap.filter((l) => l !== id);
+    this.underBasemap = this.underBasemap.filter((u) => u.id !== id);
     return this;
   }
   setPaintProperty(layer: string, name: string, value: unknown) {
@@ -254,7 +275,8 @@ export class FakeMap {
     return this;
   }
   getStyle() {
-    return { version: 8, layers: [...this.styleLayers, ...this.order.map((id) => ({ id, type: this.layers.get(id)?.type as string }))] };
+    const basemap = new Map(this.styleLayers.map((l) => [l.id, l]));
+    return { version: 8, layers: this.getLayersOrder().map((id) => basemap.get(id) ?? { id, type: this.layers.get(id)?.type as string }) };
   }
   easeTo(o: unknown) {
     t(`easeTo ${canon(o)}`);
@@ -274,7 +296,8 @@ export class FakeMap {
     t('-- the style is replaced: sources, layers and images are gone');
     this.sources.clear();
     this.layers.clear();
-    this.order = [];
+    this.overBasemap = [];
+    this.underBasemap = [];
     this.images.clear();
   }
   /** Delivers an event to the listeners MapLibre would call, with these hits under it. */

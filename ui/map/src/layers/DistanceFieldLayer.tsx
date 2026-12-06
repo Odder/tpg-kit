@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import { radiusFieldUrl } from '@tpg-kit/maplibre/radius';
 import { FIELD_ENCODING, FIELD_TILE_MAXZOOM, FIELD_TILE_SIZE } from '@tpg-kit/geo';
 
@@ -17,10 +18,14 @@ interface DistanceFieldLayerProps {
  * A distance field ("how far is the nearest point, everywhere") coloured on
  * the GPU: the worker draws exact distances into elevation tiles, a
  * colour-relief layer maps them through `stops`. New stops are a restyle,
- * not a recompute. Sits under the basemap's labels.
+ * not a recompute. Sits under the basemap's labels; on a basemap that has
+ * none, where it's written among the page's layers.
  */
 export function DistanceFieldLayer(props: DistanceFieldLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its layer goes there, or under the basemap's
+  // labels when those are lower (src/place.ts).
+  const place = createLayerPlace();
 
   const color = (): maplibregl.ExpressionSpecification => ['interpolate', ['linear'], ['elevation'], ...props.stops.flatMap(([km, c]) => [km, c])];
 
@@ -54,8 +59,9 @@ export function DistanceFieldLayer(props: DistanceFieldLayerProps) {
         encoding: 'custom',
         ...FIELD_ENCODING,
       });
+      // The style's first symbol layer: the basemap's labels, or on a basemap without any, one of the page's own.
       const labels = m.getStyle().layers.find((l) => l.type === 'symbol')?.id;
-      m.addLayer({ id: layerId, type: 'color-relief', source: sourceId, paint }, labels);
+      place.add(m, { id: layerId, type: 'color-relief', source: sourceId, paint }, labels);
     },
   );
 
@@ -68,5 +74,5 @@ export function DistanceFieldLayer(props: DistanceFieldLayerProps) {
     if (m.getSource(sourceId)) m.removeSource(sourceId);
   });
 
-  return null;
+  return place.mark;
 }

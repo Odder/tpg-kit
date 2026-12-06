@@ -123,9 +123,13 @@ export function createMockMapSettings(options: MockMapSettingsOptions = {}): { s
  * `createLayerPlace` for a test that puts stand-ins in @tpg-kit/map's place: a tool's own layer
  * component imports it from there, so the stand-in module exports this one under the same name
  * (`export { createLayerPlace } from '@tpg-kit/map/mock'`). The same shape, and no placing: `add`
- * calls `m.addLayer(layer)` and asks the map nothing else, so the layer goes on top and a stand-in
- * map needs no more than it did. A test of the stacking itself uses the real one.
+ * calls `m.addLayer(layer)`, or `m.addLayer(layer, stayUnder)` when it's given a layer to stay
+ * under, and asks the map nothing else, so a stand-in map needs no more than it did. A test of
+ * the stacking itself uses the real one.
  */
 export function createLayerPlace(): LayerPlace {
-  return { mark: document.createTextNode(''), add: (m, layer) => void m.addLayer(layer) };
+  return {
+    mark: document.createTextNode(''),
+    add: (m, layer, stayUnder) => void (stayUnder === undefined ? m.addLayer(layer) : m.addLayer(layer, stayUnder)),
+  };
 }

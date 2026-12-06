@@ -14,8 +14,12 @@
 // load, after a style change, and for a branch or a row that arrives later.
 //
 // What it doesn't do is move a layer that's on the map: rows of a <For> that swap places keep the
-// stacking they were added with, until the style next reloads. DistanceFieldLayer takes no part:
-// it goes under the basemap's labels, below every layer here.
+// stacking they were added with, until the style next reloads.
+//
+// A field that belongs under the basemap's labels (DistanceFieldLayer, and the tools' own) names
+// them as the layer to stay under: it goes in its written place or under that layer, whichever is
+// lower. On a basemap with labels that's under the labels, below every layer of the page; on one
+// with no symbol layer of its own it's where the field is written.
 import type * as maplibregl from 'maplibre-gl';
 
 /** A component's MapLibre layers on a map, lowest first, by its text node. */
@@ -27,8 +31,16 @@ export interface LayerPlace {
   /**
    * `m.addLayer(layer)`, in this component's place: under the lowest MapLibre layer, on this map, of
    * the next layer component after this one in the document, or on top when there is none.
+   *
+   * `stayUnder` names a layer this one must not be drawn over, for a field that belongs under the
+   * basemap's labels: the style's first symbol layer, as the component finds it. The layer then goes
+   * in its written place or under that one, whichever is lower. A basemap with labels has them
+   * under every layer of the page, so the field goes under the labels (and no other layer takes
+   * its place from it: it's out of the written order). A basemap without a symbol layer leaves
+   * the name to one of the page's own, the target pins as a rule, which is above where the field
+   * is written: the field then stays in its written place, under the points, as any layer would.
    */
-  add(m: maplibregl.Map, layer: maplibregl.AddLayerObject): void;
+  add(m: maplibregl.Map, layer: maplibregl.AddLayerObject, stayUnder?: string): void;
 }
 
 /**
@@ -45,8 +57,9 @@ export interface LayerPlace {
  *
  * A component that returns other things too puts the mark among them, where its layers belong
  * (`<>{place.mark}…</>`). All the layers one place adds stay together, in the order they're added.
- * It isn't for HTML markers (they're above the map's own drawing), nor for a layer that says
- * itself where it goes, as one put under the basemap's labels does.
+ * It isn't for HTML markers (they're above the map's own drawing). A field that belongs under the
+ * basemap's labels passes them to `add` as the layer to stay under:
+ * `place.add(m, layer, m.getStyle().layers.find((l) => l.type === 'symbol')?.id)`.
  */
 export function createLayerPlace(): LayerPlace {
   const mark = document.createTextNode('');
@@ -70,14 +83,27 @@ export function createLayerPlace(): LayerPlace {
 
   return {
     mark,
-    add(m, layer) {
-      const before = under(m);
+    add(m, layer, stayUnder) {
+      let before = under(m);
+      // The layer to stay under wins when it is the lower of the two (or the only one).
+      let sunk = false;
+      if (stayUnder !== undefined && stayUnder !== before && m.getLayer(stayUnder)) {
+        const order = before === undefined ? null : m.getLayersOrder();
+        if (!order || order.indexOf(stayUnder) < order.indexOf(before as string)) {
+          before = stayUnder;
+          sunk = true;
+        }
+      }
       // With no layer to go under, MapLibre gets one argument, as it always did.
       if (before === undefined) m.addLayer(layer);
       else m.addLayer(layer, before);
-      const mine = held.get(mark);
-      if (mine?.map !== m) held.set(mark, { map: m, layers: [layer.id] });
-      else if (!mine.layers.includes(layer.id)) mine.layers.push(layer.id);
+      // A layer sunk under the one it was told to stay under is out of the written order: the
+      // layers written before this component don't take their place from it.
+      let mine = held.get(mark);
+      if (mine?.map !== m) held.set(mark, (mine = { map: m, layers: [] }));
+      const at = mine.layers.indexOf(layer.id);
+      if (sunk && at !== -1) mine.layers.splice(at, 1);
+      else if (!sunk && at === -1) mine.layers.push(layer.id);
     },
   };
 }

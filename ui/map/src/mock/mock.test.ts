@@ -101,6 +101,15 @@ describe('createMockMapSettings', () => {
 });
 
 describe('createLayerPlace, for a test that stands in for the whole package', () => {
+  it('given a layer to stay under, adds the layer under it, as a component did before it had a place', () => {
+    const calls: unknown[][] = [];
+    const map = { addLayer: (...args: unknown[]) => void calls.push(args) } as never;
+    const field = { id: 'field', type: 'raster', source: 'field' } as const;
+    createLayerPlace().add(map, field, 'labels');
+    createLayerPlace().add(map, field, undefined);
+    expect(calls).toEqual([[field, 'labels'], [field]]);
+  });
+
   it('adds the layer with the one argument, asks the map nothing else, and marks its place with an empty text node', () => {
     const calls: unknown[][] = [];
     // A stand-in map that has addLayer and nothing more: anything else the place asked of it would throw.

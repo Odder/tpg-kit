@@ -4,9 +4,11 @@
 // effects in an order of its own, so each layer names the layer it goes under (src/place.ts).
 // Held here: the stack when the map loads, after a style change, and when a branch or a row
 // arrives later; that nothing is made more often for it; and what it doesn't do (a row that moves).
+// And the fields that belong under the basemap's labels: under them on a basemap that has labels,
+// where they're written on one that has none.
 import { type JSX, render } from '@solidjs/web';
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, createMemo, createSignal, flush, For, Match, Show, Switch } from 'solid-js';
+import { createEffect, createMemo, createSignal, flush, For, Match, onSettled, Show, Switch } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeMap, maps, resetTrace, trace } from './fake-maplibre.test-utils';
 import { createLayerPlace } from './index';
@@ -19,6 +21,7 @@ import {
   DistanceFieldLayer,
   GeoJsonAreaLayer,
   MarkerLayer,
+  PinLayer,
   RadiusLayer,
 } from './layers';
 import { type PointLayerApi, ShardedPointLayer } from './layers/ShardedPointLayer';
@@ -427,5 +430,183 @@ describe('the layers under a MapProvider, on a map that is ready as they mount',
     expect(two.order).toEqual(['a-layer', 'b-arc-layer', 'c-layer']);
     dispose();
     flush();
+  });
+});
+
+// ─── The fields that belong under the basemap's labels ───
+
+/** A basemap with no symbol layer of its own, as OSM's, OpenTopoMap's and the imagery are. */
+const NO_LABELS = [{ id: 'osm-tiles', type: 'raster' }];
+
+/** A tool's own field of two layers, as the Hashed TPG's is: each added through the place, the style's first symbol layer the one to stay under. */
+function OwnField(props: { id: string }) {
+  const { map, isReady } = useMapContext();
+  const place = createLayerPlace();
+  const parts = ['wash', 'marks'];
+  createEffect(
+    () => {
+      const m = map();
+      return m && isReady() ? { m, id: props.id } : null;
+    },
+    (next) => {
+      if (!next || next.m.getSource(`${next.id}-wash-source`)) return;
+      const { m, id } = next;
+      const labels = m.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+      for (const part of parts) {
+        m.addSource(`${id}-${part}-source`, { type: 'raster', tiles: ['field://{z}/{x}/{y}'], tileSize: 256 });
+        place.add(m, { id: `${id}-${part}`, type: 'raster', source: `${id}-${part}-source` }, labels);
+      }
+    },
+  );
+  onSettled(() => () => {
+    const m = map();
+    if (!m) return;
+    for (const part of parts) {
+      if (m.getLayer(`${props.id}-${part}`)) m.removeLayer(`${props.id}-${part}`);
+      if (m.getSource(`${props.id}-${part}-source`)) m.removeSource(`${props.id}-${part}-source`);
+    }
+  });
+  return place.mark;
+}
+
+describe('a field that belongs under the basemap\u2019s labels', () => {
+  beforeEach(() => {
+    // jsdom has no 2D canvas and no Path2D: PinLayer draws its pin with them.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      () =>
+        ({
+          scale() {},
+          fill() {},
+          stroke() {},
+          getImageData: (_x: number, _y: number, width: number, height: number) => ({ width, height, data: 'pixels' }),
+        }) as never,
+    );
+    vi.stubGlobal('Path2D', class {});
+  });
+  afterEach(() => void vi.unstubAllGlobals());
+
+  /**
+   * A page as the tools write theirs: the field first, under a <Show>; the points under another; the
+   * arcs and the target pins plain. The pins are a symbol layer, the first of the page's own. The map
+   * is there as they mount and ready after, as <Map>'s is.
+   */
+  function page(field: () => JSX.Element, basemap: { id: string; type: string }[] | null) {
+    const map = new FakeMap();
+    if (basemap) map.styleLayers = basemap;
+    const [ready, setReady] = createSignal(false);
+    const [on, setOn] = createSignal(true);
+    const [early, setEarly] = createSignal(false);
+    const root = document.createElement('div');
+    document.body.append(root);
+    const value = { map: () => map as unknown as maplibregl.Map, isReady: ready };
+    const dispose = render(
+      () => (
+        <MapProvider value={value}>
+          <Show when={early()}>
+            <MarkerLayer id="early" points={pts} color="#101010" />
+          </Show>
+          <Show when={on()}>{field()}</Show>
+          <Show when={true}>
+            <CircleLayer id="points" points={pts} color="#101010" />
+          </Show>
+          <BatchedArcLayer id="arcs" arcs={[{ start: pts[0], end: pts[1] }]} />
+          <PinLayer id="pins" points={pts} color="#101010" />
+        </MapProvider>
+      ),
+      root,
+    );
+    flush();
+    const now = (set: (v: boolean) => unknown, v: boolean) => {
+      set(v);
+      flush();
+    };
+    return {
+      map,
+      load: () => now(setReady, true),
+      reloadStyle: () => {
+        now(setReady, false);
+        map.wipe();
+        now(setReady, true);
+      },
+      turnOffAndOn: () => {
+        now(setOn, false);
+        now(setOn, true);
+      },
+      /** A layer written before the field arrives. */
+      addEarly: () => now(setEarly, true),
+      unmount: () => {
+        dispose();
+        flush();
+      },
+    };
+  }
+  const PAGE = ['points-layer', 'arcs-batched-arc-layer', 'pins-layer'];
+
+  const fields: [name: string, field: () => JSX.Element, layers: string[]][] = [
+    [
+      'DistanceFieldLayer',
+      () => (
+        <DistanceFieldLayer
+          id="field"
+          tileset="t"
+          stops={[
+            [0, '#000000'],
+            [1, '#ffffff'],
+          ]}
+        />
+      ),
+      ['field-relief'],
+    ],
+    ['a tool\u2019s own field of two layers', () => <OwnField id="field" />, ['field-wash', 'field-marks']],
+  ];
+
+  for (const [name, field, layers] of fields) {
+    it(`${name}, on a basemap with labels: under the labels, below every layer of the page`, () => {
+      const p = page(field, null);
+      const stack = ['basemap-background', ...layers, 'basemap-labels', ...PAGE];
+      p.load();
+      expect(p.map.getLayersOrder()).toEqual(stack);
+      p.reloadStyle();
+      expect(p.map.getLayersOrder()).toEqual(stack);
+      p.turnOffAndOn();
+      expect(p.map.getLayersOrder()).toEqual(stack);
+      // and a layer written before the field doesn't follow it under the labels
+      p.addEarly();
+      expect(p.map.getLayersOrder()).toEqual(['basemap-background', ...layers, 'basemap-labels', 'early-layer', ...PAGE]);
+      p.unmount();
+    });
+
+    it(`${name}, on a basemap without a symbol layer: where it is written, under the points, the arcs and the pins`, () => {
+      const p = page(field, NO_LABELS);
+      const stack = ['osm-tiles', ...layers, ...PAGE];
+      p.load();
+      expect(p.map.getLayersOrder()).toEqual(stack);
+      p.reloadStyle();
+      expect(p.map.getLayersOrder()).toEqual(stack);
+      p.turnOffAndOn();
+      expect(p.map.getLayersOrder()).toEqual(stack);
+      // here the field is one of the page's layers: one written before it goes under it
+      p.addEarly();
+      expect(p.map.getLayersOrder()).toEqual(['osm-tiles', 'early-layer', ...layers, ...PAGE]);
+      p.unmount();
+    });
+  }
+
+  it('names the layer to stay under only when that is the lower: MapLibre is told the labels, or the page\u2019s next layer', () => {
+    const labelled = page(() => <OwnField id="field" />, null);
+    labelled.load();
+    expect(since(0, 'addLayer {"id":"field-').map((line) => line.replace(/\{.*\}/, '\u2026'))).toEqual([
+      'addLayer \u2026 before "basemap-labels"',
+      'addLayer \u2026 before "basemap-labels"',
+    ]);
+    labelled.unmount();
+    resetTrace();
+    const bare = page(() => <OwnField id="field" />, NO_LABELS);
+    bare.load();
+    expect(since(0, 'addLayer {"id":"field-').map((line) => line.replace(/\{.*\}/, '\u2026'))).toEqual([
+      'addLayer \u2026 before "arcs-batched-arc-layer"',
+      'addLayer \u2026 before "arcs-batched-arc-layer"',
+    ]);
+    bare.unmount();
   });
 });

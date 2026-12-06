@@ -86,7 +86,8 @@ control.setUnit('km'); control.setMapTheme({ colorA: '#101010' }); control.maps(
 - **`createLayerPlace`** there is the stand-in for the one `.` exports, for a test that puts its
   own module in @tpg-kit/map's place: that module exports it under the same name
   (`export { createLayerPlace } from '@tpg-kit/map/mock'`). It has the same shape and does no
-  placing: `add` calls `m.addLayer(layer)` and asks the map nothing else.
+  placing: `add` calls `m.addLayer(layer)`, or `m.addLayer(layer, stayUnder)` when it's given a
+  layer to stay under, and asks the map nothing else.
 
 ## What a site supplies
 
@@ -176,18 +177,29 @@ Every layer has the same shape ([docs/solid.md](../../docs/solid.md#effects-have
   on the map, or on top when there's none. The layers under a `<Map>` therefore stack as they're
   written, whatever `<Show>`, `<For>`, `<Switch>`, fragment, component or expression sits between
   them: when the map loads, after a style change, and for a branch or a row that arrives later (it
-  takes its written place, not the top). Nothing is made more often for it. Two limits: a layer
+  takes its written place, not the top). Nothing is made more often for it. One limit: a layer
   that's on the map is never moved, so rows of a keyed `<For>` that swap places keep their
-  stacking until the style next reloads; and `DistanceFieldLayer` takes no part, it goes under the
-  basemap's labels, below every layer here. `src/stacking.test.tsx` holds all of this.
+  stacking until the style next reloads. `src/stacking.test.tsx` holds all of this.
+- **A field that belongs under the basemap's labels names them.** `DistanceFieldLayer`, and the
+  tools' own fields, pass `place.add` a third argument, the layer to stay under: the style's first
+  symbol layer. The field then goes in its written place or under that layer, whichever is lower.
+  On a basemap with labels (the CartoDB ones, the hybrid) the labels lie under every layer of the
+  page, so the field goes under the labels, below all of them, and no layer takes its place from
+  the field. On a basemap without a symbol layer (OSM, OSM Dark, Topo, the imagery) the style's
+  first symbol layer is one of the page's own, the target pins as a rule: naming it alone put the
+  field right under the pins, over the points and the arcs; with its place the field stays where
+  it's written, under them, when the map loads, after a style change and when it turns on later.
 - **A tool's own layer takes its place the same way.** A page that only writes this package's
   layers needs nothing. A tool's component that calls `m.addLayer` itself, written among other
   layers, imports `createLayerPlace` from `@tpg-kit/map`: `const place = createLayerPlace()` in its
   setup, `place.add(m, layer)` where it called `m.addLayer(layer)`, and `return place.mark` where
   it returned `null` (among whatever else it returns, where its layers belong). Without it the
   tool's layer goes on top whenever its effect runs, and no layer written before it goes under
-  it. Not for HTML markers, nor for a layer that says itself where it goes. The Host tool's
-  Street View cone is the worked example (`tools/host/src/host/ReviewStreetViewCone.tsx`).
+  it. Not for HTML markers. A tool's field that belongs under the basemap's labels gives `add` the
+  labels as above: `place.add(m, layer, m.getStyle().layers.find((l) => l.type === 'symbol')?.id)`.
+  The Host tool's Street View cone is the worked example of the first
+  (`tools/host/src/host/ReviewStreetViewCone.tsx`), the Hashed TPG's field of the second
+  (`tools/proximity/src/hash/HashFieldLayer.tsx`).
 - **What only making the layer uses** (a dash array, whether there's a click handler, an opacity
   that's only in the layer's spec) is read in `compute` only until the layer is made (`make`, behind
   the `made` flag `apply` keeps), so a later change to it re-runs nothing.
@@ -258,7 +270,9 @@ the Marker.
   `<Show>`, a keyed `<For>`, a `<Switch>`, a component that returns two, an expression, and those
   inside one another): when the map loads, after a style change, when a branch or a row arrives
   later, and when a page's data turns several branches on at once; each layer made once; a row
-  that moves makes no call at all.
+  that moves makes no call at all. And the fields that belong under the basemap's labels
+  (`DistanceFieldLayer`, and a tool's own of two layers): under the labels on a basemap that has
+  them, where they're written on one that has none, in the same three flows.
 - **`store-data.test.tsx`**: a layer's data from a Solid store (a store's array, store items in a
   plain array, GeoJSON, a coordinate): no warning from Solid, and an edit made in place reaches
   MapLibre once. And a plain array of 50,000 points is read only as often as the layer's own
