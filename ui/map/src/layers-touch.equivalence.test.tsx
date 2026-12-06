@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import goldens from './__fixtures__/layers-goldens.json';
 import { cases } from './layers.cases.test-utils';
 import { dump, fileOrder, LINES, play, setTouch } from './layers.harness.test-utils';
-import { goldenRecorder } from './equiv.test-utils';
+import { goldenRecorder, RECORDED_WITH } from './equiv.test-utils';
 
 vi.mock('maplibre-gl', async () => await import('./fake-maplibre.test-utils'));
 vi.mock('@tpg-kit/geo-wasm', async () => (await import('./fake-wasm.test-utils')).newGeoWasm());
@@ -17,7 +17,12 @@ const { kit } = await import('./layers.kit.test-utils');
 const GOLDENS = goldens as unknown as Record<string, [number, string]>;
 const mine = cases.filter((c) => c.touch);
 /** Records this file's cases; the desktop ones are the other file's. */
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/layers-goldens.json', { ids: mine.map((c) => c.id), shared: fileOrder(cases), format: LINES });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/layers-goldens.json', {
+  ids: mine.map((c) => c.id),
+  shared: fileOrder(cases),
+  format: LINES,
+  recordedWith: RECORDED_WITH,
+});
 
 describe('the layers on touch, against the recording', () => {
   it('the layers see a touch device', () => {

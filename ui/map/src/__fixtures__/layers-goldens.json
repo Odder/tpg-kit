@@ -1,6 +1,6 @@
 {
-  "source": "tpg-kit ui/map/src/layers.equivalence.test.tsx @ 26f79da67c + uncommitted changes",
-  "recordedWith": {"vitest":"5.1.2"},
+  "source": "tpg-kit ui/map/src/layers.equivalence.test.tsx @ 96edf7329f + uncommitted changes",
+  "recordedWith": {"solid-js":"2.0.4","jsdom":"31.0.1","@solidjs/vite-plugin":"3.0.1","vitest":"5.1.2","@solidjs/web":"2.0.4"},
   "ArcLayer: defaults, then styled; across the antimeridian and near a pole": [23,"gbfgkioikmbaklgikagbigoihhnjoogbpchiaijldjgpmgmmmcihjikonmbmchkn"],
   "ArcLayer: dashed, on a map that arrives late": [10,"nnafmepdoobbabfegjbidmoeedgdhhkldcpkhbcahjcmilbogfchaibfmdhdcgfm"],
   "ArcLayer: a short arc, where the point floor decides": [13,"cgmggdfffibapcgiimknibgbbkbalkelfdefgfodmajefpjfbnbbojopgfceopdf"],
@@ -36,7 +36,7 @@
   "MapZoomProbe on a map that arrives late": [17,"nakopgoginomhmkincpmnbmbleimhnjmckadckbglnfmiebeocboeoclhajchphm"],
   "DraggableMarker: its theme-coloured style, a label, a drag past the antimeridian, the right-click hand-over": [28,"kpoefgpjpgnelifaihehejhpfjnkdlooaopllbdjfjfcnmdccoibndcbchlhcjlo"],
   "DraggableMarker: fixed from the start, labelled, clicks not swallowed, on a map that arrives late": [16,"feldoihhaheibmlollldbpgfmbmlanglnlllajdpceghapjneofnpfnkncclamgj"],
-  "A style reload: the layers rebuild what the style dropped": [65,"haojnaoohofdfgapiimekpocimfpenclobhinhfemhbomlpnmdilpgooigdpfoin"],
+  "A style reload: the layers rebuild what the style dropped": [65,"genhbpkmhjfngikjocnldkkjbfbiimckjghdcjplcnjcbiifgjdonahfhkhmepmi"],
   "Unmounted after the map went: nothing to clean up": [22,"alhpkngkdcbfjihblmjdhhdggelfnicmipbnijfpinkdlggpbhnjpienpldgmhkf"],
   "CircleLayer on touch: a tap opens the menu; the hit pad; no stroke": [24,"bhllbmfbgolnfgbohhkifdhcoblophlhlebmjhklphogmnijdgefkcbojbgbpjcn"],
   "CircleLayer on touch: with a click action, a tap is a click": [20,"nlhgaljbnnnjnjfajjdokhabhdafpgogncfkaippibinchfljcnpnfbpmpadagoc"],

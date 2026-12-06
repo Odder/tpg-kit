@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import goldens from './__fixtures__/layers-goldens.json';
 import { cases } from './layers.cases.test-utils';
 import { dump, fileOrder, LINES, play, setTouch } from './layers.harness.test-utils';
-import { goldenRecorder, recording, withoutMeta } from './equiv.test-utils';
+import { expectSource, goldenRecorder, type Provenance, RECORDED_VERSIONS, RECORDED_WITH, recording, withoutMeta } from './equiv.test-utils';
 
 vi.mock('maplibre-gl', async () => await import('./fake-maplibre.test-utils'));
 vi.mock('@tpg-kit/geo-wasm', async () => (await import('./fake-wasm.test-utils')).newGeoWasm());
@@ -20,11 +20,22 @@ const { kit } = await import('./layers.kit.test-utils');
 const GOLDENS = goldens as unknown as Record<string, [number, string]>;
 const mine = cases.filter((c) => !c.touch);
 /** Records this file's cases; the touch ones are the other file's. */
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/layers-goldens.json', { ids: mine.map((c) => c.id), shared: fileOrder(cases), format: LINES });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/layers-goldens.json', {
+  ids: mine.map((c) => c.id),
+  shared: fileOrder(cases),
+  format: LINES,
+  recordedWith: RECORDED_WITH,
+});
 
 describe('the layers on desktop, against the recording', () => {
   it('the layers see a desktop', () => {
     expect('ontouchstart' in window || navigator.maxTouchPoints > 0).toBe(false);
+  });
+
+  it.skipIf(recording())('the golden carries its source and the versions it was recorded with', () => {
+    const { source, recordedWith } = goldens as unknown as Provenance;
+    expectSource(source);
+    expect(recordedWith).toEqual(RECORDED_VERSIONS);
   });
 
   it.skipIf(recording())('every case has a golden, and every golden a case', () => {

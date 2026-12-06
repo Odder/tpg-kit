@@ -13,7 +13,7 @@ import { frameCases } from './frame.cases.test-utils';
 import { playFrame } from './frame.harness.test-utils';
 import { installGeocoder } from './geodata.test-utils';
 import { dump, fileOrder, LINES, setTouch } from './layers.harness.test-utils';
-import { goldenRecorder, recording, withoutMeta } from './equiv.test-utils';
+import { expectSource, goldenRecorder, type Provenance, RECORDED_VERSIONS, RECORDED_WITH, recording, withoutMeta } from './equiv.test-utils';
 
 vi.mock('maplibre-gl', async () => await import('./fake-maplibre.test-utils'));
 
@@ -28,6 +28,7 @@ const recorder = goldenRecorder(import.meta.url, './__fixtures__/frame-goldens.j
   ids: mine.map((c) => c.id),
   shared: fileOrder(frameCases),
   format: LINES,
+  recordedWith: RECORDED_WITH,
 });
 
 beforeAll(() => installGeocoder(join(dirname(fileURLToPath(import.meta.url)), '../node_modules/@tpg-kit/geodata/data')), 120_000);
@@ -35,6 +36,12 @@ beforeAll(() => installGeocoder(join(dirname(fileURLToPath(import.meta.url)), '.
 describe('the frame on desktop, against the recording', () => {
   it('sees a desktop', () => {
     expect('ontouchstart' in window || navigator.maxTouchPoints > 0).toBe(false);
+  });
+
+  it.skipIf(recording())('the golden carries its source and the versions it was recorded with', () => {
+    const { source, recordedWith } = goldens as unknown as Provenance;
+    expectSource(source);
+    expect(recordedWith).toEqual(RECORDED_VERSIONS);
   });
 
   it.skipIf(recording())('every case has a golden, and every golden a case', () => {
