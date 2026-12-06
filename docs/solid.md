@@ -62,7 +62,8 @@ createEffect(
   doesn't become an async memo just because it awaits.
 - **An effect that only copies state into other state is a memo.** `createEffect(() => setB(f(a())))` and every
   `createComputed` become `createMemo(() => f(a()))`, or, when the copy is also written by hand,
-  `createSignal(() => props.value)` (a writable derived signal: it follows the prop until it's set).
+  `createSignal(() => props.value)` (a writable derived signal: it can be set by hand, and it takes the prop's value
+  again every time the prop changes, also after it was set).
 - Writing a signal or a store from `compute`, from a memo or from a component's body throws in development. Write from
   event handlers, from `apply`, from `onSettled`. `{ ownedWrite: true }` (and `runWithOwner(null, …)` for a store) is
   only for an adapter's own state over something outside Solid, as in `ui/solid`, and says so beside it.
@@ -137,6 +138,12 @@ const board = createMemo(() => client.board(props.id));
   for a new id, where the old content would be wrong to keep.
 - **A failure is `<Errored>`** (or an effect's `{ effect, error }`), not a branch on `.error`.
 - `refetch()` is `refresh(board)`, from a handler. A refresh is quiet; `affects(board); refresh(board)` marks it pending.
+- **A write made in the same tick as a change that sends an on-screen async memo to ask again is held until the answer
+  lands**, whatever it writes: the page shows the tick's writes and the new answer together. So a handler that
+  finishes something and reloads a list (`setBusy(false); setNotice('Saved'); refresh(list)`) leaves its button busy
+  and its notice unseen until the list answers, and for good if it never does. What must show now is written from
+  `onFlush(() => …)`, which runs right after the pending flush and waits for nothing; a request that should never hold
+  anything is a `createDeferred`.
 - **Where there is no spinner today** (a list that renders empty and fills in), the request is
   `createDeferred(() => fetch(), { loadingValue: EMPTY })`: it never waits at a boundary, and a new question keeps
   the last answer on screen while the new one loads. `isPending` is false during that first flight, so "still loading"
@@ -161,15 +168,17 @@ not used for host data.
 ## Stores, context, lists and the DOM
 
 - A store setter takes a draft: `setStore((s) => { s.user.name = 'A'; })`. There are no path setters and no `produce`.
-  `reconcile(next, 'id')(draft.list)` runs inside the setter. `snapshot(store)` gives plain data.
+  `reconcile(next, 'id')(draft.list)` runs inside the setter. `snapshot(store)` gives plain data, and already has a write that
+  hasn't flushed (a read of the store doesn't): don't mix the two in one function.
 - A store knows a node by the object it came from: don't put one object in two places of a store, and don't keep
   changing an object after a store has it.
 - The context is its own provider: `<Theme value={…}>`. `createContext<T>()` with no default throws where there's no
   provider, so a `useX` wrapper that only threw is gone. An optional context holds `null`, never `undefined`.
 - `<For>` gives the item and an index accessor; `<For keyed={false}>` (the old `<Index>`) an item accessor and a plain
   index. Read an accessor in JSX or a memo, not at the top of the callback. `<Show>` and `<Match>` function children
-  get accessors. Under `<Show when={x()}>`, content that reads `x()!` throws as the condition turns false (it runs once
-  more): take the value from the function child, `{(v) => … v() …}`.
+  get accessors. Under `<Show when={x()}>`, content that reads `x()!` has been seen to run once more as the condition turns false,
+  and throw (the shell's nav did; small probes don't show it): take the value from the function child,
+  `{(v) => … v() …}`, which is never called with nothing.
 - Conditional classes are `class={['card', { active: isActive() }]}`. There is no `classList`. An empty `style={{}}`
   writes no attribute.
 - Attributes are HTML's, lowercase (`tabindex`, `readonly`); events stay camelCase (`onClick`). A boolean attribute is
