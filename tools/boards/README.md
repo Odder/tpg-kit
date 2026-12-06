@@ -143,8 +143,8 @@ strength runs. The field strength's last run is kept per board in IndexedDB by
   page before the answers, between them and after: the loading line for a board on its way, one that
   isn't there and one that fails, the line again behind Retry and a sign-in, and for another board's
   link followed in place; the round in play folding in, a look that changes nothing (the same rows on
-  the page), a post landing, a look that fails and one the Worker refuses, a republish and one that
-  can't be read, and a board that stops being live. It holds the Rules tab's renderer and the 5K
+  the page), a post landing, a look that fails and one the Worker refuses, a republish, one that
+  can't be read and one that takes the open tab away, and a board that stops being live. It holds the Rules tab's renderer and the 5K
   tracker's place lookup itself: the line or the list without places, then the answer, and a failure
   of each (a warning, and the page stays).
 - `board.links.test.tsx` plays the draw links on a site without the verifier, and a demo slug off a

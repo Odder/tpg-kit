@@ -7,10 +7,10 @@
 // aren't the network's: this file holds those two itself.
 import { describe, expect, it, vi } from 'vitest';
 import { type Case, play, type Run, type Step } from '../../../tooling/vitest/equiv.test-utils';
-import { SCORED } from './board.cases.test-utils';
+import { LAND_LIVE, SCORED } from './board.cases.test-utils';
 import { ATLAS } from './board.tabs.cases.test-utils';
 import { VERIFY } from './boards.site.test-utils';
-import { CLOCK, fireLong, PARIS, patchBoard, release, withBoards, withLiveRound } from './boards.world.test-utils';
+import { all, CLOCK, fireLong, PARIS, patchBoard, release, withBoards, withLiveRound } from './boards.world.test-utils';
 import { button, goTo, type Kit, logTitle, now, one, pageCase, poll, press, step } from './cases.test-utils';
 import { CHANNELS, onTheTestSite, portKit } from './equivalence.test-utils';
 import { Leaderboard } from './Leaderboard';
@@ -303,6 +303,27 @@ describe('a board in play', () => {
     expect(words(run, 'the new board in')).toContain('Spring Cup, round 2 scored|Public dashboard');
     expect(words(run, 'the new board in')).toContain('Round 2|· |live|Updated 0 s ago');
     expect(run.log).toContain("document.title Spring Cup, round 2 scored — Overview · Cellery's TPG Tools");
+    noneBroke(run);
+  });
+
+  it('a republish that takes the open tab away (the host hides Scoring): the board falls back to its first page, nothing thrown', async () => {
+    const run = await playing(
+      pageCase(
+        k,
+        'land-live-cup, its Scoring tab hidden',
+        { url: '/leaderboard/land-live-cup/scoring', who: 'member', edit: all(withBoards(LAND_LIVE), withLiveRound(LAND_LIVE.slug, PARIS, TWO)) },
+        (w) => [
+          step('the host republishes without the Scoring page', () =>
+            patchBoard(LAND_LIVE.slug, { scoring: undefined, hiddenTabs: ['scoring'] }, CLOCK)(w().control),
+          ),
+          poll('a look that finds the new board'),
+        ],
+      ),
+    );
+    expect(words(run, 'open')).toContain('How points work');
+    expect(words(run, 'a look that finds the new board')).not.toContain('How points work');
+    expect(words(run, 'a look that finds the new board')).toContain('Overall standings');
+    expect(words(run, 'a look that finds the new board')).not.toContain('|Scoring|');
     noneBroke(run);
   });
 
