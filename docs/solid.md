@@ -45,7 +45,15 @@ createEffect(
 ```
 
 - `on(deps, fn)` is the same thing: the deps are `compute`. `{ defer: true }` is `createEffect`'s own option.
-- An effect runs first at the flush after it's made, not while the component is being set up.
+- `compute` runs once as the effect is made (so it can't read a `const` declared further down), and `apply` runs
+  first at the flush after, not while the component is being set up.
+- What `compute` hands to `apply` is plain: values, or copies of what it read from a store. A store proxy read in
+  `apply` warns, and wouldn't be tracked.
+- **Effects run before `onSettled`.** A page that loads its saved state in `onSettled` and saves it from an effect
+  saves its defaults over the stored state first, unless the saving effect waits for the load (a `loaded` signal in
+  its `compute`). Check every load-and-save pair.
+- Work that's debounced or runs in a Worker stays a split effect: `apply` starts it and returns what cancels it. It
+  doesn't become an async memo just because it awaits.
 - **An effect that only copies state into other state is a memo.** `createEffect(() => setB(f(a())))` and every
   `createComputed` become `createMemo(() => f(a()))`, or, when the copy is also written by hand,
   `createSignal(() => props.value)` (a writable derived signal: it follows the prop until it's set).
@@ -79,8 +87,10 @@ MapLibre, the DOM's own events, a worker, a timer: they call back with no owner 
 - A `ref` callback has no owner. It keeps the element and nothing else: `onCleanup` and new primitives in it throw.
   Work that needs the element and a teardown goes in `onSettled`, or in a directive factory (`ref={tooltip(opts)}`,
   whose setup runs in the component and whose returned function is the ref).
-- A `createRoot` made under an owner now ends with it. State that must outlive where it was made is made with no owner:
-  `appMemo` (`@tpg-kit/solid`), or `runWithOwner(null, …)`.
+- A `createRoot` made under an owner now ends with it, and a memo with no owner at all is dropped whenever nobody
+  observes it (it computes again for the next reader, and on every read from a handler). Derived state that lives as
+  long as the app is an `appMemo` (`@tpg-kit/solid`): a memo under a root of its own, detached with
+  `runWithOwner(null, …)` and never disposed.
 
 ## A component reads where it renders
 
@@ -143,7 +153,8 @@ not used for host data.
   index. Read an accessor in JSX or a memo, not at the top of the callback. `<Show>` and `<Match>` function children
   get accessors. Under `<Show when={x()}>`, content that reads `x()!` throws as the condition turns false (it runs once
   more): take the value from the function child, `{(v) => … v() …}`.
-- Conditional classes are `class={['card', { active: isActive() }]}`. There is no `classList`.
+- Conditional classes are `class={['card', { active: isActive() }]}`. There is no `classList`. An empty `style={{}}`
+  writes no attribute.
 - Attributes are HTML's, lowercase (`tabindex`, `readonly`); events stay camelCase (`onClick`). A boolean attribute is
   there or not.
 - A component chosen at run time is `dynamic(() => …)`, made once in the component's body.

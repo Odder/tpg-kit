@@ -52,6 +52,33 @@ describe('appMemo', () => {
     dispose();
   });
 
+  it('stays computed while nobody observes it: once per change, whoever reads and however often', () => {
+    const [n, setN] = createSignal(1);
+    let computed = 0;
+    const doubled = appMemo(() => {
+      computed++;
+      return n() * 2;
+    });
+    const observeOnce = () => {
+      const dispose = createRoot((dispose) => {
+        createEffect(doubled, () => {});
+        return dispose;
+      });
+      flush();
+      dispose();
+      flush();
+    };
+    observeOnce(); // a page reads it, and goes
+    observeOnce(); // then another
+    doubled(); // and a handler, with nobody observing
+    doubled();
+    expect(computed).toBe(1); // a memo with no owner would be at 4: dropped with each last observer
+    setN(2);
+    flush();
+    expect(doubled()).toBe(4);
+    expect(computed).toBe(2);
+  });
+
   it('lives as long as the app: disposing the owner it was made under does not stop it', () => {
     const [n, setN] = createSignal(1);
     let memo!: () => number;

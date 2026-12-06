@@ -1,5 +1,5 @@
 {
- "source": "tpg-kit tools/proximity/src/stores.equivalence.test.ts @ cd1981c871 + uncommitted changes",
+ "source": "tpg-kit tools/proximity/src/stores.equivalence.test.ts @ f7179b738b + uncommitted changes",
  "recordedWith": {
   "vitest": "5.1.2"
  },
@@ -550,9 +550,6 @@
   "-> [[\"48.5,2.5\",\"41.3,12.5\"],[{\"lat\":48.5,\"lng\":2.5,\"description\":\"spot 1\"},{\"lat\":41.3,\"lng\":12.5,\"description\":\"spot 2\"}],[{\"lat\":48.5,\"lng\":2.5,\"description\":\"spot 1\"},{\"lat\":41.3,\"lng\":12.5,\"description\":\"spot 2\"}]]",
   "-- outside",
   "local set tpg_polygon_filter_mode = \"outside\"",
-  "console.time [PolygonFilter] buildIndex",
-  "console.timeEnd [PolygonFilter] buildIndex",
-  "console.log [PolygonFilter] Index built: 2 polygons",
   "-> [\"outside\",[{\"lat\":40.6892,\"lng\":-74.0445,\"description\":\"spot 3\"},{\"lat\":-33.8568,\"lng\":151.2153,\"description\":\"spot 4\"}]]",
   "-- stored",
   "localStorage",
