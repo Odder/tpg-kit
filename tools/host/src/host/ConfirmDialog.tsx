@@ -56,7 +56,7 @@ export function ConfirmDialog(props: { request: ConfirmRequest | null; onClose: 
               <div class="space-y-3 text-sm text-text-secondary">{request().body()}</div>
               <Show when={(request().problems?.() ?? []).length > 0}>
                 <ul class="space-y-1">
-                  <For each={request().problems!()}>
+                  <For each={request().problems?.() ?? []}>
                     {(problem) => (
                       <li class="flex items-start gap-1.5 text-xs text-accent-orange">
                         <WarnIcon />

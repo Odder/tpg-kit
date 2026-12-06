@@ -7,7 +7,7 @@
 // All choices stay local until Create — the pure builders live in
 // lib/host/context-wizard.ts so the config and tour content are testable.
 
-import { createEffect, createSignal, createStore, For, Match, Show, Switch } from 'solid-js';
+import { createSignal, createStore, For, Match, Show, snapshot, Switch } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { Modal } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
@@ -205,38 +205,41 @@ interface NewContextWizardProps {
 
 export function NewContextWizard(props: NewContextWizardProps) {
   const navigate = useNavigate();
-  const [step, setStep] = createSignal(0);
-  const [choices, setChoices] = createStore<WizardChoices>(defaultWizardChoices());
+  // Fresh run every time the modal opens: each piece of the wizard's state starts over when
+  // `isOpen` changes, and is the host's from there.
+  const fresh =
+    <T,>(value: () => T) =>
+    () => {
+      props.isOpen;
+      return value();
+    };
+  const [step, setStep] = createSignal<number>(fresh(() => 0));
+  const [choices, setChoices] = createStore<WizardChoices>(fresh(defaultWizardChoices), defaultWizardChoices());
+  /** Sets one of the choices. */
+  const choose = <K extends keyof WizardChoices>(key: K, value: WizardChoices[K]) =>
+    setChoices((c) => {
+      c[key] = value;
+    });
   // Rhythm step local UI state (value+unit → durationHours).
-  const [durValue, setDurValue] = createSignal(2);
-  const [durUnit, setDurUnit] = createSignal<'hours' | 'days'>('days');
+  const [durValue, setDurValue] = createSignal<number>(fresh(() => 2));
+  const [durUnit, setDurUnit] = createSignal<'hours' | 'days'>(fresh(() => 'days' as const));
   // Format picks a scoring DEFAULT (gauntlet → golf), but never overrides a
   // scoring the user chose themselves on the later step.
-  const [scoringTouched, setScoringTouched] = createSignal(false);
-
-  // Fresh run every time the modal opens.
-  createEffect(() => {
-    if (props.isOpen) {
-      setStep(0);
-      setChoices(defaultWizardChoices());
-      setDurValue(2);
-      setDurUnit('days');
-      setScoringTouched(false);
-    }
-  });
+  const [scoringTouched, setScoringTouched] = createSignal<boolean>(fresh(() => false));
 
   const pickFormat = (format: 'standard' | 'gauntlet') => {
-    setChoices('format', format);
-    if (format === 'gauntlet' && !choices.eliminate) {
-      setChoices('eliminate', { mode: 'count', value: 1 });
-    }
-    // Gauntlets are classically played as golf (lowest total survives).
-    if (!scoringTouched()) setChoices('scoring', format === 'gauntlet' ? 'golf' : 'classic');
+    const touched = scoringTouched();
+    setChoices((c) => {
+      c.format = format;
+      if (format === 'gauntlet' && !c.eliminate) c.eliminate = { mode: 'count', value: 1 };
+      // Gauntlets are classically played as golf (lowest total survives).
+      if (!touched) c.scoring = format === 'gauntlet' ? 'golf' : 'classic';
+    });
   };
 
   const pickScoring = (scoring: WizardChoices['scoring']) => {
     setScoringTouched(true);
-    setChoices('scoring', scoring);
+    choose('scoring', scoring);
   };
 
   const isLast = () => step() === QUESTION_STEPS; // wrap-up index
@@ -247,14 +250,14 @@ export function NewContextWizard(props: NewContextWizardProps) {
     if (step() === 4) {
       // Leaving the rhythm step: fold value+unit into hours.
       const hours = durUnit() === 'days' ? durValue() * 24 : durValue();
-      setChoices('durationHours', hours > 0 ? hours : undefined);
+      choose('durationHours', hours > 0 ? hours : undefined);
     }
     setStep((s) => Math.min(QUESTION_STEPS, s + 1));
   };
   const back = () => setStep((s) => Math.max(0, s - 1));
 
   const finish = (destination?: string) => {
-    createContextFromConfig(buildWizardContext({ ...choices }));
+    createContextFromConfig(buildWizardContext(snapshot(choices)));
     props.onClose();
     if (destination) navigate(destination);
   };
@@ -305,7 +308,7 @@ export function NewContextWizard(props: NewContextWizardProps) {
                 placeholder="Euro TPG"
                 class="w-full px-4 py-3 rounded-xl bg-bg-tertiary border border-white/10 text-base text-text-primary placeholder-text-muted focus:outline-none focus:border-accent-blue/50"
                 value={choices.name}
-                onInput={(e) => setChoices('name', e.currentTarget.value)}
+                onInput={(e) => choose('name', e.currentTarget.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') next();
                 }}
@@ -344,7 +347,7 @@ export function NewContextWizard(props: NewContextWizardProps) {
                     class="w-16 px-2 py-1.5 rounded-md bg-bg-secondary border border-white/10 text-sm text-text-primary text-center focus:outline-none focus:border-accent-blue/50"
                     value={choices.eliminate?.value ?? 1}
                     onInput={(e) =>
-                      setChoices('eliminate', {
+                      choose('eliminate', {
                         mode: choices.eliminate?.mode ?? 'count',
                         value: Math.max(1, Number(e.currentTarget.value) || 1),
                       })
@@ -366,7 +369,7 @@ export function NewContextWizard(props: NewContextWizardProps) {
                               ? 'bg-accent-blue text-white'
                               : 'bg-bg-secondary text-text-secondary hover:text-text-primary'
                           }`}
-                          onClick={() => setChoices('eliminate', { mode: opt.id, value: choices.eliminate?.value ?? 1 })}
+                          onClick={() => choose('eliminate', { mode: opt.id, value: choices.eliminate?.value ?? 1 })}
                         >
                           {opt.label}
                         </button>
@@ -390,28 +393,28 @@ export function NewContextWizard(props: NewContextWizardProps) {
                   label="Anywhere on land"
                   blurb="Any country, no oceans. The classic choice."
                   selected={choices.area === 'land'}
-                  onClick={() => setChoices('area', 'land')}
+                  onClick={() => choose('area', 'land')}
                 />
                 <OptionCard
                   icon="globe"
                   label="Whole world"
                   blurb="Truly anywhere — ocean included. Brutal but fun."
                   selected={choices.area === 'world'}
-                  onClick={() => setChoices('area', 'world')}
+                  onClick={() => choose('area', 'world')}
                 />
                 <OptionCard
                   icon="target"
                   label="Specific countries"
                   blurb="Only the countries you pick — great for themed seasons."
                   selected={choices.area === 'countries'}
-                  onClick={() => setChoices('area', 'countries')}
+                  onClick={() => choose('area', 'countries')}
                 />
                 <OptionCard
                   icon="clipboard"
                   label="My own areas"
                   blurb="Your own map shapes (GeoJSON) — cities, islands, anything."
                   selected={choices.area === 'custom'}
-                  onClick={() => setChoices('area', 'custom')}
+                  onClick={() => choose('area', 'custom')}
                 />
               </div>
               <TeachNote>
@@ -493,7 +496,7 @@ export function NewContextWizard(props: NewContextWizardProps) {
                     type="time"
                     class="px-2 py-1.5 rounded-md bg-bg-secondary border border-white/10 text-sm text-text-primary focus:outline-none focus:border-accent-blue/50"
                     value={choices.startTimeOfDay ?? ''}
-                    onInput={(e) => setChoices('startTimeOfDay', e.currentTarget.value || undefined)}
+                    onInput={(e) => choose('startTimeOfDay', e.currentTarget.value || undefined)}
                   />
                   <span class="text-text-muted text-xs">(optional)</span>
                 </div>
@@ -516,7 +519,11 @@ export function NewContextWizard(props: NewContextWizardProps) {
                   blurb="Announces the target(s) with map links when a round starts."
                   selected={choices.announcements.newRound}
                   multi
-                  onClick={() => setChoices('announcements', 'newRound', (v) => !v)}
+                  onClick={() =>
+                    setChoices((c) => {
+                      c.announcements.newRound = !c.announcements.newRound;
+                    })
+                  }
                 />
                 <OptionCard
                   icon="bell"
@@ -524,7 +531,11 @@ export function NewContextWizard(props: NewContextWizardProps) {
                   blurb="Pings whoever hasn't submitted before the round ends."
                   selected={choices.announcements.reminder}
                   multi
-                  onClick={() => setChoices('announcements', 'reminder', (v) => !v)}
+                  onClick={() =>
+                    setChoices((c) => {
+                      c.announcements.reminder = !c.announcements.reminder;
+                    })
+                  }
                 />
                 <OptionCard
                   icon="trophy"
@@ -532,7 +543,11 @@ export function NewContextWizard(props: NewContextWizardProps) {
                   blurb="Posts the podium once the round is scored."
                   selected={choices.announcements.results}
                   multi
-                  onClick={() => setChoices('announcements', 'results', (v) => !v)}
+                  onClick={() =>
+                    setChoices((c) => {
+                      c.announcements.results = !c.announcements.results;
+                    })
+                  }
                 />
               </div>
               <TeachNote>I'll write sensible drafts — reword them anytime on the Communications page.</TeachNote>
@@ -552,14 +567,14 @@ export function NewContextWizard(props: NewContextWizardProps) {
                   label="Yes, sounds great"
                   blurb="I'll show you how publishing works once your first round is scored."
                   selected={choices.publicLeaderboard}
-                  onClick={() => setChoices('publicLeaderboard', true)}
+                  onClick={() => choose('publicLeaderboard', true)}
                 />
                 <OptionCard
                   icon="check"
                   label="Not for now"
                   blurb="You can always publish later — nothing is locked in."
                   selected={!choices.publicLeaderboard}
-                  onClick={() => setChoices('publicLeaderboard', false)}
+                  onClick={() => choose('publicLeaderboard', false)}
                 />
               </div>
               <TeachNote>Publishing lives on the Leaderboard page and needs a quick Discord sign-in.</TeachNote>

@@ -1,4 +1,4 @@
-import { type Accessor, createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { type Accessor, createMemo, createSignal, For, Show } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import { formatCoordinate } from '@tpg-kit/geo';
@@ -48,12 +48,10 @@ export function CsvImportModal(props: {
   onClose: () => void;
   onImport: (messages: ParsedThreadMessage[]) => void;
 }) {
-  const [roles, setRoles] = createSignal<ColumnRole[]>([]);
-
-  // Re-infer the plan each time a new table is handed in.
-  createEffect(() => {
+  // The plan, inferred again each time a new table is handed in, and the host's to change after.
+  const [roles, setRoles] = createSignal<ColumnRole[]>(() => {
     const t = props.table();
-    setRoles(t ? inferColumnRoles(t) : []);
+    return t ? inferColumnRoles(t) : [];
   });
 
   const hasCoordPlan = createMemo(() => {

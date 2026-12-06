@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import {
@@ -168,9 +168,9 @@ export function FormulaModal(props: FormulaModalProps) {
   // standings players already saw. Editing is blocked, but a host can deliberately
   // unlock to fix a genuine round-1 mistake. The override resets each time the
   // modal opens so it's never accidentally left open.
-  const [override, setOverride] = createSignal(false);
-  createEffect(() => {
-    if (props.open) setOverride(false);
+  const [override, setOverride] = createSignal<boolean>(() => {
+    props.open;
+    return false;
   });
   const lockedRoundCount = () => lockedRounds().length;
   const locked = () => lockedRoundCount() > 0 && !override();
@@ -319,7 +319,7 @@ export function FormulaModal(props: FormulaModalProps) {
         </Show>
 
         {/* All scoring controls freeze together while locked. */}
-        <fieldset disabled={locked()} class="min-w-0 border-0 p-0 m-0 space-y-6" classList={{ 'opacity-60': locked() }}>
+        <fieldset disabled={locked()} class={['min-w-0 border-0 p-0 m-0 space-y-6', { 'opacity-60': locked() }]}>
           {/* Round settings */}
           <section class="rounded-xl border border-white/10 bg-bg-tertiary/20 p-3.5 space-y-3.5">
             <SettingRow label="Measurement">
@@ -486,7 +486,7 @@ export function FormulaModal(props: FormulaModalProps) {
                 >
                   <div class="flex items-center gap-2 px-2.5 py-1.5">
                     <span
-                      draggable={true}
+                      draggable="true"
                       onDragStart={(e) => {
                         setTermDrag(i());
                         e.dataTransfer?.setData('text/plain', String(i()));
@@ -586,7 +586,7 @@ export function FormulaModal(props: FormulaModalProps) {
           <section class="rounded-xl border border-white/10 bg-bg-tertiary/20">
             <button
               class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-left"
-              aria-expanded={notesOpen()}
+              aria-expanded={notesOpen() ? 'true' : 'false'}
               onClick={() => setNotesOpen((o) => !o)}
             >
               <span>
@@ -768,7 +768,7 @@ export function FormulaModal(props: FormulaModalProps) {
               }}
             >
               <span
-                draggable={true}
+                draggable="true"
                 onDragStart={(e) => {
                   setBranchDrag({ when: i(), from: j() });
                   e.dataTransfer?.setData('text/plain', String(j()));
@@ -957,7 +957,7 @@ function CustomEditor(props: { term: CustomTerm; onExpr: (v: string) => void }) 
     <div class="space-y-1.5">
       <input
         ref={ref}
-        spellcheck={false}
+        spellcheck="false"
         class={`w-full px-2 py-1.5 bg-bg-tertiary border rounded text-xs font-mono text-text-primary focus:outline-none ${
           err() ? 'border-accent-red/60' : 'border-white/10 focus:border-accent-blue/50'
         }`}

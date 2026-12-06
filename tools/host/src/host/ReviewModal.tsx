@@ -1,9 +1,9 @@
 import { Portal } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, untrack } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { Button } from '@tpg-kit/ui';
 import { Map as MapComponent, type TargetLabel, type ContextMenuExtraOption } from '@tpg-kit/map';
 import { MarkerLayer, BatchedArcLayer, BatchedMarkerLayer, type ArcDefinition, type MarkerDefinition } from '@tpg-kit/map';
-import { threadMessages, updateThreadMessage, working, roster, teams, playerName, resolveNames, suggestPlayers, competitionFormat, botLink, viewedRound, pushHostNotice } from '../stores/host';
+import { hostNow, threadMessages, updateThreadMessage, working, roster, teams, playerName, resolveNames, suggestPlayers, competitionFormat, botLink, viewedRound, pushHostNotice } from '../stores/host';
 import { botDecide, botMoveCoordinate, botPostIsOpen } from '../stores/host-bot';
 import { BOT_HISTORY_WORDS, BOT_STATUS_WORDS } from '../lib/bot/adapter';
 import { botPhotoUrl, botPhotoWords } from '../lib/bot/photos';
@@ -28,6 +28,9 @@ import { siteApi } from '@tpg-kit/shell/api';
 
 // The same post on the bot's own site (the site client's bot.siteUrl).
 const botSiteUrl = (guildId: string, roundId: string, submissionId?: string) => siteApi().bot.siteUrl(guildId, roundId, submissionId);
+
+/** A coordinate copied out of the store: what a map layer is handed is plain (its effect's second half reads it). */
+const plain = (c: Coordinate): Coordinate => ({ lat: c.lat, lng: c.lng });
 
 /** "Score as" accent (cyan) — the ring + dashed hop to where a ruling scores. */
 const SCORE_AS_COLOR = '#06b6d4';
@@ -55,7 +58,11 @@ interface ReviewModalProps {
  * Shortcuts: Enter/Space approve · X exclude · ←/→ navigate · M Google Maps · Esc close.
  */
 export function ReviewModal(props: ReviewModalProps) {
-  const [zoomUrl, setZoomUrl] = createSignal<string | null>(null);
+  // No zoomed photo is left over from the last time it was open.
+  const [zoomUrl, setZoomUrl] = createSignal<string | null>(() => {
+    props.open;
+    return null;
+  });
 
   const queue = createMemo(() =>
     threadMessages().filter(m => messageHasImage(m) || m.entries.length > 0)
@@ -63,8 +70,21 @@ export function ReviewModal(props: ReviewModalProps) {
   // The cursor is the submission's ID, not its position: another tab adding or
   // removing a submission shifts positions, and the next keypress must still
   // act on the submission that's on screen.
-  const [cursorId, setCursorId] = createSignal<string | null>(null);
+  //
+  // On open, it jumps to the focused submission (if any) or the first unreviewed. Only opening it
+  // (or being asked for another submission) does: the queue is read from the engine as it is then
+  // (hostNow), not tracked, so reviewing a message (which changes the queue) doesn't yank the cursor.
+  // A derived signal, so the review opens on that submission and draws it once.
   let lastIndex = 0;
+  const [cursorId, setCursorId] = createSignal<string | null>(prev => {
+    const fid = props.focusId?.() ?? null;
+    if (!props.open) return prev ?? null;
+    const q = hostNow.threadMessages().filter(m => messageHasImage(m) || m.entries.length > 0);
+    const focused = fid ? q.findIndex(m => m.id === fid) : -1;
+    const firstNew = q.findIndex(m => !m.reviewed);
+    lastIndex = focused >= 0 ? focused : firstNew >= 0 ? firstNew : 0;
+    return q[lastIndex]?.id ?? null;
+  });
   const index = createMemo(() => {
     const q = queue();
     const at = cursorId() ? q.findIndex(m => m.id === cursorId()) : -1;
@@ -88,24 +108,23 @@ export function ReviewModal(props: ReviewModalProps) {
   const [spoilerShownFor, setSpoilerShownFor] = createSignal<string | null>(null);
   const storedBotPhotos = () => rawCurrent()?.bot?.photos.filter(photo => photo.state === 'stored') ?? [];
   const spoilerHidden = () => storedBotPhotos().some(photo => photo.isSpoiler) && spoilerShownFor() !== rawCurrent()?.id;
-  createEffect(on(
+  createEffect(
     () => {
       const m = rawCurrent();
       const link = liveBotLink();
+      const id = m?.id ?? '';
       // This stays mounted while it's closed, and nobody's looking at a photo then.
-      if (!props.open || !m || m.source !== 'bot' || !link || spoilerHidden()) return '';
-      return `${m.id}␟${storedBotPhotos().map(photo => photo.id).join(',')}`;
+      if (!props.open || !m || m.source !== 'bot' || !link || spoilerHidden()) return { id, guildId: null, photos: [] };
+      return { id, guildId: link.guildId, photos: storedBotPhotos().map(photo => photo.id) };
     },
-    key => {
-      const id = rawCurrent()?.id ?? '';
+    ({ id, guildId, photos }) => {
       setBotImages({ id, urls: [] });
-      const link = liveBotLink();
-      if (!key || !link) return;
-      void Promise.all(storedBotPhotos().map(photo => botPhotoUrl(link.guildId, photo.id, 'full').catch(() => null))).then(urls => {
+      if (!guildId) return;
+      void Promise.all(photos.map(photo => botPhotoUrl(guildId, photo, 'full').catch(() => null))).then(urls => {
         if (rawCurrent()?.id === id) setBotImages({ id, urls: urls.filter((url): url is string => !!url) });
       });
     },
-  ));
+  );
   const current = createMemo<ParsedThreadMessage | null>(() => {
     const m = rawCurrent();
     if (m?.source !== 'bot') return m;
@@ -132,11 +151,12 @@ export function ReviewModal(props: ReviewModalProps) {
     return botPhotoWords(photos[0].state, m?.bot?.status === 'incomplete');
   };
   /** A decision that tells the player why: turning a post down, or asking them to fix it. */
-  const [asking, setAsking] = createSignal<'reject' | 'request_edit' | null>(null);
+  // Both start over with each post.
+  const rawId = createMemo(() => rawCurrent()?.id);
+  const [asking, setAsking] = createSignal<'reject' | 'request_edit' | null>(() => { rawId(); return null; });
   const rejecting = () => asking() !== null;
   const setRejecting = (on: boolean) => setAsking(on ? 'reject' : null);
-  const [rejectReason, setRejectReason] = createSignal('');
-  createEffect(on(() => rawCurrent()?.id, () => { setAsking(null); setRejectReason(''); }));
+  const [rejectReason, setRejectReason] = createSignal<string>(() => { rawId(); return ''; });
 
   /** The bot owns the decision. It takes a Reopen to change one, there as on Discord. */
   function botVerify(message: ParsedThreadMessage) {
@@ -179,13 +199,12 @@ export function ReviewModal(props: ReviewModalProps) {
 
   // ─── Focus within a message: review (image, location) pairs one at a time ───
   const currentId = createMemo(() => current()?.id ?? null);
-  const [pairIndex, setPairIndex] = createSignal(0);
+  // Back to the first pair only when the *message* changes (not on every coord edit).
+  const [pairIndex, setPairIndex] = createSignal<number>(() => { currentId(); return 0; });
   const pairCount = createMemo(() => {
     const m = current();
     return Math.max(1, m?.imageUrls.length ?? 0, m?.entries.length ?? 0);
   });
-  // Reset the focus only when the *message* changes (not on every coord edit).
-  createEffect(() => { currentId(); setPairIndex(0); });
   const focusPair = () => Math.min(pairIndex(), pairCount() - 1);
   const focusedImage = createMemo<string | null>(() => {
     const imgs = current()?.imageUrls ?? [];
@@ -216,24 +235,6 @@ export function ReviewModal(props: ReviewModalProps) {
       else if (teams().length > 0 && e.playerId && !seen.has(e.playerId)) { seen.add(e.playerId); unmatched.push(e.player || playerName(e.playerId)); }
     }
     return { teams: [...set], unmatched };
-  });
-
-  // On open, jump to the focused submission (if any) or the first unreviewed.
-  // Untracked so reviewing a message (which changes the queue) doesn't re-fire
-  // this and yank the index — only the open transition triggers it.
-  createEffect(() => {
-    if (!props.open) return;
-    untrack(() => {
-      setZoomUrl(null);
-      const q = queue();
-      const fid = props.focusId?.();
-      if (fid) {
-        const at = q.findIndex(m => m.id === fid);
-        if (at >= 0) { setIndex(at); return; }
-      }
-      const firstNew = q.findIndex(m => !m.reviewed);
-      setIndex(firstNew >= 0 ? firstNew : 0);
-    });
   });
 
   /** Plain navigation: strictly sequential. */
@@ -480,8 +481,7 @@ export function ReviewModal(props: ReviewModalProps) {
 
   /** Which entry's score-as editor is open — held here because every edit
    *  re-renders the entry card. Closes on navigation. */
-  const [scoreAsOpen, setScoreAsOpen] = createSignal<string | null>(null);
-  createEffect(() => { currentId(); setScoreAsOpen(null); });
+  const [scoreAsOpen, setScoreAsOpen] = createSignal<string | null>(() => { currentId(); return null; });
   const scoreAsKey = (entryIndex: number) => `${currentId()}#${entryIndex}`;
 
   /** Map right-click: score the focused coordinate from here (keeps its note). */
@@ -503,8 +503,8 @@ export function ReviewModal(props: ReviewModalProps) {
 
   // ─── Embedded map ───
 
-  const targetCoords = createMemo(() => hostTargets.validTargets().map(t => t.coord));
-  const entryCoords = createMemo(() => current()?.entries.map(e => e.coord) ?? []);
+  const targetCoords = createMemo(() => hostTargets.validTargets().map(t => plain(t.coord)));
+  const entryCoords = createMemo(() => current()?.entries.map(e => plain(e.coord)) ?? []);
 
   /** Midpoint mode: the team pair + scored midpoint for the current message. */
   const teamMidpoint = createMemo(() => {
@@ -667,30 +667,27 @@ export function ReviewModal(props: ReviewModalProps) {
   // really is. `svAim` is the committed heading the keyless iframe loads,
   // decoupled so dragging the cone doesn't thrash-reload it (the interactive
   // panorama ignores svAim and follows svHeading live).
-  const [svHeading, setSvHeading] = createSignal(0);
-  const [svAim, setSvAim] = createSignal(0);
-  const [svCoord, setSvCoord] = createSignal<Coordinate | null>(null);
-  const [svStatus, setSvStatus] = createSignal<StreetViewStatus | null>(null);
+  /** Default aim: point the panorama at the nearest target, so the guess→answer
+   *  relationship is framed on open. Falls back to due north with no target. */
+  const svSeed = createMemo(() => {
+    const coord = focusedCoord();
+    if (!coord) return null;
+    const targets = hostTargets.validTargets();
+    const heading = targets.length
+      ? (getBearing(coord, getDistanceToTargets(coord, targets, hostTargets.targetMode(), hostTargets.circleRadius()).nearestPoint) + 360) % 360
+      : 0;
+    return { coord, heading };
+  });
+  // Each starts from the seed whenever there is a new one (another coordinate, other targets): the
+  // aim, the camera's position, and no coverage status. With no coordinate they stay as they were.
+  const [svHeading, setSvHeading] = createSignal<number>(prev => svSeed()?.heading ?? prev ?? 0);
+  const [svAim, setSvAim] = createSignal<number>(prev => svSeed()?.heading ?? prev ?? 0);
+  const [svCoord, setSvCoord] = createSignal<Coordinate | null>(prev => svSeed()?.coord ?? prev ?? null);
+  const [svStatus, setSvStatus] = createSignal<StreetViewStatus | null>(prev => (svSeed() ? null : (prev ?? null)));
 
   /** The camera anchor: the panorama's true position when known, else the
    *  focused submission coordinate. */
   const svCamera = createMemo<Coordinate | null>(() => svCoord() ?? focusedCoord());
-
-  /** Default aim: point the panorama at the nearest target, so the guess→answer
-   *  relationship is framed on open. Falls back to due north with no target.
-   *  Also re-seeds the camera position and clears the coverage status. */
-  createEffect(() => {
-    const coord = focusedCoord();
-    if (!coord) return;
-    const targets = hostTargets.validTargets();
-    const h = targets.length
-      ? (getBearing(coord, getDistanceToTargets(coord, targets, hostTargets.targetMode(), hostTargets.circleRadius()).nearestPoint) + 360) % 360
-      : 0;
-    setSvHeading(h);
-    setSvAim(h);
-    setSvCoord(coord);
-    setSvStatus(null);
-  });
 
   const svEmbedUrl = createMemo(() => {
     const coord = focusedCoord();
@@ -723,8 +720,10 @@ export function ReviewModal(props: ReviewModalProps) {
   const openPeakFinder = () => openUrl(peakFinderLink());
 
   // Keyboard shortcuts while open.
-  createEffect(() => {
-    if (!props.open) return;
+  createEffect(
+    () => props.open,
+    open => {
+    if (!open) return;
     const handler = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       const inInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
@@ -748,8 +747,9 @@ export function ReviewModal(props: ReviewModalProps) {
       else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); openPeakFinder(); }
     };
     document.addEventListener('keydown', handler);
-    onCleanup(() => document.removeEventListener('keydown', handler));
-  });
+    return () => document.removeEventListener('keydown', handler);
+    },
+  );
 
   return (
     <Show when={props.open}>
@@ -1010,7 +1010,7 @@ export function ReviewModal(props: ReviewModalProps) {
                                     entry().viaMention ? 'text-accent-purple' : 'text-text-secondary'
                                   }`}
                                   value={entry().player}
-                                  readOnly={isBot()}
+                                  readonly={isBot()}
                                   list="review-name-suggestions"
                                   title={isBot() ? "The bot says whose this is" : 'Reassign this coordinate to another player'}
                                   onChange={e => updateEntryPlayer(entryIndex, e.currentTarget.value)}
@@ -1073,11 +1073,13 @@ export function ReviewModal(props: ReviewModalProps) {
                             </Show>
                             <Show when={entry().match === 'none'}>
                               <div
-                                class="px-2 py-1.5 rounded-md border text-[11px] space-y-1"
-                                classList={{
-                                  'bg-accent-orange/10 border-accent-orange/30 text-accent-orange': !entry().playerId,
-                                  'bg-accent-blue/10 border-accent-blue/30 text-accent-blue': !!entry().playerId,
-                                }}
+                                class={[
+                                  'px-2 py-1.5 rounded-md border text-[11px] space-y-1',
+                                  {
+                                    'bg-accent-orange/10 border-accent-orange/30 text-accent-orange': !entry().playerId,
+                                    'bg-accent-blue/10 border-accent-blue/30 text-accent-blue': !!entry().playerId,
+                                  },
+                                ]}
                               >
                                 <div class="flex items-start gap-1.5">
                                   <span class="shrink-0">{entry().playerId ? '🆕' : '🚫'}</span>
@@ -1155,7 +1157,7 @@ export function ReviewModal(props: ReviewModalProps) {
                           </div>
                         )}
                       </Show>
-                      <Show when={working.scoring.scorer === 'midpoint' && current()!.entries.length > 0 && !teamMidpoint()}>
+                      <Show when={working.scoring.scorer === 'midpoint' && (current()?.entries.length ?? 0) > 0 && !teamMidpoint()}>
                         <div class="text-[11px] text-accent-orange">
                           Can't form a midpoint team — needs a partner tag or a second coordinate.
                         </div>
@@ -1298,7 +1300,7 @@ export function ReviewModal(props: ReviewModalProps) {
                       <BatchedMarkerLayer id="review-score-as-rings" markers={scoreAsRings()} />
                       <MarkerLayer
                         id="review-midpoint"
-                        points={teamMidpoint() ? [teamMidpoint()!.midpoint] : []}
+                        points={teamMidpoint() ? [plain(teamMidpoint()!.midpoint)] : []}
                         color="#f97316"
                         size={mapTheme().pointSize + 3}
                       />
@@ -1307,7 +1309,7 @@ export function ReviewModal(props: ReviewModalProps) {
                           camera marker reads as the offset reference it is. */}
                       <MarkerLayer
                         id="review-focus"
-                        points={focusedCoord() ? [focusedCoord()!] : []}
+                        points={focusedCoord() ? [plain(focusedCoord()!)] : []}
                         color="#3b82f6"
                         size={mapTheme().pointSize + 6}
                       />
@@ -1315,14 +1317,16 @@ export function ReviewModal(props: ReviewModalProps) {
                           panorama pane is looking. Drag the cone to re-aim it; with
                           a Maps key the panorama also drives it back (two-way). */}
                       <Show when={showStreetView() && svCamera()}>
-                        <StreetViewCone
-                          coord={svCamera()!}
-                          heading={svHeading()}
-                          fov={SV_FOV_DEG}
-                          rotatable={!USE_GOOGLE_PANO}
-                          onRotate={setSvHeading}
-                          onCommit={setSvAim}
-                        />
+                        {camera => (
+                          <StreetViewCone
+                            coord={camera()}
+                            heading={svHeading()}
+                            fov={SV_FOV_DEG}
+                            rotatable={!USE_GOOGLE_PANO}
+                            onRotate={setSvHeading}
+                            onCommit={setSvAim}
+                          />
+                        )}
                       </Show>
                     </MapComponent>
                   </div>
@@ -1360,8 +1364,7 @@ export function ReviewModal(props: ReviewModalProps) {
                           onStatus={setSvStatus}
                         />
                         <Show when={svStatus() === 'none' || svStatus() === 'error'}>
-                          <div class="absolute inset-x-0 bottom-0 p-2 bg-bg-primary/85 text-[11px] text-center pointer-events-none"
-                               classList={{ 'text-accent-orange': svStatus() === 'none', 'text-accent-red': svStatus() === 'error' }}>
+                          <div class={['absolute inset-x-0 bottom-0 p-2 bg-bg-primary/85 text-[11px] text-center pointer-events-none', { 'text-accent-orange': svStatus() === 'none', 'text-accent-red': svStatus() === 'error' }]}>
                             <Show
                               when={svStatus() === 'none'}
                               fallback={<>Couldn't load Street View — check the API key's referrer &amp; API restrictions in the Google Cloud console.</>}
@@ -1438,7 +1441,7 @@ export function ReviewModal(props: ReviewModalProps) {
                           id="bot-reject-reason"
                           ref={element => queueMicrotask(() => element.focus())}
                           class="w-64 px-2 py-1 text-xs rounded-md bg-bg-primary border border-white/15 text-text-primary focus:border-accent-blue/50 focus:outline-none"
-                          maxLength={200}
+                          maxlength={200}
                           value={rejectReason()}
                           onInput={event => setRejectReason(event.currentTarget.value)}
                         />
@@ -1509,23 +1512,29 @@ export function ReviewModal(props: ReviewModalProps) {
 
 /** Coordinate text input that commits on Enter/blur when the value parses. */
 function CoordEditor(props: { coord: Coordinate; onCommit: (coord: Coordinate) => void }) {
-  const [text, setText] = createSignal(formatCoordinate(props.coord.lat, props.coord.lng, 6));
   const [dirty, setDirty] = createSignal(false);
+  // The same, kept plainly: Enter commits and then blurs, and the blur's commit runs before the
+  // signal shows the first one's `false`.
+  let dirtyNow = false;
+  const markDirty = (next: boolean) => {
+    dirtyNow = next;
+    setDirty(next);
+  };
 
-  // Reflect external changes (navigating to another message) when not editing.
-  createEffect(() => {
+  // Reflects external changes (navigating to another message) when not editing.
+  const [text, setText] = createSignal<string>(prev => {
     const formatted = formatCoordinate(props.coord.lat, props.coord.lng, 6);
-    if (!dirty()) setText(formatted);
+    return dirty() && prev !== undefined ? prev : formatted;
   });
 
   const parsed = createMemo(() => parseCoordinate(text()));
 
   function commit() {
     const coord = parsed();
-    if (dirty() && coord && (coord.lat !== props.coord.lat || coord.lng !== props.coord.lng)) {
+    if (dirtyNow && coord && (coord.lat !== props.coord.lat || coord.lng !== props.coord.lng)) {
       props.onCommit(coord);
     }
-    setDirty(false);
+    markDirty(false);
   }
 
   return (
@@ -1534,7 +1543,7 @@ function CoordEditor(props: { coord: Coordinate; onCommit: (coord: Coordinate) =
         parsed() ? 'border-white/10 focus:border-accent-blue/50' : 'border-accent-red/60'
       }`}
       value={text()}
-      onInput={e => { setText(e.currentTarget.value); setDirty(true); }}
+      onInput={e => { setText(e.currentTarget.value); markDirty(true); }}
       onBlur={commit}
       onKeyDown={e => { if (e.key === 'Enter') { commit(); e.currentTarget.blur(); } }}
       title="Correct the coordinate — any format works"
