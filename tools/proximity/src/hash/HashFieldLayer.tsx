@@ -1,6 +1,6 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
-import { useMapContext } from '@tpg-kit/map';
+import { createLayerPlace, useMapContext } from '@tpg-kit/map';
 import { HASH_TILE_SIZE, hashFieldMaxZoom, hashFieldUrls, type FieldDetail } from './hash-client';
 
 interface HashFieldLayerProps {
@@ -23,10 +23,15 @@ interface HashFieldLayerProps {
  * its own never gets lost, and a crowd of them never hides the map.
  * Nearest-neighbour resampling keeps the wash's blocks honest — a blur would
  * show spots that aren't there; the marks are drawn a pixel per screen pixel,
- * so smoothing only softens their rings. Both sit under the basemap's labels.
+ * so smoothing only softens their rings. Both sit under the basemap's labels;
+ * on a basemap that has none, where the field is written among the page's
+ * layers (the first: under its points, arcs and pins).
  */
 export function HashFieldLayer(props: HashFieldLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where the field is written among the page's layers: its two layers go there, or under the
+  // basemap's labels when those are lower.
+  const place = createLayerPlace();
   const partsOf = (id: string) => [
     { source: `${id}-source`, layer: `${id}-raster`, part: 'wash' as const, resampling: 'nearest' as const },
     { source: `${id}-marks-source`, layer: `${id}-marks`, part: 'marks' as const, resampling: 'linear' as const },
@@ -61,10 +66,12 @@ export function HashFieldLayer(props: HashFieldLayerProps) {
         if (m.getLayer(p.layer)) m.removeLayer(p.layer);
         if (m.getSource(p.source)) m.removeSource(p.source);
       }
+      // The style's first symbol layer: the basemap's labels, or on a basemap without any, one of the page's own.
       const labels = m.getStyle().layers.find((l) => l.type === 'symbol')?.id;
       for (const p of parts) {
         m.addSource(p.source, { type: 'raster', tiles: [urls[p.part]], tileSize: HASH_TILE_SIZE, maxzoom });
-        m.addLayer(
+        place.add(
+          m,
           {
             id: p.layer,
             type: 'raster',
@@ -86,5 +93,5 @@ export function HashFieldLayer(props: HashFieldLayerProps) {
     }
   });
 
-  return null;
+  return place.mark;
 }

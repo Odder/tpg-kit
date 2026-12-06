@@ -87,7 +87,11 @@ function recordingMap() {
   const layers = new Set<string>();
   const handlers = new globalThis.Map<string, Set<Handler>>();
   let view = { ...EUROPE_VIEW };
+  // The map's own element, in none of the page: the field's place asks for it (and finds no layer of
+  // @tpg-kit/map's to go under: here those are the probes below).
+  const element = document.createElement('div');
   const m = {
+    getContainer: () => element,
     getCenter: () => ({ lat: (view.south + view.north) / 2, lng: (view.west + view.east) / 2 }),
     getZoom: () => 3,
     getBounds: () => ({ getWest: () => view.west, getEast: () => view.east, getSouth: () => view.south, getNorth: () => view.north }),
@@ -121,7 +125,7 @@ function recordingMap() {
       log(`map.removeSource ${id}`);
       sources.delete(id);
     },
-    getLayer: (id: string) => (layers.has(id) ? { id } : undefined),
+    getLayer: (id: string) => (layers.has(id) ? { id } : STYLE_LAYERS.find((l) => l.id === id)),
     addLayer: (spec: { id: string }, before?: string) => {
       log(`map.addLayer ${JSON.stringify(spec)} before ${before}`);
       layers.add(spec.id);
