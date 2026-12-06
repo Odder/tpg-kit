@@ -1,7 +1,7 @@
 // Downloads: every data file the season is built from, each on its own or all
 // of them in one zip, with what every column means.
 
-import { createResource, createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, Errored, For, Loading, Show } from 'solid-js';
 import type { SeasonDownload } from '@tpg-kit/client';
 import { siteApi, siteFetch } from '@tpg-kit/shell/api';
 import { makeZip } from '@tpg-kit/tracker';
@@ -12,14 +12,15 @@ import { SectionHead } from './cells';
 const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
 export function DataFiles(props: { season: SeasonFile }) {
-  const [files] = createResource(() => props.season.id, id => siteApi().seasons.downloads(id));
+  // The list is read under the <Errored> and the <Loading> below: each has its line.
+  const files = createMemo(() => siteApi().seasons.downloads(props.season.id));
   const [zipping, setZipping] = createSignal(false);
   const [failed, setFailed] = createSignal(false);
-  const total = () => (files() ?? []).reduce((a, f) => a + f.bytes, 0);
+  const total = () => files().reduce((a, f) => a + f.bytes, 0);
 
   const downloadAll = async () => {
     const list = files();
-    if (!list?.length || zipping()) return;
+    if (!list.length || zipping()) return;
     setZipping(true);
     setFailed(false);
     try {
@@ -44,25 +45,27 @@ export function DataFiles(props: { season: SeasonFile }) {
         Every table on this page also has its own CSV button.
       </SectionHead>
 
-      <Show when={files()} fallback={<p class="text-sm text-text-secondary">{files.error ? "The file list didn't load." : 'Loading the file list…'}</p>}>
-        <div class="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={downloadAll}
-            disabled={zipping()}
-            class="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-accent-yellow/20 border border-accent-yellow/40 text-sm font-semibold text-yellow-100 hover:bg-accent-yellow/30 disabled:opacity-60"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" /></svg>
-            {zipping() ? 'Packing…' : 'Download everything'}
-          </button>
-          <span class="text-xs text-text-secondary">{files()!.length} files in one .zip · {size(total())}</span>
-          <Show when={failed()}><span class="text-xs text-red-300">Couldn't fetch every file. The single downloads below still work.</span></Show>
-        </div>
+      <Errored fallback={<p class="text-sm text-text-secondary">The file list didn't load.</p>}>
+        <Loading fallback={<p class="text-sm text-text-secondary">Loading the file list…</p>}>
+          <div class="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={downloadAll}
+              disabled={zipping()}
+              class="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-accent-yellow/20 border border-accent-yellow/40 text-sm font-semibold text-yellow-100 hover:bg-accent-yellow/30 disabled:opacity-60"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" /></svg>
+              {zipping() ? 'Packing…' : 'Download everything'}
+            </button>
+            <span class="text-xs text-text-secondary">{files().length} files in one .zip · {size(total())}</span>
+            <Show when={failed()}><span class="text-xs text-red-300">Couldn't fetch every file. The single downloads below still work.</span></Show>
+          </div>
 
-        <ul class="divide-y divide-white/[0.06] rounded-xl border border-white/10">
-          <For each={files()}>{f => <FileRow file={f} />}</For>
-        </ul>
-      </Show>
+          <ul class="divide-y divide-white/[0.06] rounded-xl border border-white/10">
+            <For each={files()}>{f => <FileRow file={f} />}</For>
+          </ul>
+        </Loading>
+      </Errored>
     </div>
   );
 }

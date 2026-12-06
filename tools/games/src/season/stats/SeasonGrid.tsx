@@ -3,7 +3,6 @@
 // and 5Ks and a red ring on the round someone went out.
 
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import { A } from '@solidjs/router';
 import { FlagName } from '@tpg-kit/ui';
 import { fmtDist } from '@tpg-kit/board';
 import { ordinal } from '@tpg-kit/format';
@@ -113,7 +112,7 @@ export function SeasonGrid(props: { season: SeasonFile; links: StatsLinks; stem:
               <button
                 type="button"
                 role="radio"
-                aria-checked={metric() === x.id}
+                aria-checked={metric() === x.id ? 'true' : 'false'}
                 onClick={() => setMetric(x.id)}
                 class={`h-8 px-3 rounded-md transition-colors ${metric() === x.id ? 'bg-accent-yellow/20 text-yellow-100 font-semibold' : 'text-text-secondary hover:text-text-primary'}`}
               >
@@ -164,7 +163,7 @@ export function SeasonGrid(props: { season: SeasonFile; links: StatsLinks; stem:
               <For each={rounds()}>
                 {(r) => (
                   <th scope="col" class="sticky top-0 z-20 bg-[#0c0c16] p-0 pb-1 align-bottom" style={{ width: `${CELL}px` }}>
-                    <A
+                    <a
                       href={props.links.round(r.n)}
                       aria-label={`Round ${r.n}, ${r.label}`}
                       title={`R${r.n} · ${r.label} · ${r.alive} players`}
@@ -172,7 +171,7 @@ export function SeasonGrid(props: { season: SeasonFile; links: StatsLinks; stem:
                     >
                       {r.n}
                       <span class="w-1.5 h-1.5 rounded-full" style={{ background: continentColor(r.continent) }} aria-hidden="true" />
-                    </A>
+                    </a>
                   </th>
                 )}
               </For>
@@ -194,13 +193,13 @@ export function SeasonGrid(props: { season: SeasonFile; links: StatsLinks; stem:
                     <div class="w-8 pr-1.5 text-right">{row.player.place ?? ''}</div>
                   </td>
                   <td class="sticky left-[2rem] z-10 bg-[#0c0c16] pr-2 whitespace-nowrap" style={{ 'box-shadow': '6px 0 10px -8px rgba(0,0,0,0.9)' }}>
-                    <A
+                    <a
                       href={props.links.player(row.player.name)}
                       class="block max-w-[7.5rem] sm:max-w-[10rem] truncate font-sans text-xs text-text-primary hover:text-accent-yellow hover:underline underline-offset-2"
                       title={row.player.name}
                     >
                       <FlagName text={row.player.name} />
-                    </A>
+                    </a>
                   </td>
                   <For each={row.cells}>
                     {(c) => (

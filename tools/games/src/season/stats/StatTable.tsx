@@ -4,7 +4,7 @@
 // results table (.lb-table) so the two read as one family.
 
 import type { JSX } from '@solidjs/web';
-import { createMemo, createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show, untrack } from 'solid-js';
 import { useSearchParams } from '@solidjs/router';
 import { toCsv } from '@tpg-kit/import';
 import { downloadFile } from '@tpg-kit/browser';
@@ -56,13 +56,14 @@ export function StatTable<T>(props: {
 }) {
   const [params, setParams] = useSearchParams();
   // A linked sort (?sort=<table>.<column>.<dir>) wins over the default once, on open.
-  const linked = (() => {
+  const linked = () => {
     const raw = typeof params.sort === 'string' ? params.sort.split('.') : [];
     return raw[0] === props.id && props.cols.some((c) => c.key === raw[1] && !c.noSort) && (raw[2] === 'asc' || raw[2] === 'desc')
       ? { key: raw[1], dir: raw[2] as Dir }
       : null;
-  })();
-  const [sort, setSort] = createSignal(linked ?? props.sort);
+  };
+  // Read once, never followed: after that the sort is kept here (it is written to the URL, never read back).
+  const [sort, setSort] = createSignal(untrack(() => linked() ?? props.sort));
 
   const pick = (col: Col<T>) => {
     if (col.noSort) return;
@@ -176,8 +177,10 @@ export function StatTable<T>(props: {
                           <button
                             type="button"
                             onClick={() => pick(col)}
-                            class={`inline-flex items-center gap-1 uppercase tracking-[0.12em] hover:text-text-primary ${on() ? 'text-accent-yellow' : ''}`}
-                            classList={{ 'underline decoration-dotted underline-offset-4 decoration-white/30': !!col.title && !on() }}
+                            class={[
+                              `inline-flex items-center gap-1 uppercase tracking-[0.12em] hover:text-text-primary ${on() ? 'text-accent-yellow' : ''}`,
+                              { 'underline decoration-dotted underline-offset-4 decoration-white/30': !!col.title && !on() },
+                            ]}
                           >
                             {col.label}
                             <Show when={on()}>
@@ -197,7 +200,7 @@ export function StatTable<T>(props: {
               each={sorted()}
               fallback={
                 <tr>
-                  <td colSpan={props.cols.length} style={{ 'text-align': 'left' }} class="text-text-muted">
+                  <td colspan={props.cols.length} style={{ 'text-align': 'left' }} class="text-text-muted">
                     {props.empty ?? 'Nothing to show.'}
                   </td>
                 </tr>
@@ -206,14 +209,11 @@ export function StatTable<T>(props: {
               {(row) => (
                 <tr style={props.rowStyle?.(row)}>
                   <For each={props.cols}>
-                    {(col) => {
-                      const v = col.value(row);
-                      return (
-                        <td class="tabular-nums" style={pinStyle(col, false)}>
-                          <Fixed width={col.width}>{col.cell ? col.cell(row) : (v ?? '–')}</Fixed>
-                        </td>
-                      );
-                    }}
+                    {(col) => (
+                      <td class="tabular-nums" style={pinStyle(col, false)}>
+                        <Fixed width={col.width}>{col.cell ? col.cell(row) : (col.value(row) ?? '–')}</Fixed>
+                      </td>
+                    )}
                   </For>
                 </tr>
               )}

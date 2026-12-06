@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, createMemo, createSignal, onCleanup, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { Map as MapView } from '@tpg-kit/map';
 import { useMapContext } from '@tpg-kit/map';
 import { MarkerLayer } from '@tpg-kit/map';
@@ -24,15 +24,17 @@ import { type ExplorerLayers, type ExplorerView, FINDER_COLOR, SUBMISSION_COLOR,
 /** Clicks that no marker layer consumed. Render AFTER the interactive layers. */
 function BareMapClicks(props: { onBare: () => void }) {
   const { map, isReady } = useMapContext();
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    const onClick = (e: maplibregl.MapMouseEvent) => {
-      if (!(e.originalEvent as { _layerHandled?: boolean })._layerHandled) props.onBare();
-    };
-    m.on('click', onClick);
-    onCleanup(() => m.off('click', onClick));
-  });
+  createEffect(
+    () => (isReady() ? map() : null),
+    (m) => {
+      if (!m) return;
+      const onClick = (e: maplibregl.MapMouseEvent) => {
+        if (!(e.originalEvent as { _layerHandled?: boolean })._layerHandled) props.onBare();
+      };
+      m.on('click', onClick);
+      return () => m.off('click', onClick);
+    },
+  );
   return null;
 }
 
@@ -273,6 +275,7 @@ export function ExplorerMap(props: ExplorerMapProps) {
       clickedPoint={clicked()}
       onContextMenuClose={() => setClicked(null)}
     >
+      {/* The layers of each view are written in the order they stack, lowest first. */}
       <Show when={props.view === 'round'}>
         <Show when={roundArcs().length > 0}>
           <BatchedArcLayer id="se-round-arcs" arcs={roundArcs()} width={1.8} resolution={36} />
@@ -291,7 +294,7 @@ export function ExplorerMap(props: ExplorerMapProps) {
         </Show>
         <NumberedMarkers markers={finderBadges()} />
         <Show when={props.layers.crowd && props.round.crowd}>
-          <MarkerLayer id="se-crowd" points={[coord(props.round.crowd!.ll)]} color={CROWD_COLOR} size={7} strokeWidth={2} />
+          {(crowd) => <MarkerLayer id="se-crowd" points={[coord(crowd().ll)]} color={CROWD_COLOR} size={7} strokeWidth={2} />}
         </Show>
         <PinLayer id="se-round-target" points={[target()]} color={TARGET_COLOR} />
       </Show>
@@ -326,12 +329,17 @@ export function ExplorerMap(props: ExplorerMapProps) {
         />
       </Show>
 
-      <BareMapClicks
-        onBare={() => {
-          setClicked(null);
-          props.onHighlight(null);
-        }}
-      />
+      {/* Under a <Show>, as the layers with a click of their own are: Solid makes what is under a <Show>
+          after its plain neighbours, and this listener has to be added after theirs, which mark a click as
+          taken before this one reads the mark. */}
+      <Show when={props.view}>
+        <BareMapClicks
+          onBare={() => {
+            setClicked(null);
+            props.onHighlight(null);
+          }}
+        />
+      </Show>
     </MapView>
   );
 }

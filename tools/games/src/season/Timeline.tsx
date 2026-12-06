@@ -177,7 +177,7 @@ export function Timeline(props: {
                 aria-label={c.aria}
                 aria-current={selected() ? 'true' : undefined}
                 title={`R${c.n} · ${c.label}`}
-                tabIndex={selected() ? 0 : -1}
+                tabindex={selected() ? 0 : -1}
                 onClick={() => props.onPick(c.n)}
                 class="group flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-[3px] rounded-sm pt-0.5 hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-yellow"
               >

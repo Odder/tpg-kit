@@ -2,7 +2,6 @@
 
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { A } from '@solidjs/router';
 import { FlagName } from '@tpg-kit/ui';
 import { continentColor } from '@tpg-kit/board';
 import { FINDER_COLOR } from '../state';
@@ -16,13 +15,13 @@ export interface StatsLinks {
 export function PlayerLink(props: { name: string; links: StatsLinks; aka?: string }) {
   return (
     <span class="inline-flex items-baseline gap-1.5 max-w-[9rem] sm:max-w-[13rem] min-w-0">
-      <A
+      <a
         href={props.links.player(props.name)}
         class="truncate text-text-primary font-medium hover:text-accent-yellow hover:underline underline-offset-2"
         title={props.aka ? `${props.name} (${props.aka})` : props.name}
       >
         <FlagName text={props.name} />
-      </A>
+      </a>
       <Show when={props.aka}>
         <span class="truncate text-[11px] text-text-muted hidden sm:inline">{props.aka}</span>
       </Show>
@@ -32,13 +31,13 @@ export function PlayerLink(props: { name: string; links: StatsLinks; aka?: strin
 
 export function RoundLink(props: { n: number; links: StatsLinks; label?: string }) {
   return (
-    <A
+    <a
       href={props.links.round(props.n)}
       class="font-semibold text-yellow-200 hover:underline underline-offset-2"
       title={props.label ? `Round ${props.n} · ${props.label} · open on the map` : `Round ${props.n} on the map`}
     >
       R{props.n}
-    </A>
+    </a>
   );
 }
 
