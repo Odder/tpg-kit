@@ -21,6 +21,8 @@ export type {
 } from './ContextMenu';
 export { LayerIcons, type LayerChild, type LayerOption, type LayerSubSetting, MapDisplayOptions, type SettingOption } from './MapDisplayOptions';
 export * from './layers';
+// For a tool's own component that adds MapLibre layers itself: its place among the layers above.
+export { createLayerPlace, type LayerPlace } from './place';
 export { DraggableMarker } from './DraggableMarker';
 export { MapZoomProbe } from './MapZoomProbe';
 export { ShardedPointLayer, type PointLayerApi, type PointPatch, type PointSource } from './layers/ShardedPointLayer';

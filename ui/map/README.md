@@ -16,8 +16,8 @@ an app.
 
 | Entry | Holds |
 |---|---|
-| `.` (`src/index.ts`) | the components, their types, `MapSettingsProvider`/`useMapSettings` and the settings' types |
-| `./mock` (`src/mock/index.ts`) | `createMockMapSettings()` and `DEFAULT_MAP_THEME`, for the gallery and the tests. `.` never loads it |
+| `.` (`src/index.ts`) | the components, their types, `MapSettingsProvider`/`useMapSettings` and the settings' types, and `createLayerPlace` for a tool's own layer (below) |
+| `./mock` (`src/mock/index.ts`) | `createMockMapSettings()` and `DEFAULT_MAP_THEME`, for the gallery and the tests, and the stand-in `createLayerPlace`. `.` never loads it |
 | `./map.css` (`src/map.css`) | the site's overrides of MapLibre's own CSS |
 | `./gallery` (`src/gallery.tsx`) | the components' gallery entries (`gallery: GalleryEntry[]`), which [`tools/gallery`](../../tools/gallery/README.md) renders: each on a live `<Map>` with fresh mock settings, at most three states a component. ContextMenu and MapTools show through `<Map>`'s states (a right-click, a measurement); the radius states run the radius service on the main thread. `.` never loads it; `src/gallery.test.ts` checks every component has one |
 
@@ -83,6 +83,10 @@ control.setUnit('km'); control.setMapTheme({ colorA: '#101010' }); control.maps(
   microtask later, [docs/solid.md](../../docs/solid.md#a-write-shows-at-the-next-flush)).
 - The distance functions are `@tpg-kit/geo`'s with the mock's unit and precision, as the shell's
   are. `src/mock/mock.test.ts` pins every member.
+- **`createLayerPlace`** there is the stand-in for the one `.` exports, for a test that puts its
+  own module in @tpg-kit/map's place: that module exports it under the same name
+  (`export { createLayerPlace } from '@tpg-kit/map/mock'`). It has the same shape and does no
+  placing: `add` calls `m.addLayer(layer)` and asks the map nothing else.
 
 ## What a site supplies
 
@@ -176,6 +180,14 @@ Every layer has the same shape ([docs/solid.md](../../docs/solid.md#effects-have
   that's on the map is never moved, so rows of a keyed `<For>` that swap places keep their
   stacking until the style next reloads; and `DistanceFieldLayer` takes no part, it goes under the
   basemap's labels, below every layer here. `src/stacking.test.tsx` holds all of this.
+- **A tool's own layer takes its place the same way.** A page that only writes this package's
+  layers needs nothing. A tool's component that calls `m.addLayer` itself, written among other
+  layers, imports `createLayerPlace` from `@tpg-kit/map`: `const place = createLayerPlace()` in its
+  setup, `place.add(m, layer)` where it called `m.addLayer(layer)`, and `return place.mark` where
+  it returned `null` (among whatever else it returns, where its layers belong). Without it the
+  tool's layer goes on top whenever its effect runs, and no layer written before it goes under
+  it. Not for HTML markers, nor for a layer that says itself where it goes. The Host tool's
+  Street View cone is the worked example (`tools/host/src/host/ReviewStreetViewCone.tsx`).
 - **What only making the layer uses** (a dash array, whether there's a click handler, an opacity
   that's only in the layer's spec) is read in `compute` only until the layer is made (`make`, behind
   the `made` flag `apply` keeps), so a later change to it re-runs nothing.

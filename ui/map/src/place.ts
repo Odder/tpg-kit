@@ -31,7 +31,23 @@ export interface LayerPlace {
   add(m: maplibregl.Map, layer: maplibregl.AddLayerObject): void;
 }
 
-/** A layer component's place among the layers around it. Made once, in the component's setup. */
+/**
+ * A layer component's place among the layers around it. Made once, in the component's setup.
+ *
+ * Every layer in this package has one, so a page that only writes those needs nothing. A tool
+ * needs it for a component of its own that calls `m.addLayer` itself and is written among other
+ * layers: without it that layer goes on top whenever its effect happens to run, and no layer
+ * written before it goes under it.
+ *
+ *   const place = createLayerPlace();           // in the component's setup
+ *   place.add(m, { id, type, source, paint });  // where it called m.addLayer(...)
+ *   return place.mark;                          // where it returned null
+ *
+ * A component that returns other things too puts the mark among them, where its layers belong
+ * (`<>{place.mark}…</>`). All the layers one place adds stay together, in the order they're added.
+ * It isn't for HTML markers (they're above the map's own drawing), nor for a layer that says
+ * itself where it goes, as one put under the basemap's labels does.
+ */
 export function createLayerPlace(): LayerPlace {
   const mark = document.createTextNode('');
 

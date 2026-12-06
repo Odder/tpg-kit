@@ -6,9 +6,10 @@
 // arrives later; that nothing is made more often for it; and what it doesn't do (a row that moves).
 import { type JSX, render } from '@solidjs/web';
 import type * as maplibregl from 'maplibre-gl';
-import { createMemo, createSignal, flush, For, Match, Show, Switch } from 'solid-js';
+import { createEffect, createMemo, createSignal, flush, For, Match, Show, Switch } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeMap, maps, resetTrace, trace } from './fake-maplibre.test-utils';
+import { createLayerPlace } from './index';
 import {
   ArcLayer,
   BatchedArcLayer,
@@ -22,7 +23,7 @@ import {
 } from './layers';
 import { type PointLayerApi, ShardedPointLayer } from './layers/ShardedPointLayer';
 import { Map as MapComponent } from './Map';
-import { MapProvider } from './MapContext';
+import { MapProvider, useMapContext } from './MapContext';
 import { createMockMapSettings } from './mock';
 import { MapSettingsProvider } from './settings';
 
@@ -352,6 +353,51 @@ describe('the layers under a MapProvider, on a map that is ready as they mount',
     expect(map.order).toEqual(['s-lyr-0', 'top-layer']);
     unmount();
     vi.unstubAllGlobals();
+  });
+
+  it('a tool’s own component that adds its layers through createLayerPlace stands where it is written', () => {
+    /** As a tool writes one: it calls the map itself, through the place the package exports. */
+    function OwnLayer(props: { id: string }) {
+      const { map, isReady } = useMapContext();
+      const place = createLayerPlace();
+      createEffect(
+        () => {
+          const m = map();
+          return m && isReady() ? { m, id: props.id } : null;
+        },
+        (next) => {
+          if (!next || next.m.getSource(`${next.id}-source`)) return;
+          next.m.addSource(`${next.id}-source`, { type: 'geojson', data: area });
+          place.add(next.m, { id: `${next.id}-fill`, type: 'fill', source: `${next.id}-source` });
+          place.add(next.m, { id: `${next.id}-line`, type: 'line', source: `${next.id}-source` });
+        },
+      );
+      return place.mark;
+    }
+    const [own, setOwn] = createSignal(false);
+    const [late, setLate] = createSignal(false);
+    const { map, unmount } = mount(() => (
+      <>
+        <MarkerLayer id="a" points={pts} color="#101010" />
+        <Show when={late()}>
+          <MarkerLayer id="late" points={pts} color="#101010" />
+        </Show>
+        <Show when={own()}>
+          <OwnLayer id="own" />
+        </Show>
+        <MarkerLayer id="z" points={pts} color="#101010" />
+      </>
+    ));
+    expect(map.order).toEqual(['a-layer', 'z-layer']);
+    // its two layers go under the layer written after it, together and in the order it adds them
+    setOwn(true);
+    flush();
+    expect(map.order).toEqual(['a-layer', 'own-fill', 'own-line', 'z-layer']);
+    // and a layer written before it, arriving after it, goes under it
+    setLate(true);
+    flush();
+    expect(map.order).toEqual(['a-layer', 'late-layer', 'own-fill', 'own-line', 'z-layer']);
+    unmount();
   });
 
   it('two maps on a page with the same layers: each layer finds its place on its own map', () => {

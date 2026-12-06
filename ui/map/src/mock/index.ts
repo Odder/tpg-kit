@@ -3,11 +3,14 @@
 // template); the distance functions are @tpg-kit/geo's with the mock's unit and precision, as the
 // shell's are. Nothing
 // here is read from the page: storage is an in-memory map unless a test passes its own.
+//
+// And createLayerPlace, the stand-in for the one `.` exports, for a test that replaces the whole package.
 import { convertDistance, type DistanceUnit, formatDistance, getDistanceUnitLabel, kmFromDisplay, type PrecisionMode } from '@tpg-kit/geo';
 import { DEFAULT_TPG_TEMPLATE } from '@tpg-kit/import';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 import type * as maplibregl from 'maplibre-gl';
 import { createSignal, flush } from 'solid-js';
+import type { LayerPlace } from '../place';
 import type { MapSettings, MapStorage, MapTheme } from '../settings';
 
 const theme = THEMES[DEFAULT_THEME];
@@ -114,4 +117,15 @@ export function createMockMapSettings(options: MockMapSettingsOptions = {}): { s
       maps: () => [...maps],
     },
   };
+}
+
+/**
+ * `createLayerPlace` for a test that puts stand-ins in @tpg-kit/map's place: a tool's own layer
+ * component imports it from there, so the stand-in module exports this one under the same name
+ * (`export { createLayerPlace } from '@tpg-kit/map/mock'`). The same shape, and no placing: `add`
+ * calls `m.addLayer(layer)` and asks the map nothing else, so the layer goes on top and a stand-in
+ * map needs no more than it did. A test of the stacking itself uses the real one.
+ */
+export function createLayerPlace(): LayerPlace {
+  return { mark: document.createTextNode(''), add: (m, layer) => void m.addLayer(layer) };
 }
