@@ -138,6 +138,15 @@ strength runs. The field strength's last run is kept per board in IndexedDB by
   tracker's filters and podium, and Head to head's pickers, record, odds and territory. The board's
   cases keep the four tabs at their placeholders (`placeholders.test-utils.tsx`), so its goldens stay
   as recorded.
+- **Loading.** Over the mock every request answers within the page's first turn, so a golden's first
+  frame is the board already loaded. `loading.test.tsx` gives the mock's network a latency and reads the
+  page before the answers, between them and after: the loading line for a board on its way, one that
+  isn't there and one that fails, the line again behind Retry and a sign-in, and for another board's
+  link followed in place; the round in play folding in, a look that changes nothing (the same rows on
+  the page), a post landing, a look that fails and one the Worker refuses, a republish and one that
+  can't be read, and a board that stops being live. It holds the Rules tab's renderer and the 5K
+  tracker's place lookup itself: the line or the list without places, then the answer, and a failure
+  of each (a warning, and the page stays).
 - `board.links.test.tsx` plays the draw links on a site without the verifier, and a demo slug off a
   dev build. `scoring-options.test.ts` checks `BOARD_SCORING`. `scoring-tab.geocoder.test.tsx` sets
   the geocoder's readiness, which the cases never load: the sandbox scores again once it's ready.
@@ -146,8 +155,9 @@ strength runs. The field strength's last run is kept per board in IndexedDB by
 
 ### Known limits
 
-- The page loads its board once, when it mounts: a link to another board that the
-  router handles in place (same route) keeps the board on screen, and signing in looks again only
-  after the Worker refused (members only), not after "not found".
+- The page is made for its slug: a link to another board that the router handles in place (same
+  route) starts over with that board. Signing in looks again only after the Worker refused (members
+  only), not after "not found". A republished board that can't be read when a look finds it isn't
+  asked for again until the next publish.
 - The mock's own Fair Draw contract pins the generation algorithm v5 (packages/fairdraw README); the
   reveal case stores the same draw pinned to v4.

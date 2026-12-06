@@ -2,9 +2,9 @@
 // router with the board's route over a fresh world (boards.world.test-utils.ts), and finding things
 // the way a person does, by their words. A case file uses only DOM events, the world and these; the
 // equivalence tests play them on the page.
-import { createMemoryHistory, MemoryRouter, Route } from '@solidjs/router';
+import { createRouter, memoryHistory } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
-import { ErrorBoundary, onCleanup } from 'solid-js';
+import { Errored, onCleanup } from 'solid-js';
 import type { Case, Log, Run, Step } from '../../../tooling/vitest/equiv.test-utils';
 import { fireLong, install, newDrawings, newRequests, quietly, type Setup, settle, type World } from './boards.world.test-utils';
 import { newTrace } from './map-probe.test-utils';
@@ -24,7 +24,9 @@ export interface Kit {
 
 /** Where the router is, for a step that logs it, and how a step moves it. */
 let where: () => string = () => '';
-let goTo: (url: string) => void = () => {};
+let goToUrl: (url: string) => void = () => {};
+/** The running case's router goes to a URL (a link from elsewhere, the back button). */
+export const goTo = (url: string): void => goToUrl(url);
 export const logLocation = (name = 'where the page is'): Step => ({ name, act: (log: Log) => log(`location ${where()}`) });
 export const logTitle = (): Step => ({ name: 'the title', act: (log) => log(`document.title ${document.title}`) });
 
@@ -32,9 +34,9 @@ export const logTitle = (): Step => ({ name: 'the title', act: (log) => log(`doc
 const Elsewhere = () => <div data-probe="elsewhere">{where()}</div>;
 
 /**
- * A case: the board's route (the manifest's) in a router at the case's URL, over the case's world.
- * Its first step, "open", lets the page start (its reads answered, held timers fired). A page that
- * throws shows its error in the case's own boundary.
+ * A case: the board's route (the manifest's) in a router at the case's URL, over the case's world,
+ * one router a case. Its first step, "open", lets the page start (its reads answered, held timers
+ * fired). A page that throws shows its error in the case's own boundary.
  */
 export function pageCase(k: Kit, id: string, setup: Setup, steps: (world: () => World) => Step[], extra: Partial<Case> = {}): Case {
   let world: World | null = null;
@@ -45,22 +47,24 @@ export function pageCase(k: Kit, id: string, setup: Setup, steps: (world: () => 
       const installed = install(setup, log);
       world = installed.world;
       onCleanup(() => installed.restore());
-      const history = createMemoryHistory();
-      history.set({ value: setup.url, replace: true, scroll: false });
+      const history = memoryHistory(setup.url);
       where = () => history.get();
-      goTo = (url) => history.set({ value: url, scroll: false });
+      goToUrl = (url) => history.set({ value: url, scroll: false });
+      const Router = createRouter({
+        routes: [
+          { path: '/leaderboard/:slug/:tab?/:sub?', component: k.Leaderboard },
+          { path: '*all', component: Elsewhere },
+        ],
+        history,
+      });
       return (
-        <MemoryRouter
-          history={history}
-          root={(p) => (
+        <Router>
+          {(p) => (
             <k.Frame>
-              <ErrorBoundary fallback={(e) => <div data-probe="error">{String(e)}</div>}>{p.children}</ErrorBoundary>
+              <Errored fallback={(e) => <div data-probe="error">{String(e())}</div>}>{p.children}</Errored>
             </k.Frame>
           )}
-        >
-          <Route path="/leaderboard/:slug/:tab?/:sub?" component={k.Leaderboard} />
-          <Route path="*" component={Elsewhere} />
-        </MemoryRouter>
+        </Router>
       );
     },
     steps: [step('open', () => {}), ...steps(() => world!)],

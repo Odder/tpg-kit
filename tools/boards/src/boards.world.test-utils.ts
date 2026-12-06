@@ -24,7 +24,7 @@ import { CAST, type CastKey, createMockApi, MOCK_EPOCH, MOCK_LIVE, MOCK_URLS, ty
 import type { Coordinate, Point } from '@tpg-kit/geo';
 import type { User } from '@tpg-kit/import';
 import { type AnyStandings, DEFAULT_FORMULA, type StandingsRow } from '@tpg-kit/scoring';
-import { createSignal } from 'solid-js';
+import { type Accessor, createSignal } from 'solid-js';
 import type { Log } from '../../../tooling/vitest/equiv.test-utils';
 import LAND_INDEX from '../../../packages/geodata/data/geocoding/land/index.json';
 import { resetProbe } from './map-probe.test-utils';
@@ -55,6 +55,9 @@ export interface World {
   log: Log;
   api: ApiClient;
   control: MockControl;
+  /** Who's signed in, and the session's access token: the case's own signals, made with its world. */
+  session: Accessor<CommunitySessionUser | null>;
+  token: Accessor<string | null>;
   /** Sign the session in as someone (a cast key), or out (null), as the page would see it. */
   signIn(who: CastKey | null): void;
 }
@@ -94,13 +97,14 @@ export const getContract = (code: string) => w().api.fairdraw.get(code);
 
 // ─── the session ───
 
-const [session, setSession] = createSignal<CommunitySessionUser | null>(null);
-const [token, setToken] = createSignal<string | null>(null);
+// The session is the case's (install() makes its signals with the world, signed in as the case
+// says): nobody between cases.
+const session = () => current.world?.session() ?? null;
 
 export const currentUser = () => session();
 export const isAuthenticated = () => session() !== null;
 /** The session's access token: it changes when someone signs in or out (the board looks again). */
-export const accessToken = () => token();
+export const accessToken = () => current.world?.token() ?? null;
 export const authError = () => null;
 /** The user's servers are known: signed in with the `guilds` scope. */
 export const hasGuildData = () => !!Object.values(CAST).find((u) => u.id === session()?.discord_id)?.guildsScope;
@@ -474,11 +478,18 @@ export function install(setup: Setup, log: Log): { world: World; restore: () => 
   const { api, control } = createMockApi({ origin: MOCK_URLS.origin, storage: localStorage });
   setup.edit?.(control);
   requestsSeen = 0;
+  // The session's signals start as the case opens (a write here, while the page is being set up,
+  // would be one from an owned scope); a step signs someone else in with signIn.
+  const opensAs = setup.who ?? null;
+  const [session, setSession] = createSignal<CommunitySessionUser | null>(opensAs ? asSession(opensAs) : null);
+  const [token, setToken] = createSignal<string | null>(opensAs ? control.signIn(opensAs) : null);
   const world: World = {
     setup,
     log,
     api,
     control,
+    session,
+    token,
     signIn(who) {
       if (who) {
         setToken(control.signIn(who));
@@ -492,12 +503,9 @@ export function install(setup: Setup, log: Log): { world: World; restore: () => 
   };
   current.world = world;
   isUsingMockBackend = setup.backend === 'mock';
-  world.signIn(setup.who ?? null);
   restores.push(() => {
     current.world = null;
     isUsingMockBackend = false;
-    setSession(null);
-    setToken(null);
   });
 
   // Numbers and times in en-US and UTC, whatever the machine's locale.
@@ -702,6 +710,16 @@ export async function settle(): Promise<void> {
     next.fn();
   }
   throw new Error('the page never settled');
+}
+
+/**
+ * Fires the short timers held now, and none that follow: with a latency on the mock's network (a held
+ * timer a request), the requests on their way answer, and whatever they lead to is held in its turn.
+ */
+export function release(): void {
+  const short = held.filter((h) => h.delay < LONG_MS);
+  for (const h of short) held.splice(held.indexOf(h), 1);
+  for (const h of short) h.fn();
 }
 
 /** A few macrotasks, without firing a held timer: the page as it is before a delay runs out. */

@@ -5,6 +5,7 @@
 import type { Readable } from '@tpg-kit/base';
 import { geocoderReady } from '@tpg-kit/geocoder';
 import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 import { SCORED } from './board.cases.test-utils';
 import { scoredBoard } from './boards.world.test-utils';
@@ -41,6 +42,8 @@ describe("the Scoring tab's sandbox and the geocoder", () => {
       await Promise.resolve();
       expect(scorings.n).toBe(before);
       (geocoderReady as Readable<boolean> & { set(v: boolean): void }).set(true);
+      // the write shows, and the sandbox scores again, at Solid's next flush
+      flush();
       expect(scorings.n).toBe(before + 1);
     } finally {
       dispose();

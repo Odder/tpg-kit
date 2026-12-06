@@ -8,7 +8,7 @@
 import { breakdownFor, type LeaderboardSnapshot } from '@tpg-kit/board';
 import { signed } from '@tpg-kit/scoring';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { fromGoldens, type Goldens, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
+import { fromGoldens, type Goldens, goldenRecorder, RECORDED_WITH_ROUTER, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
 import goldenFile from './__fixtures__/tabs-goldens.json';
 import { GAUNTLET, LAND, SCORED } from './board.cases.test-utils';
 import { ATLAS, tabCases } from './board.tabs.cases.test-utils';
@@ -44,7 +44,11 @@ beforeAll(async () => {
 });
 
 onTheTestSite([VERIFY]);
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/tabs-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/tabs-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH_ROUTER,
+});
 equivalence(goldens, all, recorder);
 
 /** A case's DOM after a step, as the golden holds it. */
