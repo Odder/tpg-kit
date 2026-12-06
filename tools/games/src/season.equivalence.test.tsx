@@ -7,7 +7,7 @@
 // person by handle (D24), and "Download everything" fetches the files with the site's fetch (siteFetch(),
 // the rule for site data).
 import { describe, expect, it, vi } from 'vitest';
-import { fromGoldens, type Goldens, play, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
+import { fromGoldens, type Goldens, goldenRecorder, play, RECORDED_WITH_ROUTER, RUNS, recording } from '../../../tooling/vitest/equiv.test-utils';
 import goldenFile from './__fixtures__/season-goldens.json';
 import { grouped } from './cases.test-utils';
 import { CHANNELS, equivalence, onTheTestSite, portKit } from './equivalence.test-utils';
@@ -26,7 +26,11 @@ const goldens = goldenFile as unknown as Goldens;
 const all = seasonCases(portKit({ SeasonExplorer, SeasonStats }));
 
 onTheTestSite([]);
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/season-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/season-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH_ROUTER,
+});
 equivalence(goldens, all, recorder);
 
 describe.skipIf(recording())("the Speed column's tooltip (D24): the host, not a person's handle", () => {

@@ -40,6 +40,32 @@ derivations `@tpg-kit/board's`:
 /admin reads who is an admin from the Worker: the page renders the queue, the Worker refuses anyone
 else (403, "isn't on the admin list").
 
+### Loading and failing
+
+Every request is an async memo ([docs/solid.md](../../docs/solid.md#async-is-a-computation-and-loading-is-a-boundary)),
+and where a page shows something while it waits, a `<Loading>` covers exactly that piece:
+
+- **The overview.** The official cards are one boundary (three skeletons) for the games and every card's
+  summary, player count and submission status. A community card is a skeleton until its snapshot is in;
+  the list of boards is the last directory answer at once, then the fresh one. My games is one boundary
+  around its whole list (the official group with its skeletons) for everything it filters by.
+- **A game, a player.** One boundary a page, "Loading game…" and "Loading player…", shown again for another
+  game or player. The live map's field, the names, a player's rounds and the sheets' points fill in.
+- **A season.** The page opens at once with what it has, and its names, rounds and live strip fill in. Two
+  boundaries in the list: the standings behind their progress, a round behind "Loading round…", each shown
+  again when its input changes. The map keeps the last round's field until the next lands.
+- **The explorer and the stat book.** "Loading the season…" around the page, "Loading the file list…"
+  under the Downloads' head.
+- **/admin.** Nothing under the header until the queue is in. After an action the list stays while the
+  queue is asked again.
+
+A request that fails never breaks its page. Where a line is written for it, the line shows: "Couldn't load
+games right now. Try again in a moment.", "This season could not be loaded.", "The file list didn't load.",
+/admin's two. Everywhere else the failure is caught where the request is made, warned about in the console
+(`[games] …`) and read as nothing loaded: a game or a player that fails leaves its page empty, standings
+read as "No standings yet for this season.", a round as "No submissions for this round yet.", and a card
+stays a skeleton.
+
 ### Stored keys
 
 None of the pages' own, as the goldens confirm. Two kinds of keys are written on their behalf: the
@@ -60,7 +86,12 @@ last directory answer (`tpg_games_directory_cache`, `@tpg-kit/client`'s). The Ga
   their folds; the explorer's round, player and season views, its timeline and play; the stat book's
   sections, sorting, filters, CSVs and downloads; /admin signed out (on the Worker and on the mock), as
   a non-admin, as the admin with the directory's requests and each action, and when a call fails. The
-  map is a probe (`src/map-probe.test-utils.tsx`) over ui/map's recording MapLibre fake.
+  map is a probe (`src/map-probe.test-utils.tsx`) over ui/map's recording MapLibre fake: the layers are
+  @tpg-kit/map's own, so the recordings hold the order they're added in, which is how they stack.
+- **Loading.** Over the mock every request answers within the page's first turn, so a golden's first
+  frame is the page already loaded. `loading.test.tsx` gives the mock's network a latency and reads each
+  page before the answers, between them and after: the skeletons, lines and progress above, what stays
+  on screen while a new answer loads, and what a failure leaves.
 - **D24.** The tests pin the dev sign-in as the cast's admin and the Speed tooltip's "the host".
 - **Links.** `pages.links.test.tsx` plays the board's links on a site without the boards. The flag's
   test opens the Analyse links with `analysisLinks` on.
@@ -70,5 +101,5 @@ last directory answer (`tpg_games_directory_cache`, `@tpg-kit/client`'s). The Ga
 
 - On a mock site the season's single-file download links point at the mock's Worker
   (`https://api.example.invalid/…`), which a browser can't open; "Download everything" works there.
-- An errored read the pages don't catch (the official API down on the overview, an unreadable round's
-  submissions) breaks the page; the tests show it in their own boundary.
+- A game, a player, a season's standings or a round that fails to load has no line of its own: the
+  console has the warning, the page reads as empty (Loading and failing, above).

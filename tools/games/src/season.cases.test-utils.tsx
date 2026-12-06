@@ -3,6 +3,7 @@
 // synthetic season under the explorer's id (@tpg-kit/client/mock's MOCK_EXPLORER_SEASON: the cast's
 // six players over five rounds, a tiebreak in round 2, a 5K in round 3, nobody finding round 4) and
 // its five downloads.
+import { flush } from 'solid-js';
 import type { Case } from '../../../tooling/vitest/equiv.test-utils';
 import { button, find, type Kit, keyOn, link, logLocation, logTitle, now, one, pageCase, press, step, switchFor } from './cases.test-utils';
 import { tickIntervals } from './games.world.test-utils';
@@ -10,8 +11,10 @@ import { clickFeature } from './map-probe.test-utils';
 
 const BASE = '/games/mystery-gauntlet-season-1';
 const column = (n: number) => one(`button[title^="R${n} · "]`);
+/** Open the player picker, then pick: two clicks, and the list is there at Solid's flush after the first. */
 const pick = (name: string) => {
   press(one('button.lb-combo-trigger'));
+  flush();
   press(find('button.lb-combo-opt', name, { prefix: true }));
 };
 const nav = (label: string) => find('nav[aria-label="Stat book"] a', label, { prefix: true });

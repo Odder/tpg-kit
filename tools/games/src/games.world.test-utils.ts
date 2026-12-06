@@ -33,6 +33,8 @@ export interface World {
   api: ApiClient;
   control: MockControl;
   user: () => CommunitySessionUser | null;
+  /** The alias map's names for the signed-in user. */
+  aliases: () => string[];
   /** Sign the session in as someone (a cast key), or out (null), as the page would see it. */
   signIn(who: CastKey | null): void;
 }
@@ -94,8 +96,11 @@ export const loadSeason = (id: string) => w().api.seasons.load(id);
 export const loadDownloads = (id: string) => w().api.seasons.downloads(id);
 
 // ─── the session ───
+//
+// The session and the aliases are signals of the case's world, made with what the case starts from: a
+// case's set-up runs while its page mounts, where Solid 2 takes no write. Between cases there is nobody.
 
-const [session, setSession] = createSignal<CommunitySessionUser | null>(null);
+const session = (): CommunitySessionUser | null => current.world?.user() ?? null;
 const castOf = (id: string | undefined) => Object.values(CAST).find((u) => u.id === id);
 
 export const currentUser = () => session();
@@ -123,8 +128,7 @@ const asSession = (key: CastKey): CommunitySessionUser => {
   return { discord_id: u.id, username: u.username, global_name: u.global_name, avatar: u.avatar };
 };
 
-const [aliases, setAliases] = createSignal<string[]>([]);
-export const myAliases = () => aliases();
+export const myAliases = () => current.world?.aliases() ?? [];
 
 // ─── the case ───
 
@@ -149,31 +153,33 @@ export function install(setup: Setup, log: Log): { world: World; restore: () => 
   const { api, control } = createMockApi({ origin: MOCK_URLS.origin, storage: localStorage });
   setup.edit?.(control);
   requestsSeen = 0;
+  const who = setup.who ?? null;
+  const [user, setUser] = createSignal<CommunitySessionUser | null>(who ? asSession(who) : null);
+  const [aliases] = createSignal(setup.aliases ?? []);
+  if (who) control.signIn(who);
+  else control.signOut();
   const world: World = {
     setup,
     log,
     api,
     control,
-    user: session,
-    signIn(who) {
-      if (who) {
-        control.signIn(who);
-        setSession(asSession(who));
+    user,
+    aliases,
+    signIn(next) {
+      if (next) {
+        control.signIn(next);
+        setUser(asSession(next));
       } else {
         control.signOut();
-        setSession(null);
+        setUser(null);
       }
     },
   };
   current.world = world;
   isUsingMockBackend = setup.backend === 'mock';
-  setAliases(setup.aliases ?? []);
-  world.signIn(setup.who ?? null);
   restores.push(() => {
     current.world = null;
     isUsingMockBackend = false;
-    setSession(null);
-    setAliases([]);
   });
 
   // Numbers and times in en-US and UTC, whatever the machine's locale.
@@ -319,6 +325,14 @@ export async function settle(): Promise<void> {
     next.fn();
   }
   throw new Error('the page never settled');
+}
+
+/**
+ * Fires the timers held now, and none that follow: with a latency on the mock's network (a held timer a
+ * request), the requests on their way answer, and whatever they lead to is held in its turn.
+ */
+export function release(): void {
+  for (const h of held.splice(0)) h.fn();
 }
 
 /** A few macrotasks, without firing a held timer: the page as it is before a delay runs out. */
