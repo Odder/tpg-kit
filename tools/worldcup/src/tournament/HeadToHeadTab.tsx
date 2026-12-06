@@ -176,11 +176,16 @@ export function HeadToHeadTab(props: HeadToHeadProps) {
       style={{ color }}
     >
       <For each={props.bracket()?.participants ?? []}>
-        {(p, i) => (
-          <option value={i()} selected={i() === value()}>
-            {p.seed}. {p.name}
-          </option>
-        )}
+        {(p, i) => {
+          // Each option's own "am I the pick": a new pick writes the two options it touches, where every
+          // option wrote its unchanged state again, over whichever one the browser had fallen back to.
+          const picked = createMemo(() => i() === value());
+          return (
+            <option value={i()} selected={picked()}>
+              {p.seed}. {p.name}
+            </option>
+          );
+        }}
       </For>
     </select>
   );

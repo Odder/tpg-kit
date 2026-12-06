@@ -208,25 +208,26 @@ export function WinMap(props: { seeds: Accessor<Coordinate[]>; perSeed: Accessor
   const W = 1000;
   const H = 500;
 
-  createEffect(() => {
-    const seeds = props.seeds();
-    const outcomes = props.perSeed();
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.fillStyle = '#0f0f1a';
-    ctx.fillRect(0, 0, W, H);
-    if (!outcomes) return;
-    const colors = [COLOR_A, COLOR_DRAW, COLOR_B];
-    const n = Math.min(seeds.length, outcomes.length);
-    for (let i = 0; i < n; i++) {
-      const s = seeds[i];
-      const x = ((s.lng + 180) / 360) * W;
-      const y = ((90 - s.lat) / 180) * H;
-      ctx.fillStyle = colors[outcomes[i]];
-      ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
-    }
-  });
+  createEffect(
+    () => ({ seeds: props.seeds(), outcomes: props.perSeed() }),
+    ({ seeds, outcomes }) => {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.fillStyle = '#0f0f1a';
+      ctx.fillRect(0, 0, W, H);
+      if (!outcomes) return;
+      const colors = [COLOR_A, COLOR_DRAW, COLOR_B];
+      const n = Math.min(seeds.length, outcomes.length);
+      for (let i = 0; i < n; i++) {
+        const s = seeds[i];
+        const x = ((s.lng + 180) / 360) * W;
+        const y = ((90 - s.lat) / 180) * H;
+        ctx.fillStyle = colors[outcomes[i]];
+        ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+      }
+    },
+  );
 
   return <canvas ref={canvas} width={W} height={H} class="w-full rounded-lg border border-white/10" style={{ 'aspect-ratio': '2 / 1' }} />;
 }

@@ -251,8 +251,7 @@ export function OverviewTab(props: TTViewProps) {
                 <For each={contenders().slice(0, 10)}>
                   {(c, i) => (
                     <tr
-                      class="hover:bg-white/[0.03] transition-colors"
-                      classList={{ 'bg-accent-blue/10': props.me()?.index === c.index }}
+                      class={['hover:bg-white/[0.03] transition-colors', { 'bg-accent-blue/10': props.me()?.index === c.index }]}
                     >
                       <td class="py-1.5 px-2 text-right font-mono text-text-muted">{i() + 1}</td>
                       <td class="py-1.5 px-2">

@@ -140,8 +140,7 @@ export function PlayersTab(props: PlayersTabProps) {
               <For each={sorted()}>
                 {(row) => (
                   <tr
-                    class="hover:bg-white/[0.03] transition-colors cursor-pointer"
-                    classList={{ 'bg-accent-blue/10': props.me()?.index === row.index }}
+                    class={['hover:bg-white/[0.03] transition-colors cursor-pointer', { 'bg-accent-blue/10': props.me()?.index === row.index }]}
                     onClick={() => props.nav.toPlayer(row.index)}
                     title="Open their profile"
                   >
@@ -161,12 +160,14 @@ export function PlayersTab(props: PlayersTabProps) {
                     </td>
                     <td class="py-1.5 px-2 text-right font-mono tabular-nums text-text-secondary">#{row.power}</td>
                     <td
-                      class="py-1.5 px-2 text-right font-mono tabular-nums"
-                      classList={{
-                        'text-accent-green': row.seedGap > 4,
-                        'text-accent-red': row.seedGap < -4,
-                        'text-text-muted': Math.abs(row.seedGap) <= 4,
-                      }}
+                      class={[
+                        'py-1.5 px-2 text-right font-mono tabular-nums',
+                        {
+                          'text-accent-green': row.seedGap > 4,
+                          'text-accent-red': row.seedGap < -4,
+                          'text-text-muted': Math.abs(row.seedGap) <= 4,
+                        },
+                      ]}
                     >
                       {fmtSigned(row.seedGap)}
                     </td>
@@ -183,7 +184,7 @@ export function PlayersTab(props: PlayersTabProps) {
                     <td class="py-1.5 px-2 text-right font-mono tabular-nums text-[10px]">
                       <Show when={row.luck !== null && row.hasData} fallback={<span class="text-text-muted">—</span>}>
                         <span
-                          classList={{
+                          class={{
                             'text-accent-green': row.luck! >= 0.75,
                             'text-accent-red': row.luck! <= 0.25,
                             'text-text-muted': row.luck! > 0.25 && row.luck! < 0.75,
@@ -197,7 +198,7 @@ export function PlayersTab(props: PlayersTabProps) {
                       <td class="py-1.5 px-2 text-right font-mono tabular-nums">
                         <Show when={row.formDelta !== null} fallback={<span class="text-text-muted">—</span>}>
                           <span
-                            classList={{
+                            class={{
                               'text-accent-green': row.formDelta! > 0.15,
                               'text-accent-red': row.formDelta! < -0.15,
                               'text-text-muted': Math.abs(row.formDelta!) <= 0.15,

@@ -175,8 +175,7 @@ export function MatchesTab(props: MatchesTabProps) {
                 <For each={filtered()}>
                   {(row) => (
                     <tr
-                      class="hover:bg-white/[0.03] transition-colors cursor-pointer"
-                      classList={{ 'bg-accent-blue/10': props.focusMatch() === row.match.id }}
+                      class={['hover:bg-white/[0.03] transition-colors cursor-pointer', { 'bg-accent-blue/10': props.focusMatch() === row.match.id }]}
                       onClick={() => props.nav.toMatch(row.match.id)}
                       title="Open the matchup"
                     >

@@ -45,15 +45,19 @@ export function BracketTab(props: BracketTabProps) {
 
   // Tracing a player is useless if you then have to hunt for their quarter —
   // bring it on screen.
-  createEffect(() => {
-    const b = props.bracket();
-    const idx = props.highlight();
-    if (!b || idx === null) return;
-    const pid = b.participants[idx]?.id;
-    const quarter = b.quadrants.findIndex((q) => q.participants.some((p) => p.id === pid));
-    if (quarter < 0) return;
-    queueMicrotask(() => quarterEls[quarter]?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  });
+  createEffect(
+    () => {
+      const b = props.bracket();
+      const idx = props.highlight();
+      if (!b || idx === null) return -1;
+      const pid = b.participants[idx]?.id;
+      return b.quadrants.findIndex((q) => q.participants.some((p) => p.id === pid));
+    },
+    (quarter) => {
+      if (quarter < 0) return;
+      queueMicrotask(() => quarterEls[quarter]?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    },
+  );
 
   return (
     <div class="space-y-4">
@@ -263,13 +267,15 @@ function MatchBox(props: { match: TMatch; bracket: Bracket; forecast: Forecast; 
 
   return (
     <div
-      class="tt-box p-1.5 cursor-pointer"
-      classList={{
-        'tt-box-done': props.match.state === 'complete',
-        'tt-box-open': ready(),
-        'tt-box-path': props.onPath,
-        'tt-box-final': props.final,
-      }}
+      class={[
+        'tt-box p-1.5 cursor-pointer',
+        {
+          'tt-box-done': props.match.state === 'complete',
+          'tt-box-open': ready(),
+          'tt-box-path': props.onPath,
+          'tt-box-final': props.final,
+        },
+      ]}
       onClick={() => props.nav.toMatch(props.match.id)}
       title="Open in Matches"
     >

@@ -206,12 +206,14 @@ export function ProfileTab(props: ProfileTabProps) {
                       <span class="wc-chip" title="Where this draw sits among the draws they could have had">
                         Draw{' '}
                         <span
-                          class="font-mono"
-                          classList={{
-                            'text-accent-green': l().pct >= 0.75,
-                            'text-accent-red': l().pct <= 0.25,
-                            'text-text-primary': l().pct > 0.25 && l().pct < 0.75,
-                          }}
+                          class={[
+                            'font-mono',
+                            {
+                              'text-accent-green': l().pct >= 0.75,
+                              'text-accent-red': l().pct <= 0.25,
+                              'text-text-primary': l().pct > 0.25 && l().pct < 0.75,
+                            },
+                          ]}
                         >
                           {luckChip(l().pct)}
                         </span>
@@ -422,7 +424,8 @@ export function ProfileTab(props: ProfileTabProps) {
                       </div>
                       <For each={rooting()}>
                         {r => {
-                          const b = props.bracket()!;
+                          // Where a contender sits in the bracket, read where it's shown (the row's top would read it once).
+                          const indexOf = (id: number) => props.bracket()?.indexById.get(id) ?? -1;
                           const wanted = r.delta > 0 ? r.contenders[0] : r.contenders[1];
                           const other = r.delta > 0 ? r.contenders[1] : r.contenders[0];
                           return (
@@ -432,16 +435,16 @@ export function ProfileTab(props: ProfileTabProps) {
                             >
                               <span class="flex items-center gap-1.5 min-w-0">
                                 <PlayerName
-                                  bracket={b}
-                                  index={b.indexById.get(wanted)!}
+                                  bracket={props.bracket()}
+                                  index={indexOf(wanted)}
                                   nav={props.nav}
                                   seed={false}
                                   class="text-text-primary"
                                 />
                                 <span class="text-text-muted shrink-0">over</span>
                                 <PlayerName
-                                  bracket={b}
-                                  index={b.indexById.get(other)!}
+                                  bracket={props.bracket()}
+                                  index={indexOf(other)}
                                   nav={props.nav}
                                   seed={false}
                                   class="text-text-muted"

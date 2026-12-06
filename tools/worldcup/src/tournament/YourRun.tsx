@@ -176,11 +176,13 @@ function YourRun(props: TTViewProps & { who: MeGuess }) {
 
   return (
     <div
-      class="wc-panel wc-reveal bg-bg-secondary border rounded-xl overflow-hidden"
-      classList={{
-        'border-accent-blue/35': !out(),
-        'border-white/10': out(),
-      }}
+      class={[
+        'wc-panel wc-reveal bg-bg-secondary border rounded-xl overflow-hidden',
+        {
+          'border-accent-blue/35': !out(),
+          'border-white/10': out(),
+        },
+      ]}
       style={{ '--wc-delay': '30ms' }}
     >
       <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-white/5 bg-white/[0.04]">
@@ -258,12 +260,14 @@ function YourRun(props: TTViewProps & { who: MeGuess }) {
               <span class="wc-chip" title="Where your draw sits among the draws you could have had">
                 Your draw{' '}
                 <span
-                  class="font-mono"
-                  classList={{
-                    'text-accent-green': l().pct >= 0.6,
-                    'text-accent-red': l().pct <= 0.4,
-                    'text-text-primary': l().pct > 0.4 && l().pct < 0.6,
-                  }}
+                  class={[
+                    'font-mono',
+                    {
+                      'text-accent-green': l().pct >= 0.6,
+                      'text-accent-red': l().pct <= 0.4,
+                      'text-text-primary': l().pct > 0.4 && l().pct < 0.6,
+                    },
+                  ]}
                 >
                   {luckChip(l().pct)}
                 </span>
@@ -295,8 +299,7 @@ function YourRun(props: TTViewProps & { who: MeGuess }) {
             >
               {m => (
                 <button
-                  class="tt-box w-full p-2.5 text-left"
-                  classList={{ 'tt-box-open': m().settled }}
+                  class={['tt-box w-full p-2.5 text-left', { 'tt-box-open': m().settled }]}
                   onClick={() => props.nav.toMatch(m().match.id)}
                   title="Open the matchup"
                 >
@@ -380,7 +383,8 @@ function YourRun(props: TTViewProps & { who: MeGuess }) {
               <div class="space-y-1">
                 <For each={rooting()}>
                   {r => {
-                    const b = props.bracket()!;
+                    // Where a contender sits in the bracket, read where it's shown (the row's top would read it once).
+                    const indexOf = (id: number) => props.bracket()?.indexById.get(id) ?? -1;
                     const wanted = r.delta > 0 ? r.contenders[0] : r.contenders[1];
                     const other = r.delta > 0 ? r.contenders[1] : r.contenders[0];
                     return (
@@ -391,16 +395,16 @@ function YourRun(props: TTViewProps & { who: MeGuess }) {
                         <span class="flex items-center gap-1.5 min-w-0">
                           <span class="text-accent-green shrink-0">▲</span>
                           <PlayerName
-                            bracket={b}
-                            index={b.indexById.get(wanted)!}
+                            bracket={props.bracket()}
+                            index={indexOf(wanted)}
                             nav={props.nav}
                             seed={false}
                             class="text-text-primary"
                           />
                           <span class="text-text-muted shrink-0">over</span>
                           <PlayerName
-                            bracket={b}
-                            index={b.indexById.get(other)!}
+                            bracket={props.bracket()}
+                            index={indexOf(other)}
                             nav={props.nav}
                             seed={false}
                             class="text-text-muted"

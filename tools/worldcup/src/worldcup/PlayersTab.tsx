@@ -241,11 +241,15 @@ export function PlayersTab(props: PlayersTabProps) {
                   {g => (
                     <optgroup label={g.group}>
                       <For each={g.members}>
-                        {name => (
-                          <option value={name} selected={name === selected()}>
-                            {name}
-                          </option>
-                        )}
+                        {name => {
+                          // Each option's own "am I the pick": a new pick writes the two options it touches.
+                          const picked = createMemo(() => name === selected());
+                          return (
+                            <option value={name} selected={picked()}>
+                              {name}
+                            </option>
+                          );
+                        }}
                       </For>
                     </optgroup>
                   )}
