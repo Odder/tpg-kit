@@ -25,10 +25,14 @@ vi.mock('./hash-client', () => ({
 
 /** Everything console.warn and console.error were given during a test: Solid's diagnostics among it. */
 let said: string[] = [];
+/** The layers count their effects' runs a second (perf's warning at ten): each test gets a second of its own. */
+let clock = Date.UTC(2030, 2, 14, 12);
 
 beforeEach(() => {
   said = [];
   resetTrace();
+  clock += 100_000;
+  vi.useFakeTimers({ now: clock, toFake: ['Date'] });
   vi.spyOn(console, 'warn').mockImplementation((...args: unknown[]) => void said.push(args.map(String).join(' ')));
   vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => void said.push(args.map(String).join(' ')));
   // jsdom has no 2D canvas and no Path2D: PinLayer draws its pin with them.
@@ -45,6 +49,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.innerHTML = '';

@@ -65,6 +65,11 @@ function recordingMap() {
   const handlers = new globalThis.Map<string, Set<Handler>>();
   let view = { ...EUROPE_VIEW };
   const data = (d: unknown) => JSON.stringify(show(d));
+  // The map's own element, in none of the page, 800 by 600: the deadzones' hit test measures it, and
+  // their marks' place asks for it (and finds no layer of @tpg-kit/map's to go under: here those are probes).
+  const element = Object.assign(document.createElement('div'), {
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 800, bottom: 600 }) as DOMRect,
+  });
   const m = {
     getCenter: () => ({ lat: (view.south + view.north) / 2, lng: (view.west + view.east) / 2 }),
     getZoom: () => 3,
@@ -104,7 +109,7 @@ function recordingMap() {
     addImage: (id: string) => log(`map.addImage ${id}`),
     queryRenderedFeatures: () => [],
     getCanvas: () => ({ style: {} as Record<string, string> }),
-    getContainer: () => ({ getBoundingClientRect: () => ({ left: 0, top: 0, right: 800, bottom: 600 }) }),
+    getContainer: () => element,
     fitBounds: (b: unknown, opts: unknown) => log(`map.fitBounds ${JSON.stringify(b)} ${JSON.stringify(opts)}`),
     /** The probe's: the view moves to the whole world, then 'moveend'. */
     showWorld: () => {

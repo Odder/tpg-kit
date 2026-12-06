@@ -38,7 +38,7 @@ import { PolygonFilter } from '@tpg-kit/widgets';
 import { FlagText } from '@tpg-kit/ui';
 import { ExportButtons } from '@tpg-kit/ui';
 import { PointDetailRow } from '@tpg-kit/widgets';
-import { Map as MapComponent, MapDisplayOptions, LayerIcons, useMapContext, type ClickedPoint, type ClickedMidpoint, type ContextMenuExtraOption, type TargetLabel, type LayerOption } from '@tpg-kit/map';
+import { Map as MapComponent, MapDisplayOptions, LayerIcons, createLayerPlace, useMapContext, type ClickedPoint, type ClickedMidpoint, type ContextMenuExtraOption, type TargetLabel, type LayerOption } from '@tpg-kit/map';
 import type { LayerSubSetting } from '@tpg-kit/map';
 import { MarkerLayer, CircleLayer, ArcLayer, BatchedArcLayer, BatchedCircleLayer, BatchedMarkerLayer, PinLayer, VoronoiLayer, PlayerVoronoiLayer, ContourLayer, RadiusLayer, type CircleGroup, type MarkerDefinition } from '@tpg-kit/map';
 import { AntipodeZoneCircle } from './closest/ClosestMap';
@@ -565,6 +565,8 @@ function AnalysisSetup(props: { setupId: string }) {
   );
   // "Deadzones" layer (./Deadzones.tsx)
   const [showDeadzones, setShowDeadzones] = createSignal<boolean>(storedDisplay.deadzones ?? false);
+  // Where the deadzones' own marks stack: its mark is written last among the map's layers, below.
+  const deadzoneMarks = createLayerPlace();
   const [deadzoneStyle, setDeadzoneStyle] = createSignal<DeadzoneStyle>(
     DEADZONE_STYLES.includes(storedDisplay.deadzoneStyle) ? storedDisplay.deadzoneStyle : 'peaks'
   );
@@ -4176,6 +4178,7 @@ function AnalysisSetup(props: { setupId: string }) {
             onStatus={setDeadzoneStatus}
             registerHitTest={test => (deadzoneHit = test)}
             clicksDisabled={() => pickingTargetId() !== null || pickJustCompleted}
+            marks={deadzoneMarks}
           />
         </Show>
         {/* Contours — where "score = D" lives. Closest: iso-distance around
@@ -4480,6 +4483,11 @@ function AnalysisSetup(props: { setupId: string }) {
           color={mapTheme().targetColor}
           height={Math.round(themed(34, 'targetSize'))}
         />
+        {/* The deadzones' own marks (their circles, spokes, touched points, markers and pins) stack here,
+            last: over the contours, the points, the arcs and the target pins, however the layers arrive
+            (a deadzone's touched points are the dataset's own, and its pins are what one picks). Their
+            washes stay where the deadzones are written, under the points. */}
+        {deadzoneMarks.mark}
       </MapComponent>
 
       {/* ── Pick-mode banner (top-center) ── */}

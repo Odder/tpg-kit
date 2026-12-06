@@ -25,7 +25,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { type Accessor, createDeferred, createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { useMapContext } from '@tpg-kit/map';
-import { DistanceFieldLayer, RadiusLayer } from '@tpg-kit/map';
+import { DistanceFieldLayer, type LayerPlace, RadiusLayer } from '@tpg-kit/map';
 import { FlagText } from '@tpg-kit/ui';
 import { useIsMobile } from '@tpg-kit/solid';
 import { computeDeadzoneRegions, computeDeadzones, computeDistanceField, type Deadzone, type FieldInfo, type OutlineInfo } from './radius-client';
@@ -107,6 +107,13 @@ interface Props {
   registerHitTest?: (test: ((clientX: number, clientY: number) => boolean) | null) => void;
   /** While true (e.g. picking a target), clicks are not ours. */
   clicksDisabled?: () => boolean;
+  /**
+   * Where the deadzones' own marks stack (their circles, spokes, touched points, markers and pins): a
+   * place the page makes, with its mark written last among the map's layers, so they lie over the
+   * contours, the points, the arcs and the target pins however the layers arrive. The washes (the
+   * gradient, the regions) stay where this component is written, under the points.
+   */
+  marks: LayerPlace;
 }
 
 export function DeadzonesLayer(props: Props) {
@@ -384,7 +391,8 @@ export function DeadzonesLayer(props: Props) {
     return { type: 'FeatureCollection', features };
   });
 
-  useGeoJson('dz-geo', geoData, () => [
+  const marks = () => props.marks;
+  useGeoJson('dz-geo', geoData, marks, () => [
     {
       id: 'dz-circle',
       type: 'line',
@@ -410,7 +418,7 @@ export function DeadzonesLayer(props: Props) {
     },
   ]);
 
-  useGeoJson('dz-pts', pointsData, () =>
+  useGeoJson('dz-pts', pointsData, marks, () =>
     ranked()
       ? [
           // every deadzone gets its numbered pin; twins are small dots that collide away
@@ -630,8 +638,13 @@ function ensureDotImage(m: maplibregl.Map) {
   m.addImage('dz-dot', g.getImageData(0, 0, size, size), { pixelRatio: 2 });
 }
 
-/** A GeoJSON source whose layers rebuild when `layers()` changes. */
-function useGeoJson(id: string, data: Accessor<GeoJSON.FeatureCollection>, layers: () => Omit<maplibregl.LayerSpecification, 'source'>[]) {
+/** A GeoJSON source whose layers rebuild when `layers()` changes, each added in `place` (@tpg-kit/map's createLayerPlace). */
+function useGeoJson(
+  id: string,
+  data: Accessor<GeoJSON.FeatureCollection>,
+  place: Accessor<LayerPlace>,
+  layers: () => Omit<maplibregl.LayerSpecification, 'source'>[],
+) {
   const { map, isReady } = useMapContext();
   let layerIds: string[] = [];
   const removeLayers = (m: maplibregl.Map) => {
@@ -648,7 +661,7 @@ function useGeoJson(id: string, data: Accessor<GeoJSON.FeatureCollection>, layer
     () => {
       const m = map();
       if (!m || !isReady()) return null;
-      return { m, d: data(), specs: specsNow() };
+      return { m, d: data(), specs: specsNow(), place: place() };
     },
     (next) => {
       if (!next) return;
@@ -660,7 +673,7 @@ function useGeoJson(id: string, data: Accessor<GeoJSON.FeatureCollection>, layer
       ensureDotImage(m);
       removeLayers(m);
       for (const spec of specs) {
-        m.addLayer({ ...spec, source: id } as maplibregl.LayerSpecification);
+        next.place.add(m, { ...spec, source: id } as maplibregl.LayerSpecification);
         layerIds.push(spec.id);
       }
       drawn = specs;
