@@ -34,6 +34,11 @@ the two pickers `@tpg-kit/widgets`:
   `PlayerLinkPanel.tsx`): on a site without the tracker, "Import it on Tracker → Settings" keeps its
   words without the link. My CSV's links (`/csv/mine…`) are this tool's own routes and stay.
 - **The tab's title** takes the site's name, as `@tpg-kit/solid`'s `usePageTitle` asks.
+- **The views read signals, the actions plain values.** `csv-editor/editor.ts` holds the open dataset
+  and saves it; what its actions ask about (the open dataset, the index, the selection) is kept as a
+  cell (`src/cell.ts`: a signal and the value as it is now), since Solid shows a write at its next
+  flush ([docs/solid.md](../../docs/solid.md#a-write-shows-at-the-next-flush)). A dataset is saved
+  only by an edit to it: nothing is written as the editor opens.
 
 The editor keeps `tpg_datasets_open` (the dataset it last had
 open) and reads `tpg_community_link`; `@tpg-kit/browser/datasets` keeps the old editor's files
@@ -68,6 +73,12 @@ files" rule (`csv`) covers every key but the live link, which falls under "Sign-
 - `csv.storage.test.ts`: the keys, and the Storage tab rule that covers each, on the recorded list and
   the site's.
 - `handoff.test.ts`: a handoff is taken once (the cases show each kind taken as the editor opens).
+- `editor.stored.test.tsx`: the editor over datasets already saved: opening it writes nothing (but
+  which dataset is open, when that changed), the first edit saves the edited dataset whole, and
+  leaving writes nothing more.
+- `editor.fields.test.tsx`: what a golden can't hold. Which field has the focus when the page asks (a
+  new point's name, E, P, through a panel that only mounts with the request), and that a box being
+  typed in keeps its text when something beside it changes.
 
 The data is synthetic (D24, D60): made-up spots ("Spot A" …), players `player-a` and `player-b`, made-up
 countries, the mock's made-up sheet. Date is frozen at 2026-11-20 12:00 UTC, Math.random is seeded per
@@ -141,6 +152,9 @@ and reads the editor's datasets (the index and each record).
   line.
 - `mycsv.mock-site.test.tsx`: on a mock site, My CSV's sheet reads go to the mock's network, never the
   global fetch.
+- `loading.test.tsx`: the library and a CSV's page while their requests are on their way (the mock's
+  network slowed) and when one fails: "Loading…" where the cards or the page go, again for a new
+  sign-in; a preview that opens empty and fills in; the line a failure leaves.
 
 The data is synthetic (D24, D60): the mock's cast (player-a …) and servers, its CSVs (public
 landmarks), its sheet, made-up spots and spellings. Date is frozen at the mock's epoch (2030-03-14

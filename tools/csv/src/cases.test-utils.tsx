@@ -3,9 +3,9 @@
 // was asked and what the editor saved), and finding things the way a person does, by their words. A
 // case file uses only DOM events, the world, the probes and these; editor.equivalence.test.tsx plays
 // them on the page.
-import { createMemoryHistory, MemoryRouter } from '@solidjs/router';
+import { createRouter, memoryHistory, useLocation } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
-import { createSignal, onCleanup, Show } from 'solid-js';
+import { createSignal, flush, onCleanup, Show } from 'solid-js';
 import type { Case, Log, Run, Step } from '../../../tooling/vitest/equiv.test-utils';
 import { resetTrace } from '../../../ui/map/src/fake-maplibre.test-utils';
 // By its file: tools/csv doesn't depend on the tokens, and only these tests read them.
@@ -67,8 +67,10 @@ export const world = (): World => {
 /**
  * A case: the editor in a router at `setup.url`, over the case's world, with localStorage seeded and
  * the handoff (if any) parked before it opens. The page mounts at the first step, "open" (so the
- * "mount" frame is the empty router, whatever the timing), which then lets it start
- * (its onMount reads, the saved datasets opened, the handoff taken).
+ * "mount" frame is the empty root, whatever the timing), which then lets it start
+ * (its first reads, the saved datasets opened, the handoff taken). The page is the router's root,
+ * so it stays where it is whatever address it goes to; each time it opens it gets a router of its
+ * own (one router a mount) over the case's one history.
  */
 export function editorCase(k: Kit, id: string, setup: Setup & { handoff?: () => Handoff; viewport?: 'desktop' | 'phone' }, steps: Step[]): Case {
   return {
@@ -90,19 +92,26 @@ export function editorCase(k: Kit, id: string, setup: Setup & { handoff?: () => 
         installed.restore();
         theWorld = null;
       });
-      const history = createMemoryHistory();
-      history.set({ value: setup.url, replace: true, scroll: false });
-      where = () => history.get();
+      const history = memoryHistory(setup.url);
+      const Site = () => {
+        const Router = createRouter({ routes: [{ path: '*all', component: () => null }], history });
+        return (
+          <Router>
+            {() => {
+              const location = useLocation();
+              where = () => `${location.pathname}${location.search}${location.hash}`;
+              return (
+                <k.Frame>
+                  <k.CsvEditor />
+                </k.Frame>
+              );
+            }}
+          </Router>
+        );
+      };
       return (
         <Show when={opened()}>
-          <MemoryRouter
-            history={history}
-            root={() => (
-              <k.Frame>
-                <k.CsvEditor />
-              </k.Frame>
-            )}
-          />
+          <Site />
         </Show>
       );
     },
@@ -167,16 +176,20 @@ export const field = (selector: string): HTMLInputElement => {
   return el as HTMLInputElement;
 };
 
-/** Type into an input and leave it (blur), as a person does when they click elsewhere. */
-export function typeAndLeave(el: HTMLInputElement, value: string): void {
+/** Text typed into a field: the input event, then Solid's flush, as the browser has between two events. */
+export function type(el: HTMLInputElement | HTMLTextAreaElement, value: string): void {
   el.value = value;
   el.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  flush();
+}
+/** Type into an input and leave it, as a person does when they click elsewhere (the input loses the focus). */
+export function typeAndLeave(el: HTMLInputElement, value: string): void {
+  type(el, value);
   el.dispatchEvent(new FocusEvent('blur'));
 }
 /** Type into an input, then a key. */
 export function typeThenKey(el: HTMLInputElement, value: string, key: string): void {
-  el.value = value;
-  el.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  type(el, value);
   el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
 }
 /** A key pressed with the page in focus (the editor listens on the document). */

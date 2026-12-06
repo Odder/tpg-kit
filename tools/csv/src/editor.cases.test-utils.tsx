@@ -6,6 +6,7 @@
 // log has what the map was asked and every IndexedDB record and localStorage key that changed.
 //
 // The data is made up (D24): spots "Spot A" …, players player-a and player-b, the mock's sheet.
+import { flush } from 'solid-js';
 import type { Case } from '../../../tooling/vitest/equiv.test-utils';
 import {
   button,
@@ -25,6 +26,7 @@ import {
   pasteText,
   press,
   step,
+  type,
   typeAndLeave,
   typeThenKey,
   world,
@@ -70,9 +72,10 @@ const PLAYER_A = { discord_id: 'tracker:player-a', name: 'player-a', username: '
 /** The two files of the leave-and-come-back case. */
 const FIRST = ['name,latitude,longitude,note', 'Spot K,47.1,8.2,x', 'Spot L,-20.5,57.5,'];
 const SECOND = ['title,lat,lon', 'Spot M,64.1,-21.9', 'Spot N,1.29,103.85'];
-/** Open another dataset from the switcher, by the start of its name. */
+/** Open another dataset from the switcher, by the start of its name: two clicks, with Solid's flush between as the browser has. */
 const switchTo = (prefix: string) => {
   labelled('Switch dataset (double-click to rename)').click();
+  flush();
   find('button', prefix, { prefix: true, within: document.querySelector('.max-h-72') }).click();
 };
 
@@ -84,8 +87,10 @@ const row = (text: string) => {
   if (all.length !== 1) throw new Error(`${all.length} rows with ${JSON.stringify(text)}`);
   return all[0] as HTMLElement;
 };
+/** A menu opened and an entry picked: two clicks, with Solid's flush between. */
 const menu = (which: 'Add data' | 'More', item: string) => {
   labelled(which).click();
+  flush();
   button(item, { prefix: true }).click();
 };
 
@@ -130,9 +135,7 @@ export function cases(k: Kit): Case[] {
     editorCase(k, 'columns and roles edited, then another file’s rows added to the first', { url: '/csv/editor', seed: 14 }, [
       step('paste text…', () => menu('Add data', 'Paste text…')),
       step('a table pasted and imported', () => {
-        const box = field('textarea');
-        box.value = TABLE;
-        box.dispatchEvent(new InputEvent('input', { bubbles: true }));
+        type(field('textarea'), TABLE);
         button('Import').click();
       }),
       step('columns…', () => menu('More', 'Columns…')),
@@ -230,14 +233,10 @@ export function cases(k: Kit): Case[] {
     editorCase(k, 'the sheet link: a dataset that follows the sheet, refreshed, unshared, unlinked', { url: '/csv/editor', seed: 19 }, [
       step('google sheet…', () => menu('Add data', 'Google Sheet, kept in sync…')),
       step('not a sheet', () => {
-        const input = field('input[placeholder^="https://docs.google.com"]');
-        input.value = 'https://example.invalid/sheet';
-        input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+        type(field('input[placeholder^="https://docs.google.com"]'), 'https://example.invalid/sheet');
       }),
       step('the sheet', () => {
-        const input = field('input[placeholder^="https://docs.google.com"]');
-        input.value = SHEET_URL;
-        input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+        type(field('input[placeholder^="https://docs.google.com"]'), SHEET_URL);
       }),
       step('linked', () => button('Create linked dataset').click()),
       step('refreshed, nothing new', () => button('Refresh').click()),
@@ -268,9 +267,7 @@ export function cases(k: Kit): Case[] {
       { url: '/csv/editor?for=mycsv', seed: 21, handoff: () => ({ kind: 'sheet' }) },
       [
         step('the sheet', () => {
-          const input = field('input[placeholder^="https://docs.google.com"]');
-          input.value = SHEET_URL;
-          input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+          type(field('input[placeholder^="https://docs.google.com"]'), SHEET_URL);
         }),
         step('linked', () => button('Create linked dataset').click()),
         later(),
