@@ -100,6 +100,13 @@ transaction; decisions (lock, start the next round, delete, restore, create, imp
 commands; a tab owns only what's on screen (`?ctx=`, `tpg_host_tab` in sessionStorage,
 `tpg_host_last_ctx`); and an edit whose target is gone is dropped with a notice.
 
+A view reads the database's Solid store (the memos: `rounds`, `viewedRound`, `threadMessages`, `working`),
+which shows an edit at Solid's next flush. An action reads the engine, which has the edit as soon as `edit`
+returns: the store's own actions through their `…Now` readers, and code outside it (`stores/host-bot`, a
+publish, a handler that has just edited, an effect's second half) through `hostNow`. So two actions in one
+handler, or a loop over pasted names, each decide from what the one before left. Nothing in `hostNow` is
+tracked: it's never what a page renders from.
+
 What the store reads from the site: the servers registry, the client's Fair Draw contracts and short
 links, and the site's origin (`@tpg-kit/shell/api`); the distance unit and the land check
 (`@tpg-kit/shell/settings`); the flags. Every scoring call passes `HOST_SCORING`

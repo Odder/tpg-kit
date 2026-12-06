@@ -25,9 +25,12 @@
  *   - Mint ids, timestamps and random values outside the edit.
  *   - Decisions (lock, start next round, delete, restore…) are commands: they
  *     run once on the newest record and can refuse ("changed in another tab").
+ *   - A view reads the database's Solid store, an action reads the engine (see
+ *     "Now"). The store shows an edit at Solid's next flush; the engine has it
+ *     as soon as `edit` returns, and an action decides from what is there now.
  */
 
-import { batch, createComputed, createMemo, createRoot, createSignal, createStore, reconcile, unwrap } from 'solid-js';
+import { createEffect, createMemo, createProjection, createRoot, createSignal, runWithOwner, snapshot } from 'solid-js';
 import { appMemo, createHostDbStore, type HostDbStore } from '@tpg-kit/solid';
 import { planBotRound, planIsEmpty } from '../lib/bot/adapter';
 import type { BotSubmission } from '@tpg-kit/client';
@@ -60,6 +63,7 @@ import {
   deleteRoundIn,
   makeCurrentRoundIn,
   ensureSeedsIn,
+  selectedGeneratorOf,
   isPristine,
   defaultFairDrawTimeAt,
   MAX_REVIEW_RECORDS,
@@ -170,6 +174,8 @@ const cloneJson = <T>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringi
 type Db = HostDbStore<HostCtxRecord, HostGlobalRecord>;
 
 const [dbRef, setDbRef] = createSignal<Db | null>(null);
+/** The same database, kept plainly for the actions: set with `dbRef`, current before Solid's flush. */
+let dbNow: Db | null = null;
 
 /** Flips true once this tab's host data is loaded and it may render the host. */
 const [hostHydratedInternal, setHostHydrated] = createSignal(false);
@@ -209,6 +215,10 @@ export function pushHostNotice(n: { kind: HostNotice['kind']; text: string }): v
 export function dismissHostNotice(id: number): void {
   setNotices((list) => list.filter((n) => n.id !== id));
 }
+/** Takes a notice down by what it says: one pushed a moment ago too, which `hostNotices` doesn't show yet. */
+export function dismissHostNoticeText(text: string): void {
+  setNotices((list) => list.filter((n) => n.text !== text));
+}
 
 // ─── What the TPG bot hears about ────────────────────────────
 // A linked game on the bot follows the edits made here: a renamed context, a round's targets,
@@ -236,7 +246,7 @@ const order = (): string[] => state()?.index.order ?? [];
 const global = (): HostGlobalRecord | undefined => state()?.global;
 
 function edit(ops: (Op | null | false | undefined)[], label?: string, requires?: Path[]): void {
-  const db = dbRef();
+  const db = dbNow;
   const list = ops.filter((o): o is Op => !!o);
   if (!db || list.length === 0) return;
   db.edit(list, requires ? { label, requires } : { label });
@@ -247,7 +257,7 @@ function edit(ops: (Op | null | false | undefined)[], label?: string, requires?:
  * to the user and resolves to undefined; it never throws at the caller.
  */
 async function decide<R>(name: string, args: unknown, keys: string[]): Promise<R | undefined> {
-  const db = dbRef();
+  const db = dbNow;
   if (!db) return undefined;
   try {
     return await db.command<R>(name, args, keys);
@@ -260,7 +270,7 @@ async function decide<R>(name: string, args: unknown, keys: string[]): Promise<R
 
 /** Resolves once every edit made so far is saved (false: storage full / outdated). */
 export function flushHost(): Promise<boolean> {
-  return dbRef()?.flush() ?? Promise.resolve(true);
+  return dbNow?.flush() ?? Promise.resolve(true);
 }
 
 // ─── Paths ───────────────────────────────────────────────────
@@ -297,6 +307,9 @@ function writeTab(patchTab: Partial<TabState>): void {
 
 const [openCtxIdInternal, setOpenCtxIdInternal] = createSignal<string | null>(null);
 const [viewingMap, setViewingMap] = createSignal<Record<string, string | null>>(readTab().viewing ?? {});
+/** The same two, kept plainly for the actions (see "Now"): written with their signals. */
+let openCtxNow: string | null = null;
+let viewingNow: Record<string, string | null> = viewingMap();
 
 /** The context this tab shows. */
 export const activeContextId = (): string => openCtxIdInternal() ?? '';
@@ -304,7 +317,8 @@ export const activeContextId = (): string => openCtxIdInternal() ?? '';
 export const activeConfigId = activeContextId;
 
 function setOpenCtx(id: string): void {
-  if (openCtxIdInternal() === id) return;
+  if (openCtxNow === id) return;
+  openCtxNow = id;
   setOpenCtxIdInternal(id);
   writeTab({ ctx: id });
   try {
@@ -314,15 +328,16 @@ function setOpenCtx(id: string): void {
 
 /** Pick a context to show when the current pick doesn't exist (first load, deleted). */
 function resolveOpenCtx(preferred?: string | null): void {
-  const recs = records();
-  const ids = order().filter((id) => recs[id]);
+  const recs = recordsNow();
+  const ids = orderNow().filter((id) => recs[id]);
   if (ids.length === 0) {
+    openCtxNow = null;
     setOpenCtxIdInternal(null);
     return;
   }
   const candidates = [
     preferred,
-    openCtxIdInternal(),
+    openCtxNow,
     readTab().ctx,
     (() => {
       try {
@@ -335,6 +350,86 @@ function resolveOpenCtx(preferred?: string | null): void {
   const pick = candidates.find((c): c is string => !!c && !!recs[c]) ?? ids[0];
   setOpenCtx(pick);
 }
+
+// ─── Now: what an action decides from ────────────────────────
+// The views below are memos over the database's Solid store, which shows an edit at Solid's next
+// flush. An action can't decide from them: it may run straight after another edit (two in one
+// handler, a loop over pasted names), or from an effect's second half, where nothing tracks. So an
+// action reads these: the engine's own view, which has every edit as soon as `edit` returns, and
+// the tab's open context and round as they were last set. Plain data, never tracked.
+// `hostNow` (below the views) is the part of this other modules' actions read.
+
+const recordsNow = (): Record<string, HostCtxRecord> => dbNow?.engine.view.get().ctx ?? EMPTY_RECORDS;
+const orderNow = (): string[] => dbNow?.engine.view.get().index.order ?? [];
+const globalNow = (): HostGlobalRecord | undefined => dbNow?.engine.view.get().global;
+const NO_PLAYERS: HostPlayer[] = [];
+const playersNow = (): HostPlayer[] => globalNow()?.players ?? NO_PLAYERS;
+
+/** The registry by id. The engine copies on write, so the same list is the same players. */
+let playersIndexed: { list: HostPlayer[]; byId: Map<string, HostPlayer> } | null = null;
+function playerByIdNow(): Map<string, HostPlayer> {
+  const list = playersNow();
+  if (playersIndexed?.list !== list) playersIndexed = { list, byId: new Map(list.map((p) => [p.id, p])) };
+  return playersIndexed.byId;
+}
+
+/** A context's stored config, by id: the open one's when none is given. */
+const configNow = (ctxId: string | null = openCtxNow): StoredConfig | undefined => (ctxId ? recordsNow()[ctxId]?.config : undefined);
+const roundNow = (ctxId: string, roundId: string | undefined): HostRound | undefined =>
+  roundId ? configNow(ctxId)?.rounds?.find((r) => r.id === roundId) : undefined;
+
+/** The round a tab shows in a context: the one it picked, else (or once that's gone) the current one. */
+function viewedRoundIn(c: StoredConfig | undefined, viewingId: string | null | undefined): HostRound | null {
+  if (!c) return null;
+  const cur = currentRoundOf(c);
+  return viewingId ? ((c.rounds ?? []).find((r) => r.id === viewingId) ?? cur) : cur;
+}
+const viewedRoundNow = (): HostRound | null => viewedRoundIn(configNow(), openCtxNow ? viewingNow[openCtxNow] : null);
+const currentRoundNow = (): HostRound | null => {
+  const c = configNow();
+  return c ? currentRoundOf(c) : null;
+};
+const liveTeamsNow = (): HostTeam[] => configNow()?.teams ?? [];
+/** The selected generator, as the views pick it: the stored selection, else the first. */
+const generatorNow = (): NamedGenerator | null => {
+  const c = configNow();
+  return c ? selectedGeneratorOf(c) : null;
+};
+/** Its id as `selectedGeneratorId` has it: the stored selection even when that generator is gone. */
+const generatorIdNow = (): string | null => {
+  const c = configNow();
+  return c?.selectedGeneratorId ?? c?.generators?.[0]?.id ?? null;
+};
+const generationNow = (): GenerationSettings => generatorNow()?.settings ?? FALLBACK_GENERATION;
+
+/**
+ * The open context as the engine has it now, for an action outside this module: stores/host-bot's,
+ * a page's handler that has just edited, an effect's second half. Never for what renders: nothing
+ * here is tracked.
+ */
+export const hostNow = {
+  contextId: (): string => openCtxNow ?? '',
+  viewedRound: (): HostRound | null => viewedRoundNow(),
+  currentRound: (): HostRound | null => currentRoundNow(),
+  rounds: (): HostRound[] => configNow()?.rounds ?? [],
+  threadMessages: (): ParsedThreadMessage[] => viewedRoundNow()?.snapshot.threadMessages ?? [],
+  teams: (): HostTeam[] => liveTeamsNow(),
+  players: (): HostPlayer[] => playersNow(),
+  player: (id: string): HostPlayer | undefined => playerByIdNow().get(id),
+  generation: (): GenerationSettings => generationNow(),
+  botLink: (): BotLink | undefined => configNow()?.botLink,
+  published: (): PublishedLeaderboard | undefined => configNow()?.published,
+  announcements: (): AnnouncementTemplate[] => announcementsNow(),
+  /** The whole stored context (a blank one when none is open), as `working` is for the views. */
+  working: (): StoredConfig => configNow() ?? FALLBACK_CONFIG,
+  playerName: (id: string): string => NOW.name(id),
+  format: (): CompetitionFormat => configNow()?.format ?? DEFAULT_FORMAT,
+  lockedRounds: (): HostRound[] => lockedIn(configNow() ?? FALLBACK_CONFIG),
+  /** liveCurrentRound, pendingFairDraw and currentBoardContentHash, from the engine. */
+  liveCurrentRound: (): HostRound | null => liveCurrentRoundOf(NOW),
+  pendingFairDraw: (): { drawTimeUtc: string; code: string } | null => pendingFairDrawOf(NOW),
+  boardContentHash: (options?: { feedOn?: boolean }): string => boardContentHash(NOW, true, options?.feedOn ?? liveFeedOn(NOW)),
+};
 
 // ─── Views of the open context ───────────────────────────────
 
@@ -412,11 +507,11 @@ export const viewingRoundId = (): string | null => {
   return id ? (viewingMap()[id] ?? null) : null;
 };
 export function setViewingRoundId(roundId: string | null): void {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (!ctxId) return;
-  const next = { ...viewingMap(), [ctxId]: roundId };
-  setViewingMap(next);
-  writeTab({ viewing: next });
+  viewingNow = { ...viewingNow, [ctxId]: roundId };
+  setViewingMap(viewingNow);
+  writeTab({ viewing: viewingNow });
 }
 
 /** The round on screen. */
@@ -437,7 +532,7 @@ export const isViewedRoundLocked = appMemo(() => viewedRound()?.status === 'lock
 
 /** Show a round in this tab. Nothing is copied anywhere: rounds own their data. */
 export function selectRound(id: string): void {
-  const c = openConfig();
+  const c = configNow();
   if (!c || !(c.rounds ?? []).some((r) => r.id === id)) return;
   setViewingRoundId(id === c.currentRoundId ? null : id);
 }
@@ -468,6 +563,19 @@ export function playerName(id: string): string {
 }
 /** The registry-backed resolver handed to the pure scoring/rounds engines. */
 const nameOf = (id: string) => playerName(id);
+
+/**
+ * Where a derivation reads: the views (tracked, for what renders) or the engine as it is now (for
+ * an action). The round in play scored, the board's hash and the pending draw are each written
+ * once over a Source, so what a publish sends is worked out exactly as what the page shows is.
+ */
+interface Source {
+  config(): StoredConfig | undefined;
+  name(id: string): string;
+}
+const VIEW: Source = { config: () => openConfig(), name: nameOf };
+const NOW: Source = { config: () => configNow(), name: (id) => displayName(playerByIdNow().get(id), id) };
+const lockedIn = (c: StoredConfig): HostRound[] => (c.rounds ?? []).filter((r) => r.status === 'locked');
 const nameKey = (name: string) => name.trim().replace(/^@/, '').toLowerCase();
 
 /**
@@ -477,7 +585,7 @@ const nameKey = (name: string) => name.trim().replace(/^@/, '').toLowerCase();
  */
 function nameDerivedId(kind: NameKind, clean: string): string {
   const base = `p-${kind[0]}-${hashString(normalizeName(clean) || clean.toLowerCase())}`;
-  const have = playerById();
+  const have = playerByIdNow();
   for (let n = 1; ; n++) {
     const id = n === 1 ? base : `${base}-${n}`;
     const existing = have.get(id);
@@ -495,7 +603,7 @@ function hashString(s: string): string {
 
 /** Record a past spelling on a player so future matches resolve exactly. */
 export function addAlias(id: string, name: string): void {
-  const p = playerById().get(id);
+  const p = playerByIdNow().get(id);
   const clean = name.trim().replace(/^@/, '');
   const norm = normalizeName(clean);
   if (!p || !clean || !norm) return;
@@ -509,7 +617,7 @@ export function addAlias(id: string, name: string): void {
  * nothing matches. Records the new player (or a novel spelling as an alias).
  */
 function resolveOrCreate(name: string, kind: NameKind, allowCreate = true): { id: string; match: 'username' | 'exact' | 'fuzzy' | 'none' } {
-  const res = resolvePlayer(name, kind, players());
+  const res = resolvePlayer(name, kind, playersNow());
   if (res.id) {
     if (res.confidence === 'fuzzy') addAlias(res.id, name);
     return { id: res.id, match: res.confidence };
@@ -546,7 +654,7 @@ export function resolveNames(names: string[], kind: NameKind = 'nickname'): stri
 
 /** Add imported player rows the registry doesn't have yet (the local registry wins). */
 export function mergePlayers(incoming: readonly HostPlayer[]): void {
-  const have = playerById();
+  const have = playerByIdNow();
   edit(incoming.filter((p) => p?.id && !have.has(p.id)).map((p) => ensure(GP('players'), { id: p.id }, cloneJson(p))));
 }
 
@@ -557,7 +665,7 @@ export function player(id: string): HostPlayer | undefined {
 
 /** Patch a player's identity fields (nickname/username); blanks clear. */
 export function updatePlayer(id: string, p: Partial<Pick<HostPlayer, 'nickname' | 'username'>>): void {
-  if (!playerById().has(id)) return;
+  if (!playerByIdNow().has(id)) return;
   const trim = (v: string | undefined) => (v?.trim() ? v.trim() : undefined);
   const change: Record<string, unknown> = {};
   if ('nickname' in p) change.nickname = trim(p.nickname);
@@ -572,7 +680,7 @@ export function updatePlayer(id: string, p: Partial<Pick<HostPlayer, 'nickname' 
 export function backfillUsernamesFromAliases(): void {
   if (!aliasMapReady()) return;
   const ops: Op[] = [];
-  for (const p of players()) {
+  for (const p of playersNow()) {
     if (p.username?.trim()) continue;
     for (const n of [p.nickname, ...(p.aliases ?? [])]) {
       const h = n ? aliasHandle(n) : null;
@@ -642,18 +750,18 @@ function cleanTeams(next: readonly HostTeam[]): HostTeam[] {
 
 /** Set the live roster. Saved as the edits between it and what's there now. */
 export function setTeams(next: HostTeam[]): void {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (!ctxId) return;
-  edit(diffById(CP(ctxId, 'teams'), liveTeams(), cleanTeams(next)));
+  edit(diffById(CP(ctxId, 'teams'), liveTeamsNow(), cleanTeams(next)));
 }
 
 /** Add solo teams for any player ids not already on the roster (auto-roster). */
-function addSoloMembers(ids: string[], round: HostRound | null = viewedRound()): void {
-  const ctxId = openCtxIdInternal();
-  const c = openConfig();
+function addSoloMembers(ids: string[], round: HostRound | null = viewedRoundNow()): void {
+  const ctxId = openCtxNow;
+  const c = configNow();
   if (!ctxId || !c) return;
-  const known = playerById();
-  const live = new Set(liveRosterIds());
+  const known = playerByIdNow();
+  const live = new Set(idsOf(c.teams ?? []));
   const fresh = [...new Set(ids.filter((id) => id && known.has(id)))];
   // A solo team's id comes from its player: two tabs approving the same newcomer
   // at once add one team, not two.
@@ -677,21 +785,21 @@ function addSoloMembers(ids: string[], round: HostRound | null = viewedRound()):
 export function addRosterPlayer(name: string): string | null {
   const n = name.trim();
   if (!n) return null;
-  const { id } = resolveOrCreate(n, submissionNameKind());
+  const { id } = resolveOrCreate(n, nameKindNow());
   if (id) addSoloMembers([id], null);
   return id;
 }
 
 /** Remove a player from the roster entirely (drops empty teams). Registry row stays. */
 export function removeRosterMember(playerId: string): void {
-  setTeams(liveTeams().map((t) => ({ ...t, memberIds: t.memberIds.filter((id) => id !== playerId) })));
+  setTeams(liveTeamsNow().map((t) => ({ ...t, memberIds: t.memberIds.filter((id) => id !== playerId) })));
 }
 
 /** Group the given players into one team (pulled out of their current teams). */
 export function groupIntoTeam(playerIds: string[], name?: string): void {
   const ids = [...new Set(playerIds.filter(Boolean))];
   if (ids.length < 1) return;
-  const rest = liveTeams().map((t) => ({ ...t, memberIds: t.memberIds.filter((id) => !ids.includes(id)) }));
+  const rest = liveTeamsNow().map((t) => ({ ...t, memberIds: t.memberIds.filter((id) => !ids.includes(id)) }));
   setTeams([...rest, { id: mintId(), name: name?.trim() || undefined, memberIds: ids }]);
 }
 
@@ -699,10 +807,10 @@ export function groupIntoTeam(playerIds: string[], name?: string): void {
 export function addTeamMember(teamId: string, name: string): void {
   const n = name.trim();
   if (!n) return;
-  const { id } = resolveOrCreate(n, submissionNameKind());
+  const { id } = resolveOrCreate(n, nameKindNow());
   if (!id) return;
   setTeams(
-    liveTeams().map((t) =>
+    liveTeamsNow().map((t) =>
       t.id === teamId ? { ...t, memberIds: [...new Set([...t.memberIds, id])] } : { ...t, memberIds: t.memberIds.filter((m) => m !== id) },
     ),
   );
@@ -710,14 +818,15 @@ export function addTeamMember(teamId: string, name: string): void {
 
 /** Rename a team (blank clears back to the auto members-nickname label). */
 export function renameTeam(teamId: string, name: string): void {
-  setTeams(liveTeams().map((t) => (t.id === teamId ? { ...t, name: name.trim() || undefined } : t)));
+  setTeams(liveTeamsNow().map((t) => (t.id === teamId ? { ...t, name: name.trim() || undefined } : t)));
 }
 
 /** Break a team back into solo players. */
 export function disbandTeam(teamId: string): void {
-  const t = liveTeams().find((x) => x.id === teamId);
+  const live = liveTeamsNow();
+  const t = live.find((x) => x.id === teamId);
   if (!t) return;
-  setTeams([...liveTeams().filter((x) => x.id !== teamId), ...t.memberIds.map((id) => ({ id: mintId(), memberIds: [id] }))]);
+  setTeams([...live.filter((x) => x.id !== teamId), ...t.memberIds.map((id) => ({ id: mintId(), memberIds: [id] }))]);
 }
 
 /** Clear this context's whole roster (registry rows stay). */
@@ -731,15 +840,15 @@ export function clearRoster(): void {
  * Additive only; safe to re-run.
  */
 export function importPlayersFromSubmissions(): number {
-  const c = openConfig();
+  const c = configNow();
   if (!c) return 0;
-  const have = new Set(liveRosterIds());
-  const teamKeys = new Set(liveTeams().map((t) => competitorKey(t.memberIds)));
+  const have = new Set(idsOf(c.teams ?? []));
+  const teamKeys = new Set((c.teams ?? []).map((t) => competitorKey(t.memberIds)));
   const seenSolo = new Set<string>();
   const added: HostTeam[] = [];
   const regOps: Op[] = [];
   const ensureReg = (id: string, name: string) => {
-    if (id && !playerById().has(id)) regOps.push(ensure(GP('players'), { id }, { id, nickname: (name || '').trim() || id }));
+    if (id && !playerByIdNow().has(id)) regOps.push(ensure(GP('players'), { id }, { id, nickname: (name || '').trim() || id }));
   };
   const addGroup = (ids: string[], names: string[]) => {
     const clean = ids.filter(Boolean);
@@ -759,13 +868,13 @@ export function importPlayersFromSubmissions(): number {
   };
   for (const m of currentRoundOf(c)?.snapshot.threadMessages ?? []) {
     for (const e of m.entries) {
-      const id = e.playerId || resolveOrCreate(e.player, submissionNameKind()).id;
+      const id = e.playerId || resolveOrCreate(e.player, nameKindNow()).id;
       if (id) addGroup([id], [e.player]);
     }
   }
   for (const r of c.rounds ?? []) for (const row of r.outcome?.rows ?? []) addGroup(row.playerIds ?? [], row.players ?? []);
   edit(regOps);
-  if (added.length) setTeams([...liveTeams(), ...added]);
+  if (added.length) setTeams([...liveTeamsNow(), ...added]);
   return added.length;
 }
 
@@ -774,7 +883,7 @@ export function importPlayersFromSubmissions(): number {
  * and registry, inside one save. Resolves with what changed.
  */
 export async function rebuildIdentityFromSubmissions(aliasGroups: string[][] = []): Promise<RebuildStats> {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   const none = { playersBefore: 0, playersAfter: 0, merged: 0, entriesRelinked: 0 };
   if (!ctxId) return none;
   const stats = await decide<RebuildStats>('host.rebuildIdentity', { ctxId, aliasGroups }, [ctxKey(ctxId), 'global']);
@@ -787,6 +896,9 @@ export async function rebuildIdentityFromSubmissions(aliasGroups: string[][] = [
 export function submissionNameKind(): SubmissionNameKind {
   return working.submissionNameKind ?? 'nickname';
 }
+/** The same two, for an action: the open context's as the engine has them now. */
+const nameKindNow = (): SubmissionNameKind => configNow()?.submissionNameKind ?? 'nickname';
+const lockRosterNow = (): boolean => configNow()?.lockRoster ?? false;
 export function lockRoster(): boolean {
   return working.lockRoster ?? false;
 }
@@ -804,9 +916,9 @@ export function setSubmissionNameKind(kind: SubmissionNameKind): void {
  * in review does (`rosterFromApprovedSubmission`).
  */
 export function resolveSubmissionIdentities(messages: ParsedThreadMessage[]): ParsedThreadMessage[] {
-  const kind = submissionNameKind();
-  const allowCreate = !lockRoster();
-  const known = playerById();
+  const kind = nameKindNow();
+  const allowCreate = !lockRosterNow();
+  const known = playerByIdNow();
   const dangling = (id: string) => !!id && !known.has(id);
   return messages.map((msg) => {
     if (msg.reviewed && !msg.entries.some((e) => dangling(e.playerId))) return msg;
@@ -825,9 +937,10 @@ export function resolveSubmissionIdentities(messages: ParsedThreadMessage[]): Pa
 /** An approved submission's players join the roster (standard, individual games). */
 function rosterFromApprovedSubmission(m: ParsedThreadMessage): void {
   if (!m.reviewed || m.excluded) return;
-  if (lockRoster()) return;
-  if (competitionFormat().mode !== 'standard') return;
-  if ((working.scoring.teamMode ?? 'individual') !== 'individual') return;
+  const c = configNow();
+  if (!c || lockRosterNow()) return;
+  if ((c.format ?? DEFAULT_FORMAT).mode !== 'standard') return;
+  if ((c.scoring.teamMode ?? 'individual') !== 'individual') return;
   const ids = m.entries.map((e) => e.playerId).filter(Boolean);
   if (ids.length) addSoloMembers(ids);
 }
@@ -836,7 +949,7 @@ function rosterFromApprovedSubmission(m: ParsedThreadMessage): void {
 
 /** Set one top-level field of the open context (undefined clears it). */
 function setCtx<K extends keyof HostConfig>(key: K, value: HostConfig[K]): void {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (ctxId) edit([set(CP(ctxId, key as string), value)]);
 }
 
@@ -861,7 +974,7 @@ export function setContextFiveKMeters(meters: number | string | undefined): void
 }
 /** Toggle a public-board page; stored in BOARD_TABS order, empty = absent. */
 export function toggleHiddenBoardTab(id: BoardTabId): void {
-  const cur = new Set(working.hiddenBoardTabs ?? []);
+  const cur = new Set(configNow()?.hiddenBoardTabs ?? []);
   if (cur.has(id)) cur.delete(id);
   else cur.add(id);
   const next = BOARD_TABS.map((t) => t.id).filter((t) => cur.has(t));
@@ -873,42 +986,42 @@ export function pingDefaultOptIn(): boolean {
   return working.pings?.defaultOptIn !== false;
 }
 export function setPingDefaultOptIn(v: boolean): void {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (ctxId) edit([set(CP(ctxId, 'pings', 'defaultOptIn'), v)]);
 }
 export function playerPingOptedIn(id: string): boolean {
   return working.pings?.overrides?.[id] ?? pingDefaultOptIn();
 }
 export function setPlayerPing(id: string, optIn: boolean): void {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (ctxId) edit([set(CP(ctxId, 'pings', 'overrides', id), optIn)]);
 }
 /** Explicitly opt every rostered player in or out (the default stays). */
 export function setAllPings(optIn: boolean): void {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (!ctxId) return;
   const overrides: Record<string, boolean> = {};
-  for (const id of liveRosterIds()) overrides[id] = optIn;
+  for (const id of idsOf(liveTeamsNow())) overrides[id] = optIn;
   edit([patch(CP(ctxId, 'pings', 'overrides'), overrides)]);
 }
 
 /** Rename the open competition (as typed — the input is bound to it). */
 export function setActiveContextName(name: string): void {
   setCtx('name', name);
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (ctxId) botHooks.contextRenamed?.(ctxId);
 }
 
 export function renameContext(id: string, name: string): void {
   const clean = name.trim();
-  if (!clean || !records()[id]) return;
+  if (!clean || !recordsNow()[id]) return;
   edit([set(CP(id, 'name'), clean)]);
   botHooks.contextRenamed?.(id);
 }
 
 /** Merge a patch into one context's top-level fields, by id. */
 export function updateContext(id: string, change: Partial<HostConfig>): void {
-  if (records()[id]) edit([patch(['ctx', id, 'config'], change as Record<string, unknown>)]);
+  if (recordsNow()[id]) edit([patch(['ctx', id, 'config'], change as Record<string, unknown>)]);
 }
 
 /**
@@ -917,16 +1030,16 @@ export function updateContext(id: string, change: Partial<HostConfig>): void {
  * context it was published from whatever is on screen now.
  */
 export function setContextPublished(published: HostConfig['published'], ctxId?: string): void {
-  const id = ctxId ?? openCtxIdInternal();
-  if (id && records()[id]) edit([set(CP(id, 'published'), published)]);
+  const id = ctxId ?? openCtxNow;
+  if (id && recordsNow()[id]) edit([set(CP(id, 'published'), published)]);
 }
 
 /** A context's board pointer, by id: async paths read it again after their awaits. */
-export const publishedOf = (ctxId: string): PublishedLeaderboard | undefined => records()[ctxId]?.config.published;
+export const publishedOf = (ctxId: string): PublishedLeaderboard | undefined => recordsNow()[ctxId]?.config.published;
 
 /** Change part of a board pointer, by id. What it doesn't mention (the board's salt, its live key) stays. */
 export function updateContextPublished(change: Partial<PublishedLeaderboard>, ctxId: string): void {
-  if (records()[ctxId]?.config.published) edit([patch(CP(ctxId, 'published'), change as Record<string, unknown>)]);
+  if (recordsNow()[ctxId]?.config.published) edit([patch(CP(ctxId, 'published'), change as Record<string, unknown>)]);
 }
 
 /**
@@ -945,22 +1058,22 @@ export function commitBoardLive(ctxId: string, slug: string, live: BoardLive | u
 // ─── Scoring ─────────────────────────────────────────────────
 
 export function setScoring<K extends keyof ScoringSettings>(key: K, value: ScoringSettings[K]): void {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (ctxId) edit([set(CP(ctxId, 'scoring', key as string), value)]);
 }
 export function setScoringTies(change: Partial<TieSettings>): void {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (ctxId) edit([patch(CP(ctxId, 'scoring', 'ties'), change as Record<string, unknown>)]);
 }
 /** Replace the active scoring formula (a preset, a saved one). */
 export function setFormula(formula: Formula): void {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (ctxId) edit([set(CP(ctxId, 'scoring', 'formula'), formula)]);
 }
 /** Edit the formula's terms in place; saved as per-term edits (terms have ids). */
 export function editFormulaTerms(fn: (terms: ScoreTerm[]) => void): void {
-  const ctxId = openCtxIdInternal();
-  const prev = (unwrap(working.scoring.formula?.terms) ?? []) as ScoreTerm[];
+  const ctxId = openCtxNow;
+  const prev: ScoreTerm[] = configNow()?.scoring.formula?.terms ?? [];
   if (!ctxId) return;
   const next = cloneJson(prev);
   fn(next);
@@ -971,8 +1084,8 @@ export function editFormulaTerms(fn: (terms: ScoreTerm[]) => void): void {
 
 /** Path into the SELECTED generator's settings (captured now, by id). */
 function genPath(...p: Seg[]): Path | null {
-  const ctxId = openCtxIdInternal();
-  const genId = selectedGeneratorId();
+  const ctxId = openCtxNow;
+  const genId = generatorIdNow();
   return ctxId && genId ? CP(ctxId, 'generators', { id: genId }, 'settings', ...p) : null;
 }
 
@@ -995,15 +1108,15 @@ export function bindGeneration(): <K extends keyof GenerationSettings>(key: K, v
 }
 
 export function selectGenerator(id: string): void {
-  if (id === selectedGeneratorId() || !generatorList().some((g) => g.id === id)) return;
+  if (id === generatorIdNow() || !(configNow()?.generators ?? []).some((g) => g.id === id)) return;
   setCtx('selectedGeneratorId', id);
 }
 
 export function addGenerator(name?: string): NamedGenerator {
-  const ctxId = openCtxIdInternal()!;
+  const ctxId = openCtxNow!;
   const gen: NamedGenerator = {
     id: mintId(),
-    name: name?.trim() || `Generator ${generatorList().length + 1}`,
+    name: name?.trim() || `Generator ${(configNow()?.generators ?? []).length + 1}`,
     settings: defaultGeneration({ area: 'land' }),
   };
   edit([insert(CP(ctxId, 'generators'), gen), set(CP(ctxId, 'selectedGeneratorId'), gen.id)]);
@@ -1012,27 +1125,27 @@ export function addGenerator(name?: string): NamedGenerator {
 
 /** Copy a generator (kept unselected). */
 export function duplicateGenerator(id: string): NamedGenerator | null {
-  const ctxId = openCtxIdInternal();
-  const src = generatorList().find((g) => g.id === id);
+  const ctxId = openCtxNow;
+  const src = (configNow()?.generators ?? []).find((g) => g.id === id);
   if (!ctxId || !src) return null;
-  const copy: NamedGenerator = { id: mintId(), name: `${src.name} (copy)`, settings: cloneJson(unwrap(src.settings)) };
+  const copy: NamedGenerator = { id: mintId(), name: `${src.name} (copy)`, settings: cloneJson(src.settings) };
   edit([insert(CP(ctxId, 'generators'), copy, { id })]);
   return copy;
 }
 
 export function renameGenerator(id: string, name: string): void {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   const clean = name.trim();
   if (ctxId && clean) edit([set(CP(ctxId, 'generators', { id }, 'name'), clean)]);
 }
 
 /** Delete a generator (never the last). Deleting the selected one selects the first remaining. */
 export function deleteGenerator(id: string): void {
-  const ctxId = openCtxIdInternal();
-  const list = generatorList();
+  const ctxId = openCtxNow;
+  const list = configNow()?.generators ?? [];
   if (!ctxId || list.length <= 1) return;
   const remaining = list.filter((g) => g.id !== id);
-  edit([remove(CP(ctxId, 'generators', { id })), selectedGeneratorId() === id && set(CP(ctxId, 'selectedGeneratorId'), remaining[0].id)]);
+  edit([remove(CP(ctxId, 'generators', { id })), generatorIdNow() === id && set(CP(ctxId, 'selectedGeneratorId'), remaining[0].id)]);
 }
 
 // Carry-over ("avoid recent rounds").
@@ -1042,7 +1155,7 @@ export function carryOverSettings(): CarryOverSettings {
   return working.generation.carryOver ?? { lookback: 0 };
 }
 export function setCarryOver(change: Partial<CarryOverSettings>): void {
-  const next: CarryOverSettings = { ...carryOverSettings(), ...change };
+  const next: CarryOverSettings = { ...(generationNow().carryOver ?? { lookback: 0 }), ...change };
   setGeneration('carryOver', carryOverTouched(next) ? next : undefined);
 }
 
@@ -1086,7 +1199,8 @@ export function setRegionWeight(key: string, weight: number): void {
   edit([weight === 1 ? remove([...list, { key }]) : upsert(list, { key }, { key, weight })]);
 }
 export function toggleRegionActive(key: string): void {
-  setRegionWeight(key, regionWeightOf(key) === 0 ? 1 : 0);
+  const weight = generationNow().regionWeights?.find((w) => w.key === key)?.weight ?? 1;
+  setRegionWeight(key, weight === 0 ? 1 : 0);
 }
 export function resetRegionWeights(): void {
   setGeneration('regionWeights', []);
@@ -1100,7 +1214,7 @@ export function addLineAnchorPoint(coord: Coordinate): void {
 export function addLineAnchorPoints(coords: Coordinate[]): void {
   const list = genPath('lineAnchorPoints');
   if (!list) return;
-  const have = new Set((working.generation.lineAnchorPoints ?? []).map((p) => `${p.lat},${p.lng}`));
+  const have = new Set((generationNow().lineAnchorPoints ?? []).map((p) => `${p.lat},${p.lng}`));
   const fresh = coords.filter((c) => {
     const key = `${c.lat},${c.lng}`;
     if (have.has(key)) return false;
@@ -1124,7 +1238,7 @@ export function addLineAnchorPoints(coords: Coordinate[]): void {
 }
 export function removeLineAnchorPoint(index: number): void {
   const list = genPath('lineAnchorPoints');
-  const pt = working.generation.lineAnchorPoints?.[index];
+  const pt = generationNow().lineAnchorPoints?.[index];
   if (list && pt) edit([remove([...list, { lat: pt.lat, lng: pt.lng }])]);
 }
 export function clearLineAnchorPoints(): void {
@@ -1147,7 +1261,7 @@ export function toggleCountryMembership(key: string, allKeys: string[]): void {
   const codes = genPath('countryCodes');
   const area = genPath('area');
   if (!codes || !area) return;
-  const g = working.generation;
+  const g = generationNow();
   if (g.area === 'land') {
     edit([
       set(
@@ -1183,32 +1297,32 @@ export const [genProgress, setGenProgress] = createSignal<{ done: number; total:
 
 // ─── The round on screen: its target card ────────────────────
 
-/** The card's targets for the round on screen, as editable entries. */
-const card = createRoot(() => {
-  const [entries, setEntries] = createStore<TargetEntry[]>([]);
-  createComputed(() => {
-    const stored: StoredTargetInput[] = viewedRound()?.snapshot.targets ?? [];
-    setEntries(
-      reconcile(
-        stored.map((t) => ({
-          id: t.id ?? '',
-          input: t.input,
-          coord: parseCoordinate(t.input),
-          lineEndInput: t.lineEndInput,
-          lineEnd: parseCoordinate(t.lineEndInput),
-        })),
-        { key: 'id' },
-      ),
-    );
-  });
-  const validTargets = createMemo(() => entries.filter((t) => t.coord !== null) as (TargetEntry & { coord: Coordinate })[]);
-  return { entries, validTargets };
+/** A stored target as the card's entry: its inputs, and the coordinates they parse to. */
+const entryOf = (t: StoredTargetInput): TargetEntry => ({
+  id: t.id ?? '',
+  input: t.input,
+  coord: parseCoordinate(t.input),
+  lineEndInput: t.lineEndInput,
+  lineEnd: parseCoordinate(t.lineEndInput),
 });
+
+/**
+ * The card's targets for the round on screen, as editable entries: a store derived from the round,
+ * which keeps each entry (by id) while the round keeps its target. Under a root of its own with no
+ * owner, as the memos here are (appMemo): it lives as long as the app, and stays computed.
+ */
+const card = runWithOwner(null, () =>
+  createRoot(() => {
+    const entries = createProjection<TargetEntry[]>(() => (viewedRound()?.snapshot.targets ?? []).map(entryOf), [], { key: 'id' });
+    const validTargets = createMemo(() => entries.filter((t) => t.coord !== null) as (TargetEntry & { coord: Coordinate })[]);
+    return { entries, validTargets };
+  }),
+);
 
 /** Edits to the round on screen's inputs — refused on a locked round. Says where it wrote, if it did. */
 function roundInputEdit(build: (ctxId: string, roundId: string) => (Op | null | false | undefined)[]): { ctxId: string; roundId: string } | null {
-  const ctxId = openCtxIdInternal();
-  const round = viewedRound();
+  const ctxId = openCtxNow;
+  const round = viewedRoundNow();
   if (!ctxId || !editableRound(round)) return null;
   edit(build(ctxId, round.id), undefined, [unlockedRound(ctxId, round.id)]);
   return { ctxId, roundId: round.id };
@@ -1251,11 +1365,14 @@ export const hostTargets = {
   },
   /** Kept for TargetCard's call sites — mode and radius save as they change. */
   saveTargetModeSettings() {},
-  addTarget() {
-    roundTargetsEdit((c, r) => [insert(SP(c, r, 'targets'), blankTarget())]);
+  /** Adds a blank target and returns its entry: the card fills it in before the list shows it. */
+  addTarget(): TargetEntry {
+    const blank = blankTarget();
+    roundTargetsEdit((c, r) => [insert(SP(c, r, 'targets'), blank)]);
+    return entryOf(blank);
   },
   removeTarget(id: string) {
-    if (card.entries.length <= 1) return;
+    if ((viewedRoundNow()?.snapshot.targets ?? []).length <= 1) return;
     roundTargetsEdit((c, r) => [remove(SP(c, r, 'targets', { id }))]);
   },
   clearTargets() {
@@ -1291,6 +1408,7 @@ export const liveTargetMode = hostTargets.targetMode;
 
 const [generated, setGenerated] = createSignal<{ key: string; targets: GeneratedTarget[] }>({ key: '', targets: [] });
 const generatedKey = () => `${openCtxIdInternal() ?? ''}␟${viewedRound()?.id ?? ''}`;
+const generatedKeyNow = () => `${openCtxNow ?? ''}␟${viewedRoundNow()?.id ?? ''}`;
 
 export const roundTargets = appMemo<GeneratedTarget[]>(() => (generated().key === generatedKey() ? generated().targets : []));
 
@@ -1305,18 +1423,18 @@ function clampRoundTargets(targets: GeneratedTarget[]): GeneratedTarget[] {
 }
 
 export function setRoundTargets(targets: GeneratedTarget[]): void {
-  setGenerated({ key: generatedKey(), targets: clampRoundTargets(targets) });
+  setGenerated({ key: generatedKeyNow(), targets: clampRoundTargets(targets) });
 }
 
 /** A Generate run: remember it (this tab) and make it the round's targets. */
 export function applyGeneratedTargets(targets: GeneratedTarget[], claim?: ContextClaim): void {
   const clamped = clampRoundTargets(targets);
-  const ctxId = claim?.id ?? openCtxIdInternal();
-  const roundId = claim?.roundId ?? viewedRound()?.id;
+  const ctxId = claim?.id ?? openCtxNow;
+  const roundId = claim?.roundId ?? viewedRoundNow()?.id;
   if (!ctxId || !roundId) return;
-  if (ctxId === openCtxIdInternal() && roundId === viewedRound()?.id) setRoundTargets(clamped);
+  if (ctxId === openCtxNow && roundId === viewedRoundNow()?.id) setRoundTargets(clamped);
   if (clamped.length === 0) return;
-  const round = records()[ctxId]?.config.rounds?.find((r) => r.id === roundId);
+  const round = recordsNow()[ctxId]?.config.rounds?.find((r) => r.id === roundId);
   if (!editableRound(round)) return;
   const circle = clamped.find((t) => t.radius != null);
   const mode: TargetMode = circle ? 'circle' : clamped.some((t) => t.lineEnd) ? 'line' : 'point';
@@ -1332,7 +1450,7 @@ export function applyGeneratedTargets(targets: GeneratedTarget[], claim?: Contex
       ),
       set(SP(ctxId, roundId, 'targetMode'), mode),
       circle && set(SP(ctxId, roundId, 'circleRadius'), Math.round(circle.radius!)),
-      set(SP(ctxId, roundId, 'generatorId'), selectedGeneratorId() ?? undefined),
+      set(SP(ctxId, roundId, 'generatorId'), generatorIdNow() ?? undefined),
     ],
     undefined,
     [unlockedRound(ctxId, roundId)],
@@ -1353,10 +1471,10 @@ export interface ContextClaim {
 }
 
 export function claimContext(): ContextClaim {
-  const id = openCtxIdInternal() ?? '';
-  const roundId = viewedRound()?.id;
-  const name = openConfig()?.name ?? '';
-  return { id, name, roundId, held: () => openCtxIdInternal() === id && viewedRound()?.id === roundId };
+  const id = openCtxNow ?? '';
+  const roundId = viewedRoundNow()?.id;
+  const name = configNow()?.name ?? '';
+  return { id, name, roundId, held: () => openCtxNow === id && viewedRoundNow()?.id === roundId };
 }
 
 // ─── Announcements ───────────────────────────────────────────
@@ -1367,17 +1485,23 @@ export function claimContext(): ContextClaim {
  * mutations materialize the array.
  */
 export function announcements(): AnnouncementTemplate[] {
-  const list = working.message.announcements;
+  return announcementsIn(working.message);
+}
+function announcementsIn(message: HostConfig['message']): AnnouncementTemplate[] {
+  const list = message.announcements;
   if (list && list.length > 0) {
     return list.some((a) => a.resultLine === undefined) ? list.map((a) => (a.resultLine === undefined ? { ...a, resultLine: DEFAULT_RESULT_LINE } : a)) : list;
   }
-  return [{ id: 'legacy', name: 'New round', template: working.message.template, targetLine: working.message.targetLine, resultLine: DEFAULT_RESULT_LINE }];
+  return [{ id: 'legacy', name: 'New round', template: message.template, targetLine: message.targetLine, resultLine: DEFAULT_RESULT_LINE }];
 }
+/** The same, for an action: as the engine has them now. */
+const messageNow = (): HostConfig['message'] => (configNow() ?? FALLBACK_CONFIG).message;
+const announcementsNow = (): AnnouncementTemplate[] => announcementsIn(messageNow());
 
 function writeAnnouncements(list: AnnouncementTemplate[]): void {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (!ctxId) return;
-  const stored = working.message.announcements;
+  const stored = messageNow().announcements;
   const path = CP(ctxId, 'message', 'announcements');
   edit(stored && stored.length > 0 ? diffById(path, stored, list) : [set(path, list)]);
 }
@@ -1387,33 +1511,34 @@ export function setAnnouncements(list: AnnouncementTemplate[]): void {
 }
 
 export function updateAnnouncement(id: string, change: Partial<Omit<AnnouncementTemplate, 'id'>>): void {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (!ctxId) return;
-  if (working.message.announcements?.some((a) => a.id === id)) {
+  if (messageNow().announcements?.some((a) => a.id === id)) {
     edit([patch(CP(ctxId, 'message', 'announcements', { id }), change as Record<string, unknown>)]);
   } else {
-    writeAnnouncements(announcements().map((a) => (a.id === id ? { ...a, ...change } : a)));
+    writeAnnouncements(announcementsNow().map((a) => (a.id === id ? { ...a, ...change } : a)));
   }
 }
 
 export function setAnnouncementLine(id: string, base: string, value: string): void {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (!ctxId) return;
-  if (working.message.announcements?.some((a) => a.id === id)) {
+  if (messageNow().announcements?.some((a) => a.id === id)) {
     edit([set(CP(ctxId, 'message', 'announcements', { id }, 'lineTemplates', base), value)]);
   } else {
-    writeAnnouncements(announcements().map((a) => (a.id === id ? { ...a, lineTemplates: { ...a.lineTemplates, [base]: value } } : a)));
+    writeAnnouncements(announcementsNow().map((a) => (a.id === id ? { ...a, lineTemplates: { ...a.lineTemplates, [base]: value } } : a)));
   }
 }
 
 export function addAnnouncement(prebuilt?: AnnouncementTemplate): AnnouncementTemplate {
-  const fresh = prebuilt ?? defaultAnnouncement(`Announcement ${announcements().length + 1}`);
-  writeAnnouncements([...announcements(), fresh]);
+  const list = announcementsNow();
+  const fresh = prebuilt ?? defaultAnnouncement(`Announcement ${list.length + 1}`);
+  writeAnnouncements([...list, fresh]);
   return fresh;
 }
 
 export function removeAnnouncement(id: string): void {
-  setAnnouncements(announcements().filter((a) => a.id !== id));
+  setAnnouncements(announcementsNow().filter((a) => a.id !== id));
 }
 
 /** Roster player ids with no counted submission among `messages`. */
@@ -1576,11 +1701,11 @@ export function fairDrawState(): FairDrawState {
  * claimed: a commitment or beacon proof is a public claim about ONE round.
  */
 export function setFairDraw(change: Partial<FairDrawState>, ctxId?: string, roundId?: string): void {
-  const id = ctxId ?? openCtxIdInternal();
-  const rid = roundId ?? (id === openCtxIdInternal() ? viewedRound()?.id : records()[id ?? '']?.config.currentRoundId);
+  const id = ctxId ?? openCtxNow;
+  const rid = roundId ?? (id === openCtxNow ? viewedRoundNow()?.id : recordsNow()[id ?? '']?.config.currentRoundId);
   if (!id || !rid) return;
   // D63: a round input, refused on a locked round as roundInputEdit's are.
-  if (!editableRound(records()[id]?.config.rounds?.find((r) => r.id === rid))) return;
+  if (!editableRound(recordsNow()[id]?.config.rounds?.find((r) => r.id === rid))) return;
   edit([patch(SP(id, rid, 'fairDraw'), change as Record<string, unknown>)], undefined, [unlockedRound(id, rid)]);
 }
 
@@ -1630,9 +1755,13 @@ export function applyFairDrawResult(result: FairDrawResult, ctxId?: string, roun
  * to: the current round's, else the round right after it — never further.
  */
 export function pendingFairDraw(): { drawTimeUtc: string; code: string } | null {
+  return pendingFairDrawOf(VIEW);
+}
+function pendingFairDrawOf(src: Source): { drawTimeUtc: string; code: string } | null {
   if (!flagEnabled('fairDraw')) return null;
-  const list = rounds();
-  const curIdx = list.findIndex((r) => r.id === working.currentRoundId);
+  const c = src.config();
+  const list = c?.rounds ?? [];
+  const curIdx = list.findIndex((r) => r.id === c?.currentRoundId);
   if (curIdx < 0) return null;
   const pending = (r: HostRound | undefined) => {
     const f = r?.snapshot.fairDraw;
@@ -1651,15 +1780,15 @@ export function competitionFormat(): CompetitionFormat {
 }
 
 export function setCompetitionFormat(change: Partial<CompetitionFormat>): void {
-  const ctxId = openCtxIdInternal();
-  const c = openConfig();
+  const ctxId = openCtxNow;
+  const c = configNow();
   if (!ctxId || !c) return;
   const current = c.format ?? DEFAULT_FORMAT;
-  const next: CompetitionFormat = { ...cloneJson(unwrap(current)), ...change };
+  const next: CompetitionFormat = { ...cloneJson(current), ...change };
   // Changing the mode or the seeding rule invalidates a frozen bracket/seed order.
   if ((change.mode && change.mode !== current.mode) || (change.seeding && change.seeding !== current.seeding)) next.seeds = undefined;
-  const probe: StoredConfig = { ...cloneJson(unwrap(c)), format: next };
-  ensureSeedsIn(probe, players(), Math.random);
+  const probe: StoredConfig = { ...cloneJson(c), format: next };
+  ensureSeedsIn(probe, playersNow(), Math.random);
   edit([set(CP(ctxId, 'format'), probe.format)]);
 }
 
@@ -1765,9 +1894,8 @@ export const carriedIntoRound = appMemo<CarriedTarget[]>(() => {
 export const resolvedGeneration = appMemo<GenerationSettings>(
   () => {
     JSON.stringify(working.generation); // deep-track: any edit re-resolves
-    return resolveCarryOver(unwrap(working.generation), carriedIntoRound(), carryOverRegions());
+    return resolveCarryOver(snapshot(working.generation), carriedIntoRound(), carryOverRegions());
   },
-  FALLBACK_GENERATION,
   { equals: false },
 );
 
@@ -1808,30 +1936,31 @@ export function roundDefaults(): RoundScheduleDefaults {
   return working.roundDefaults ?? {};
 }
 export function setRoundDefaults(change: Partial<RoundScheduleDefaults>): void {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (ctxId) edit([patch(CP(ctxId, 'roundDefaults'), change as Record<string, unknown>)]);
 }
 
 /** Append a future round (times guessed from the schedule defaults + the last round). */
 export function addRound(): HostRound {
-  const ctxId = openCtxIdInternal()!;
-  const c = openConfig()!;
+  const ctxId = openCtxNow!;
+  const c = configNow()!;
   const list = c.rounds ?? [];
   const round: HostRound = {
     id: mintId(),
     index: 0,
     status: 'active',
-    snapshot: emptySnapshot(unwrap(c)),
+    snapshot: emptySnapshot(c),
     ...guessTimesAfter(c, list[list.length - 1], Date.now()),
   };
   edit([insert(CP(ctxId, 'rounds'), round)]);
-  return rounds().find((r) => r.id === round.id) ?? round;
+  // As stored: the edit gives it its number.
+  return roundNow(ctxId, round.id) ?? round;
 }
 
 /** Patch a round's start/end times (not on a locked round). */
 export function setRoundTimes(id: string, change: { startTime?: string; endTime?: string }): void {
-  const ctxId = openCtxIdInternal();
-  const target = rounds().find((r) => r.id === id);
+  const ctxId = openCtxNow;
+  const target = ctxId ? roundNow(ctxId, id) : undefined;
   if (!ctxId || !target || target.status === 'locked') return;
   const p: Record<string, unknown> = {};
   if ('startTime' in change) p.startTime = change.startTime || undefined;
@@ -1841,8 +1970,8 @@ export function setRoundTimes(id: string, change: { startTime?: string; endTime?
 }
 
 export function renameRound(id: string, name: string): void {
-  const ctxId = openCtxIdInternal();
-  if (!ctxId || !rounds().some((r) => r.id === id)) return;
+  const ctxId = openCtxNow;
+  if (!ctxId || !roundNow(ctxId, id)) return;
   edit([set(RP(ctxId, id, 'name'), name.trim() || undefined)]);
   botHooks.roundEdited?.(ctxId, id, 'title');
 }
@@ -1857,10 +1986,10 @@ export function lockRound(): Promise<boolean> {
 
 /** The same, for the round a claim holds, whatever the tab shows now. */
 export function lockClaimedRound(claim: ContextClaim): Promise<boolean> {
-  const config = records()[claim.id]?.config;
+  const config = recordsNow()[claim.id]?.config;
   const target = claim.roundId ? config?.rounds?.find((r) => r.id === claim.roundId) : undefined;
   if (!config || !target || target.status === 'locked') return Promise.resolve(false);
-  const hash = roundInputsHash(unwrap(config), target.id);
+  const hash = roundInputsHash(config, target.id);
   return decide<boolean>('host.lockRound', { ctxId: claim.id, roundId: target.id, hash }, [ctxKey(claim.id)]).then(Boolean);
 }
 
@@ -1869,16 +1998,16 @@ export function lockClaimedRound(claim: ContextClaim): Promise<boolean> {
  * does the engine it names (D50: no result, no engine that scored it).
  */
 export function unlockRound(id: string): void {
-  const ctxId = openCtxIdInternal();
-  const target = rounds().find((r) => r.id === id);
+  const ctxId = openCtxNow;
+  const target = ctxId ? roundNow(ctxId, id) : undefined;
   if (!ctxId || !target || target.status !== 'locked') return;
   edit([patch(RP(ctxId, id), { status: 'active', outcome: undefined, lockedAt: undefined, scoredBy: undefined })]);
 }
 
 /** Point the competition at another round (unlocked only). */
 export function makeCurrentRound(id: string): Promise<void> {
-  const ctxId = openCtxIdInternal();
-  if (!ctxId || id === working.currentRoundId) return Promise.resolve();
+  const ctxId = openCtxNow;
+  if (!ctxId || id === configNow()?.currentRoundId) return Promise.resolve();
   return decide('host.makeCurrentRound', { ctxId, roundId: id }, [ctxKey(ctxId)]).then(() => {
     setViewingRoundId(null);
   });
@@ -1886,11 +2015,11 @@ export function makeCurrentRound(id: string): Promise<void> {
 
 /** Lock the current round and move on (to a round set up ahead, else a fresh one). */
 export function startNextRound(): Promise<void> {
-  const ctxId = openCtxIdInternal();
-  const c = openConfig();
-  const cur = currentRound();
+  const ctxId = openCtxNow;
+  const c = configNow();
+  const cur = currentRoundNow();
   if (!ctxId || !c || !cur) return Promise.resolve();
-  const hash = cur.status === 'locked' ? undefined : roundInputsHash(unwrap(c), cur.id);
+  const hash = cur.status === 'locked' ? undefined : roundInputsHash(c, cur.id);
   return decide('host.startNextRound', { ctxId, fromRoundId: cur.id, newRoundId: mintId(), hash }, [ctxKey(ctxId)]).then(() => {
     setViewingRoundId(null);
   });
@@ -1898,10 +2027,10 @@ export function startNextRound(): Promise<void> {
 
 /** Remove an unlocked round (never the only one). */
 export function deleteRound(id: string): Promise<void> {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (!ctxId) return Promise.resolve();
   return decide('host.deleteRound', { ctxId, roundId: id }, [ctxKey(ctxId)]).then(() => {
-    if (viewingRoundId() === id) setViewingRoundId(null);
+    if (openCtxNow && viewingNow[openCtxNow] === id) setViewingRoundId(null);
   });
 }
 
@@ -1910,7 +2039,7 @@ export const canDeleteCurrentRound = appMemo(
 );
 
 export function deleteCurrentRound(): Promise<void> {
-  const id = working.currentRoundId;
+  const id = configNow()?.currentRoundId;
   return id ? deleteRound(id) : Promise.resolve();
 }
 
@@ -1930,7 +2059,7 @@ export function viewedRoundOutcome(): RoundOutcome | null {
   const c = openConfig();
   if (!r || !c) return null;
   if (r.status === 'locked') return r.outcome ?? null;
-  const snap = frozenSnapshot(unwrap(c), unwrap(r));
+  const snap = frozenSnapshot(snapshot(c), snapshot(r));
   return computeRoundOutcome(snap, priorLockedFor(r.id), competitionFormat(), snap.teams, nameOf, r.manualEliminations ?? [], HOST_SCORING);
 }
 
@@ -1939,7 +2068,7 @@ export function viewedRoundField(): { key: string; name: string }[] {
   const r = viewedRound();
   const c = openConfig();
   if (!r || !c) return [];
-  const snap = frozenSnapshot(unwrap(c), unwrap(r));
+  const snap = frozenSnapshot(snapshot(c), snapshot(r));
   return activeCompetitors(priorLockedFor(r.id), snap, snap.teams, nameOf);
 }
 
@@ -1961,14 +2090,17 @@ export function setManualEliminationReason(key: string, reason: string): void {
  * would be (D50). Null for a truly blank round. Pure read.
  */
 export function liveCurrentRound(): HostRound | null {
-  const cur = currentRound();
-  const c = openConfig();
+  return liveCurrentRoundOf(VIEW);
+}
+function liveCurrentRoundOf(src: Source): HostRound | null {
+  const c = src.config();
+  const cur = c ? currentRoundOf(c) : null;
   if (!cur || !c || cur.status === 'locked') return null;
-  const snapshot = frozenSnapshot(unwrap(c), unwrap(cur));
-  const outcome = computeRoundOutcome(snapshot, lockedRounds(), competitionFormat(), snapshot.teams, nameOf, cur.manualEliminations ?? [], HOST_SCORING);
-  const hasTarget = snapshot.targets.some((t) => parseCoordinate(t.input));
+  const frozen = frozenSnapshot(snapshot(c), snapshot(cur));
+  const outcome = computeRoundOutcome(frozen, lockedIn(c), c.format ?? DEFAULT_FORMAT, frozen.teams, src.name, cur.manualEliminations ?? [], HOST_SCORING);
+  const hasTarget = frozen.targets.some((t) => parseCoordinate(t.input));
   if (outcome.rows.length === 0 && !hasTarget) return null;
-  return { ...cloneJson(unwrap(cur)), snapshot, outcome, status: 'locked' as const, scoredBy: { ...SCORING_ENGINE } };
+  return { ...cloneJson(snapshot(cur)), snapshot: frozen, outcome, status: 'locked' as const, scoredBy: { ...SCORING_ENGINE } };
 }
 
 // ─── Submissions (the round on screen) ───────────────────────
@@ -1980,14 +2112,14 @@ export const threadMessages = appMemo<ParsedThreadMessage[]>(() => viewedRound()
  * submission another tab added or reviewed meanwhile survives.
  */
 export function setThreadMessages(update: ParsedThreadMessage[] | ((prev: ParsedThreadMessage[]) => ParsedThreadMessage[])): void {
-  const prev = threadMessages();
+  const prev = viewedRoundNow()?.snapshot.threadMessages ?? [];
   const next = typeof update === 'function' ? update(prev) : update;
   if (next === prev) return;
   roundInputEdit((c, r) => {
     const path = SP(c, r, 'threadMessages');
     // A new submission is added unless one with the same fingerprint is
     // already there — two tabs pasting the same thread make one copy.
-    return diffById(path, unwrap(prev), next).map((op) =>
+    return diffById(path, prev, next).map((op) =>
       op.op === 'insert' && (op.value as ParsedThreadMessage).fingerprint
         ? ensure(path, { fingerprint: (op.value as ParsedThreadMessage).fingerprint }, op.value)
         : op,
@@ -1997,15 +2129,16 @@ export function setThreadMessages(update: ParsedThreadMessage[] | ((prev: Parsed
 
 /** The round whose submissions are on screen (review state belongs to its round). */
 function reviewRoundId(): string {
-  return viewedRound()?.id ?? '';
+  return viewedRoundNow()?.id ?? '';
 }
+const reviewsNow = (): Record<string, ReviewRecord> => (openCtxNow ? recordsNow()[openCtxNow]?.side.reviews : undefined) ?? {};
 function reviewKey(fingerprint: string, roundId: string = reviewRoundId()): string {
   return `${roundId}␟${fingerprint}`;
 }
 
 /** Re-apply stored review state (and corrections) to freshly parsed messages. */
 export function applyReviewRecords(messages: ParsedThreadMessage[]): ParsedThreadMessage[] {
-  const reviews = openRecord()?.side.reviews ?? {};
+  const reviews = reviewsNow();
   const roundId = reviewRoundId();
   return messages.map((message) => {
     const record = reviews[reviewKey(message.fingerprint, roundId)];
@@ -2014,8 +2147,8 @@ export function applyReviewRecords(messages: ParsedThreadMessage[]): ParsedThrea
       ...message,
       reviewed: record.reviewed,
       excluded: record.excluded,
-      entries: cloneJson(unwrap(record.entries)) ?? message.entries,
-      ...(record.bonuses ? { bonuses: cloneJson(unwrap(record.bonuses)) } : {}),
+      entries: cloneJson(record.entries) ?? message.entries,
+      ...(record.bonuses ? { bonuses: cloneJson(record.bonuses) } : {}),
       ...(record.immune ? { immune: true } : {}),
     };
   });
@@ -2023,7 +2156,7 @@ export function applyReviewRecords(messages: ParsedThreadMessage[]): ParsedThrea
 
 /** Persist the review state of one message. */
 export function persistReview(message: ParsedThreadMessage): void {
-  const ctxId = openCtxIdInternal();
+  const ctxId = openCtxNow;
   if (!ctxId) return;
   edit(reviewEdits(ctxId, message));
 }
@@ -2033,13 +2166,13 @@ function reviewEdits(ctxId: string, message: ParsedThreadMessage): Op[] {
   const record: ReviewRecord = {
     reviewed: message.reviewed,
     excluded: message.excluded,
-    entries: cloneJson(unwrap(message.entries)),
-    ...(message.bonuses && Object.keys(message.bonuses).length > 0 ? { bonuses: cloneJson(unwrap(message.bonuses)) } : {}),
+    entries: cloneJson(snapshot(message.entries)),
+    ...(message.bonuses && Object.keys(message.bonuses).length > 0 ? { bonuses: cloneJson(snapshot(message.bonuses)) } : {}),
     ...(message.immune ? { immune: true } : {}),
     at: Date.now(),
   };
   const ops: Op[] = [set(SIDE(ctxId, 'reviews', reviewKey(message.fingerprint)), record)];
-  const reviews = openRecord()?.side.reviews ?? {};
+  const reviews = reviewsNow();
   const keys = Object.keys(reviews);
   if (keys.length >= MAX_REVIEW_RECORDS) {
     const oldest = keys.sort((a, b) => reviews[a].at - reviews[b].at).slice(0, keys.length - MAX_REVIEW_RECORDS + 1);
@@ -2050,9 +2183,10 @@ function reviewEdits(ctxId: string, message: ParsedThreadMessage): Op[] {
 
 /** Update one submission (by id) and persist its review record. */
 export function updateThreadMessage(id: string, change: Partial<ParsedThreadMessage>): void {
-  const current = threadMessages().find((m) => m.id === id);
-  if (!current || !editableRound(viewedRound())) return;
-  const updated = { ...cloneJson(unwrap(current)), ...change } as ParsedThreadMessage;
+  const round = viewedRoundNow();
+  const current = round?.snapshot.threadMessages.find((m) => m.id === id);
+  if (!current || !editableRound(round)) return;
+  const updated = { ...cloneJson(current), ...change } as ParsedThreadMessage;
   // A review record is what brings a decision back when a thread is pasted again. A
   // bot post isn't pasted, and the bot owns its status. Rulings stay on the row.
   // The record goes in the round's edit, so the two land together or not at all (D63).
@@ -2065,11 +2199,11 @@ export function updateThreadMessage(id: string, change: Partial<ParsedThreadMess
 
 /** Drop one submission (by id) and forget its review record. */
 export function removeThreadMessage(id: string): void {
-  const current = threadMessages().find((m) => m.id === id);
+  const current = viewedRoundNow()?.snapshot.threadMessages.find((m) => m.id === id);
   if (!current) return;
   roundInputEdit((c, r) => [
     remove(SP(c, r, 'threadMessages', { id })),
-    openRecord()?.side.reviews[reviewKey(current.fingerprint)] && unset(SIDE(c, 'reviews', reviewKey(current.fingerprint))),
+    reviewsNow()[reviewKey(current.fingerprint)] && unset(SIDE(c, 'reviews', reviewKey(current.fingerprint))),
   ]);
 }
 
@@ -2084,7 +2218,7 @@ export function setBotLink(link: BotLink | undefined): void {
   setCtx('botLink', link);
 }
 
-const claimedRound = (claim: ContextClaim) => (claim.roundId ? records()[claim.id]?.config.rounds?.find((r) => r.id === claim.roundId) : undefined);
+const claimedRound = (claim: ContextClaim) => (claim.roundId ? recordsNow()[claim.id]?.config.rounds?.find((r) => r.id === claim.roundId) : undefined);
 
 /** Which bot round a round takes its posts from. */
 export function setBotRound(claim: ContextClaim, botRoundId: string | undefined): void {
@@ -2093,7 +2227,7 @@ export function setBotRound(claim: ContextClaim, botRoundId: string | undefined)
 
 /** Bot rounds already taken by a round in this context: one thread of posts can't count twice. */
 export function botRoundsInUse(ctxId: string): Set<string> {
-  return new Set((records()[ctxId]?.config.rounds ?? []).map((r) => r.botRoundId).filter((id): id is string => !!id));
+  return new Set((recordsNow()[ctxId]?.config.rounds ?? []).map((r) => r.botRoundId).filter((id): id is string => !!id));
 }
 
 /**
@@ -2107,11 +2241,11 @@ export function applyBotRound(claim: ContextClaim, subs: readonly BotSubmission[
   if (round.status === 'locked') return 'locked';
   const ctxId = claim.id;
   const roundId = round.id;
-  const allowCreate = !records()[ctxId]?.config.lockRoster;
+  const allowCreate = !recordsNow()[ctxId]?.config.lockRoster;
   const plan = planBotRound({
-    current: unwrap(round.snapshot.threadMessages),
+    current: round.snapshot.threadMessages,
     subs,
-    players: unwrap(players()),
+    players: playersNow(),
     allowCreate,
     resolveName: (name) => resolveOrCreate(name, 'nickname', allowCreate),
   });
@@ -2150,7 +2284,7 @@ export function applyBotRound(claim: ContextClaim, subs: readonly BotSubmission[
 }
 
 /** A context's locked rounds that took their posts from the bot. */
-export const botLockedRounds = (ctxId: string): HostRound[] => (records()[ctxId]?.config.rounds ?? []).filter((r) => r.status === 'locked' && r.botRoundId);
+export const botLockedRounds = (ctxId: string): HostRound[] => (recordsNow()[ctxId]?.config.rounds ?? []).filter((r) => r.status === 'locked' && r.botRoundId);
 
 /** Whether a decision can be made here. A locked round says why not, as it does to anyone. */
 export const botRoundEditable = (claim: ContextClaim): boolean => editableRound(claimedRound(claim));
@@ -2160,20 +2294,20 @@ export function patchBotRow(claim: ContextClaim, id: string, change: (row: Parse
   const round = claimedRound(claim);
   const row = round?.snapshot.threadMessages.find((m) => m.id === id);
   if (!round || !row || round.status === 'locked') return;
-  const applied = change(unwrap(row));
+  const applied = change(row);
   edit([patch(SP(claim.id, round.id, 'threadMessages', { id }), applied as Record<string, unknown>)], undefined, [unlockedRound(claim.id, round.id)]);
   // The sync that follows sees it as already verified, so this is the moment to roster them.
-  if (claim.held()) rosterFromApprovedSubmission({ ...cloneJson(unwrap(row)), ...applied });
+  if (claim.held()) rosterFromApprovedSubmission({ ...cloneJson(row), ...applied });
 }
 
 /** A context's bot link, by id: an answer from the bot lands on the context that asked. */
-export const botLinkOf = (ctxId: string): BotLink | undefined => records()[ctxId]?.config.botLink;
+export const botLinkOf = (ctxId: string): BotLink | undefined => recordsNow()[ctxId]?.config.botLink;
 
 /** A round, by its ids, whatever the tab shows now. */
-export const roundOf = (ctxId: string, roundId: string): HostRound | undefined => records()[ctxId]?.config.rounds?.find((r) => r.id === roundId);
+export const roundOf = (ctxId: string, roundId: string): HostRound | undefined => recordsNow()[ctxId]?.config.rounds?.find((r) => r.id === roundId);
 
 /** A context's name as stored, by id. */
-export const contextNameOf = (ctxId: string): string | undefined => records()[ctxId]?.config.name;
+export const contextNameOf = (ctxId: string): string | undefined => recordsNow()[ctxId]?.config.name;
 
 /** What a link decides about a context, besides the link itself. Absent: left as it is. */
 export interface BotLinkedValues {
@@ -2190,7 +2324,7 @@ export interface BotLinkedValues {
  * Locked rounds keep theirs. They're history.
  */
 export function applyBotLink(ctxId: string, link: BotLink, values: BotLinkedValues, seasonRoundIds?: ReadonlySet<string>): void {
-  const config = records()[ctxId]?.config;
+  const config = recordsNow()[ctxId]?.config;
   if (!config) return;
   const stray = seasonRoundIds ? (config.rounds ?? []).filter((r) => r.status !== 'locked' && r.botRoundId && !seasonRoundIds.has(r.botRoundId)) : [];
   edit([
@@ -2206,7 +2340,7 @@ export function applyBotLink(ctxId: string, link: BotLink, values: BotLinkedValu
 
 /** Change what a link shows (its game's title, after a rename). The ids stay. */
 export function patchBotLink(ctxId: string, change: Partial<Pick<BotLink, 'gameTitle' | 'guildName' | 'seasonNumber'>>): void {
-  if (records()[ctxId]?.config.botLink) edit([patch(CP(ctxId, 'botLink'), change as Record<string, unknown>)]);
+  if (recordsNow()[ctxId]?.config.botLink) edit([patch(CP(ctxId, 'botLink'), change as Record<string, unknown>)]);
 }
 
 /**
@@ -2255,12 +2389,12 @@ export function importBotRoundSetup(
 
 /** A round's results went to the thread through the bot. Bookkeeping: allowed on a locked round. */
 export function markBotResultsPosted(ctxId: string, roundId: string): void {
-  if (records()[ctxId]?.config.rounds?.some((r) => r.id === roundId)) edit([set(RP(ctxId, roundId, 'botResultsPosted'), true)]);
+  if (recordsNow()[ctxId]?.config.rounds?.some((r) => r.id === roundId)) edit([set(RP(ctxId, roundId, 'botResultsPosted'), true)]);
 }
 
 /** Whose words a round's start post went out in, as it was started on the bot from here. Bookkeeping. */
 export function markBotStartPost(ctxId: string, roundId: string, words: 'host' | 'bot' | undefined): void {
-  if (records()[ctxId]?.config.rounds?.some((r) => r.id === roundId)) edit([set(RP(ctxId, roundId, 'botStartPost'), words)]);
+  if (recordsNow()[ctxId]?.config.rounds?.some((r) => r.id === roundId)) edit([set(RP(ctxId, roundId, 'botStartPost'), words)]);
 }
 
 // ─── Export formats & saved formulas ─────────────────────────
@@ -2272,7 +2406,7 @@ export function setExportFormat(format: ExportFormat): void {
 
 export const savedExportFormats = appMemo<SavedExportFormat[]>(() => global()?.exportSaved ?? []);
 export function saveExportFormatAs(name: string): SavedExportFormat {
-  const entry: SavedExportFormat = { id: mintId(), name: name.trim() || 'Untitled', format: { ...exportFormat() } };
+  const entry: SavedExportFormat = { id: mintId(), name: name.trim() || 'Untitled', format: { ...(configNow()?.exportFormat ?? DEFAULT_EXPORT_FORMAT) } };
   edit([insert(GP('exportSaved'), entry)]);
   return entry;
 }
@@ -2297,7 +2431,7 @@ export const activeExportFormatName = appMemo<string | null>(() => {
 
 export const savedFormulas = appMemo<SavedFormula[]>(() => global()?.formulas ?? []);
 export function saveFormulaAs(name: string): SavedFormula {
-  const entry: SavedFormula = { id: mintId(), name: name.trim() || 'Untitled', formula: cloneJson(unwrap(working.scoring.formula)) };
+  const entry: SavedFormula = { id: mintId(), name: name.trim() || 'Untitled', formula: cloneJson((configNow() ?? FALLBACK_CONFIG).scoring.formula) };
   edit([insert(GP('formulas'), entry)]);
   return entry;
 }
@@ -2329,8 +2463,9 @@ function djb2(s: string): string {
 }
 
 /** This context's board has its current round switched on live. */
-function liveFeedOn(): boolean {
-  return flagEnabled('botHook') && !!working.botLink && !!working.published?.live;
+function liveFeedOn(src: Source): boolean {
+  const c = src.config();
+  return flagEnabled('botHook') && !!c?.botLink && !!c.published?.live;
 }
 
 /**
@@ -2339,27 +2474,30 @@ function liveFeedOn(): boolean {
  * actually doing, as that can be about to change.
  */
 export function currentBoardContentHash(options?: { feedOn?: boolean }): string {
-  return boardContentHash(true, options?.feedOn ?? liveFeedOn());
+  return boardContentHash(VIEW, true, options?.feedOn ?? liveFeedOn(VIEW));
 }
 
-function boardContentHash(withScoring: boolean, feedOn: boolean): string {
-  const inPlay = liveCurrentRound();
+function boardContentHash(src: Source, withScoring: boolean, feedOn: boolean): string {
+  const working = src.config() ?? FALLBACK_CONFIG;
+  const format = working.format ?? DEFAULT_FORMAT;
+  const locked = lockedIn(working);
+  const inPlay = liveCurrentRoundOf(src);
   // The round in play reaches the board through the feed then, so posts coming in aren't drift.
   // What the host gives it by hand is, and so is its target, as only a publish takes those to the board.
   const held = inPlay && feedOn && inPlay.botRoundId ? inPlay : null;
   const live = inPlay && !held ? inPlay : null;
-  const list = live ? [...lockedRounds(), live] : lockedRounds();
-  const given = held ? handGivenIn(held, competitionFormat(), !working.hiddenBoardTabs?.includes('scoring')) : undefined;
+  const list = live ? [...locked, live] : locked;
+  const given = held ? handGivenIn(held, format, !working.hiddenBoardTabs?.includes('scoring')) : undefined;
   const gaveAnything = !!given && (Object.keys(given.marks).length > 0 || given.immune.length > 0 || given.manualEliminated.length > 0);
   const payload = {
-    format: competitionFormat(),
+    format,
     scorer: working.scoring.scorer,
     lowerWins: working.scoring.lowerWins ?? false,
     season: working.season ?? null,
     discordServer: working.discordServer ?? null,
     discordThreadUrl: working.discordThreadUrl ?? null,
     rules: working.rules ?? null,
-    teams: liveTeams().map((t) => ({ n: t.name ?? '', m: [...t.memberIds].sort() })),
+    teams: (working.teams ?? []).map((t) => ({ n: t.name ?? '', m: [...t.memberIds].sort() })),
     rounds: list.map((r) => ({
       i: r.index,
       n: r.name ?? '',
@@ -2369,7 +2507,7 @@ function boardContentHash(withScoring: boolean, feedOn: boolean): string {
       rows: (r.outcome?.rows ?? []).map((row) => ({
         rk: row.rank,
         ids: row.playerIds ?? [],
-        nm: (row.playerIds ?? []).map((id) => playerName(id)),
+        nm: (row.playerIds ?? []).map((id) => src.name(id)),
         c: row.coord,
         s: row.sourceCoords,
         d: row.distanceKm,
@@ -2415,7 +2553,7 @@ export const boardHasDrift = appMemo(() => {
   // bonus or immunity given mid-round, or a change to its target, has to show as the board being behind.
   const cur = currentRound();
   void JSON.stringify([cur?.snapshot.threadMessages, cur?.snapshot.targets, cur?.snapshot.targetMode, cur?.snapshot.circleRadius, cur?.name, cur?.botRoundId]);
-  return currentBoardContentHash() !== pub.contentHash && boardContentHash(false, liveFeedOn()) !== pub.contentHash;
+  return currentBoardContentHash() !== pub.contentHash && boardContentHash(VIEW, false, liveFeedOn(VIEW)) !== pub.contentHash;
 });
 
 // ─── Onboarding placeholder ──────────────────────────────────
@@ -2433,7 +2571,7 @@ export function dismissHostOnboarding(): void {
 
 /** Keys a context-acquiring command needs so it can retire the placeholder. */
 function freshKeys(): string[] {
-  const fresh = global()?.fresh;
+  const fresh = globalNow()?.fresh;
   return fresh ? [ctxKey(fresh), 'global'] : ['global'];
 }
 
@@ -2441,7 +2579,7 @@ function freshKeys(): string[] {
 
 /** Show another context in this tab (other tabs are unaffected). */
 export function switchContext(id: string): void {
-  if (records()[id]) setOpenCtx(id);
+  if (recordsNow()[id]) setOpenCtx(id);
 }
 
 /** Create a fresh, empty context and switch to it. */
@@ -2465,7 +2603,7 @@ export function duplicateContext(id: string): void {
 }
 
 export function deleteContext(id: string): void {
-  const last = order().filter((x) => x !== id && records()[x]).length === 0;
+  const last = orderNow().filter((x) => x !== id && recordsNow()[x]).length === 0;
   const replacement = last ? newCtxRecord(toStored(defaultContext('Main TPG'))) : null;
   const keys = [ctxKey(id), 'global', ...(replacement ? [ctxKey(replacement.id)] : [])];
   void decide('host.deleteContext', { id, replacement }, keys);
@@ -2499,11 +2637,11 @@ export function importContextFromYaml(text: string): boolean {
  */
 export async function replaceContextFromBackup(ctx: HostConfig, embeddedPlayers: readonly HostPlayer[] = []): Promise<HostConfig | null> {
   const stored = toStored(ctx);
-  const before = records()[stored.id];
-  const prior = before ? legacyView(cloneJson(unwrap(before.config))) : null;
+  const before = recordsNow()[stored.id];
+  const prior = before ? legacyView(cloneJson(before.config)) : null;
   const ok = await decide('host.restoreContext', { record: newCtxRecord(stored), players: embeddedPlayers }, [ctxKey(stored.id), ...freshKeys()]);
   if (ok === undefined) return prior;
-  if (openCtxIdInternal() === stored.id) setViewingRoundId(null);
+  if (openCtxNow === stored.id) setViewingRoundId(null);
   return prior;
 }
 
@@ -2512,7 +2650,7 @@ export async function replaceContextFromBackup(ctx: HostConfig, embeddedPlayers:
  * registry, for the cloud backup. Never reads the screen.
  */
 export async function committedContext(id: string): Promise<{ config: HostConfig; players: HostPlayer[]; epoch: number; rev: number } | null> {
-  const db = dbRef();
+  const db = dbNow;
   if (!db) return null;
   await db.flush();
   const got = await db.readCommitted([ctxKey(id), 'global']);
@@ -2524,8 +2662,8 @@ export async function committedContext(id: string): Promise<{ config: HostConfig
 
 /** Every context's id + revision, for the backup's change check. */
 export function contextRevisions(): { id: string; epoch: number; rev: number }[] {
-  const recs = records();
-  return order()
+  const recs = recordsNow();
+  return orderNow()
     .filter((id) => recs[id])
     .map((id) => ({ id, epoch: recs[id].epoch, rev: recs[id].rev }));
 }
@@ -2731,17 +2869,16 @@ async function openDb(backend: Backend): Promise<void> {
       isHidden: () => typeof document !== 'undefined' && document.hidden,
       onNotice: (n) => pushHostNotice(n),
       onContextDeleted: (id) => {
-        if (openCtxIdInternal() === id) {
+        if (openCtxNow === id) {
           queueMicrotask(() => resolveOpenCtx());
         }
       },
     }),
   );
   await db.ready;
-  batch(() => {
-    setDbRef(db);
-    resolveOpenCtx(new URLSearchParams(typeof location !== 'undefined' ? location.search : '').get('ctx'));
-  });
+  dbNow = db;
+  setDbRef(db);
+  resolveOpenCtx(new URLSearchParams(typeof location !== 'undefined' ? location.search : '').get('ctx'));
   wireTab(db, backend);
   requestPersistence();
   setHostHydrated(true);
@@ -2787,7 +2924,7 @@ function wireTab(db: Db, backend: Backend): void {
     if ((e as PageTransitionEvent).persisted) catchUp();
   });
   window.addEventListener('beforeunload', (e) => {
-    const s = db.status();
+    const s = db.engine.status.get();
     // A save normally lands in milliseconds; warn only when saves are failing.
     if (s.pending > 0 && (s.blocked || backend.kind === 'memory')) {
       e.preventDefault();
@@ -2819,17 +2956,23 @@ async function checkForLateV1Writes(backend: Backend, db: Db): Promise<void> {
 }
 
 // Keep the open context valid as contexts come and go (another tab deleting it).
-createRoot(() => {
-  createComputed(() => {
-    if (!dbRef()) return;
-    const id = openCtxIdInternal();
-    const recs = records();
-    if (!id || !recs[id]) {
-      const ids = order().filter((x) => recs[x]);
-      if (ids.length) queueMicrotask(() => resolveOpenCtx());
-    }
-  });
-});
+// The view says when (the open context is gone and another is there); resolveOpenCtx picks from
+// what the engine has by then. With no owner: it runs as long as the app.
+runWithOwner(null, () =>
+  createRoot(() => {
+    createEffect(
+      () => {
+        if (!dbRef()) return false;
+        const id = openCtxIdInternal();
+        const recs = records();
+        return (!id || !recs[id]) && order().some((x) => recs[x]);
+      },
+      (lost) => {
+        if (lost) resolveOpenCtx();
+      },
+    );
+  }),
+);
 
 // ─── What an announcement reads from the site ───────
 
@@ -2848,7 +2991,7 @@ export const announcementOptions = (): AnnouncementOptions => ({ unit: distanceU
  * revision doesn't move when the tab saves its own edit.
  */
 export async function committedRevisions(): Promise<{ id: string; epoch: number; rev: number }[]> {
-  const db = dbRef();
+  const db = dbNow;
   if (!db) return [];
   await db.flush();
   const index = (await db.readCommitted(['index'])).get('index') as IndexRecord | undefined;

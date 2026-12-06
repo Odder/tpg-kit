@@ -12,7 +12,7 @@
 
 import { isAuthenticated, currentUser } from '@tpg-kit/shell/auth';
 import { siteApi } from '@tpg-kit/shell/api';
-import { committedContext, committedRevisions, contextRevisions, activeContextId, hostOutdated } from '../../stores/host';
+import { committedContext, committedRevisions, contextRevisions, hostNow, hostOutdated } from '../../stores/host';
 import { kvGet, kvSet } from '@tpg-kit/browser/storage';
 import { buildManifest } from './manifest';
 import { BackupApiError } from '@tpg-kit/client';
@@ -113,7 +113,7 @@ export function requestBackupSoon(): void {
  * `ok: true` means the cloud is up to date (uploaded OR already current).
  */
 export function backupNow(ctxId?: string): Promise<BackupResult> {
-  const id = ctxId ?? activeContextId();
+  const id = ctxId ?? hostNow.contextId();
   return withBackupLock(true, () => performBackup(id, { manual: true }), { ok: false });
 }
 
