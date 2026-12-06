@@ -41,7 +41,7 @@ function unlinked(dom: string): string {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (/^\s*<a class="text-accent-purple hover:underline[^"]*" href="\/tracker\/settings"[^>]*>$/.test(line)) {
-      // the router's <A> goes; its one child, the text, moves up a level
+      // the anchor goes; its one child, the text, moves up a level
       out.push(lines[++i].slice(2));
       continue;
     }

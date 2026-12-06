@@ -97,6 +97,10 @@ The stored keys: `tpg_tt_poolsize` and `tpg_tt_redraws` (the two settings),
   over `tournament.world.test-utils.ts`; the golden, `src/__fixtures__/tournament-goldens.json`,
   holds the synthetic D24 pair, never the real one. The worker test runs `@tpg-kit/bracket`'s five
   worker scripts and its client script through the tool's entry and client.
+- `tournament.seasons.test.tsx`: a season switched on each of the six tabs, and back. The switch takes
+  the bracket away until the other season's is in, so each tab passes through "no bracket" with its
+  pieces mounted: nothing is thrown, and each switch reads the season switched to (the goldens switch
+  on the Overview only).
 
 The data is synthetic (D24, D60): the mock's World Cup config and CSV (a whole cup in its group
 stage, 17 groups of four, `player-a` to `player-bp`) and its two Challonge brackets

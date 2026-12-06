@@ -9,17 +9,17 @@
 // a seeded generator. The settings are stored small (240 tournaments, 150 seeds, the lottery's
 // smallest budget), so a forecast takes a moment.
 //
-// Each case renders the page in a MemoryRouter (the import gate's link is the router's <A>), over a
-// fresh world: a case sets the CSV, the player source, the tracker's state and the players; its
+// Each case renders the page in a router of its own (the import gate's link is an anchor the router
+// takes the click of), over a fresh world: a case sets the CSV, the player source, the tracker's state and the players; its
 // steps click, type and choose, and wait until the page is quiet (`settle`).
-import { MemoryRouter, createMemoryHistory } from '@solidjs/router';
+import { createRouter, memoryHistory } from '@solidjs/router';
 import type { Point } from '@tpg-kit/geo';
 import type { User } from '@tpg-kit/import';
 import type { JSX } from '@solidjs/web';
-import { onCleanup } from 'solid-js';
+import { flush, onCleanup } from 'solid-js';
 import { cupCsv, syntheticCup } from '../../../packages/worldcup/src/golden.test-utils';
 import { MOCK_WORLDCUP } from '../../../packages/client/src/mock/seed';
-import { $, $$, type Case, click, type Log, type Run, typeInto } from '../../../tooling/vitest/equiv.test-utils';
+import { $, $$, type Case, click as clickNow, type Log, type Run, typeInto as typeIntoNow } from '../../../tooling/vitest/equiv.test-utils';
 import { install, rng, type Setup, settle, type World } from './worldcup.world.test-utils';
 
 /** The page the cases play on. */
@@ -79,6 +79,18 @@ const MOCK_PLAYERS = playersFor(rosterOf(CSV.mock));
 
 // ─── steps ───
 
+// A person's click and their typing are separate events, and Solid shows an event's writes at its next
+// flush, before the next event. A step that does two things in a row flushes between them the same
+// way, so the second finds the page as the first left it (a row a cleared search brings back).
+export const click = (e: Element | null) => {
+  clickNow(e);
+  flush();
+};
+export const typeInto = (e: Element | null, value: string) => {
+  typeIntoNow(e, value);
+  flush();
+};
+
 export const button = (label: string) => {
   const b = $$('button').find((e) => e.textContent?.trim() === label);
   if (!b) throw new Error(`no button "${label}"`);
@@ -100,6 +112,7 @@ const choose = (select: Element | null, value: string) => {
   if (!select) throw new Error(`no select for ${value}`);
   (select as HTMLSelectElement).value = value;
   select.dispatchEvent(new Event('change', { bubbles: true }));
+  flush();
 };
 /** A <select> by the text of its label. */
 const selectLabelled = (label: string) => {
@@ -142,9 +155,8 @@ export function pageCase(k: Kit, id: string, setup: CaseSetup, steps: (world: ()
       const installed = install(rest, log);
       world = installed.world;
       onCleanup(installed.restore);
-      const history = createMemoryHistory();
-      history.set({ value: '/closest/worldcup', replace: true, scroll: false });
-      return <MemoryRouter history={history} root={() => <k.WorldCup />} />;
+      const Router = createRouter({ routes: [{ path: '*all', component: () => null }], history: memoryHistory('/closest/worldcup') });
+      return <Router>{() => <k.WorldCup />}</Router>;
     },
     steps: [{ name: 'open', act: () => settle('the page opens', { spinner: !rest.gated }) }, ...(steps(() => world!) ?? [])],
   };

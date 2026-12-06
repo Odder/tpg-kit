@@ -11,19 +11,19 @@
 // brackets. The players' submissions and the land seeds are made up here from a seeded generator.
 // The settings are stored small (120 possible targets, 60 re-draws), so an analysis takes a moment.
 //
-// Each case renders the page in a MemoryRouter at its URL (the import gate's link is the router's
-// <A>; the page keeps ?t= in step with the season), over a fresh world: a case sets the brackets,
+// Each case renders the page in a router of its own at its URL (the import gate's link is an anchor
+// the router takes the click of; the page keeps ?t= in step with the season), over a fresh world: a case sets the brackets,
 // the player source, the tracker's state, the players and who is signed in; its steps click, type
 // and choose, and wait until the page is quiet (`settle`).
-import { MemoryRouter, createMemoryHistory } from '@solidjs/router';
+import { createRouter, memoryHistory } from '@solidjs/router';
 import { fromSnapshot, type TournamentData } from '@tpg-kit/bracket';
 import type { Point } from '@tpg-kit/geo';
 import type { User } from '@tpg-kit/import';
 import type { JSX } from '@solidjs/web';
-import { onCleanup } from 'solid-js';
+import { flush, onCleanup } from 'solid-js';
 import { syntheticTournament } from '../../../packages/bracket/src/golden.test-utils';
 import { MOCK_TOURNAMENT, MOCK_TOURNAMENT_B } from '../../../packages/client/src/mock/seed';
-import { $, $$, type Case, click, type Log, type Run, typeInto } from '../../../tooling/vitest/equiv.test-utils';
+import { $, $$, type Case, click as clickNow, type Log, type Run, typeInto as typeIntoNow } from '../../../tooling/vitest/equiv.test-utils';
 import { install, rng, type Setup, settle, type World } from './tournament.world.test-utils';
 
 /** The page the cases play on. */
@@ -87,6 +87,18 @@ export function playersFor(data: TournamentData): { users: User[]; points: Recor
 
 // ─── steps ───
 
+// A person's click and their typing are separate events, and Solid shows an event's writes at its next
+// flush, before the next event. A step that does two things in a row flushes between them the same
+// way, so the second finds the page as the first left it (a row a cleared search brings back).
+export const click = (e: Element | null) => {
+  clickNow(e);
+  flush();
+};
+export const typeInto = (e: Element | null, value: string) => {
+  typeIntoNow(e, value);
+  flush();
+};
+
 export const button = (label: string) => {
   const b = $$('button').find((e) => e.textContent?.trim() === label);
   if (!b) throw new Error(`no button "${label}"`);
@@ -102,6 +114,7 @@ export const choose = (select: Element | null | undefined, value: string) => {
   if (!select) throw new Error(`no select for ${value}`);
   (select as HTMLSelectElement).value = value;
   select.dispatchEvent(new Event('change', { bubbles: true }));
+  flush();
 };
 /** The <select> whose first option reads `text`. */
 const selectFirst = (text: string) => $$('select').find((s) => s.querySelector('option')?.textContent?.trim() === text) ?? null;
@@ -151,10 +164,10 @@ export function pageCase(k: Kit, id: string, setup: CaseSetup, steps: (world: ()
       const installed = install(rest, log);
       world = installed.world;
       onCleanup(installed.restore);
-      const history = createMemoryHistory();
-      history.set({ value: rest.url ?? '/closest/tournament', replace: true, scroll: false });
+      const history = memoryHistory(rest.url ?? '/closest/tournament');
       where = () => history.get();
-      return <MemoryRouter history={history} root={() => <k.Tournament />} />;
+      const Router = createRouter({ routes: [{ path: '*all', component: () => null }], history });
+      return <Router>{() => <k.Tournament />}</Router>;
     },
     steps: [{ name: 'open', act: () => settle('the page opens', { spinner: !rest.gated }) }, ...(steps(() => world!) ?? [])],
   };
