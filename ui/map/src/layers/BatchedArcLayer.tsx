@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, createMemo, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import type { Coordinate } from '@tpg-kit/geo';
 import { greatCircleSegments } from '@tpg-kit/geo';
 import { startTimer, detectExcessiveCalls } from '@tpg-kit/base';
@@ -161,6 +162,8 @@ function getArcsSignature(arcs: ArcDefinition[]): string {
  */
 export function BatchedArcLayer(props: BatchedArcLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
   let lastArcsSignature = '';
   // Whether the last run found the layer or made it: until then the effect also reads what only
   // making it uses.
@@ -248,7 +251,7 @@ export function BatchedArcLayer(props: BatchedArcLayerProps) {
           data: next.make.data,
         });
 
-        m.addLayer({
+        place.add(m, {
           id: layerId,
           type: 'line',
           source: sourceId,
@@ -285,5 +288,5 @@ export function BatchedArcLayer(props: BatchedArcLayerProps) {
     }
   });
 
-  return null;
+  return place.mark;
 }

@@ -161,6 +161,21 @@ Every layer has the same shape ([docs/solid.md](../../docs/solid.md#effects-have
   (`DraggableMarker`, `<Map>`'s camera props) are copied number by number. `ShardedPointLayer`
   takes plain arrays through its `ref`, not props. A handler gives the caller back its own item,
   store or not. `src/store-data.test.tsx` holds each layer to this.
+- **Its MapLibre layers go where the component is written.** MapLibre stacks layers in the order
+  they're added, and Solid 2 runs the layers' effects in an order of its own: when the map loads
+  or its style changes, plain siblings first and those under a component, a `<For>` or a `<Show>`
+  after them, and branches that turn on together in an order that isn't the written one. So a
+  layer doesn't count on its turn. Its setup makes a place (`createLayerPlace()`, `src/place.ts`), the
+  component returns the place's `mark`, an empty text node that shows nothing and that the
+  document keeps where the component is written, and each MapLibre layer is added with
+  `place.add(m, layer)`: under the lowest layer of the next component after the mark that has one
+  on the map, or on top when there's none. The layers under a `<Map>` therefore stack as they're
+  written, whatever `<Show>`, `<For>`, `<Switch>`, fragment, component or expression sits between
+  them: when the map loads, after a style change, and for a branch or a row that arrives later (it
+  takes its written place, not the top). Nothing is made more often for it. Two limits: a layer
+  that's on the map is never moved, so rows of a keyed `<For>` that swap places keep their
+  stacking until the style next reloads; and `DistanceFieldLayer` takes no part, it goes under the
+  basemap's labels, below every layer here. `src/stacking.test.tsx` holds all of this.
 - **What only making the layer uses** (a dash array, whether there's a click handler, an opacity
   that's only in the layer's spec) is read in `compute` only until the layer is made (`make`, behind
   the `made` flag `apply` keeps), so a later change to it re-runs nothing.
@@ -227,6 +242,15 @@ the Marker.
   step land together unless the step flushes between them, and the steps that do say why.
 - **`load.test.tsx`**: what `<Map>` does when its map loads, in order: the camera props, the layers,
   then a shared link's view.
+- **`stacking.test.tsx`**: the layers under a `<Map>` stack as they're written (plain ones, under a
+  `<Show>`, a keyed `<For>`, a `<Switch>`, a component that returns two, an expression, and those
+  inside one another): when the map loads, after a style change, when a branch or a row arrives
+  later, and when a page's data turns several branches on at once; each layer made once; a row
+  that moves makes no call at all.
+- **`store-data.test.tsx`**: a layer's data from a Solid store (a store's array, store items in a
+  plain array, GeoJSON, a coordinate): no warning from Solid, and an edit made in place reaches
+  MapLibre once. And a plain array of 50,000 points is read only as often as the layer's own
+  GeoJSON building reads it, counted with a Proxy.
 - **`map-css.test.ts`**: `map.css` against its recorded copy (above).
 - **`basemap.test.tsx`**: a basemap style that can't be fetched, when the map is made and on
   a style change: one warning, no error and no unhandled rejection, the map made without its

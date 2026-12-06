@@ -13,7 +13,8 @@
 //   a map-level listener runs for every event of its type, in registration order;
 // - `queryRenderedFeatures(geometry, { layers })` answers the scripted features of those layers;
 // - `getStyle().layers` is the basemap's two layers (a background, a symbol layer for the labels),
-//   or a case's own, followed by the layers added so far;
+//   or a case's own, followed by the layers added so far, lowest first (`order`);
+// - `addLayer(spec, before)` puts the layer under the one named, and refuses a name it doesn't have;
 // - `wipe()` drops every source, layer and image, as `setStyle` does.
 
 export let trace: string[] = [];
@@ -117,7 +118,9 @@ export interface Hit {
 export class FakeMap {
   sources = new Map<string, FakeGeoJSONSource | FakeTileSource>();
   layers = new Map<string, Record<string, unknown>>();
+  /** The layers added, lowest first: the stacking. */
   order: string[] = [];
+  container: HTMLElement = document.createElement('div');
   listeners: Listener[] = [];
   images = new Set<string>();
   hits: Hit[] = [];
@@ -178,9 +181,19 @@ export class FakeMap {
   }
   addLayer(spec: Record<string, unknown>, ...rest: unknown[]) {
     t(`addLayer ${canon(spec)}${rest.length ? ` before ${canon(rest[0])}` : ''}`);
-    this.layers.set(spec.id as string, spec);
-    this.order.push(spec.id as string);
+    const id = spec.id as string;
+    const before = rest[0] as string | undefined;
+    // On top, or under the layer named: one of the layers added, or one of the basemap's (under them all).
+    if (before === undefined) this.order.push(id);
+    else if (this.order.includes(before)) this.order.splice(this.order.indexOf(before), 0, id);
+    else if (this.styleLayers.some((l) => l.id === before)) this.order.unshift(id);
+    else throw new Error(`Cannot add layer "${id}" before non-existing layer "${before}".`);
+    this.layers.set(id, spec);
     return this;
+  }
+  /** The map's own element: a FakeMap stands alone, in none of the page (FakeMapGL has <Map>'s). */
+  getContainer(): HTMLElement {
+    return this.container;
   }
   removeLayer(id: string) {
     t(`removeLayer ${id}`);
@@ -393,7 +406,6 @@ export class FakeNavigationControl implements FakeControl {
 export class FakeMapGL extends FakeMap {
   static count = 0;
   readonly n = ++FakeMapGL.count;
-  readonly container: HTMLElement;
   constructor(options: Record<string, unknown>) {
     super();
     maps.push(this);
@@ -432,9 +444,6 @@ export class FakeMapGL extends FakeMap {
     t(`Map#${this.n}.setZoom ${canon(zoom)}`);
     this.zoom = zoom;
     return this;
-  }
-  getContainer() {
-    return this.container;
   }
   remove() {
     t(`Map#${this.n}.remove`);

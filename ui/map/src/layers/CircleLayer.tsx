@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import type { Point } from '@tpg-kit/geo';
 import { startTimer, detectExcessiveCalls } from '@tpg-kit/base';
 
@@ -55,6 +56,8 @@ function getPointsSignature(points: Point[]): string {
 
 export function CircleLayer(props: CircleLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
   let clickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let lastPointsSignature = '';
@@ -132,7 +135,7 @@ export function CircleLayer(props: CircleLayerProps) {
           data,
         });
 
-        m.addLayer({
+        place.add(m, {
           id: layerId,
           type: 'circle',
           source: sourceId,
@@ -241,5 +244,5 @@ export function CircleLayer(props: CircleLayerProps) {
     }
   });
 
-  return null;
+  return place.mark;
 }

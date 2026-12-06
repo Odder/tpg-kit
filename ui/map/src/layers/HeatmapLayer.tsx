@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 import { plainOf } from '../plain';
 
@@ -20,6 +21,8 @@ interface HeatmapLayerProps {
 
 export function HeatmapLayer(props: HeatmapLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
   // Whether the last run found the layer or made it: until then the effect also reads what only
   // making it uses.
   let made = false;
@@ -96,7 +99,7 @@ export function HeatmapLayer(props: HeatmapLayerProps) {
           data,
         });
 
-        m.addLayer({
+        place.add(m, {
           id: fillLayerId,
           type: 'fill',
           source: sourceId,
@@ -128,5 +131,5 @@ export function HeatmapLayer(props: HeatmapLayerProps) {
     }
   });
 
-  return null;
+  return place.mark;
 }

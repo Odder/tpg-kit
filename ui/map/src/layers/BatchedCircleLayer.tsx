@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, createMemo, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import type { Point } from '@tpg-kit/geo';
 import { startTimer, detectExcessiveCalls } from '@tpg-kit/base';
 
@@ -81,6 +82,8 @@ function groupsToGeoJSON(groups: CircleGroup[], layerId: string): GeoJSON.Featur
  */
 export function BatchedCircleLayer(props: BatchedCircleLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
   let clickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   // Whether the last run found the layer or made it: until then the effect also reads what only
@@ -163,7 +166,7 @@ export function BatchedCircleLayer(props: BatchedCircleLayerProps) {
         });
 
         // Data-driven styling for per-point colors and opacity
-        m.addLayer({
+        place.add(m, {
           id: layerId,
           type: 'circle',
           source: sourceId,
@@ -263,5 +266,5 @@ export function BatchedCircleLayer(props: BatchedCircleLayerProps) {
     }
   });
 
-  return null;
+  return place.mark;
 }

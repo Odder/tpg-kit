@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 import { plainOf } from '../plain';
 
@@ -13,6 +14,8 @@ const DEFAULT_COLOR = THEMES[DEFAULT_THEME]['accent-orange'];
 
 export function KmlOverlayLayer(props: KmlOverlayLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
 
   createEffect(
     () => {
@@ -41,7 +44,7 @@ export function KmlOverlayLayer(props: KmlOverlayLayerProps) {
         });
 
         // Polygon fills — uses simplestyle: fill, fill-opacity
-        m.addLayer({
+        place.add(m, {
           id: fillLayerId,
           type: 'fill',
           source: sourceId,
@@ -53,7 +56,7 @@ export function KmlOverlayLayer(props: KmlOverlayLayerProps) {
         });
 
         // Lines (LineString + Polygon outlines) — uses simplestyle: stroke, stroke-opacity, stroke-width
-        m.addLayer({
+        place.add(m, {
           id: lineLayerId,
           type: 'line',
           source: sourceId,
@@ -66,7 +69,7 @@ export function KmlOverlayLayer(props: KmlOverlayLayerProps) {
         });
 
         // Points — uses simplestyle: marker-color
-        m.addLayer({
+        place.add(m, {
           id: pointLayerId,
           type: 'circle',
           source: sourceId,
@@ -80,7 +83,7 @@ export function KmlOverlayLayer(props: KmlOverlayLayerProps) {
         });
 
         // Labels for named features
-        m.addLayer({
+        place.add(m, {
           id: labelLayerId,
           type: 'symbol',
           source: sourceId,
@@ -119,5 +122,5 @@ export function KmlOverlayLayer(props: KmlOverlayLayerProps) {
     if (m.getSource(sourceId)) m.removeSource(sourceId);
   });
 
-  return null;
+  return place.mark;
 }

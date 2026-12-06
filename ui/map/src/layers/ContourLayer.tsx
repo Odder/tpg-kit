@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import { plainOf } from '../plain';
 
 interface ContourLayerProps {
@@ -40,6 +41,8 @@ function withPolygonFills(data: GeoJSON.FeatureCollection): GeoJSON.FeatureColle
 
 export function ContourLayer(props: ContourLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
 
   createEffect(
     () => {
@@ -71,7 +74,7 @@ export function ContourLayer(props: ContourLayerProps) {
           data,
         });
 
-        m.addLayer({
+        place.add(m, {
           id: fillLayerId,
           type: 'fill',
           source: sourceId,
@@ -82,7 +85,7 @@ export function ContourLayer(props: ContourLayerProps) {
           },
         });
 
-        m.addLayer({
+        place.add(m, {
           id: lineLayerId,
           type: 'line',
           source: sourceId,
@@ -94,7 +97,7 @@ export function ContourLayer(props: ContourLayerProps) {
           },
         });
 
-        m.addLayer({
+        place.add(m, {
           id: labelLayerId,
           type: 'symbol',
           source: sourceId,
@@ -132,5 +135,5 @@ export function ContourLayer(props: ContourLayerProps) {
     if (m.getSource(sourceId)) m.removeSource(sourceId);
   });
 
-  return null;
+  return place.mark;
 }

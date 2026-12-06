@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 import { plainOf } from '../plain';
 
@@ -20,6 +21,8 @@ interface GeoJsonAreaLayerProps {
  */
 export function GeoJsonAreaLayer(props: GeoJsonAreaLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
 
   createEffect(
     () => {
@@ -60,7 +63,7 @@ export function GeoJsonAreaLayer(props: GeoJsonAreaLayerProps) {
         }
       } else {
         m.addSource(sourceId, { type: 'geojson', data });
-        m.addLayer({
+        place.add(m, {
           id: fillId,
           type: 'fill',
           source: sourceId,
@@ -69,7 +72,7 @@ export function GeoJsonAreaLayer(props: GeoJsonAreaLayerProps) {
             'fill-opacity': next.fillOpacity,
           },
         });
-        m.addLayer({
+        place.add(m, {
           id: lineId,
           type: 'line',
           source: sourceId,
@@ -93,5 +96,5 @@ export function GeoJsonAreaLayer(props: GeoJsonAreaLayerProps) {
     if (m.getSource(sourceId)) m.removeSource(sourceId);
   });
 
-  return null;
+  return place.mark;
 }

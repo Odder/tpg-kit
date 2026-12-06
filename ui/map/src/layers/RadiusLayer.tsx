@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import { radiusTileUrl } from '@tpg-kit/maplibre/radius';
 import { RADIUS_TILE_LAYER, RADIUS_TILE_MAXZOOM } from '@tpg-kit/geo';
 
@@ -26,6 +27,8 @@ const STROKE_FILTER: maplibregl.FilterSpecification = ['any', ['==', ['geometry-
  */
 export function RadiusLayer(props: RadiusLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
   // Whether the last run found the layers or made them, and whether a label layer is among them.
   let made = false;
   let labelled = false;
@@ -74,7 +77,7 @@ export function RadiusLayer(props: RadiusLayerProps) {
       }
 
       m.addSource(sourceId, { type: 'vector', tiles: [url], maxzoom: RADIUS_TILE_MAXZOOM });
-      m.addLayer({
+      place.add(m, {
         id: fillId,
         type: 'fill',
         source: sourceId,
@@ -85,7 +88,7 @@ export function RadiusLayer(props: RadiusLayerProps) {
         // line layer draws the real outline.
         paint: { 'fill-color': color, 'fill-opacity': opacity, 'fill-antialias': false },
       });
-      m.addLayer({
+      place.add(m, {
         id: lineId,
         type: 'line',
         source: sourceId,
@@ -95,7 +98,7 @@ export function RadiusLayer(props: RadiusLayerProps) {
       });
       labelled = next.label?.text !== undefined;
       if (next.label?.text === undefined) return;
-      m.addLayer({
+      place.add(m, {
         id: labelId,
         type: 'symbol',
         source: sourceId,
@@ -126,5 +129,5 @@ export function RadiusLayer(props: RadiusLayerProps) {
     if (m.getSource(`${id}-source`)) m.removeSource(`${id}-source`);
   });
 
-  return null;
+  return place.mark;
 }

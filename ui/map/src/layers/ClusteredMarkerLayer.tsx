@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import type { Coordinate, Point } from '@tpg-kit/geo';
 
 // On touch a tap opens the context menu; on desktop only right-click does.
@@ -48,6 +49,8 @@ function getPointsSignature(points: (Coordinate | Point)[]): string {
 
 export function ClusteredMarkerLayer(props: ClusteredMarkerLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
   let clickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let clusterClickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
@@ -124,7 +127,7 @@ export function ClusteredMarkerLayer(props: ClusteredMarkerLayerProps) {
         const baseStrokeW = strokeW;
 
         // Layer 1: Cluster circles
-        m.addLayer({
+        place.add(m, {
           id: clusterLayerId,
           type: 'circle',
           source: sourceId,
@@ -140,7 +143,7 @@ export function ClusteredMarkerLayer(props: ClusteredMarkerLayerProps) {
         });
 
         // Layer 2: Unclustered points
-        m.addLayer({
+        place.add(m, {
           id: unclusteredLayerId,
           type: 'circle',
           source: sourceId,
@@ -248,5 +251,5 @@ export function ClusteredMarkerLayer(props: ClusteredMarkerLayerProps) {
     if (m.getSource(sourceId)) m.removeSource(sourceId);
   });
 
-  return null;
+  return place.mark;
 }

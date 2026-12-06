@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import type { Coordinate } from '@tpg-kit/geo';
 import { greatCircleSegments } from '@tpg-kit/geo';
 import { startTimer, detectExcessiveCalls } from '@tpg-kit/base';
@@ -52,6 +53,8 @@ function toGeoJSON(start: Coordinate, end: Coordinate) {
 
 export function ArcLayer(props: ArcLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
   // Whether the last run found the layer or made it: until then the effect also reads what only
   // making it uses.
   let made = false;
@@ -114,7 +117,7 @@ export function ArcLayer(props: ArcLayerProps) {
           paintConfig['line-dasharray'] = next.make.dashArray;
         }
 
-        m.addLayer({
+        place.add(m, {
           id: layerId,
           type: 'line',
           source: sourceId,
@@ -146,5 +149,5 @@ export function ArcLayer(props: ArcLayerProps) {
     }
   });
 
-  return null;
+  return place.mark;
 }

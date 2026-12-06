@@ -1,6 +1,7 @@
 import { createEffect, onSettled, untrack } from 'solid-js';
 import type * as maplibregl from 'maplibre-gl';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 
 /**
  * Many editable points (200k+) on plain GeoJSON sources.
@@ -56,6 +57,8 @@ export function ShardedPointLayer(props: {
   onContextMenu?: (id: number, screen: { x: number; y: number }) => void;
 }) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
   let shards = 0; // shards currently on the map
   let loading = false;
   let dirty = false;
@@ -141,7 +144,7 @@ export function ShardedPointLayer(props: {
       if (existing) existing.setData(data);
       else {
         mm.addSource(sourceId(now.id, s), { type: 'geojson', data });
-        mm.addLayer({ id: layerId(now.id, s), type: 'circle', source: sourceId(now.id, s), paint: paint(now.color, now.opacity) });
+        place.add(mm, { id: layerId(now.id, s), type: 'circle', source: sourceId(now.id, s), paint: paint(now.color, now.opacity) });
       }
       s++;
       if (s < count) requestAnimationFrame(step);
@@ -296,5 +299,5 @@ export function ShardedPointLayer(props: {
     };
   });
 
-  return null;
+  return place.mark;
 }

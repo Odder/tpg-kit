@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, createMemo, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import type { Coordinate, Point } from '@tpg-kit/geo';
 import { startTimer, detectExcessiveCalls } from '@tpg-kit/base';
 
@@ -83,6 +84,8 @@ function markersToGeoJSON(markers: MarkerDefinition[], defaultSize: number, laye
  */
 export function BatchedMarkerLayer(props: BatchedMarkerLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
   let clickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
 
@@ -154,7 +157,7 @@ export function BatchedMarkerLayer(props: BatchedMarkerLayerProps) {
         });
 
         // Data-driven styling for per-marker colors, sizes, and opacity
-        m.addLayer({
+        place.add(m, {
           id: layerId,
           type: 'circle',
           source: sourceId,
@@ -250,5 +253,5 @@ export function BatchedMarkerLayer(props: BatchedMarkerLayerProps) {
     }
   });
 
-  return null;
+  return place.mark;
 }

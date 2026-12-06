@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, createMemo, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import { voronoiCellsToGeoJSON } from '@tpg-kit/geo';
 import { initWasm, wasmReady as wasmReadyReadable, wasmComputeVoronoi } from '@tpg-kit/geo-wasm';
 import { fromReadable } from '@tpg-kit/solid';
@@ -42,6 +43,8 @@ const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: 
  */
 export function VoronoiLayer(props: VoronoiLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
   const wasmReady = fromReadable(wasmReadyReadable);
   let clickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
@@ -144,7 +147,7 @@ export function VoronoiLayer(props: VoronoiLayerProps) {
         });
 
         // Fill layer with data-driven color
-        m.addLayer({
+        place.add(m, {
           id: fillLayerId,
           type: 'fill',
           source: sourceId,
@@ -157,7 +160,7 @@ export function VoronoiLayer(props: VoronoiLayerProps) {
 
         // Stroke layer for cell boundaries — uses the outline geometry, which
         // contains only real cell edges (no pole/antimeridian closure segments)
-        m.addLayer({
+        place.add(m, {
           id: strokeLayerId,
           type: 'line',
           source: sourceId,
@@ -170,7 +173,7 @@ export function VoronoiLayer(props: VoronoiLayerProps) {
         });
 
         // Selected cell highlight — uses filter on index, updated by separate effect
-        m.addLayer({
+        place.add(m, {
           id: selectedLayerId,
           type: 'line',
           source: sourceId,
@@ -183,7 +186,7 @@ export function VoronoiLayer(props: VoronoiLayerProps) {
         });
 
         // Click-highlighted cell — brighter fill + emphasized outline
-        m.addLayer({
+        place.add(m, {
           id: highlightFillId,
           type: 'fill',
           source: sourceId,
@@ -193,7 +196,7 @@ export function VoronoiLayer(props: VoronoiLayerProps) {
             'fill-opacity': Math.min(make.opacity + 0.2, 1),
           },
         });
-        m.addLayer({
+        place.add(m, {
           id: highlightLineId,
           type: 'line',
           source: sourceId,
@@ -349,5 +352,5 @@ export function VoronoiLayer(props: VoronoiLayerProps) {
     }
   });
 
-  return null;
+  return place.mark;
 }

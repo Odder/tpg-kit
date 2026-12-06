@@ -7,6 +7,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import type { Coordinate } from '@tpg-kit/geo';
 
 // The logo's pin path (favicon.svg), translated so its bounds are
@@ -57,6 +58,8 @@ interface PinLayerProps {
 
 export function PinLayer(props: PinLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
   let lastSignature = '';
 
   createEffect(
@@ -100,7 +103,7 @@ export function PinLayer(props: PinLayerProps) {
       } else {
         lastSignature = signature;
         m.addSource(sourceId, { type: 'geojson', data });
-        m.addLayer({
+        place.add(m, {
           id: layerId,
           type: 'symbol',
           source: sourceId,
@@ -124,5 +127,5 @@ export function PinLayer(props: PinLayerProps) {
     if (m.getSource(sourceId)) m.removeSource(sourceId);
   });
 
-  return null;
+  return place.mark;
 }

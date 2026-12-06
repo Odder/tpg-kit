@@ -779,6 +779,8 @@ export function Map(props: MapProps) {
     <MapProvider value={{ map, isReady }}>
       <div class="relative w-full h-full">
         <div ref={containerRef} class={`w-full h-full ${props.class ?? ''}`} />
+        {/* Each layer leaves an empty text node here, beside the map's own element: by those the layers
+            find their place among each other (place.ts), whatever control flow the page wrote them under. */}
         {props.children}
 
         {/* Map Controls */}

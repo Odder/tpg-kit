@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 import { plainOf } from '../plain';
 
@@ -27,6 +28,8 @@ const DEFAULT_COLOR = THEMES[DEFAULT_THEME]['accent-red'];
  */
 export function PenaltyFillLayer(props: PenaltyFillLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
 
   createEffect(
     () => {
@@ -54,7 +57,7 @@ export function PenaltyFillLayer(props: PenaltyFillLayerProps) {
         return;
       }
       m.addSource(sourceId, { type: 'geojson', data });
-      m.addLayer({
+      place.add(m, {
         id: fillId,
         type: 'fill',
         source: sourceId,
@@ -72,5 +75,5 @@ export function PenaltyFillLayer(props: PenaltyFillLayerProps) {
     if (m.getSource(sourceId)) m.removeSource(sourceId);
   });
 
-  return null;
+  return place.mark;
 }

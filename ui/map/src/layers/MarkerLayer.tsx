@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 import type { Coordinate, Point } from '@tpg-kit/geo';
 
 const MOBILE_HIT_PAD = 4;
@@ -52,6 +53,8 @@ function getPointsSignature(points: (Coordinate | Point)[]): string {
 
 export function MarkerLayer(props: MarkerLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
   let clickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let lastPointsSignature = '';
@@ -122,7 +125,7 @@ export function MarkerLayer(props: MarkerLayerProps) {
           data,
         });
 
-        m.addLayer({
+        place.add(m, {
           id: layerId,
           type: 'circle',
           source: sourceId,
@@ -209,5 +212,5 @@ export function MarkerLayer(props: MarkerLayerProps) {
     }
   });
 
-  return null;
+  return place.mark;
 }
