@@ -329,17 +329,12 @@ export function ExplorerMap(props: ExplorerMapProps) {
         />
       </Show>
 
-      {/* Under a <Show>, as the layers with a click of their own are: Solid makes what is under a <Show>
-          after its plain neighbours, and this listener has to be added after theirs, which mark a click as
-          taken before this one reads the mark. */}
-      <Show when={props.view}>
-        <BareMapClicks
-          onBare={() => {
-            setClicked(null);
-            props.onHighlight(null);
-          }}
-        />
-      </Show>
+      <BareMapClicks
+        onBare={() => {
+          setClicked(null);
+          props.onHighlight(null);
+        }}
+      />
     </MapView>
   );
 }
