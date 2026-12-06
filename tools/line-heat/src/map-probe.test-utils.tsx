@@ -9,7 +9,7 @@
 // - BatchedArcLayer: its props as JSON (the arcs' count and a digest stand for the arcs).
 import { createHash } from 'node:crypto';
 import type { JSX } from '@solidjs/web';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 import { world } from './line-heat.world.test-utils';
 
 const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
@@ -23,10 +23,10 @@ const PLACES = [
 ];
 
 export function Map(props: { children?: JSX.Element; contextStats?: (c: { lat: number; lng: number }) => unknown; [prop: string]: unknown }) {
-  const [own, rest] = splitProps(props, ['children', 'contextStats']);
+  const rest = omit(props, 'children', 'contextStats');
   return (
-    <div data-probe="Map" data-props={json(rest)} data-context-stats={json(PLACES.map((c) => own.contextStats?.(c) ?? null))}>
-      {own.children}
+    <div data-probe="Map" data-props={json(rest)} data-context-stats={json(PLACES.map((c) => props.contextStats?.(c) ?? null))}>
+      {props.children}
     </div>
   );
 }
@@ -37,6 +37,6 @@ export function useMapContext() {
 }
 
 export function BatchedArcLayer(props: { arcs: unknown[]; [prop: string]: unknown }) {
-  const [own, rest] = splitProps(props, ['arcs']);
-  return <div data-probe="BatchedArcLayer" data-props={json(rest)} data-arcs={`${own.arcs.length} ${digest(own.arcs)}`} />;
+  const rest = omit(props, 'arcs');
+  return <div data-probe="BatchedArcLayer" data-props={json(rest)} data-arcs={`${props.arcs.length} ${digest(props.arcs)}`} />;
 }

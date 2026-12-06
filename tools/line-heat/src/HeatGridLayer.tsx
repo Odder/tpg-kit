@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '@tpg-kit/map';
 import { gridEast, gridNorth, type HeatGrid } from '@tpg-kit/line-heat';
 
@@ -43,12 +43,10 @@ interface HeatGridLayerProps {
  */
 export function HeatGridLayer(props: HeatGridLayerProps) {
   const { map, isReady } = useMapContext();
-  const sourceId = `${props.id}-source`;
-  const layerId = `${props.id}-raster`;
+  const idsOf = (id: string) => ({ sourceId: `${id}-source`, layerId: `${id}-raster` });
   const canvas = document.createElement('canvas');
 
-  function paint(): string {
-    const g = props.grid;
+  function paint(g: HeatGrid, values: Float32Array, toT: (v: number) => number): string {
     const north = gridNorth(g),
       south = g.south;
     const w = g.cols;
@@ -59,12 +57,11 @@ export function HeatGridLayer(props: HeatGridLayerProps) {
     canvas.height = h;
     const ctx = canvas.getContext('2d')!;
     const img = ctx.createImageData(w, h);
-    const values = props.values;
     for (let y = 0; y < h; y++) {
       const lat = latOfMercY(yN - ((y + 0.5) / h) * (yN - yS));
       const row = Math.min(g.rows - 1, Math.max(0, Math.floor((lat - south) / g.step)));
       for (let x = 0; x < w; x++) {
-        const t = props.toT(values[row * g.cols + x]);
+        const t = toT(values[row * g.cols + x]);
         const o = (y * w + x) * 4;
         if (Number.isNaN(t)) {
           img.data[o + 3] = 0;
@@ -81,42 +78,51 @@ export function HeatGridLayer(props: HeatGridLayerProps) {
     return canvas.toDataURL();
   }
 
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    void props.version;
-    const g = props.grid;
-    const east = gridEast(g),
-      north = gridNorth(g);
-    const coordinates: [[number, number], [number, number], [number, number], [number, number]] = [
-      [g.west, north],
-      [east, north],
-      [east, g.south],
-      [g.west, g.south],
-    ];
-    const url = paint();
-    const src = m.getSource(sourceId) as maplibregl.ImageSource | undefined;
-    if (src) {
-      src.updateImage({ url, coordinates });
-      m.setPaintProperty(layerId, 'raster-opacity', props.opacity);
-      return;
-    }
-    m.addSource(sourceId, { type: 'image', url, coordinates });
-    const labels = m.getStyle().layers.find((l) => l.type === 'symbol')?.id;
-    m.addLayer(
-      {
-        id: layerId,
-        type: 'raster',
-        source: sourceId,
-        paint: { 'raster-opacity': props.opacity, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 },
-      },
-      labels,
-    );
-  });
+  // One effect in two halves, as @tpg-kit/map's layers are written: compute reads the map and the
+  // props (`version` among them: the values change in place), apply paints and talks to MapLibre.
+  createEffect(
+    () => {
+      const m = map();
+      if (!m || !isReady()) return null;
+      void props.version;
+      return { m, ...idsOf(props.id), grid: props.grid, values: props.values, toT: props.toT, opacity: props.opacity };
+    },
+    (next) => {
+      if (!next) return;
+      const { m, sourceId, layerId, grid: g, opacity } = next;
+      const east = gridEast(g),
+        north = gridNorth(g);
+      const coordinates: [[number, number], [number, number], [number, number], [number, number]] = [
+        [g.west, north],
+        [east, north],
+        [east, g.south],
+        [g.west, g.south],
+      ];
+      const url = paint(g, next.values, next.toT);
+      const src = m.getSource(sourceId) as maplibregl.ImageSource | undefined;
+      if (src) {
+        src.updateImage({ url, coordinates });
+        m.setPaintProperty(layerId, 'raster-opacity', opacity);
+        return;
+      }
+      m.addSource(sourceId, { type: 'image', url, coordinates });
+      const labels = m.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+      m.addLayer(
+        {
+          id: layerId,
+          type: 'raster',
+          source: sourceId,
+          paint: { 'raster-opacity': opacity, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 },
+        },
+        labels,
+      );
+    },
+  );
 
-  onCleanup(() => {
+  onSettled(() => () => {
     const m = map();
     if (!m) return;
+    const { sourceId, layerId } = idsOf(props.id);
     if (m.getLayer(layerId)) m.removeLayer(layerId);
     if (m.getSource(sourceId)) m.removeSource(sourceId);
   });
