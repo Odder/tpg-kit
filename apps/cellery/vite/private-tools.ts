@@ -77,9 +77,11 @@
 // One copy of Solid (every app build; not Worker bundles). Two copies break reactivity without a
 // clear error: a private tool's `useContext` would find no provider and its signals wouldn't be
 // tracked. private/ has its own node_modules with its own solid-js, and `resolve.dedupe` in
-// vite.config.ts makes private tools use the app's. The build fails unless the module graph holds
-// exactly one physical solid-js/dist/solid.js and one solid-js/web/dist/web.js, and no file of
-// solid-js or @solidjs/router from two places.
+// vite.config.ts makes private tools use the app's. Solid 2 is three packages at run time: solid-js,
+// @solidjs/signals under it (the reactive graph itself) and @solidjs/web (the DOM runtime, which
+// also keeps the router's link state). The build fails unless the module graph holds exactly one
+// physical solid-js/dist/solid.js, one @solidjs/signals/dist/prod/index.js and one
+// @solidjs/web/dist/web.js, and no file of those three or of @solidjs/router from two places.
 
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -106,9 +108,9 @@ const RESOLVED_ID = `\0${PRIVATE_TOOLS_ID}`;
 export const LABS_OUT_DIR = 'dist-labs';
 
 /** Runtime files that must be in an app build's module graph exactly once. */
-const SOLID_RUNTIME = ['solid-js/dist/solid.js', 'solid-js/web/dist/web.js'];
+const SOLID_RUNTIME = ['solid-js/dist/solid.js', '@solidjs/signals/dist/prod/index.js', '@solidjs/web/dist/web.js'];
 /** Packages none of whose files may come from two places. */
-const SHARED = /^(.*\/node_modules\/(solid-js|@solidjs\/router))\/(.+)$/;
+const SHARED = /^(.*\/node_modules\/(solid-js|@solidjs\/(?:signals|web|router)))\/(.+)$/;
 /** The sources the guard reads as written. */
 const SCRIPT = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const STYLE = /\.(?:css|pcss|postcss)$/;
@@ -492,11 +494,11 @@ export function privateTools({ repoRoot }: PrivateToolsOptions): Plugin {
         this.error(
           `Not one copy of Solid:\n  - ${problems.join('\n  - ')}\n` +
             'Two copies of Solid break reactivity without a clear error. resolve.dedupe in ' +
-            "apps/cellery/vite.config.ts must list solid-js and @solidjs/router, so private tools use the app's.",
+            "apps/cellery/vite.config.ts must list solid-js, @solidjs/web and @solidjs/router, so private tools use the app's.",
         );
       }
       const runtime = SOLID_RUNTIME.map((file) => shown([...(copies.get(file) ?? [])].join(', ')));
-      config.logger.info(`tpg-private-tools: one copy of Solid: ${runtime.join(' and ')}, once each.`);
+      config.logger.info(`tpg-private-tools: one copy of Solid: ${runtime.join(', ')}, once each.`);
     },
   };
 }

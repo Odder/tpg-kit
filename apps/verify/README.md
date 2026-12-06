@@ -40,7 +40,7 @@ the site's files, after the service worker's precache list (which doesn't name i
 - `osm-sampling-stub.ts`: the build puts it in for targets' OpenStreetMap side, which
   Fair Draw (frozen on Natural Earth) never runs.
 
-The build (`vite.config.ts`): `vite-plugin-solid` and `vite-plugin-singlefile`, CSS in one sheet,
+The build (`vite.config.ts`): `@solidjs/vite-plugin` and `vite-plugin-singlefile`, CSS in one sheet,
 everything inlined. It reads the three widgets' own files rather than `@tpg-kit/widgets`' index
 (which reaches the map and its WASM thread pool, whose Worker files Vite would bundle), and
 Tailwind's config is named rather than found from the working directory. The base is `./` whatever a

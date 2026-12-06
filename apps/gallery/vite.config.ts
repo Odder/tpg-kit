@@ -24,7 +24,7 @@ export default defineConfig({
   worker: { format: 'es' },
   // Delusional's WASM packages load their own .wasm and Worker files: not pre-bundled.
   optimizeDeps: { exclude: ['@delusional/midpoint-proximity', '@delusional/point-proximity'] },
-  resolve: { dedupe: ['solid-js', '@solidjs/router'] },
+  resolve: { dedupe: ['solid-js', '@solidjs/web', '@solidjs/router'] },
   server: {
     port,
     strictPort: true,

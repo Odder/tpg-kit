@@ -340,7 +340,7 @@ private/                       (the private repo)
   `"@tpg-kit/geo": "link:../packages/geo"`). It declares `solid-js` and `@solidjs/router` as
   **peer** dependencies.
 - **There's one copy of Solid.** `apps/cellery`'s Vite config sets
-  `resolve.dedupe: ['solid-js', '@solidjs/router']`, so private tools share the app's Solid. Two
+  `resolve.dedupe: ['solid-js', '@solidjs/web', '@solidjs/router']`, so private tools share the app's Solid. Two
   copies of Solid break reactivity without a clear error.
 - **Discovery.** The app imports `virtual:tpg-private-tools`, served by
   `apps/cellery/vite/private-tools.ts`. In dev and in labs builds that module is an

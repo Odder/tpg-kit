@@ -38,9 +38,9 @@ export default defineConfig(({ mode }) => ({
     include: ['libheif-js/libheif-wasm/libheif.js', '@tpg-kit/browser > utif'],
   },
   resolve: {
-    // One copy of Solid: private tools get the app's solid-js and router, not the copies in
-    // private/node_modules. privateTools() fails the build if a second copy gets in anyway.
-    dedupe: ['solid-js', '@solidjs/router'],
+    // One copy of Solid: private tools get the app's solid-js, DOM runtime and router, not the
+    // copies in private/node_modules. privateTools() fails the build if a second copy gets in anyway.
+    dedupe: ['solid-js', '@solidjs/web', '@solidjs/router'],
   },
   build: {
     // A labs build (private tools included) never lands where a public deploy picks up dist/:
