@@ -6,7 +6,7 @@
 // away. Acquiring a context through ANY path retires the placeholder and
 // the splash disappears on its own (see hostOnboardingActive in the store).
 
-import { createResource, createSignal, For, Show } from 'solid-js';
+import { affects, createMemo, createSignal, For, isPending, Loading, refresh, Show } from 'solid-js';
 import { Button } from '@tpg-kit/ui';
 import { MockLoginForm } from '@tpg-kit/shell';
 import { siteApi } from '@tpg-kit/shell/api';
@@ -60,6 +60,13 @@ function PathCard(props: { icon: WizardIcon; label: string; blurb: string; prima
   );
 }
 
+/** The cloud's list of backups, or that it couldn't be fetched. */
+interface CloudList {
+  entries: BackupListEntry[];
+  failed: boolean;
+}
+const NO_LIST: CloudList = { entries: [], failed: false };
+
 export function HostOnboarding() {
   // Whether the site's client is the mock backend.
   const isUsingMockBackend = siteApi().kind === 'mock';
@@ -69,21 +76,25 @@ export function HostOnboarding() {
   const [error, setError] = createSignal<string | null>(null);
   let fileInput: HTMLInputElement | undefined;
 
-  // A list that can't be fetched is said so, never thrown into the page.
-  const [listFailed, setListFailed] = createSignal(false);
-  const [cloudList, { refetch }] = createResource(
-    () => (showRestore() && isAuthenticated() ? true : null),
-    async (): Promise<BackupListEntry[]> => {
-      setListFailed(false);
-      try {
-        return (await siteApi().withAuth((token) => siteApi().backups.list(token))) ?? [];
-      } catch (e) {
-        console.warn('[backup] could not list cloud backups', e);
-        setListFailed(true);
-        return [];
-      }
-    },
-  );
+  // The cloud list, asked once the restore path is open and the host is signed in. The <Loading>
+  // below waits for the first answer. A list that can't be fetched is an answer that says so,
+  // never an error: one left in the memo would stop the page.
+  async function listBackups(): Promise<CloudList> {
+    try {
+      return { entries: (await siteApi().withAuth((token) => siteApi().backups.list(token))) ?? [], failed: false };
+    } catch (e) {
+      console.warn('[backup] could not list cloud backups', e);
+      return { entries: [], failed: true };
+    }
+  }
+  const cloud = createMemo<CloudList>(() => (showRestore() && isAuthenticated() ? listBackups() : NO_LIST));
+  /** A new list is on its way ("Try again"): what's there stays meanwhile. */
+  const listLoading = () => isPending(() => cloud());
+  /** Asks again after a failure, and shows it's asking. */
+  const retryList = () => {
+    affects(cloud);
+    void refresh(cloud);
+  };
 
   /** Straight restore — a fresh browser has nothing that could be lost. */
   async function restore(entry: BackupListEntry) {
@@ -171,47 +182,49 @@ export function HostOnboarding() {
                   </div>
                 }
               >
-                <Show
-                  when={(cloudList() ?? []).length > 0}
-                  fallback={
-                    <Show
-                      when={!cloudList.loading && listFailed()}
-                      fallback={
+                <Loading fallback={<p class="text-xs text-text-muted">Looking for your backups…</p>}>
+                  <Show
+                    when={cloud().entries.length > 0}
+                    fallback={
+                      <Show
+                        when={!listLoading() && cloud().failed}
+                        fallback={
+                          <p class="text-xs text-text-muted">
+                            {listLoading()
+                              ? 'Looking for your backups…'
+                              : 'No cloud backups on this account yet. If your competition lives on another device, open it there and hit "Back up now" on the Contexts page.'}
+                          </p>
+                        }
+                      >
                         <p class="text-xs text-text-muted">
-                          {cloudList.loading
-                            ? 'Looking for your backups…'
-                            : 'No cloud backups on this account yet. If your competition lives on another device, open it there and hit "Back up now" on the Contexts page.'}
+                          I couldn’t load your cloud backups just now. They’re still stored, this is only the list.{' '}
+                          <button type="button" class="underline hover:text-text-primary" onClick={retryList}>
+                            Try again
+                          </button>
                         </p>
-                      }
-                    >
-                      <p class="text-xs text-text-muted">
-                        I couldn’t load your cloud backups just now. They’re still stored, this is only the list.{' '}
-                        <button type="button" class="underline hover:text-text-primary" onClick={() => refetch()}>
-                          Try again
-                        </button>
-                      </p>
-                    </Show>
-                  }
-                >
-                  <div class="space-y-1.5">
-                    <For each={cloudList()}>
-                      {(entry) => (
-                        <div class="flex items-center justify-between gap-3 px-2.5 py-2 rounded-lg bg-bg-tertiary/40 text-xs">
-                          <div class="min-w-0">
-                            <div class="font-medium text-text-primary truncate">{entry.name}</div>
-                            <div class="text-text-muted mt-0.5 truncate">
-                              {relative(entry.updatedAt)} · {entry.deviceLabel} · {entry.stats.rounds} round
-                              {entry.stats.rounds === 1 ? '' : 's'}
+                      </Show>
+                    }
+                  >
+                    <div class="space-y-1.5">
+                      <For each={cloud().entries}>
+                        {(entry) => (
+                          <div class="flex items-center justify-between gap-3 px-2.5 py-2 rounded-lg bg-bg-tertiary/40 text-xs">
+                            <div class="min-w-0">
+                              <div class="font-medium text-text-primary truncate">{entry.name}</div>
+                              <div class="text-text-muted mt-0.5 truncate">
+                                {relative(entry.updatedAt)} · {entry.deviceLabel} · {entry.stats.rounds} round
+                                {entry.stats.rounds === 1 ? '' : 's'}
+                              </div>
                             </div>
+                            <Button size="sm" variant="secondary" disabled={restoring() !== null} onClick={() => void restore(entry)}>
+                              {restoring() === entry.contextId ? 'Restoring…' : 'Restore'}
+                            </Button>
                           </div>
-                          <Button size="sm" variant="secondary" disabled={restoring() !== null} onClick={() => void restore(entry)}>
-                            {restoring() === entry.contextId ? 'Restoring…' : 'Restore'}
-                          </Button>
-                        </div>
-                      )}
-                    </For>
-                  </div>
-                </Show>
+                        )}
+                      </For>
+                    </div>
+                  </Show>
+                </Loading>
               </Show>
             </div>
           </Show>

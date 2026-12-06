@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createResource, createSignal, For, Match, on, Show, Switch } from 'solid-js';
+import { createDeferred, createEffect, createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
 import { useLocation, useSearchParams } from '@solidjs/router';
 import { CollapsibleSidebar } from '@tpg-kit/ui';
 import { usePageTitle } from '@tpg-kit/solid';
@@ -33,6 +33,7 @@ import {
   hostNotices,
   dismissHostNotice,
   activeContextId,
+  hostNow,
   switchContext,
   startHostStore,
   hostTargets,
@@ -54,7 +55,7 @@ import { HOST_SCORING } from './stores/scoring-options';
 import { computeRegionWeights } from '@tpg-kit/targets';
 import { fieldFeatures, regionPenaltyFeature, type FieldZone } from '@tpg-kit/targets';
 import { parseCustomGeoJson, regionsForGeneration, regionAt, countryRegion, regionsIntersectingPolygon } from '@tpg-kit/targets';
-import { loadCountryAreas } from '@tpg-kit/targets';
+import { loadCountryAreas, type CountryArea } from '@tpg-kit/targets';
 import { preloadBoundaries } from '@tpg-kit/import';
 import { metricByKey } from '@tpg-kit/targets';
 import { isValidCoordinate } from '@tpg-kit/geo';
@@ -78,18 +79,17 @@ export function Host() {
   // URL's old ?ctx= over a context the tab has just opened.
   const [search, setSearch] = useSearchParams();
   createEffect(
-    on(
-      () => [hostHydrated(), activeContextId(), typeof search.ctx === 'string' ? search.ctx : undefined] as const,
-      ([ready, id, fromUrl], before) => {
-        if (!ready) return;
-        if (fromUrl && fromUrl !== id && fromUrl !== before?.[2]) {
-          switchContext(fromUrl);
-          if (activeContextId() === fromUrl) return;
-        }
-        const open = activeContextId();
-        if (open && fromUrl !== open) setSearch({ ctx: open }, { replace: true });
-      },
-    ),
+    () => [hostHydrated(), activeContextId(), typeof search.ctx === 'string' ? search.ctx : undefined] as const,
+    ([ready, id, fromUrl], before) => {
+      if (!ready) return;
+      // Whether the switch took is asked of the store as it is now (hostNow): the signal shows it at the next flush.
+      if (fromUrl && fromUrl !== id && fromUrl !== before?.[2]) {
+        switchContext(fromUrl);
+        if (hostNow.contextId() === fromUrl) return;
+      }
+      const open = hostNow.contextId();
+      if (open && fromUrl !== open) setSearch({ ctx: open }, { replace: true });
+    },
   );
 
   const mode = createMemo((): HostMode => {
@@ -118,15 +118,32 @@ export function Host() {
   }, installedSite().name);
 
   const [flyToBounds, setFlyToBounds] = createSignal<[Coordinate, Coordinate] | null>(null);
-  const [countries] = createResource(loadCountryAreas);
+  // The country outlines fill in when they arrive: nothing waits for them, and the map is the same
+  // without them. A load that fails leaves them out (and says so in the console).
+  const countryLoad = createDeferred<{ areas: CountryArea[] | null; loading: boolean }>(
+    () =>
+      loadCountryAreas().then(
+        (areas) => ({ areas, loading: false }),
+        (e) => {
+          console.warn('[host] the country outlines failed to load:', e);
+          return { areas: null, loading: false };
+        },
+      ),
+    { loadingValue: { areas: null, loading: true } },
+  );
+  const countries = () => countryLoad().areas;
+  const countriesLoading = () => countryLoad().loading;
 
   // Ephemeral generator preview (Generators page) — shown on the map, never
   // committed to a round. Cleared whenever we leave the Generators page.
-  const [genPreview, setGenPreview] = createSignal<GenPreview | null>(null);
+  const onGenerators = createMemo(() => mode() === 'generators');
+  const [genPreview, setGenPreview] = createSignal<GenPreview | null>(() => {
+    onGenerators();
+    return null;
+  });
   const sampleTargets = () => { const p = genPreview(); return p?.kind === 'round' ? p.targets : []; };
   const sampleCloud = () => { const p = genPreview(); return p?.kind === 'cloud' ? p.points : []; };
   const simulation = () => { const p = genPreview(); return p?.kind === 'simulation' ? p.result : null; };
-  createEffect(() => { if (mode() !== 'generators') setGenPreview(null); });
 
   // Pick-target-from-map state (drives TargetCard on the Round page).
   const [pickTargetId, setPickTargetId] = createSignal<string | null>(null);
@@ -138,7 +155,7 @@ export function Host() {
       working.generation.area,
       working.generation.countryCodes,
       working.generation.customGeoJson,
-      countries() ?? null
+      countries()
     )
   );
 
@@ -181,17 +198,20 @@ export function Host() {
   // plus a nudge whenever a round gets locked — the highest-value moment.
   startBackupScheduler();
   startBotSync();
-  createEffect(() => {
-    lockedRounds().length;
-    requestBackupSoon();
-  });
+  createEffect(
+    () => lockedRounds().length,
+    () => requestBackupSoon(),
+  );
 
   // Alias map: fetch once (offline-first) when signed in, then non-destructively
   // fill any missing Discord handles from it. New players get filled at mint
   // time; this covers players already in the roster when the map lands.
-  createEffect(() => {
-    if (isAuthenticated()) void ensureAliasMap().then(backfillUsernamesFromAliases);
-  });
+  createEffect(
+    () => isAuthenticated(),
+    (signedIn) => {
+      if (signedIn) void ensureAliasMap().then(backfillUsernamesFromAliases);
+    },
+  );
 
   const collectFeatures = (keep: (key: string) => boolean): GeoJSON.FeatureCollection | null => {
     const feats = genRegions().filter(r => keep(r.key)).map(r => r.feature);
@@ -511,7 +531,7 @@ export function Host() {
               <NextStepBar />
             </Show>
             <Show when={mode() === 'generators'}>
-              <GeneratorsMode countries={countries} onDraw={startDraw} onPreview={setGenPreview} onFlyTo={setFlyToBounds} />
+              <GeneratorsMode countries={countries} countriesLoading={countriesLoading} onDraw={startDraw} onPreview={setGenPreview} onFlyTo={setFlyToBounds} />
             </Show>
             <Show when={mode() === 'round'}>
               <RoundMode

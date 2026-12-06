@@ -4,14 +4,18 @@
 import { createSignal } from 'solid-js';
 
 const [reviewAsked, setReviewAsked] = createSignal(false);
+/** The same, kept plainly: taking an ask reads it where nothing tracks, and straight after it's made. */
+let asked = false;
 
 export function askForReview(): void {
+  asked = true;
   setReviewAsked(true);
 }
 
 /** True once per ask: the Submissions page takes it and opens Review. */
 export function takeReviewAsk(): boolean {
-  if (!reviewAsked()) return false;
+  if (!asked) return false;
+  asked = false;
   setReviewAsked(false);
   return true;
 }

@@ -215,11 +215,10 @@ function ModeTab(props: { active: boolean; onClick: () => void; children: string
   return (
     <button
       type="button"
-      class="px-2.5 py-1 rounded-md text-xs font-medium transition-colors"
-      classList={{
-        'bg-accent-blue text-white': props.active,
-        'text-text-secondary hover:text-text-primary': !props.active,
-      }}
+      class={[
+        'px-2.5 py-1 rounded-md text-xs font-medium transition-colors',
+        { 'bg-accent-blue text-white': props.active, 'text-text-secondary hover:text-text-primary': !props.active },
+      ]}
       onClick={props.onClick}
     >
       {props.children}

@@ -1,6 +1,5 @@
-import { Dynamic } from '@solidjs/web';
-import { type Accessor, createEffect, createMemo, createSignal, For, lazy, onCleanup, Show, Suspense } from 'solid-js';
-import { A } from '@solidjs/router';
+import { dynamic } from '@solidjs/web';
+import { type Accessor, createEffect, createMemo, createSignal, For, lazy, Loading, onSettled, Show, snapshot } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import { Switch } from '@tpg-kit/ui';
@@ -42,6 +41,8 @@ import { formatCoordinate, googleMapsUrl, distance } from '@tpg-kit/geo';
 import { identifyLocationsBatch } from '@tpg-kit/import';
 import type { Coordinate } from '@tpg-kit/geo';
 import type { GeneratedTarget } from '@tpg-kit/targets';
+import type { FairDrawContract } from '@tpg-kit/fairdraw';
+import type { FairDrawCommitment } from '@tpg-kit/scoring';
 
 interface RoundModeProps {
   onFlyTo: (bounds: [Coordinate, Coordinate]) => void;
@@ -86,6 +87,7 @@ export function RoundMode(props: RoundModeProps) {
   // A public build has none, so nothing shows there.
   const roundAction = installedRegistry().slots.roundAction;
   const RoundAction = roundAction ? lazy(roundAction.load) : undefined;
+  const RoundActionButton = dynamic(() => RoundAction);
   const [error, setError] = createSignal<string | null>(null);
   const [copied, setCopied] = createSignal<string | null>(null);
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -95,6 +97,9 @@ export function RoundMode(props: RoundModeProps) {
     clearTimeout(copiedTimer);
     copiedTimer = setTimeout(() => setCopied(null), 1500);
   }
+
+  /** How far back the carry-over looks (0 once it's off: its line may render once more as it goes). */
+  const carryLookback = () => working.generation.carryOver?.lookback ?? 0;
 
   const genNoun = () => {
     const base = working.generation.targetMode === 'line' ? 'line'
@@ -200,8 +205,10 @@ export function RoundMode(props: RoundModeProps) {
 
   // A 1 Hz clock drives the countdown + the "time has come" enable/auto-fire.
   const [nowMs, setNowMs] = createSignal(Date.now());
-  const clock = setInterval(() => setNowMs(Date.now()), 1000);
-  onCleanup(() => clearInterval(clock));
+  onSettled(() => {
+    const clock = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(clock);
+  });
 
   /** Live commitment hash of the CURRENT settings — for drift detection. */
   const liveHash = createMemo(() => {
@@ -277,22 +284,41 @@ export function RoundMode(props: RoundModeProps) {
     }
   }
 
-  async function handleFairDrawGenerate() {
+  /** The round's contract, or why it can't be built: read where the draw is asked for. */
+  const contractOrError = (): FairDrawContract | Error => {
+    try {
+      return buildFairDrawContract();
+    } catch (e) {
+      return e as Error;
+    }
+  };
+
+  /** The Generate button's draw. */
+  function handleFairDrawGenerate() {
     const c = committed();
     if (!c) return;
     if (drifted()) {
       setError('Settings changed since you committed — re-commit before the draw.');
       return;
     }
+    void runFairDraw(c, contractOrError(), working.generation.targetCount);
+  }
+
+  /**
+   * Runs a committed draw. Everything it needs comes in as arguments, read by whoever asked: the
+   * button's handler, or the first half of the effect that fires it by itself.
+   */
+  async function runFairDraw(c: FairDrawCommitment, built: FairDrawContract | Error, count: number) {
     setError(null);
     setGenerating(true);
-    setGenProgress({ done: 0, total: working.generation.targetCount });
+    setGenProgress({ done: 0, total: count });
     // The beacon proof is a public claim about THIS competition's round, so it
     // is written back by id even if the host has switched away by the time the
     // draw lands. The targets only make sense on screen, so those are dropped.
     const claim = claimContext();
     try {
-      const contract = buildFairDrawContract();
+      if (built instanceof Error) throw built;
+      const contract = built;
       const { randomness, relays } = await fetchContractBeacon(contract, {
         fetch: (url) => siteFetch()(url),
         onProgress: (done, total) => setDrawProgress({ done, total }),
@@ -323,13 +349,18 @@ export function RoundMode(props: RoundModeProps) {
   // Auto-fire the draw once the committed round's time arrives — exactly once per
   // commitment (tracked by code, so a re-commit arms a fresh auto-fire).
   let firedForCode: string | null = null;
-  createEffect(() => {
-    const c = committed();
-    if (fairOn() && c && drawReady() && !fairResult() && !generating() && !drifted() && firedForCode !== c.code) {
-      firedForCode = c.code;
-      void handleFairDrawGenerate();
-    }
-  });
+  createEffect(
+    () => {
+      const c = committed();
+      if (!(fairOn() && c && drawReady() && !fairResult() && !generating() && !drifted())) return null;
+      return { commitment: snapshot(c), contract: contractOrError(), count: working.generation.targetCount };
+    },
+    (armed) => {
+      if (!armed || firedForCode === armed.commitment.code) return;
+      firedForCode = armed.commitment.code;
+      void runFairDraw(armed.commitment, armed.contract, armed.count);
+    },
+  );
 
   /** "View on map" link encoding all generated targets (opens the current site). */
   const mapUrl = createMemo(() =>
@@ -351,9 +382,9 @@ export function RoundMode(props: RoundModeProps) {
           <GeneratorPicker class={inputClass} />
           <div class="flex items-center justify-between text-[11px]">
             <span class="text-text-muted truncate">{areaLabel(working.generation)}</span>
-            <A href="/host/generators" class="text-accent-blue hover:text-accent-blue/80 flex-shrink-0">
+            <a href="/host/generators" class="text-accent-blue hover:text-accent-blue/80 flex-shrink-0">
               Edit generators →
-            </A>
+            </a>
           </div>
           {/* What this round is steering clear of — silent magic otherwise.
               Red icon to match the field on the map, muted text so a normal
@@ -365,7 +396,7 @@ export function RoundMode(props: RoundModeProps) {
               </svg>
               <span class="truncate">
                 Avoiding {carriedIntoRound().length} target{carriedIntoRound().length === 1 ? '' : 's'} from the
-                last {working.generation.carryOver!.lookback} round{working.generation.carryOver!.lookback === 1 ? '' : 's'}
+                last {carryLookback()} round{carryLookback() === 1 ? '' : 's'}
               </span>
             </div>
           </Show>
@@ -476,7 +507,7 @@ export function RoundMode(props: RoundModeProps) {
                 <div class="space-y-2 pl-3 border-l-2 border-accent-blue/25">
                   <div class="text-[11px] font-semibold text-accent-blue uppercase tracking-wide">Step 2 · Commit &amp; share</div>
                   <Show
-                    when={committed() && !drifted()}
+                    when={!drifted() && committed()}
                     fallback={
                       <div class="space-y-1.5">
                         <Show when={drifted()}>
@@ -500,6 +531,7 @@ export function RoundMode(props: RoundModeProps) {
                     }
                   >
                     {/* Committed: the verify link is the whole point — share it */}
+                    {(commitment) => (
                     <div class="space-y-2 rounded-lg bg-bg-tertiary/40 border border-white/10 p-2.5">
                       <div class="flex items-center gap-2">
                         <svg class="w-4 h-4 text-accent-green flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -508,12 +540,13 @@ export function RoundMode(props: RoundModeProps) {
                         <span class="text-xs text-text-secondary">Committed — share the verify link:</span>
                       </div>
                       <div class="flex items-center gap-1.5">
-                        <input readonly class={`${inputClass} text-[11px]`} value={committed()!.url} />
-                        <Button size="sm" variant="secondary" onClick={() => { void copyToClipboard(committed()!.url).then(ok => ok && flashCopied('fair-url')); }}>
+                        <input readonly class={`${inputClass} text-[11px]`} value={commitment().url} />
+                        <Button size="sm" variant="secondary" onClick={() => { void copyToClipboard(commitment().url).then(ok => ok && flashCopied('fair-url')); }}>
                           <Show when={copied() === 'fair-url'} fallback="Copy">Copied!</Show>
                         </Button>
                       </div>
                     </div>
+                    )}
                   </Show>
                 </div>
 
@@ -729,7 +762,7 @@ export function RoundMode(props: RoundModeProps) {
           </label>
           <Button
             class="flex-1"
-            onClick={() => (fairOn() && committed() ? void handleFairDrawGenerate() : void handleGenerate())}
+            onClick={() => (fairOn() && committed() ? handleFairDrawGenerate() : void handleGenerate())}
             disabled={
               generating()
               // A locked round is frozen — unlock it (the round bar) to regenerate.
@@ -768,9 +801,8 @@ export function RoundMode(props: RoundModeProps) {
           {/* A power tool's button (the Rig, which exports input.json for the native solver) —
               dev-only, never shown on the public deployment. */}
           <Show when={RoundAction && isLocalhost()}>
-            <Suspense>
-              <Dynamic
-                component={RoundAction}
+            <Loading>
+              <RoundActionButton
                 busy={generating()}
                 onApply={(targets: GeneratedTarget[]) => {
                   applyGeneratedTargets(targets);
@@ -778,7 +810,7 @@ export function RoundMode(props: RoundModeProps) {
                   void enrichTargets(targets);
                 }}
               />
-            </Suspense>
+            </Loading>
           </Show>
         </div>
         <Show when={error()}>

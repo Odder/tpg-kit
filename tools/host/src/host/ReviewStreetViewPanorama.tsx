@@ -13,7 +13,7 @@
  * keyless embed. Types are loose (`any`) to avoid pulling in @types/google.maps.
  */
 
-import { createEffect, onCleanup, onMount } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 import { loadGoogleMaps } from '@tpg-kit/browser';
 import { getDistance } from '@tpg-kit/geo';
 import type { Coordinate } from '@tpg-kit/geo';
@@ -48,7 +48,8 @@ export function ReviewStreetViewPanorama(props: Props) {
   let disposed = false;
   // Echo suppression: the last heading/position WE pushed to the panorama, so
   // the change events it fires back in response don't bounce out again.
-  let lastAppliedHeading = props.heading;
+  // Set as the panorama is made, with the heading it's made at.
+  let lastAppliedHeading = 0;
   let lastResolvedPos: Coordinate | null = null;
 
   /** Point the panorama at `target`, snapping to the nearest coverage. */
@@ -68,7 +69,9 @@ export function ReviewStreetViewPanorama(props: Props) {
     });
   }
 
-  onMount(async () => {
+  // Google's script loads after the page has settled, and its callbacks run outside Solid: they
+  // read the props as they are then. The teardown is returned below.
+  async function start() {
     let maps: any;
     try {
       maps = await loadGoogleMaps();
@@ -79,6 +82,7 @@ export function ReviewStreetViewPanorama(props: Props) {
     if (disposed) return;
 
     service = new maps.StreetViewService();
+    lastAppliedHeading = props.heading;
     panorama = new maps.StreetViewPanorama(container, {
       visible: true,
       motionTracking: false,
@@ -109,33 +113,40 @@ export function ReviewStreetViewPanorama(props: Props) {
     });
 
     resolve(props.coord);
+  }
+
+  onSettled(() => {
+    void start();
+    return () => {
+      disposed = true;
+      const maps = (window as any).google?.maps;
+      if (panorama && maps?.event) maps.event.clearInstanceListeners(panorama);
+      panorama = null;
+      service = null;
+    };
   });
 
   // Reposition when the requested coord changes (new submission / moved point).
   // Skip the echo where props.coord is just the snapped position we reported.
-  createEffect(() => {
-    const c = props.coord;
-    if (!panorama) return;
-    if (lastResolvedPos && getDistance(c, lastResolvedPos) < 0.002) return; // ~2 m
-    resolve(c);
-  });
+  createEffect(
+    () => ({ lat: props.coord.lat, lng: props.coord.lng }),
+    (c) => {
+      if (!panorama) return;
+      if (lastResolvedPos && getDistance(c, lastResolvedPos) < 0.002) return; // ~2 m
+      resolve(c);
+    },
+  );
 
   // Apply heading when the cone (or the default aim) changes it.
-  createEffect(() => {
-    const h = props.heading;
-    if (!panorama) return;
-    if (Math.abs(angleDelta(h, lastAppliedHeading)) < 0.5) return;
-    lastAppliedHeading = h;
-    panorama.setPov({ heading: h, pitch: panorama.getPov()?.pitch ?? 0 });
-  });
-
-  onCleanup(() => {
-    disposed = true;
-    const maps = (window as any).google?.maps;
-    if (panorama && maps?.event) maps.event.clearInstanceListeners(panorama);
-    panorama = null;
-    service = null;
-  });
+  createEffect(
+    () => props.heading,
+    (h) => {
+      if (!panorama) return;
+      if (Math.abs(angleDelta(h, lastAppliedHeading)) < 0.5) return;
+      lastAppliedHeading = h;
+      panorama.setPov({ heading: h, pitch: panorama.getPov()?.pitch ?? 0 });
+    },
+  );
 
   return <div ref={container} class="absolute inset-0" />;
 }

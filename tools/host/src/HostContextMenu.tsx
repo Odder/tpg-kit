@@ -1,5 +1,5 @@
 import { Portal } from '@solidjs/web';
-import { createSignal, For, onCleanup, Show } from 'solid-js';
+import { createSignal, For, onSettled, Show } from 'solid-js';
 import { contexts, activeContextId, activeContextName, switchContext, hostHydrated, hostLoadError, startHostStore } from './stores/host';
 import { NewContextWizard } from './host/NewContextWizard';
 
@@ -45,7 +45,7 @@ export function HostContextMenu() {
     document.addEventListener('mousedown', docHandler);
   }
 
-  onCleanup(() => {
+  onSettled(() => () => {
     if (docHandler) document.removeEventListener('mousedown', docHandler);
   });
 

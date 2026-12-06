@@ -9,7 +9,7 @@
 // round tools (a round set up ahead, delete, discard, the bot's site…) sit in a
 // small overflow menu.
 
-import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { useLocation, useNavigate } from '@solidjs/router';
 import { Button } from '@tpg-kit/ui';
 import { setCardCollapsed } from '@tpg-kit/ui';
@@ -30,6 +30,7 @@ import {
   currentRound,
   deleteCurrentRound,
   deleteRound,
+  hostNow,
   hostTargets,
   lockRound,
   makeCurrentRound,
@@ -130,8 +131,10 @@ export function NextStepBar() {
 
   // A slow clock for "closes in…".
   const [now, setNow] = createSignal(Date.now());
-  const clock = setInterval(() => setNow(Date.now()), 30_000);
-  onCleanup(() => clearInterval(clock));
+  onSettled(() => {
+    const clock = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(clock);
+  });
 
   function go(delta: number) {
     const next = list()[idx() + delta];
@@ -348,7 +351,7 @@ export function NextStepBar() {
       run: async () => {
         await startNextRound();
         const p = plan();
-        if (p && !p.blocked && currentRound()?.id === p.roundId) await botStartRound(p);
+        if (p && !p.blocked && hostNow.currentRound()?.id === p.roundId) await botStartRound(p);
       },
     });
     botStartPlan(target.id).then(setPlan, () => setPlan(unreachablePlan(target.id)));
@@ -614,7 +617,7 @@ export function NextStepBar() {
               class="p-1 rounded text-text-muted hover:text-text-primary hover:bg-white/10"
               title="More round options"
               aria-label="More round options"
-              aria-expanded={menuOpen()}
+              aria-expanded={menuOpen() ? 'true' : 'false'}
               onClick={() => setMenuOpen(open => !open)}
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 12h.01M12 12h.01M19 12h.01" /></svg>
@@ -735,19 +738,20 @@ export function NextStepBar() {
 
       {/* A locked round's recap, and its results */}
       <Show when={viewed()?.outcome?.summary}>
-        <div class="text-[11px] leading-relaxed text-text-secondary px-1">{viewed()!.outcome!.summary}</div>
+        {summary => <div class="text-[11px] leading-relaxed text-text-secondary px-1">{summary()}</div>}
       </Show>
-      <Show when={viewed()?.status === 'locked' && (viewed()?.outcome?.rows.length ?? 0) > 0}>
+      <Show when={viewed()?.status === 'locked' && (viewed()?.outcome?.rows.length ?? 0) > 0 && viewed()?.outcome}>
+        {outcome => (
         <details class="px-1 group">
           <summary class="flex items-center gap-1 text-[11px] text-text-muted cursor-pointer hover:text-text-secondary list-none">
             <svg class="w-3 h-3 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
-            Round {viewed()!.index} results ({viewed()!.outcome!.rows.length})
+            Round {viewed()?.index} results ({outcome().rows.length})
           </summary>
           <div class="mt-1 space-y-0.5 max-h-48 overflow-y-auto">
-            <For each={viewed()!.outcome!.rows}>
+            <For each={outcome().rows}>
               {row => {
                 // Competitor identity is keyed on stable player ids.
-                const out = createMemo(() => viewed()!.outcome!.eliminated.includes(competitorKey(row.playerIds ?? [])));
+                const out = createMemo(() => outcome().eliminated.includes(competitorKey(row.playerIds ?? [])));
                 return (
                   <div class={`flex items-center justify-between gap-2 text-[11px] px-1.5 py-0.5 rounded ${out() ? 'opacity-50' : ''}`}>
                     <span class="flex items-center gap-1.5 min-w-0">
@@ -762,6 +766,7 @@ export function NextStepBar() {
             </For>
           </div>
         </details>
+        )}
       </Show>
 
       <ConfirmDialog request={ask()} onClose={() => setAsk(null)} />

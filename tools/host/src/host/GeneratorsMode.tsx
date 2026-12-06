@@ -1,4 +1,4 @@
-import { batch, createEffect, createMemo, createSignal, For, on, type Resource, Show } from 'solid-js';
+import { type Accessor, createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import { Tabs } from '@tpg-kit/ui';
@@ -70,7 +70,10 @@ const DEFAULT_SIM_ROUNDS = 25;
 const MIN_SIM_ROUNDS = 2;
 
 interface GeneratorsModeProps {
-  countries: Resource<CountryArea[]>;
+  /** The country outlines, null until they've loaded (or when they couldn't). */
+  countries: Accessor<CountryArea[] | null>;
+  /** True while they're on their way. */
+  countriesLoading: Accessor<boolean>;
   /** Start drawing an include/exclude area on the map. */
   onDraw: (tag: 'include' | 'exclude') => void;
   /** Publish an ephemeral map preview (or clear it with null). */
@@ -138,7 +141,7 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
       working.generation.area,
       working.generation.countryCodes,
       working.generation.customGeoJson,
-      props.countries() ?? null
+      props.countries()
     )
   );
   const hasRegions = () => genRegions().length > 0;
@@ -254,14 +257,12 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
   }
 
   function setDatasetScope(scope: 'inside' | 'outside' | 'all') {
-    batch(() => {
-      setGeneration('datasetScope', scope);
-      // Keep `area` as the source (never the legacy 'water') so resolveAreas honors scope.
-      if (working.generation.area === 'water') {
-        setGeneration('area', selectedCount() > 0 ? 'countries' : 'land');
-      }
-      setGeneration('sampleOutside', scope === 'outside');
-    });
+    setGeneration('datasetScope', scope);
+    // Keep `area` as the source (never the legacy 'water') so resolveAreas honors scope.
+    if (working.generation.area === 'water') {
+      setGeneration('area', selectedCount() > 0 ? 'countries' : 'land');
+    }
+    setGeneration('sampleOutside', scope === 'outside');
   }
 
   const isCountries = () => datasetSource() === 'countries';
@@ -495,7 +496,11 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
 
   // A stale preview would misrepresent the edited generator, so any settings
   // change wipes it (defer: skip the initial run so we don't clear on mount).
-  createEffect(on(() => JSON.stringify(working.generation), () => clearPreview(), { defer: true }));
+  createEffect(
+    () => JSON.stringify(working.generation),
+    () => clearPreview(),
+    { defer: true },
+  );
 
   // ─── Avoid recent rounds (carry-over) ───
   // The generator holds the rule; the round timeline supplies the history it
@@ -626,7 +631,7 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
                 onClick={() => void runSample()}
               >
                 <span class="inline-flex items-center gap-1.5">
-                  <svg class="w-3.5 h-3.5" classList={{ 'animate-spin': previewBusy() === 'round' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg class={['w-3.5 h-3.5', { 'animate-spin': previewBusy() === 'round' }]} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                   </svg>
                   {previewBusy() === 'round' ? 'Drawing…' : 'Sample round'}
@@ -986,10 +991,8 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
                       onChange={e => {
                         const v = e.currentTarget.value;
                         if (!v) return setGeneration('biasMode', 'none');
-                        batch(() => {
-                          setGeneration('biasMode', 'property');
-                          setGeneration('biasProperty', v);
-                        });
+                        setGeneration('biasMode', 'property');
+                        setGeneration('biasProperty', v);
                       }}
                     >
                       <option value="">Nothing (set by hand)</option>
@@ -1082,7 +1085,7 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
                       value={countrySearch()}
                       onInput={e => setCountrySearch(e.currentTarget.value)}
                     />
-                    <Show when={props.countries.loading}>
+                    <Show when={props.countriesLoading()}>
                       <div class="text-xs text-text-muted py-2">Loading country boundaries…</div>
                     </Show>
                   </Show>
@@ -1405,9 +1408,8 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
                     Same {isCountries() ? 'country' : 'region'}
                   </span>
                   <select
-                    class={strengthClass}
+                    class={[strengthClass, { 'opacity-40': !hasRegions() }]}
                     disabled={!hasRegions()}
-                    classList={{ 'opacity-40': !hasRegions() }}
                     title={hasRegions() ? undefined : 'This dataset has no regions to avoid — pick Countries or a custom area.'}
                     value={carryRegion()}
                     onChange={e => setCarryOver({ region: e.currentTarget.value as CarryOverStrength })}

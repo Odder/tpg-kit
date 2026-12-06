@@ -30,9 +30,11 @@ export function PairingsCard(props: { standalone?: boolean }) {
         <Show when={matches().length > 0} fallback={<div class="text-xs text-text-muted">This format has concluded — see the standings.</div>}>
           <div class="space-y-2">
             <Show when={progress()}>
-              <div class="text-[11px] text-text-muted">
-                Round {progress()!.current} of {progress()!.total}
-              </div>
+              {(at) => (
+                <div class="text-[11px] text-text-muted">
+                  Round {at().current} of {at().total}
+                </div>
+              )}
             </Show>
             <div class="space-y-1">
               <For each={matches()}>

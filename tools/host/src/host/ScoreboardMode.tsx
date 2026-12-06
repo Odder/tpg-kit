@@ -51,18 +51,11 @@ export function ScoreboardMode() {
             <Match when={tab() === 'standings'}>
               <Show when={hasRounds()} fallback={<div class="text-sm text-text-muted">Lock a round to build the standings.</div>}>
                 <Switch>
-                  <Match when={standings().kind === 'bracket'}>
-                    <BracketView st={standings() as BracketStandings} />
-                  </Match>
-                  <Match when={standings().kind === 'swiss'}>
-                    <SwissTable st={standings() as SwissStandings} />
-                  </Match>
-                  <Match when={standings().kind === 'group'}>
-                    <GroupTables st={standings() as GroupStandings} />
-                  </Match>
-                  <Match when={true}>
-                    <ScoreStandings st={standings() as Standings} />
-                  </Match>
+                  {/* Each view takes the standings through its Match: a view never sees another kind's as the kind changes. */}
+                  <Match when={standings().kind === 'bracket' && (standings() as BracketStandings)}>{(st) => <BracketView st={st()} />}</Match>
+                  <Match when={standings().kind === 'swiss' && (standings() as SwissStandings)}>{(st) => <SwissTable st={st()} />}</Match>
+                  <Match when={standings().kind === 'group' && (standings() as GroupStandings)}>{(st) => <GroupTables st={st()} />}</Match>
+                  <Match when={standings() as Standings}>{(st) => <ScoreStandings st={st()} />}</Match>
                 </Switch>
               </Show>
             </Match>

@@ -1,4 +1,4 @@
-import { createResource, createSignal, For, Show } from 'solid-js';
+import { createDeferred, createSignal, For, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { Button } from '@tpg-kit/ui';
 import {
@@ -42,7 +42,16 @@ export function ConfigurationsMode() {
   const [renamingId, setRenamingId] = createSignal<string | null>(null);
   const [renameValue, setRenameValue] = createSignal('');
   // Warm the country names so "Countries: …" summaries render properly.
-  const [countries] = createResource(loadCountryAreas);
+  // Nothing waits for them: the summaries render as they are, and again once the names are in. A
+  // load that fails leaves the summaries as they are (and says so in the console).
+  const countries = createDeferred<unknown>(
+    () =>
+      loadCountryAreas().catch((e) => {
+        console.warn('[host] the country names failed to load:', e);
+        return null;
+      }),
+    { loadingValue: null },
+  );
 
   // The active context's rounds are live (working.rounds); others use the saved copy.
   const roundsOf = (ctx: HostConfig): HostRound[] => (ctx.id === activeContextId() ? rounds() : (ctx.rounds ?? []));

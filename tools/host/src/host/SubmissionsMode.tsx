@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import { ReviewModal } from './ReviewModal';
@@ -92,7 +92,6 @@ export function SubmissionsMode() {
     clearTimeout(importNoteTimer);
     importNoteTimer = setTimeout(() => setImportNote(null), 6000);
   }
-  onCleanup(() => clearTimeout(importNoteTimer));
 
   function ingest(text: string, html: string) {
     setPasteError(null);
@@ -205,10 +204,13 @@ export function SubmissionsMode() {
     setSuggestion(null);
   }
 
-  onMount(() => {
+  onSettled(() => {
     void peekClipboard();
     window.addEventListener('focus', peekClipboard);
-    onCleanup(() => window.removeEventListener('focus', peekClipboard));
+    return () => {
+      window.removeEventListener('focus', peekClipboard);
+      clearTimeout(importNoteTimer);
+    };
   });
 
   const stats = createMemo(() => {
@@ -290,9 +292,12 @@ export function SubmissionsMode() {
   }
 
   // "Review" in the round bar, from this page or another: open it once it's on screen.
-  createEffect(() => {
-    if (reviewAsked() && takeReviewAsk()) openReview();
-  });
+  createEffect(
+    () => reviewAsked(),
+    (asked) => {
+      if (asked && takeReviewAsk()) openReview();
+    },
+  );
 
   /** This competition takes its posts from the TPG bot, so there's nothing to paste or copy. */
   const onBot = () => flagEnabled('botHook') && !!botLink();

@@ -54,7 +54,7 @@ export function LiveBoardUpdateButton(props: { class?: string; compact?: boolean
               onClick={() => void push()}
             >
               <span class="inline-flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5" classList={{ 'animate-spin': updating() }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class={['w-3.5 h-3.5', { 'animate-spin': updating() }]} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     stroke-linecap="round"
                     stroke-linejoin="round"
