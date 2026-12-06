@@ -22,14 +22,16 @@ import { createMockMapSettings } from '@tpg-kit/map/mock';
 import { installedSite, installSite } from '@tpg-kit/shell';
 import { type Services, ServicesProvider } from '@tpg-kit/widgets';
 import { createMockServices } from '@tpg-kit/widgets/mock';
-import { Navigate, useLocation } from '@solidjs/router';
+import { useLocation, useNavigate } from '@solidjs/router';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { JSX } from '@solidjs/web';
+import { type Component, untrack } from 'solid-js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { COLOR_TOKENS, channels, DEFAULT_THEME, THEMES } from '../../../packages/tokens/src/index';
 import { firstDifference, fromGoldens, type Goldens, type Run, expectSource, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
+import { RECORDED_VERSIONS_WITH_ROUTER, RECORDED_WITH_ROUTER } from '../../../tooling/vitest/goldens.test-utils';
 import { redirectHref } from '../../../ui/shell/src/redirect';
 import goldenFile from './__fixtures__/analysis-goldens.json';
 import * as setups from './analysis/setups';
@@ -179,10 +181,18 @@ function portFrame(): (props: { children: JSX.Element }) => JSX.Element {
   );
 }
 
-/** The shell's redirect (ShellApp.tsx's Redirect, which isn't exported: the test below holds it to this). */
-function ShellRedirect(props: { to: string }) {
-  const location = useLocation();
-  return <Navigate href={redirectHref(props.to, location)} />;
+/** The shell's redirect (ShellApp.tsx's redirectTo, which isn't exported: the test below holds it to this). */
+function redirectTo(to: string): Component {
+  return () => {
+    const location = useLocation();
+    const navigate = useNavigate();
+    // Read once, never followed: the redirect leaves from where the visitor is as it's set up.
+    navigate(
+      untrack(() => redirectHref(to, location)),
+      { replace: true },
+    );
+    return null;
+  };
 }
 
 const [proximity] = tools;
@@ -212,9 +222,13 @@ const redirects = (): Record<string, string> => ({
   '/': installedSite().home,
   ...Object.fromEntries(Object.entries(proximity.redirects ?? {}).filter(([, to]) => to === HOME)),
 });
-const kit = (): Kit => ({ Analysis, Frame: portFrame(), redirects: redirects(), Redirect: ShellRedirect, stores: { polygonFilter, kmlOverlay, setups } });
+const kit = (): Kit => ({ Analysis, Frame: portFrame(), redirects: redirects(), redirectTo, stores: { polygonFilter, kmlOverlay, setups } });
 const all = cases({ redirects: {} } as unknown as Kit);
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/analysis-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/analysis-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH_ROUTER,
+});
 
 const run = (id: string) => fromGoldens(goldens, id)!;
 const at = (r: Run, step: string) => r.frames.find((f) => f.step === step)!.dom;
@@ -223,14 +237,7 @@ const RADIUS = all[12].id;
 describe.skipIf(recording())('the goldens', () => {
   it('carry their source and the versions they were recorded with', () => {
     expectSource(goldens.source);
-    expect(goldens.recordedWith).toEqual({
-      'solid-js': '1.9.20',
-      jsdom: '31.0.1',
-      'vite-plugin-solid': '2.11.17',
-      vitest: '5.1.2',
-      'babel-preset-solid': '1.9.19',
-      '@solidjs/router': '1.0.3',
-    });
+    expect(goldens.recordedWith).toEqual(RECORDED_VERSIONS_WITH_ROUTER);
   });
 
   it('hold one recording per case, no more and no fewer', () => {
@@ -275,13 +282,14 @@ describe.skipIf(recording())('what the page hands over and makes', () => {
     expect(w.portWorkers).toEqual([['radius.worker.ts', { type: 'module' }]]);
   });
 
-  it("redirects as the shell does: ShellApp's Redirect, the site's home at /, the manifest's three to the page", () => {
+  it("redirects as the shell does: ShellApp's redirectTo, the site's home at /, the manifest's three to the page", () => {
     const shell = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../ui/shell/src/ShellApp.tsx'), 'utf8');
-    expect(shell).toContain(
-      'function Redirect(props: { to: string }) {\n  const location = useLocation();\n  return <Navigate href={redirectHref(props.to, location)} />;\n}',
-    );
-    expect(shell).toContain("{ path: '/', component: () => <Redirect to={site.home} /> },");
-    expect(shell).toContain('...registry.redirects.map((r) => ({ path: r.from, component: () => <Redirect to={r.to} /> })),');
+    const mine = readFileSync(fileURLToPath(import.meta.url), 'utf8');
+    const body = (source: string) => /function redirectTo\(to: string\): Component \{\n[\s\S]*?\n\}\n/.exec(source)?.[0];
+    expect(body(shell)).toBeDefined();
+    expect(body(mine)).toBe(body(shell));
+    expect(shell).toContain("{ path: '/', component: redirectTo(site.home) },");
+    expect(shell).toContain('...registry.redirects.map((r) => ({ path: r.from, component: redirectTo(r.to) })),');
     expect(redirects()).toEqual({ '/': HOME, '/analysis': HOME, '/labs/analysis': HOME, '/poc/closest': HOME });
   });
 });

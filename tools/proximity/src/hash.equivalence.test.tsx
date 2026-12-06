@@ -25,6 +25,7 @@ import type { JSX } from '@solidjs/web';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { COLOR_TOKENS, channels, DEFAULT_THEME, THEMES } from '../../../packages/tokens/src/index';
 import { firstDifference, fromGoldens, type Goldens, type Run, expectSource, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
+import { RECORDED_VERSIONS_WITH_ROUTER, RECORDED_WITH_ROUTER } from '../../../tooling/vitest/goldens.test-utils';
 import goldenFile from './__fixtures__/hash-goldens.json';
 import { cases, type Kit, playCase } from './hash.cases.test-utils';
 import * as w from './hash.world.test-utils';
@@ -160,7 +161,11 @@ afterAll(() => {
 const { default: Hash } = await import('./HashProximity');
 const kit = (): Kit => ({ Hash, Frame: portFrame() });
 const all = cases({} as Kit);
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/hash-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/hash-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH_ROUTER,
+});
 
 const run = (id: string) => fromGoldens(goldens, id)!;
 const at = (r: Run, step: string) => r.frames.find((f) => f.step === step)!.dom;
@@ -169,14 +174,7 @@ const FIELD = all[3].id;
 describe.skipIf(recording())('the goldens', () => {
   it('carry their source and the versions they were recorded with', () => {
     expectSource(goldens.source);
-    expect(goldens.recordedWith).toEqual({
-      'solid-js': '1.9.20',
-      jsdom: '31.0.1',
-      'vite-plugin-solid': '2.11.17',
-      vitest: '5.1.2',
-      'babel-preset-solid': '1.9.19',
-      '@solidjs/router': '1.0.3',
-    });
+    expect(goldens.recordedWith).toEqual(RECORDED_VERSIONS_WITH_ROUTER);
   });
 
   it('hold one recording per case, no more and no fewer', () => {

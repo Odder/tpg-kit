@@ -15,7 +15,7 @@
 // world" moves it.
 import { createHash } from 'node:crypto';
 import type { JSX } from '@solidjs/web';
-import { For, splitProps } from 'solid-js';
+import { For, omit, untrack } from 'solid-js';
 import { DATASETS, log, userPoints } from './analysis.world.test-utils';
 
 // biome-ignore lint/suspicious/noExplicitAny: the probes take the props the page passes
@@ -128,7 +128,8 @@ export const MapProvider = (props: { children?: JSX.Element }) => props.children
 export const LayerIcons = new Proxy({} as Record<string, string>, { get: (_, k) => `icon:${String(k)}` });
 
 export function Map(props: Props) {
-  const [own, rest] = splitProps(props, ['children']);
+  const own = props;
+  const rest = omit(props, 'children');
   seen.Map = props;
   return (
     <div data-probe="Map" data-props={json(rest)} data-fns={fns(rest)}>
@@ -159,7 +160,8 @@ export function Map(props: Props) {
 }
 
 export function MapDisplayOptions(props: Props) {
-  const [own, rest] = splitProps(props, ['layers', 'settings']);
+  const own = props;
+  const rest = omit(props, 'layers', 'settings');
   const sub = (layer: Props, s: Props) => {
     const name = `${layer.id}:${s.label}`;
     if (s.type === 'toggle') return <button type="button" data-probe-sub={name} onClick={() => s.onChange(!s.value)}>{`${name} ${s.value}`}</button>;
@@ -220,7 +222,8 @@ export const getPolygonFilterLayerOption = (_state?: unknown) => ({
 
 function layer(name: string, actions: (props: Props) => [string, () => void][] = () => []) {
   return (props: Props): JSX.Element => {
-    seen[`${name} ${props.id}`] = props;
+    // a layer's id is its own for good: read once, never followed
+    seen[`${name} ${untrack(() => props.id)}`] = props;
     return (
       <div data-probe={name} data-props={json(props)} data-fns={fns(props)}>
         <For each={actions(props)}>

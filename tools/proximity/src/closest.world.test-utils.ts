@@ -35,7 +35,7 @@ import {
 } from '@tpg-kit/geo';
 import { init, wasmComputeStrategy, wasmThreadCount } from '@tpg-kit/geo-wasm';
 import { createStrategyClient, createStrategyHandler, type WorkerInput, type WorkerOutput } from '@tpg-kit/strategy';
-import { createSignal } from 'solid-js';
+import { worldValue } from './world-value.test-utils';
 
 type Log = (line: string) => void;
 
@@ -153,7 +153,7 @@ const DEFAULT_SETTINGS = {
   computeBackend: 'wasm' as const,
   mapTheme: MAP_THEME,
 };
-const [settingsSignal, setSettingsSignal] = createSignal({ ...DEFAULT_SETTINGS });
+const [settingsSignal, setSettingsSignal] = worldValue({ ...DEFAULT_SETTINGS });
 export const settings = settingsSignal;
 export function setSettings(patch: Partial<typeof DEFAULT_SETTINGS>): void {
   log(`setSettings ${JSON.stringify(patch)}`);
@@ -354,7 +354,12 @@ export function install(setup: Setup, caseLog: Log): { restore: () => void } {
       }
     },
   );
-  for (const level of ['log', 'info', 'warn', 'debug'] as const) replace(console, level, () => {});
+  for (const level of ['log', 'info', 'debug'] as const) replace(console, level, () => {});
+  // The page's own warnings are quiet, and Solid's development diagnostics, which arrive there too, are not.
+  const realWarn = console.warn;
+  replace(console, 'warn', (...args: unknown[]) => {
+    if (/^\[[A-Z_]{8,}\]/.test(String(args[0]))) realWarn(...args);
+  });
   // jsdom has no clipboard and can't make a download.
   replace(navigator, 'clipboard', {
     writeText: (text: string) => {

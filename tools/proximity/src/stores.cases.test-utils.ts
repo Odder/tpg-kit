@@ -18,13 +18,14 @@
 //   localStorage and sessionStorage in key order, and IndexedDB (the KV layer's `tpg-kv`, where the
 //   rosters live).
 // Ids, randomness and time are pinned: crypto.randomUUID counts, Math.random is seeded, and Date.now is
-// a clock each step moves on by one second. All synthetic (D24): player-a style names, public
+// a clock each step moves on by one second. A step that reads a signal or a store straight after
+// writing it flushes Solid first (`a.solid.flush()`): a write shows at the next flush. All synthetic (D24): player-a style names, public
 // landmarks, made-up maps.
 import { createHash } from 'node:crypto';
 import { MOCK_AREA_MAP, trackerMaps } from '@tpg-kit/client/mock';
 import { encodeURLState } from '@tpg-kit/links';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
-import type { createRoot } from 'solid-js';
+import type { createRoot, flush } from 'solid-js';
 import { dumpIdb, rng } from '../../../packages/browser/src/golden.test-utils';
 import type * as LinkImport from './analysis/link-import';
 import type * as Roster from './analysis/roster';
@@ -50,7 +51,7 @@ export interface ProximityApi {
   linkImport: typeof LinkImport;
   savedTarget: typeof SavedTarget;
   /** The Solid this page load's modules run on (each load is fresh copies of the modules, Solid's included). */
-  solid: { createRoot: typeof createRoot };
+  solid: { createRoot: typeof createRoot; flush: typeof flush };
 }
 
 /** A page load: fresh copies of the modules, the restore begun (the tool's start()). */
@@ -494,10 +495,15 @@ export function storesCases(): StoresCase[] {
         await t.step('changed and saved', (a) => {
           a.closest.setAntipodeRadius(12.5);
           a.closest.setShowAntipodeZone(false);
+          a.solid.flush();
           a.closest.saveAntipodeSettings();
         });
         await t.reload();
-        await t.step('loadAntipodeSettings', (a) => [a.closest.loadAntipodeSettings(), a.closest.antipodeRadius(), a.closest.showAntipodeZone()]);
+        await t.step('loadAntipodeSettings', (a) => {
+          const loaded = a.closest.loadAntipodeSettings();
+          a.solid.flush();
+          return [loaded, a.closest.antipodeRadius(), a.closest.showAntipodeZone()];
+        });
         await t.step('getAntipode', (a) => [a.closest.getAntipode(EIFFEL), a.closest.getAntipode(LIBERTY), a.closest.getAntipode({ lat: 0, lng: 0 })]);
       },
     },
@@ -506,25 +512,30 @@ export function storesCases(): StoresCase[] {
       async run(t) {
         await t.step('the mode', (a) => {
           a.closest.setMode('multi');
+          a.solid.flush();
           return a.closest.mode();
         });
         await t.step('a point into no dataset makes one', (a) => a.closest.addPointToDataset(EIFFEL, 'first'));
         await t.step('another', (a) => a.closest.addPointToDataset(COLOSSEUM));
         await t.step('ignored', (a) => {
           a.closest.ignorePoint({ lat: 41.89020001, lng: 12.4922 });
+          a.solid.flush();
           return [a.closest.isPointIgnored(COLOSSEUM), a.closest.isPointIgnored(EIFFEL), [...a.closest.singleIgnoredPoints()]];
         });
         await t.step('unignored, ignored again', (a) => {
           a.closest.unignorePoint(COLOSSEUM);
           a.closest.ignorePoint(COLOSSEUM);
+          a.solid.flush();
           return [...a.closest.singleIgnoredPoints()];
         });
         await t.step('removed (and unignored)', (a) => {
           a.closest.removePointFromDataset({ ...COLOSSEUM });
+          a.solid.flush();
           return [a.closest.singlePlayerData(), [...a.closest.singleIgnoredPoints()]];
         });
         await t.step('loading', (a) => {
           a.closest.setIsLoading(true);
+          a.solid.flush();
           return a.closest.isLoading();
         });
       },
@@ -675,11 +686,13 @@ export function storesCases(): StoresCase[] {
         );
         await t.step('outside', (a) => {
           a.polygonFilter.setPolygonFilterMode('outside');
+          a.solid.flush();
           return [a.polygonFilter.polygonFilterMode(), a.polygonFilter.applyPolygonFilter(points)];
         });
         await t.step('switched off, hidden', (a) => {
           a.polygonFilter.setPolygonFilterActive(false);
           a.polygonFilter.setPolygonFilterVisible(false);
+          a.solid.flush();
           return a.polygonFilter.applyPolygonFilter(points);
         });
         filterState(t);
@@ -808,8 +821,8 @@ export function storesCases(): StoresCase[] {
         await t.step('midpoint: two points, then a circle', (a) => {
           const s = a.targets.midpointTargets;
           s.updateTargetInput(s.targets[0].id, '40.6892, -74.0445');
-          s.addTarget();
-          s.setTargetCoord(s.targets[1].id, OPERA);
+          const added = s.addTarget();
+          s.setTargetCoord(added.id, OPERA);
           s.setTargetMode('circle');
           s.setCircleRadius(250);
           s.saveTargetModeSettings();
@@ -933,6 +946,7 @@ export function storesCases(): StoresCase[] {
         setupState(t);
         await t.step('every other deleted; the last can’t be', (a) => {
           for (const s of a.setups.setups()) a.setups.deleteSetup(s.id);
+          a.solid.flush();
           return a.setups.setups().map((s) => s.id);
         });
       },

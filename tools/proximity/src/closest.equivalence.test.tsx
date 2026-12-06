@@ -26,6 +26,7 @@ import type { JSX } from '@solidjs/web';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { COLOR_TOKENS, channels, DEFAULT_THEME, THEMES } from '../../../packages/tokens/src/index';
 import { firstDifference, fromGoldens, type Goldens, type Run, expectSource, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
+import { RECORDED_VERSIONS_WITH_ROUTER, RECORDED_WITH_ROUTER } from '../../../tooling/vitest/goldens.test-utils';
 import goldenFile from './__fixtures__/closest-goldens.json';
 import { cases, type Kit, playCase } from './closest.cases.test-utils';
 import { seen } from './closest.probes.test-utils';
@@ -155,7 +156,11 @@ function portFrame(): (props: { children: JSX.Element }) => JSX.Element {
 const { default: Closest } = await import('./Closest');
 const kit: Kit = { Closest, Frame: portFrame(), stores: { closest, targets, polygonFilter, kmlOverlay } };
 const all = cases(kit);
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/closest-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/closest-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH_ROUTER,
+});
 
 beforeAll(() => {
   vi.stubGlobal(
@@ -183,14 +188,7 @@ const SINGLE = 'single: a dataset against a point target; rows selected; the lay
 describe.skipIf(recording())('the goldens', () => {
   it('carry their source and the versions they were recorded with', () => {
     expectSource(goldens.source);
-    expect(goldens.recordedWith).toEqual({
-      'solid-js': '1.9.20',
-      jsdom: '31.0.1',
-      'vite-plugin-solid': '2.11.17',
-      vitest: '5.1.2',
-      'babel-preset-solid': '1.9.19',
-      '@solidjs/router': '1.0.3',
-    });
+    expect(goldens.recordedWith).toEqual(RECORDED_VERSIONS_WITH_ROUTER);
   });
 
   it('hold one recording per case, no more and no fewer', () => {

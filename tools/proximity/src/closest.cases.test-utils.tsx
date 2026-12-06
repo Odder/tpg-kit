@@ -11,7 +11,7 @@
 // (targets, players by name and by points, the view, style and projection, the filter and the
 // overlay), and every display choice read back from storage.
 import { encodeURLState } from '@tpg-kit/links';
-import { createMemoryHistory, MemoryRouter } from '@solidjs/router';
+import { createRouter, memoryHistory } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
 import { onCleanup } from 'solid-js';
 import { $, $$, type Case, click, key, type Log, play, type Run, type SerialiseOptions, type Step, typeInto } from '../../../tooling/vitest/equiv.test-utils';
@@ -149,18 +149,17 @@ function pageCase(
     view: (log: Log) => {
       const world = install(opts.setup ?? {}, log);
       onCleanup(() => world.restore());
-      const history = createMemoryHistory();
-      history.set({ value: url, replace: true, scroll: false });
       const Page = k.Closest;
+      // The page is the router's layout, as the recording mounted it: whatever the URL, it is what shows.
+      const Router = createRouter({ routes: [{ path: '*all', component: () => null }], history: memoryHistory(url) });
       return (
-        <MemoryRouter
-          history={history}
-          root={() => (
+        <Router>
+          {() => (
             <k.Frame>
               <Page />
             </k.Frame>
           )}
-        />
+        </Router>
       );
     },
     steps: [step('open', () => {}), ...steps],

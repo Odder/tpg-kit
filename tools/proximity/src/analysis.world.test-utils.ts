@@ -37,7 +37,7 @@ import {
 import { createRadiusClient } from '@tpg-kit/maplibre/radius';
 
 export { radiusFieldUrl, radiusTileUrl } from '@tpg-kit/maplibre/radius';
-import { createSignal } from 'solid-js';
+import { worldValue } from './world-value.test-utils';
 
 type Log = (line: string) => void;
 
@@ -136,7 +136,7 @@ const DEFAULT_SETTINGS = {
   computeBackend: 'wasm' as const,
   mapTheme: MAP_THEME,
 };
-const [settingsSignal, setSettingsSignal] = createSignal({ ...DEFAULT_SETTINGS });
+const [settingsSignal, setSettingsSignal] = worldValue({ ...DEFAULT_SETTINGS });
 export const settings = settingsSignal;
 export function setSettings(patch: Partial<typeof DEFAULT_SETTINGS>): void {
   log(`setSettings ${JSON.stringify(patch)}`);
@@ -385,7 +385,12 @@ export function install(setup: Setup, caseLog: Log): { restore: () => void } {
   // jsdom scrolls nothing: the router scrolls to the top as it moves, the standings bring a picked row into view.
   replace(window, 'scrollTo', () => {});
   replace(Element.prototype, 'scrollIntoView', () => {});
-  for (const level of ['log', 'info', 'warn', 'debug'] as const) replace(console, level, () => {});
+  for (const level of ['log', 'info', 'debug'] as const) replace(console, level, () => {});
+  // The page's own warnings are quiet, and Solid's development diagnostics, which arrive there too, are not.
+  const realWarn = console.warn;
+  replace(console, 'warn', (...args: unknown[]) => {
+    if (/^\[[A-Z_]{8,}\]/.test(String(args[0]))) realWarn(...args);
+  });
 
   return {
     restore: () => {
