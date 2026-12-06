@@ -117,8 +117,8 @@ export interface ClosestMapProps {
 
 export function ClosestMap(props: ClosestMapProps) {
   // Use reactive accessors passed from parent (computed from store memos)
-  const validTargetEntries = props.validTargets;
-  const targetCalcEntries = props.targetCalcEntries;
+  const validTargetEntries = () => props.validTargets();
+  const targetCalcEntries = () => props.targetCalcEntries();
 
   // First target for antipode
   const firstTarget = createMemo(() => {
@@ -240,16 +240,16 @@ export function ClosestMap(props: ClosestMapProps) {
   });
 
   // DEBUG: trace reactivity chain — remove after debugging
-  createEffect(() => {
-    const t = targetCalcEntries();
+  createEffect(targetCalcEntries, (t) => {
     console.log('[ClosestMap] targetCalcEntries fired:', t.length, 'entries', t[0]?.coord);
   });
-  createEffect(() => {
-    const r = props.singleResults();
-    console.log('[ClosestMap] singleResults fired:', r.length, 'results');
-  });
-  createEffect(() => {
-    const a = singleArcs();
+  createEffect(
+    () => props.singleResults(),
+    (r) => {
+      console.log('[ClosestMap] singleResults fired:', r.length, 'results');
+    },
+  );
+  createEffect(singleArcs, (a) => {
     console.log('[ClosestMap] singleArcs fired:', a.length, 'arcs', a.length > 0 ? { start: a[0].start, end: a[0].end } : null);
   });
 

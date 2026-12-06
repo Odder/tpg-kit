@@ -30,7 +30,7 @@
  * rules, polygon filter, pickers, roster) is keyed by the setup; layer
  * toggles and ignored points stay global.
  */
-import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from 'solid-js';
 import { TargetCard } from '@tpg-kit/widgets';
 import { DataSourcePicker } from '@tpg-kit/widgets';
 import { AddPointDialog, type AddPointDestination } from './analysis/AddPointDialog';
@@ -175,16 +175,21 @@ let lastCamera: { center: Coordinate; zoom: number } | null = null;
 
 function CameraMemo() {
   const { map, isReady } = useMapContext();
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    const save = () => {
-      const c = m.getCenter();
-      lastCamera = { center: { lat: c.lat, lng: c.lng }, zoom: m.getZoom() };
-    };
-    m.on('moveend', save);
-    onCleanup(() => m.off('moveend', save));
-  });
+  createEffect(
+    () => {
+      const m = map();
+      return m && isReady() ? m : null;
+    },
+    m => {
+      if (!m) return;
+      const save = () => {
+        const c = m.getCenter();
+        lastCamera = { center: { lat: c.lat, lng: c.lng }, zoom: m.getZoom() };
+      };
+      m.on('moveend', save);
+      return () => m.off('moveend', save);
+    }
+  );
   return null;
 }
 
@@ -203,7 +208,9 @@ export function Analysis() {
 }
 
 function AnalysisSetup(props: { setupId: string }) {
-  const SETUP_ID = props.setupId;
+  // One mount per setup (the <Show keyed> above): the id is this mount's for good, and never
+  // follows the prop, hence untrack.
+  const SETUP_ID = untrack(() => props.setupId);
   const PICK_A = pickerKey(SETUP_ID, 'a');
   const PICK_B = pickerKey(SETUP_ID, 'b');
   const entryHow = takeSetupEntry();
@@ -216,7 +223,7 @@ function AnalysisSetup(props: { setupId: string }) {
     rosterKvKey(SETUP_ID),
     SETUP_ID === DEFAULT_SETUP_ID ? LEGACY_ROSTER_KEY : undefined
   );
-  onMount(() => {
+  onSettled(() => {
     store.loadTargets();
     store.loadTargetModeSettings();
     applySetupPolygon();
@@ -242,7 +249,9 @@ function AnalysisSetup(props: { setupId: string }) {
       return;
     }
     const link = readLinkImport(search);
-    if (link) void receiveLink(link);
+    // A link reads the setup it lands in (its undo keeps the targets as they were), and the targets
+    // loaded above show at Solid's next flush: the microtask runs after it.
+    if (link) queueMicrotask(() => void receiveLink(link));
   });
 
   /** A setup waiting on "open as new / replace this one". */
@@ -256,7 +265,7 @@ function AnalysisSetup(props: { setupId: string }) {
 
   // Escape disarms pick mode — from anywhere, not just the pick button.
   // P types a point in (not while typing, and not over another dialog).
-  onMount(() => {
+  onSettled(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && pickingTargetId()) {
         setPickingTargetId(null);
@@ -276,7 +285,7 @@ function AnalysisSetup(props: { setupId: string }) {
       }
     };
     window.addEventListener('keydown', onKey);
-    onCleanup(() => window.removeEventListener('keydown', onKey));
+    return () => window.removeEventListener('keydown', onKey);
   });
 
   const { getLocation, prefetchLocations } = useLocationCache();
@@ -326,6 +335,8 @@ function AnalysisSetup(props: { setupId: string }) {
   );
 
   const coordKey = (p: Coordinate) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
+  // A coordinate as plain data: what an effect's compute hands its apply, which must not read a store.
+  const plain = (c: Coordinate): Coordinate => ({ lat: c.lat, lng: c.lng });
   // A roster of exactly ONE competitor collapses back to single behavior:
   // flat standings, solo map — the competitor IS the data. Multi starts at 2.
   const soloCompetitor = () =>
@@ -569,10 +580,8 @@ function AnalysisSetup(props: { setupId: string }) {
   const [deadzoneStatus, setDeadzoneStatus] = createSignal<string | null>(null);
   const [midTopN, setMidTopN] = createSignal(storedDisplay.midTopN ?? MID_TOP_N);
   const [midMinPairKm, setMidMinPairKm] = createSignal(storedRules.midMinPairKm ?? 0);
-  createEffect(() => {
-    try {
-      localStorage.setItem(
-        DISPLAY_KEY,
+  createEffect(
+    () =>
         JSON.stringify({
           points: showPoints(),
           pointsB: showPointsB(),
@@ -602,10 +611,13 @@ function AnalysisSetup(props: { setupId: string }) {
           deadzoneToWorst: deadzoneToWorst(),
           deadzoneOpacity: deadzoneOpacity(),
           midTopN: midTopN(),
-        })
-      );
-    } catch {}
-  });
+        }),
+    display => {
+      try {
+        localStorage.setItem(DISPLAY_KEY, display);
+      } catch {}
+    }
+  );
 
   // ── the setup's own polygon filter. The filter store is one app-wide
   //    singleton (production pages read it too), so a setup RECORDS its
@@ -642,24 +654,30 @@ function AnalysisSetup(props: { setupId: string }) {
   }
   // Follow the live filter once this setup's own is in place. The store
   // writes its URL AFTER its signals fire, so read it a microtask later.
-  createEffect(() => {
-    if (!polygonTracked()) return;
-    polygonFilterData();
-    const active = polygonFilterActive();
-    const isUrl = polygonFilterFileName() === 'My Maps';
-    const mode = polygonFilterMode();
-    queueMicrotask(() => setPolygonRecord({ url: active && isUrl ? liveUrl() : null, mode }));
-  });
+  createEffect(
+    () => {
+      if (!polygonTracked()) return null;
+      polygonFilterData();
+      return { active: polygonFilterActive(), isUrl: polygonFilterFileName() === 'My Maps', mode: polygonFilterMode() };
+    },
+    live => {
+      if (!live) return;
+      queueMicrotask(() => setPolygonRecord({ url: live.active && live.isUrl ? liveUrl() : null, mode: live.mode }));
+    }
+  );
 
-  createEffect(() => {
-    const polygon = polygonRecord();
-    writeSetupRules(SETUP_ID, {
-      mode: scoringMode(),
-      antipodeRadius: antipodeRadius(),
-      midMinPairKm: midMinPairKm(),
-      ...(polygon ? { polygon } : {}),
-    });
-  });
+  createEffect(
+    (): SetupRules => {
+      const polygon = polygonRecord();
+      return {
+        mode: scoringMode(),
+        antipodeRadius: antipodeRadius(),
+        midMinPairKm: midMinPairKm(),
+        ...(polygon ? { polygon } : {}),
+      };
+    },
+    rules => writeSetupRules(SETUP_ID, rules)
+  );
 
   const isClosest = () => scoringMode() === 'closest';
 
@@ -930,20 +948,42 @@ function AnalysisSetup(props: { setupId: string }) {
           : midResults().length;
   const hasResults = () => rankedCount() > 0;
 
-  createEffect(() => {
-    const coords = rosterActive()
-      ? competitorStandings().flatMap(s => (s.best ? [s.best.point] : []))
+  createEffect(
+    (): Coordinate[] =>
+      (rosterActive()
+        ? competitorStandings().flatMap(s => (s.best ? [s.best.point] : []))
+        : midRosterActive()
+          ? midTeamStandings().flatMap(s => (s.best ? [s.best.midpoint, s.best.pointA, s.best.pointB] : []))
+          : isClosest()
+            ? closestResults().slice(0, 30).map(r => r.point)
+            : midResults().slice(0, 30).flatMap(r => [r.midpoint, r.pointA, r.pointB])
+      ).map(plain),
+    coords => {
+      if (coords.length) prefetchLocations(coords);
+    }
+  );
+
+  // The ranking by its content, not its identity: panel remounts re-emit identical
+  // datasets, and those must not count as a change.
+  const resultsSig = createMemo(() =>
+    rosterActive()
+      ? 'r|' + competitorStandings().map(s => `${s.competitor.id},${s.best?.distanceToTarget.toFixed(1) ?? 'x'}`).join('|')
       : midRosterActive()
-        ? midTeamStandings().flatMap(s => (s.best ? [s.best.midpoint, s.best.pointA, s.best.pointB] : []))
+        ? 'mt|' + midTeamStandings().map(s => `${s.competitor.id},${s.best?.distanceToTarget?.toFixed(1) ?? 'x'}`).join('|')
         : isClosest()
-          ? closestResults().slice(0, 30).map(r => r.point)
-          : midResults().slice(0, 30).flatMap(r => [r.midpoint, r.pointA, r.pointB]);
-    if (coords.length) prefetchLocations(coords);
-  });
+          ? 'c|' + closestResults().map(r => `${r.point.lat},${r.point.lng},${r.distanceToTarget.toFixed(1)}`).join('|')
+          : 'm|' + midResults().map(r => `${r.midpoint.lat.toFixed(4)},${r.midpoint.lng.toFixed(4)}`).join('|')
+  );
+  /** Selection state: cleared when the ranking MEANINGFULLY changes, and written by the handlers. */
+  const perRanking = <T,>() =>
+    createSignal<T | null>(() => {
+      resultsSig();
+      return null;
+    });
 
   // ── selection: hover previews, click pins; list clicks fly, map clicks don't ──
-  const [hoverIdx, setHoverIdx] = createSignal<number | null>(null);
-  const [selectedIdx, setSelectedIdx] = createSignal<number | null>(null);
+  const [hoverIdx, setHoverIdx] = perRanking<number>();
+  const [selectedIdx, setSelectedIdx] = perRanking<number>();
   const [flyTo, setFlyTo] = createSignal<{ center: Coordinate; zoom: number } | null>(null);
   const [flyBounds, setFlyBounds] = createSignal<[Coordinate, Coordinate] | null>(null);
   /** The lat/lng box around a set of coordinates — for pair-arc framing. */
@@ -964,12 +1004,17 @@ function AnalysisSetup(props: { setupId: string }) {
   const rowEls = new Map<number, HTMLElement>();
 
   // Resolve the expanded row's places (pair endpoints in midpoint mode).
-  createEffect(() => {
-    const mid = selectedMid();
-    if (mid) prefetchLocations([mid.pointA, mid.pointB, mid.midpoint]);
-    const pt = selectedClosest();
-    if (pt) prefetchLocations([pt.point]);
-  });
+  createEffect(
+    () => {
+      const mid = selectedMid();
+      const pt = selectedClosest();
+      return { mid: mid ? [mid.pointA, mid.pointB, mid.midpoint].map(plain) : null, pt: pt ? plain(pt.point) : null };
+    },
+    ({ mid, pt }) => {
+      if (mid) prefetchLocations(mid);
+      if (pt) prefetchLocations([pt]);
+    }
+  );
 
   function pickFromList(i: number) {
     setInspected(null);
@@ -1012,8 +1057,20 @@ function AnalysisSetup(props: { setupId: string }) {
   }
 
   // ── competitor selection: (playerId, placementIdx|null) + row hover ──
-  const [selComp, setSelComp] = createSignal<string | null>(null);
-  const [selPlace, setSelPlace] = createSignal<number | null>(null);
+  // A vanished competitor drops the selection; a reshuffle keeps it.
+  const [selComp, setSelComp] = createSignal<string | null>(selected => {
+    resultsSig();
+    if (selected == null) return null;
+    const ids = rosterActive()
+      ? competitorStandings().map(s => s.competitor.id)
+      : midRosterActive()
+        ? midTeamStandings().map(s => s.competitor.id)
+        : [];
+    return ids.includes(selected) ? selected : null;
+  });
+  // A placement index into ONE ranking means nothing in another (mode
+  // switches keep competitor ids but reorder everything under them).
+  const [selPlace, setSelPlace] = perRanking<number>();
   const [hoverComp, setHoverComp] = createSignal<string | null>(null);
   const compRowEls = new Map<string, HTMLElement>();
 
@@ -1073,7 +1130,7 @@ function AnalysisSetup(props: { setupId: string }) {
 
   // Non-ranked points (List A/B in midpoint mode) — a left-click "inspects":
   // their story shows in the bottom strip without touching the standings.
-  const [inspected, setInspected] = createSignal<{ point: Point; list: 'A' | 'B' } | null>(null);
+  const [inspected, setInspected] = perRanking<{ point: Point; list: 'A' | 'B' }>();
 
   const inspectPoint = (list: 'A' | 'B') => (point: Point) => {
     if (pickingTargetId()) {
@@ -1086,50 +1143,18 @@ function AnalysisSetup(props: { setupId: string }) {
     prefetchLocations([point]);
   };
 
-  // Clear the selection when the ranking MEANINGFULLY changes — keyed on
-  // content, not identity: panel remounts re-emit identical datasets and
-  // would otherwise wipe the selection.
-  let lastResultsSig = '';
-  createEffect(() => {
-    const sig = rosterActive()
-      ? 'r|' + competitorStandings().map(s => `${s.competitor.id},${s.best?.distanceToTarget.toFixed(1) ?? 'x'}`).join('|')
-      : midRosterActive()
-        ? 'mt|' + midTeamStandings().map(s => `${s.competitor.id},${s.best?.distanceToTarget?.toFixed(1) ?? 'x'}`).join('|')
-        : isClosest()
-          ? 'c|' + closestResults().map(r => `${r.point.lat},${r.point.lng},${r.distanceToTarget.toFixed(1)}`).join('|')
-          : 'm|' + midResults().map(r => `${r.midpoint.lat.toFixed(4)},${r.midpoint.lng.toFixed(4)}`).join('|');
-    if (sig === lastResultsSig) return;
-    lastResultsSig = sig;
-    setSelectedIdx(null);
-    setHoverIdx(null);
-    setInspected(null);
-    // A placement index into ONE ranking means nothing in another (mode
-    // switches keep competitor ids but reorder everything under them).
-    setSelPlace(null);
-    // A vanished competitor drops the selection; a reshuffle keeps it.
-    if (selComp() !== null) {
-      const ids = rosterActive()
-        ? competitorStandings().map(s => s.competitor.id)
-        : midRosterActive()
-          ? midTeamStandings().map(s => s.competitor.id)
-          : [];
-      if (!ids.includes(selComp()!)) {
-        setSelComp(null);
-        setSelPlace(null);
-      }
-    }
-  });
-
   // Frame the story: when the target (set) changes, fly there.
   let lastTargetSig = '';
-  createEffect(() => {
-    const targets = store.validTargets();
-    if (targets.length === 0) return;
-    const sig = targets.map(t => `${t.coord.lat.toFixed(3)},${t.coord.lng.toFixed(3)}`).join('|');
-    if (sig === lastTargetSig) return;
-    lastTargetSig = sig;
-    setFlyTo({ center: targets[0].coord, zoom: 4 });
-  });
+  createEffect(
+    () => store.validTargets().map(t => plain(t.coord)),
+    coords => {
+      if (coords.length === 0) return;
+      const sig = coords.map(c => `${c.lat.toFixed(3)},${c.lng.toFixed(3)}`).join('|');
+      if (sig === lastTargetSig) return;
+      lastTargetSig = sig;
+      setFlyTo({ center: coords[0], zoom: 4 });
+    }
+  );
 
   // When a pick completes, every other click handler fired by the same map
   // event must stand down (MapLibre runs them all synchronously; the microtask
@@ -1358,16 +1383,15 @@ function AnalysisSetup(props: { setupId: string }) {
   });
   const [teamMatches, setTeamMatches] = createSignal<MatchedTeamRow[]>([]);
   const [teamMatching, setTeamMatching] = createSignal(false);
-  let teamMatchTimer: ReturnType<typeof setTimeout> | undefined;
-  createEffect(() => {
-    const rows = teamRows();
-    clearTimeout(teamMatchTimer);
+  // The matching waits on a timer (a debounce) and a request: both outside Solid, so an effect starts
+  // them, and the last matches stay listed while the next are worked out.
+  createEffect(teamRows, rows => {
     if (rows.length === 0) {
       setTeamMatches([]);
       return;
     }
     setTeamMatching(true);
-    teamMatchTimer = setTimeout(async () => {
+    const teamMatchTimer = setTimeout(async () => {
       try {
         setTeamMatches(await matchTeamsToUsers(rows, { fetchUserList, fetchUserPoints }));
       } catch (e) {
@@ -1377,8 +1401,8 @@ function AnalysisSetup(props: { setupId: string }) {
         setTeamMatching(false);
       }
     }, 300);
+    return () => clearTimeout(teamMatchTimer);
   });
-  onCleanup(() => clearTimeout(teamMatchTimer));
 
   // ONE-name-per-line paste — each line becomes a player (async, debounced).
   const nameLines = createMemo(() => {
@@ -1388,28 +1412,27 @@ function AnalysisSetup(props: { setupId: string }) {
   });
   const [nameMatches, setNameMatches] = createSignal<MatchedPlayerRow[]>([]);
   const [nameMatching, setNameMatching] = createSignal(false);
-  let matchTimer: ReturnType<typeof setTimeout> | undefined;
-  createEffect(() => {
-    const text = rosterRaw();
-    const lines = nameLines();
-    clearTimeout(matchTimer);
-    if (lines.length === 0) {
-      setNameMatches([]);
-      return;
-    }
-    setNameMatching(true);
-    matchTimer = setTimeout(async () => {
-      try {
-        setNameMatches(await matchPlayersToUsers(parseExcelPlayers(text), { fetchUserList, fetchUserPoints }));
-      } catch (e) {
-        console.warn('[analysis] name matching failed:', e);
+  createEffect(
+    () => ({ text: rosterRaw(), lines: nameLines() }),
+    ({ text, lines }) => {
+      if (lines.length === 0) {
         setNameMatches([]);
-      } finally {
-        setNameMatching(false);
+        return;
       }
-    }, 300);
-  });
-  onCleanup(() => clearTimeout(matchTimer));
+      setNameMatching(true);
+      const matchTimer = setTimeout(async () => {
+        try {
+          setNameMatches(await matchPlayersToUsers(parseExcelPlayers(text), { fetchUserList, fetchUserPoints }));
+        } catch (e) {
+          console.warn('[analysis] name matching failed:', e);
+          setNameMatches([]);
+        } finally {
+          setNameMatching(false);
+        }
+      }, 300);
+      return () => clearTimeout(matchTimer);
+    }
+  );
 
   // Any roster mutation from the smart input consumes the setup capsule's
   // one-shot auto-fold — slamming the panel shut mid-roster-building rips the
@@ -1420,9 +1443,12 @@ function AnalysisSetup(props: { setupId: string }) {
 
   // The loaded solo dataset joins the roster as player #1 when players are
   // ADDED — going multi keeps what's already on the map. Replace-all doesn't.
-  function absorbSoloDataset() {
+  // Returns the colours taken once it has joined: the roster shows the new player only at
+  // Solid's next flush, and the players added after it in the same click need its colour now.
+  function absorbSoloDataset(): string[] {
     keepSetupOpen();
-    if (roster.competitors.length !== 0 || rawPointsA().length === 0) return;
+    const taken = takenColors();
+    if (roster.competitors.length !== 0 || rawPointsA().length === 0) return taken;
     // Carry the picker selection's provenance along (source + ids).
     let source: LabMember['source'] = 'csv';
     let discordId: string | undefined;
@@ -1437,13 +1463,14 @@ function AnalysisSetup(props: { setupId: string }) {
         communityId = s.communityId;
       }
     } catch {}
-    roster.addSingle({
+    const solo = roster.addSingle({
       name: (datasetNameA() || 'Dataset').replace(/\.(csv|xlsx?|kml)$/i, ''),
       source,
       discordId,
       communityId,
       points: rawPointsA(),
     });
+    return [...taken, solo.color];
   }
 
   /** Bulk builders assign colors sequentially past the ones already taken. */
@@ -1583,7 +1610,7 @@ function AnalysisSetup(props: { setupId: string }) {
         label: `Closest players (${players.length})`,
         sub: 'Closest · Multi page',
         run: () => {
-          absorbSoloDataset();
+          const taken = absorbSoloDataset();
           roster.addMany(
             withColors(
               players.map(p => ({
@@ -1591,7 +1618,7 @@ function AnalysisSetup(props: { setupId: string }) {
                 source: p.source ?? p.data?.source ?? 'csv',
                 points: playerPoints(p)!,
               })),
-              takenColors()
+              taken
             )
           );
         },
@@ -1607,8 +1634,7 @@ function AnalysisSetup(props: { setupId: string }) {
         label: `Closest teams (${groups.length})`,
         sub: 'Closest · Group page',
         run: () => {
-          absorbSoloDataset();
-          const used = takenColors();
+          const used = absorbSoloDataset();
           roster.addMany(
             groups.map(g => {
               const color = nextColor(used);
@@ -1677,8 +1703,8 @@ function AnalysisSetup(props: { setupId: string }) {
           section: 'Discord thread',
           label: `Add ${n} player${n === 1 ? '' : 's'} from the thread`,
           run: () => {
-            absorbSoloDataset();
-            roster.addMany(playersFromThread(takenColors()));
+            const taken = absorbSoloDataset();
+            roster.addMany(playersFromThread(taken));
           },
         },
         {
@@ -1699,8 +1725,8 @@ function AnalysisSetup(props: { setupId: string }) {
           section: 'Two-column paste',
           label: `Add ${matched} team${matched === 1 ? '' : 's'} of two`,
           run: () => {
-            absorbSoloDataset();
-            void teamsFromMatches(takenColors()).then(list => roster.addMany(list));
+            const taken = absorbSoloDataset();
+            void teamsFromMatches(taken).then(list => roster.addMany(list));
           },
         },
         {
@@ -1721,8 +1747,8 @@ function AnalysisSetup(props: { setupId: string }) {
           section: 'Name list',
           label: `Add ${matched} matched player${matched === 1 ? '' : 's'}`,
           run: () => {
-            absorbSoloDataset();
-            void playersFromNameMatches(takenColors()).then(list => roster.addMany(list));
+            const taken = absorbSoloDataset();
+            void playersFromNameMatches(taken).then(list => roster.addMany(list));
           },
         },
         {
@@ -1907,7 +1933,7 @@ function AnalysisSetup(props: { setupId: string }) {
   // round) opens on the game's NEWEST round, not the one last looked at a week
   // ago. Runs on every open: switching setups remounts this page. Targets
   // edited since the import stay as they are.
-  onMount(() => {
+  onSettled(() => {
     const prov = store.provenance();
     if (!prov) return;
     void newerFollowedRound(prov, () => sigOfEntries(store.targets), siteApi())
@@ -2012,7 +2038,7 @@ function AnalysisSetup(props: { setupId: string }) {
   const [linkUndo, setLinkUndo] = createSignal<(() => void) | null>(null);
   const [linkNotice, setLinkNotice] = createSignal<string | null>(null);
   let linkUndoTimer: ReturnType<typeof setTimeout> | undefined;
-  onCleanup(() => clearTimeout(linkUndoTimer));
+  onSettled(() => () => clearTimeout(linkUndoTimer));
 
   function applyLinkTargets(link: LinkImport) {
     // No target (e.g. "open Analysis in Midpoint"): nothing to undo.
@@ -2431,13 +2457,13 @@ function AnalysisSetup(props: { setupId: string }) {
   let autoFolded = entryHow === 'switch' || entryHow === 'duplicate';
   // A brief glow on the setup chrome after a switch — the "you moved" cue.
   const [arrived, setArrived] = createSignal(entryHow !== 'load');
-  onMount(() => {
-    if (!arrived()) return;
+  onSettled(() => {
+    if (entryHow === 'load') return;
     const t = setTimeout(() => setArrived(false), 1400);
-    onCleanup(() => clearTimeout(t));
+    return () => clearTimeout(t);
   });
-  createEffect(() => {
-    if (!autoFolded && setupComplete()) {
+  createEffect(setupComplete, complete => {
+    if (!autoFolded && complete) {
       autoFolded = true;
       setSetupCollapsed(true);
     }
@@ -2446,8 +2472,7 @@ function AnalysisSetup(props: { setupId: string }) {
   // The moment the standings become computable, surface them — un-collapse
   // the panel (desktop) and open the sheet (mobile).
   let hadResults = false;
-  createEffect(() => {
-    const has = rankedCount() > 0;
+  createEffect(hasResults, has => {
     if (has && !hadResults) {
       setResultsCollapsed(false);
       setSheetOpen(true);
@@ -2469,27 +2494,34 @@ function AnalysisSetup(props: { setupId: string }) {
     const first = getLocation(targets[0].coord) ?? formatCoordinate(targets[0].coord.lat, targets[0].coord.lng, 2);
     return targets.length > 1 ? `${first} +${targets.length - 1}` : first;
   };
-  createEffect(() => {
-    const t = store.validTargets();
-    if (t.length) prefetchLocations(t.map(x => x.coord));
-  });
+  createEffect(
+    () => store.validTargets().map(x => plain(x.coord)),
+    coords => {
+      if (coords.length) prefetchLocations(coords);
+    }
+  );
 
   // Keep this setup's one-liner current for the switcher (it can't mount the
   // other setups to ask them) — and the linked game becomes its auto-name.
-  createEffect(() => {
-    if (!roster.ready()) return;
-    const prov = store.provenance();
-    const game = prov ? (prov.kind === 'api' ? prov.gameName : prov.title) : undefined;
-    const data =
-      roster.competitors.length >= 2
-        ? rosterBreakdown()
-        : isClosest()
-          ? datasetLabelA() || 'no dataset'
-          : datasetLabelA() || datasetLabelB()
-            ? `${datasetLabelA() || '—'} × ${datasetLabelB() || '—'}`
-            : 'no datasets';
-    updateSetupSummary(SETUP_ID, { mode: scoringMode(), target: targetSummary(), data, ...(game ? { game } : {}) });
-  });
+  createEffect(
+    () => {
+      if (!roster.ready()) return null;
+      const prov = store.provenance();
+      const game = prov ? (prov.kind === 'api' ? prov.gameName : prov.title) : undefined;
+      const data =
+        roster.competitors.length >= 2
+          ? rosterBreakdown()
+          : isClosest()
+            ? datasetLabelA() || 'no dataset'
+            : datasetLabelA() || datasetLabelB()
+              ? `${datasetLabelA() || '—'} × ${datasetLabelB() || '—'}`
+              : 'no datasets';
+      return { mode: scoringMode(), target: targetSummary(), data, ...(game ? { game } : {}) };
+    },
+    summary => {
+      if (summary) updateSetupSummary(SETUP_ID, summary);
+    }
+  );
 
   const locationResolver = (coord: Coordinate) => getLocation(coord);
 
@@ -2619,16 +2651,22 @@ function AnalysisSetup(props: { setupId: string }) {
 
   // Mobile: the expanded setup panel and the bottom sheet fight for the same
   // vertical space — editing setup tucks the sheet away.
-  createEffect(() => {
-    if (isMobile() && !setupCollapsed()) setSheetOpen(false);
-  });
-  // Mobile: arming pick mode needs the MAP — fold everything out of the way.
-  createEffect(() => {
-    if (isMobile() && pickingTargetId()) {
-      setSetupCollapsed(true);
-      setSheetOpen(false);
+  createEffect(
+    () => isMobile() && !setupCollapsed(),
+    editing => {
+      if (editing) setSheetOpen(false);
     }
-  });
+  );
+  // Mobile: arming pick mode needs the MAP — fold everything out of the way.
+  createEffect(
+    () => isMobile() && !!pickingTargetId(),
+    picking => {
+      if (picking) {
+        setSetupCollapsed(true);
+        setSheetOpen(false);
+      }
+    }
+  );
 
   // ── layer pill pieces (shared between the two mode branches) ──
   const targetsLayer = (): LayerOption[] =>
@@ -3315,16 +3353,16 @@ function AnalysisSetup(props: { setupId: string }) {
     </div>
   );
 
-  const closestRow = (r: RankedResult & { member?: LabMember }, i: number) => (
-    <div class={rowShell(i)} ref={el => rowEls.set(i, el)}>
+  const closestRow = (r: RankedResult & { member?: LabMember }, i: () => number) => (
+    <div class={rowShell(i())} ref={el => rowEls.set(i(), el)}>
       <button
         class="w-full flex items-center gap-2 px-2 py-2.5 md:py-1.5 text-left"
-        onClick={() => pickFromList(i)}
-        onMouseEnter={() => setHoverIdx(i)}
+        onClick={() => pickFromList(i())}
+        onMouseEnter={() => setHoverIdx(i())}
         onMouseLeave={() => setHoverIdx(null)}
       >
-        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i < 3 ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
-          {i + 1}
+        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i() < 3 ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
+          {i() + 1}
         </span>
         <span class="flex-1 min-w-0 truncate">
           <Show
@@ -3363,7 +3401,7 @@ function AnalysisSetup(props: { setupId: string }) {
       </button>
       {/* Selected → enrich in place: the pin's own story (picture, place,
           exact coords, zone status) + one-click actions. */}
-      <Show when={selectedIdx() === i}>
+      <Show when={selectedIdx() === i()}>
         <div class="px-2 pb-2 pl-9 text-[11px] space-y-1">
           <PointDetailRow
             description={r.point.description}
@@ -3391,17 +3429,17 @@ function AnalysisSetup(props: { setupId: string }) {
     </div>
   );
 
-  const midpointRow = (r: CombinationResult, i: number) => (
-    <div class={rowShell(i)} ref={el => rowEls.set(i, el)}>
+  const midpointRow = (r: CombinationResult, i: () => number) => (
+    <div class={rowShell(i())} ref={el => rowEls.set(i(), el)}>
       <button
         class="w-full px-2 py-2.5 md:py-1.5 text-left"
-        onClick={() => pickFromList(i)}
-        onMouseEnter={() => setHoverIdx(i)}
+        onClick={() => pickFromList(i())}
+        onMouseEnter={() => setHoverIdx(i())}
         onMouseLeave={() => setHoverIdx(null)}
       >
         <div class="flex items-center gap-2">
-          <span class={`text-xs font-mono w-7 text-right shrink-0 ${i < 3 ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
-            {i + 1}
+          <span class={`text-xs font-mono w-7 text-right shrink-0 ${i() < 3 ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
+            {i() + 1}
           </span>
           <span class="flex-1 min-w-0 truncate">
             <Show
@@ -3441,7 +3479,7 @@ function AnalysisSetup(props: { setupId: string }) {
         </div>
       </button>
       {/* Selected → the pair behind the midpoint, with each pin's own story. */}
-      <Show when={selectedIdx() === i}>
+      <Show when={selectedIdx() === i()}>
         <div class="px-2 pb-2 pl-9 text-[11px] space-y-1.5">
           <PointDetailRow
             label={datasetLabelA() ? `A · ${datasetLabelA()}` : 'A'}
@@ -3475,7 +3513,7 @@ function AnalysisSetup(props: { setupId: string }) {
       selComp() === id ? 'bg-accent-green/10 border-accent-green/30' : 'hover:bg-white/5 border-transparent'
     }`;
 
-  const competitorRow = (s: CompetitorStanding, i: number) => (
+  const competitorRow = (s: CompetitorStanding, i: () => number) => (
     <div class={compRowShell(s.competitor.id)} ref={el => compRowEls.set(s.competitor.id, el)}>
       <button
         class="w-full flex items-center gap-2 px-2 py-2.5 md:py-1.5 text-left"
@@ -3483,8 +3521,8 @@ function AnalysisSetup(props: { setupId: string }) {
         onMouseEnter={() => setHoverComp(s.competitor.id)}
         onMouseLeave={() => setHoverComp(null)}
       >
-        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i < 3 && s.best ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
-          {s.best ? i + 1 : '–'}
+        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i() < 3 && s.best ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
+          {s.best ? i() + 1 : '–'}
         </span>
         <span class="w-2 h-2 rounded-full shrink-0" style={{ background: s.color }} />
         <span class="flex-1 min-w-0 truncate text-sm text-text-primary">{s.competitor.name || 'Unnamed'}</span>
@@ -3577,7 +3615,7 @@ function AnalysisSetup(props: { setupId: string }) {
   );
 
   // Midpoint team rows — the pair grammar inside the competitor-row shell.
-  const midTeamRow = (s: MidTeamStanding, i: number) => (
+  const midTeamRow = (s: MidTeamStanding, i: () => number) => (
     <div class={compRowShell(s.competitor.id)} ref={el => compRowEls.set(s.competitor.id, el)}>
       <button
         class="w-full flex items-center gap-2 px-2 py-2.5 md:py-1.5 text-left"
@@ -3588,8 +3626,8 @@ function AnalysisSetup(props: { setupId: string }) {
         onMouseEnter={() => setHoverComp(s.competitor.id)}
         onMouseLeave={() => setHoverComp(null)}
       >
-        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i < 3 && s.best ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
-          {s.best ? i + 1 : '–'}
+        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i() < 3 && s.best ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
+          {s.best ? i() + 1 : '–'}
         </span>
         <span class="w-2 h-2 rounded-full shrink-0" style={{ background: s.color }} />
         <span class="flex-1 min-w-0 truncate text-sm text-text-primary">{s.competitor.name || 'Unnamed'}</span>
@@ -3693,14 +3731,14 @@ function AnalysisSetup(props: { setupId: string }) {
       fallback={
         <Show
           when={rosterActive()}
-          fallback={<For each={midTeamStandings()}>{(s, i) => midTeamRow(s, i())}</For>}
+          fallback={<For each={midTeamStandings()}>{(s, i) => midTeamRow(s, i)}</For>}
         >
-          <For each={competitorStandings()}>{(s, i) => competitorRow(s, i())}</For>
+          <For each={competitorStandings()}>{(s, i) => competitorRow(s, i)}</For>
         </Show>
       }
     >
-      <Show when={isClosest()} fallback={<For each={midResults()}>{(r, i) => midpointRow(r, i())}</For>}>
-        <For each={closestResults()}>{(r, i) => closestRow(r, i())}</For>
+      <Show when={isClosest()} fallback={<For each={midResults()}>{(r, i) => midpointRow(r, i)}</For>}>
+        <For each={closestResults()}>{(r, i) => closestRow(r, i)}</For>
       </Show>
     </Show>
   );
@@ -3794,7 +3832,7 @@ function AnalysisSetup(props: { setupId: string }) {
             </p>
             <input
               type="text"
-              readOnly
+              readonly
               class="w-full bg-bg-tertiary border border-white/10 rounded px-2.5 py-1.5 text-xs text-text-primary font-mono focus:outline-none focus:border-accent-blue/50"
               value={shareUrl()}
               onFocus={e => e.currentTarget.select()}
@@ -4461,7 +4499,7 @@ function AnalysisSetup(props: { setupId: string }) {
                 when it mounts. Unmounting it meant a switched-in setup showed
                 no data until you opened the panel. */}
             <Show when={setupCollapsed()}>{setupPill()}</Show>
-            <div classList={{ hidden: setupCollapsed() }}>{setupPanel('max-h-[62vh]')}</div>
+            <div class={{ hidden: setupCollapsed() }}>{setupPanel('max-h-[62vh]')}</div>
           </div>
 
           <Show when={hasResults()}>
@@ -4732,7 +4770,7 @@ function AnalysisSetup(props: { setupId: string }) {
       <Show when={isMobile()}>
         <div class="absolute left-2 right-2 top-14 z-20">
           <Show when={setupCollapsed()}>{setupPill()}</Show>
-          <div classList={{ hidden: setupCollapsed() }}>{setupPanel('max-h-[60vh]')}</div>
+          <div class={{ hidden: setupCollapsed() }}>{setupPanel('max-h-[60vh]')}</div>
         </div>
 
         <Show when={hasResults()}>

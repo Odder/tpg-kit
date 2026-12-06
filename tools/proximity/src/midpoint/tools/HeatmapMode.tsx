@@ -1,4 +1,4 @@
-import { type Accessor, createEffect, createSignal, For, on, Show } from 'solid-js';
+import { type Accessor, createEffect, createSignal, For, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { CoordinateInput } from '@tpg-kit/widgets';
 import { TargetCard } from '@tpg-kit/widgets';
@@ -73,19 +73,17 @@ export function HeatmapMode(props: HeatmapModeProps) {
 
   // Auto-contour: when enabled, generate thresholds at regular intervals
   createEffect(
-    on(
-      () => [autoContours(), contourInterval(), minAchievable()] as const,
-      ([auto, interval, minDist]) => {
-        if (!auto) return;
-        const thresholds: number[] = [];
-        // Start from the first interval above minAchievable, go up to 20,000 km
-        const start = Math.ceil(minDist / interval) * interval;
-        for (let km = Math.max(start, interval); km <= 20000; km += interval) {
-          thresholds.push(km);
-        }
-        props.setContourThresholds(thresholds);
-      },
-    ),
+    () => [autoContours(), contourInterval(), minAchievable()] as const,
+    ([auto, interval, minDist]) => {
+      if (!auto) return;
+      const thresholds: number[] = [];
+      // Start from the first interval above minAchievable, go up to 20,000 km
+      const start = Math.ceil(minDist / interval) * interval;
+      for (let km = Math.max(start, interval); km <= 20000; km += interval) {
+        thresholds.push(km);
+      }
+      props.setContourThresholds(thresholds);
+    },
   );
 
   return (

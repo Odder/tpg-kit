@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, onMount } from 'solid-js';
+import { createDeferred, createMemo, createSignal, onSettled } from 'solid-js';
 import { TargetCard } from '@tpg-kit/widgets';
 import { CollapsibleSidebar } from '@tpg-kit/ui';
 import { usePageTitle } from '@tpg-kit/solid';
@@ -10,6 +10,20 @@ import type { Coordinate } from '@tpg-kit/geo';
 
 const CITIES_TARGET_KEY = 'tpg_cities_target';
 
+/** A dataset's size, with the dataset it was counted for (null: none yet). */
+interface CityData {
+  dataset: CityDataset | null;
+  count: number;
+}
+/** A search's pairs, with the target and the dataset it answers (null: none yet). */
+interface CitySearch {
+  target: Coordinate | null;
+  dataset: CityDataset | null;
+  pairs: CityPair[];
+}
+const NO_DATA: CityData = { dataset: null, count: 0 };
+const NO_SEARCH: CitySearch = { target: null, dataset: null, pairs: [] };
+
 export function MidpointCities() {
   usePageTitle('Midpoint · Cities', installedSite().name);
   // Target state (separate from analysis page)
@@ -18,10 +32,6 @@ export function MidpointCities() {
 
   // Cities state
   const [cityDataset, setCityDataset] = createSignal<CityDataset>('top200');
-  const [cityResults, setCityResults] = createSignal<CityPair[]>([]);
-  const [selectedCityIndex, setSelectedCityIndex] = createSignal(0);
-  const [isLoadingCities, setIsLoadingCities] = createSignal(false);
-  const [cityCount, setCityCount] = createSignal(0);
   const [showAllCities, setShowAllCities] = createSignal(false);
 
   // Click mode for setting target
@@ -29,6 +39,56 @@ export function MidpointCities() {
 
   // Cities for map display
   const cities = createMemo(() => getCities(cityDataset()));
+
+  // The two requests are deferred async memos with a loading value: the page never waits for them at
+  // a boundary, and the last count and the last pairs stay on screen while the next load. Each answer
+  // carries what it answers, which is how "still loading" is read. A request that fails answers empty,
+  // with a console warning: nothing above shows a failure, and an error left in a memo would stop Solid.
+
+  // Load city data when dataset changes
+  const cityData = createDeferred<CityData>(
+    () => {
+      const dataset = cityDataset();
+      return loadCityData(dataset).then(
+        () => ({ dataset, count: getCityCount(dataset) }),
+        (e) => {
+          console.warn('[cities] the city list failed to load:', e);
+          return { dataset, count: 0 };
+        },
+      );
+    },
+    { loadingValue: NO_DATA },
+  );
+  const cityCount = () => cityData().count;
+
+  // Search cities when the target or the dataset changes. With no target the last pairs stay.
+  const citySearch = createDeferred<CitySearch>(
+    (last) => {
+      const t = target();
+      const dataset = cityDataset();
+      if (!t) return last ?? NO_SEARCH;
+      return findBestCityPairs(t, dataset, 50).then(
+        (pairs) => ({ target: t, dataset, pairs }),
+        (e) => {
+          console.warn('[cities] the search failed:', e);
+          return { target: t, dataset, pairs: [] };
+        },
+      );
+    },
+    { loadingValue: NO_SEARCH },
+  );
+  const cityResults = () => citySearch().pairs;
+  const isLoadingCities = () => {
+    const dataset = cityDataset();
+    const t = target();
+    const search = citySearch();
+    return cityData().dataset !== dataset || (t !== null && (search.target !== t || search.dataset !== dataset));
+  };
+  // The first pair is selected again whenever a search lands.
+  const [selectedCityIndex, setSelectedCityIndex] = createSignal(() => {
+    citySearch();
+    return 0;
+  });
 
   // Selected city pair
   const selectedCityPair = createMemo(() => {
@@ -44,39 +104,8 @@ export function MidpointCities() {
     return (n * (n - 1)) / 2;
   });
 
-  // Load city data when dataset changes
-  createEffect(async () => {
-    const dataset = cityDataset();
-
-    setIsLoadingCities(true);
-    await loadCityData(dataset);
-    setCityCount(getCityCount(dataset));
-    setIsLoadingCities(false);
-
-    // Re-search if target is set
-    const t = target();
-    if (t) {
-      searchCities(t, dataset);
-    }
-  });
-
-  // Search cities when target changes
-  createEffect(() => {
-    const t = target();
-    if (!t) return;
-    searchCities(t, cityDataset());
-  });
-
-  async function searchCities(t: Coordinate, dataset: CityDataset) {
-    setIsLoadingCities(true);
-    const pairs = await findBestCityPairs(t, dataset, 50);
-    setCityResults(pairs);
-    setSelectedCityIndex(0);
-    setIsLoadingCities(false);
-  }
-
   // Restore saved target on mount
-  onMount(() => {
+  onSettled(() => {
     try {
       const saved = localStorage.getItem(CITIES_TARGET_KEY);
       if (saved) {

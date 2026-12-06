@@ -154,12 +154,12 @@ function OtherTeamsSection(props: {
   // List every team except mine that has at least one finite-distance member
   // (i.e., is actually part of the field).
   const opponentTeams = () => {
-    const out: Array<{ teamIdx: number; group: ClosestGroup | undefined }> = [];
+    const out: Array<{ teamIdx: number; team: StrategyReportData['teams'][number]; group: ClosestGroup | undefined }> = [];
     props.report.teams.forEach((team, idx) => {
       if (idx === props.report.myTeamIndex) return;
       const hasFiniteMember = team.memberDistances.some(d => Number.isFinite(d));
       if (!hasFiniteMember) return;
-      out.push({ teamIdx: idx, group: props.groups()[idx] });
+      out.push({ teamIdx: idx, team, group: props.groups()[idx] });
     });
     // Sort by expected points descending — strongest opponents first.
     out.sort((a, b) => {
@@ -182,8 +182,7 @@ function OtherTeamsSection(props: {
       </p>
       <div class="space-y-3">
         <For each={opponentTeams()}>
-          {({ teamIdx, group }) => {
-            const team = props.report.teams[teamIdx];
+          {({ teamIdx, team, group }) => {
             const consensusName = () => {
               if (team.consensusPick < 0) return '—';
               return group?.members?.[team.consensusPick]?.name ?? `Member ${team.consensusPick}`;
@@ -298,20 +297,19 @@ function TypicalRoundSection(props: {
                   <For each={rows()}>
                     {row => {
                       const group = () => props.groups()[row.teamIdx];
-                      const isMe = row.teamIdx === props.report.myTeamIndex;
+                      const isMe = () => row.teamIdx === props.report.myTeamIndex;
                       const memberName = () =>
                         group()?.members?.[row.submission]?.name ?? `Member ${row.submission}`;
                       return (
                         <tr
-                          class="border-t border-border"
-                          classList={{ 'bg-accent-orange/10': isMe }}
+                          class={['border-t border-border', { 'bg-accent-orange/10': isMe() }]}
                         >
                           <td class="px-3 py-2 text-text-primary font-medium">
                             {row.rank}
                           </td>
                           <td class="px-3 py-2 text-text-primary">
                             {group()?.name ?? `Team ${row.teamIdx}`}
-                            <Show when={isMe}>
+                            <Show when={isMe()}>
                               <span class="ml-1 text-xs text-text-tertiary">(you)</span>
                             </Show>
                           </td>
@@ -398,15 +396,16 @@ function MemberBar(props: {
   const widthPct = () => Math.max(0, props.fraction * 100);
   return (
     <div
-      class="flex items-center gap-2 text-xs rounded-sm px-1 py-0.5"
-      classList={{ 'bg-accent-orange/10': !!props.highlight }}
+      class={['flex items-center gap-2 text-xs rounded-sm px-1 py-0.5', { 'bg-accent-orange/10': !!props.highlight }]}
     >
       <div
-        class="w-28 shrink-0 truncate"
-        classList={{
-          'text-text-primary font-medium': !!props.highlight,
-          'text-text-secondary': !props.highlight,
-        }}
+        class={[
+          'w-28 shrink-0 truncate',
+          {
+            'text-text-primary font-medium': !!props.highlight,
+            'text-text-secondary': !props.highlight,
+          },
+        ]}
       >
         {props.label}
       </div>
@@ -416,11 +415,13 @@ function MemberBar(props: {
       <div class="flex-1 h-3 bg-bg-secondary/60 rounded-sm overflow-hidden">
         <Show when={widthPct() > 0}>
           <div
-            class="h-full"
-            classList={{
-              'bg-accent-green/70': !!props.highlight,
-              'bg-accent-orange/60': !props.highlight,
-            }}
+            class={[
+              'h-full',
+              {
+                'bg-accent-green/70': !!props.highlight,
+                'bg-accent-orange/60': !props.highlight,
+              },
+            ]}
             style={{ width: `${widthPct()}%` }}
           />
         </Show>

@@ -34,9 +34,12 @@ export function SingleMode(props: SingleModeProps) {
   const pagination = useShowMore(() => props.results().length, 20);
 
   // Notify parent when visible count changes
-  createEffect(() => {
-    props.onVisibleCountChange?.(pagination.visibleCount());
-  });
+  createEffect(
+    () => pagination.visibleCount(),
+    (count) => {
+      props.onVisibleCountChange?.(count);
+    },
+  );
 
   return (
     <>

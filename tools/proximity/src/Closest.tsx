@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, onCleanup, onMount, Show, untrack } from 'solid-js';
+import { createEffect, createMemo, createSignal, onSettled, Show, untrack } from 'solid-js';
 import { useLocation } from '@solidjs/router';
 import { usePageTitle } from '@tpg-kit/solid';
 import { installedSite } from '@tpg-kit/shell';
@@ -110,7 +110,7 @@ export function Closest() {
   const [singleUserRequest, setSingleUserRequest] = createSignal<{ id: string; name: string } | null>(null);
 
   // Check for URL state on mount — opens the import confirmation modal.
-  onMount(() => {
+  onSettled(() => {
     if (hasURLState(location.search)) {
       const state = decodeURLState(location.search);
       if (state) {
@@ -141,7 +141,7 @@ export function Closest() {
         renameMember(group.id, member.id, p.name);
       }
     } else {
-      setPlayers(
+      setPlayers(() =>
         list.map((p, i) => ({
           id: crypto.randomUUID(),
           name: p.name,
@@ -250,7 +250,7 @@ export function Closest() {
   const [manualAddOpen, setManualAddOpen] = createSignal(false);
 
   // Keyboard shortcuts for adding points
-  createEffect(() => {
+  onSettled(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (manualAddOpen()) return;
@@ -269,11 +269,8 @@ export function Closest() {
     }
 
     document.addEventListener('keydown', handleKeyDown);
-    onCleanup(() => document.removeEventListener('keydown', handleKeyDown));
+    return () => document.removeEventListener('keydown', handleKeyDown);
   });
-
-  // Selection state
-  const [selectedIndex, setSelectedIndex] = createSignal<number | null>(null);
 
   // Context menu state
   const [clickedPoint, setClickedPoint] = createSignal<ClickedPoint | null>(null);
@@ -406,66 +403,66 @@ export function Closest() {
   );
 
   // Persist display options
-  createEffect(() => {
+  createEffect(showTarget, (on) => {
     try {
-      localStorage.setItem('closest_show_target', String(showTarget()));
+      localStorage.setItem('closest_show_target', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(showPoints, (on) => {
     try {
-      localStorage.setItem('closest_show_points', String(showPoints()));
+      localStorage.setItem('closest_show_points', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(showPaths, (on) => {
     try {
-      localStorage.setItem('closest_show_paths', String(showPaths()));
+      localStorage.setItem('closest_show_paths', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(showAllPaths, (on) => {
     try {
-      localStorage.setItem('closest_show_all_paths_v2', String(showAllPaths()));
+      localStorage.setItem('closest_show_all_paths_v2', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(showIgnoredPoints, (on) => {
     try {
-      localStorage.setItem('closest_show_ignored_points', String(showIgnoredPoints()));
+      localStorage.setItem('closest_show_ignored_points', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(showVoronoi, (on) => {
     try {
-      localStorage.setItem('closest_show_voronoi', String(showVoronoi()));
+      localStorage.setItem('closest_show_voronoi', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(voronoiOpacity, (on) => {
     try {
-      localStorage.setItem('closest_voronoi_opacity', String(voronoiOpacity()));
+      localStorage.setItem('closest_voronoi_opacity', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(showContour, (on) => {
     try {
-      localStorage.setItem('closest_show_contour', String(showContour()));
+      localStorage.setItem('closest_show_contour', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(contourMode, (value) => {
     try {
-      localStorage.setItem('closest_contour_mode', contourMode());
+      localStorage.setItem('closest_contour_mode', value);
     } catch {}
   });
-  createEffect(() => {
+  createEffect(contourManualDist, (on) => {
     try {
-      localStorage.setItem('closest_contour_manual_dist', String(contourManualDist()));
+      localStorage.setItem('closest_contour_manual_dist', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(groupViewMode, (value) => {
     try {
-      localStorage.setItem('closest_group_view', groupViewMode());
+      localStorage.setItem('closest_group_view', value);
     } catch {}
   });
 
-  // Reset selection when the group-mode view filter changes (different list index semantics)
-  createEffect(() => {
+  // Selection state. It starts over when the group-mode view filter changes (different list index semantics)
+  const [selectedIndex, setSelectedIndex] = createSignal<number | null>(() => {
     groupViewMode();
-    setSelectedIndex(null);
+    return null;
   });
 
   // Track how many results are visible in the leaderboard (for path filtering)
@@ -500,16 +497,18 @@ export function Closest() {
   }
 
   // Set mode based on route
-  createEffect(() => {
-    const path = location.pathname;
-    if (path === '/closest/multi') {
-      setMode('multi');
-    } else if (path === '/closest/group') {
-      setMode('group');
-    } else if (path === '/closest/single') {
-      setMode('single');
-    }
-  });
+  createEffect(
+    () => location.pathname,
+    (path) => {
+      if (path === '/closest/multi') {
+        setMode('multi');
+      } else if (path === '/closest/group') {
+        setMode('group');
+      } else if (path === '/closest/single') {
+        setMode('single');
+      }
+    },
+  );
 
   // Build targets array for distance calculation
   const targetEntries = createMemo(() => {
@@ -558,99 +557,103 @@ export function Closest() {
   // Debounced to avoid redundant recomputations during bulk imports
   const [singleResults, setSingleResults] = createSignal<ClosestPointResult[]>([]);
 
-  createEffect(() => {
-    // Only the active mode computes its leaderboard — otherwise every mode's
-    // heavy distance work runs on every page (e.g. group work bleeding into
-    // closest/single). Tracked eagerly so switching modes recomputes.
-    const currentMode = mode();
-    // Track all reactive dependencies eagerly
-    const entries = targetEntries();
-    const playerData = singlePlayerData();
-    const ignoredPoints = singleIgnoredPoints();
-    const tMode = targetMode();
-    const cr = circleRadius();
-    const firstCoord = firstTargetCoord();
-    const radius = antipodeRadius();
-    // Track polygon filter changes (insideSet depends on polygon data + points,
-    // mode/active are cheap boolean checks inside applyPolygonFilter)
-    const insideSet = singleInsideSet();
-    polygonFilterActive();
-    polygonFilterMode();
-    // Schedule debounced computation
-    const timeoutId = setTimeout(() => {
-      if (currentMode !== 'single') return;
-      if (entries.length === 0 || !playerData || playerData.points.length === 0) {
-        setSingleResults([]);
-        return;
-      }
+  createEffect(
+    () => {
+      // Only the active mode computes its leaderboard — otherwise every mode's
+      // heavy distance work runs on every page (e.g. group work bleeding into
+      // closest/single). Tracked eagerly so switching modes recomputes.
+      const currentMode = mode();
+      // Track all reactive dependencies eagerly
+      const entries = targetEntries();
+      const playerData = singlePlayerData();
+      const ignoredPoints = singleIgnoredPoints();
+      const tMode = targetMode();
+      const cr = circleRadius();
+      const firstCoord = firstTargetCoord();
+      const radius = antipodeRadius();
+      // Track polygon filter changes (insideSet depends on polygon data + points,
+      // mode/active are cheap boolean checks inside applyPolygonFilter)
+      const insideSet = singleInsideSet();
+      polygonFilterActive();
+      polygonFilterMode();
+      // Schedule debounced computation
+      return { currentMode, entries, playerData, ignoredPoints, tMode, cr, firstCoord, radius, insideSet };
+    },
+    ({ currentMode, entries, playerData, ignoredPoints, tMode, cr, firstCoord, radius, insideSet }) => {
+      const timeoutId = setTimeout(() => {
+        if (currentMode !== 'single') return;
+        if (entries.length === 0 || !playerData || playerData.points.length === 0) {
+          setSingleResults([]);
+          return;
+        }
 
-      const timer = startTimer('CLOSEST', 'singleResults');
-      const antipode = firstCoord ? getAntipode(firstCoord) : null;
-      const multiTarget = entries.length > 1;
+        const timer = startTimer('CLOSEST', 'singleResults');
+        const antipode = firstCoord ? getAntipode(firstCoord) : null;
+        const multiTarget = entries.length > 1;
 
-      const activePoints = applyPolygonFilter(
-        playerData.points.filter((point) => !ignoredPoints.has(`${point.lat.toFixed(6)},${point.lng.toFixed(6)}`)),
-        insideSet,
-      );
+        const activePoints = applyPolygonFilter(
+          playerData.points.filter((point) => !ignoredPoints.has(`${point.lat.toFixed(6)},${point.lng.toFixed(6)}`)),
+          insideSet,
+        );
 
-      const results: ClosestPointResult[] = [];
+        const results: ClosestPointResult[] = [];
 
-      if (multiTarget) {
-        // Multi-target: expand to one row per (point, target)
-        // Use batch per-target computation (WASM) instead of per-point JS loop
-        for (let t = 0; t < entries.length; t++) {
-          const singleEntry = [entries[t]];
-          const batchResults = batchClosestDistances(activePoints, singleEntry, tMode, cr);
+        if (multiTarget) {
+          // Multi-target: expand to one row per (point, target)
+          // Use batch per-target computation (WASM) instead of per-point JS loop
+          for (let t = 0; t < entries.length; t++) {
+            const singleEntry = [entries[t]];
+            const batchResults = batchClosestDistances(activePoints, singleEntry, tMode, cr);
+            for (let i = 0; i < activePoints.length; i++) {
+              const point = activePoints[i];
+              const distanceToAntipode = antipode ? getDistance(point, antipode) : Infinity;
+              const isInAntipodeZone = antipode ? distanceToAntipode <= radius : false;
+              results.push({
+                point,
+                distanceToTarget: batchResults[i].distance,
+                distanceToAntipode,
+                isInAntipodeZone,
+                matchedTargetIndex: t,
+              });
+            }
+          }
+        } else {
+          // Single/few targets: use batch WASM for all points at once
+          const batchResults = batchClosestDistances(activePoints, entries, tMode, cr);
           for (let i = 0; i < activePoints.length; i++) {
             const point = activePoints[i];
+            const { distance, matchedIndex } = batchResults[i];
             const distanceToAntipode = antipode ? getDistance(point, antipode) : Infinity;
             const isInAntipodeZone = antipode ? distanceToAntipode <= radius : false;
             results.push({
               point,
-              distanceToTarget: batchResults[i].distance,
+              distanceToTarget: distance,
               distanceToAntipode,
               isInAntipodeZone,
-              matchedTargetIndex: t,
+              matchedTargetIndex: matchedIndex,
             });
           }
         }
-      } else {
-        // Single/few targets: use batch WASM for all points at once
-        const batchResults = batchClosestDistances(activePoints, entries, tMode, cr);
-        for (let i = 0; i < activePoints.length; i++) {
-          const point = activePoints[i];
-          const { distance, matchedIndex } = batchResults[i];
-          const distanceToAntipode = antipode ? getDistance(point, antipode) : Infinity;
-          const isInAntipodeZone = antipode ? distanceToAntipode <= radius : false;
-          results.push({
-            point,
-            distanceToTarget: distance,
-            distanceToAntipode,
-            isInAntipodeZone,
-            matchedTargetIndex: matchedIndex,
-          });
-        }
-      }
 
-      results.sort((a, b) => {
-        if (a.isInAntipodeZone && !b.isInAntipodeZone) return -1;
-        if (!a.isInAntipodeZone && b.isInAntipodeZone) return 1;
-        return a.distanceToTarget - b.distanceToTarget;
-      });
+        results.sort((a, b) => {
+          if (a.isInAntipodeZone && !b.isInAntipodeZone) return -1;
+          if (!a.isInAntipodeZone && b.isInAntipodeZone) return 1;
+          return a.distanceToTarget - b.distanceToTarget;
+        });
 
-      const elapsed = timer.stop({
-        points: activePoints.length,
-        targets: entries.length,
-        rows: results.length,
-        mode: tMode,
-      });
-      logBatch('singleResults', activePoints.length, elapsed, { targets: entries.length });
+        const elapsed = timer.stop({
+          points: activePoints.length,
+          targets: entries.length,
+          rows: results.length,
+          mode: tMode,
+        });
+        logBatch('singleResults', activePoints.length, elapsed, { targets: entries.length });
 
-      setSingleResults(results);
-    }, 50);
-
-    onCleanup(() => clearTimeout(timeoutId));
-  });
+        setSingleResults(results);
+      }, 50);
+      return () => clearTimeout(timeoutId);
+    },
+  );
 
   // Valid players (have data loaded)
   const validPlayers = createMemo(() => players.filter((p) => p.data.points.length > 0));
@@ -669,102 +672,106 @@ export function Closest() {
   // Debounced to avoid redundant recomputations during bulk imports
   const [multiLeaderboard, setMultiLeaderboard] = createSignal<PlayerLeaderboardResult[]>([]);
 
-  createEffect(() => {
-    const currentMode = mode();
-    // Track all reactive dependencies eagerly
-    const entries = targetEntries();
-    const vPlayers = validPlayers();
-    const tMode = targetMode();
-    const cr = circleRadius();
-    const firstCoord = firstTargetCoord();
-    const radius = antipodeRadius();
-    // Track polygon filter changes
-    const insideSet = multiInsideSet();
-    polygonFilterActive();
-    polygonFilterMode();
-    // Schedule debounced computation
-    const timeoutId = setTimeout(() => {
-      if (currentMode !== 'multi') return; // only the multi page needs this
-      if (entries.length === 0 || vPlayers.length === 0) {
-        setMultiLeaderboard([]);
-        return;
-      }
+  createEffect(
+    () => {
+      const currentMode = mode();
+      // Track all reactive dependencies eagerly
+      const entries = targetEntries();
+      const vPlayers = validPlayers();
+      const tMode = targetMode();
+      const cr = circleRadius();
+      const firstCoord = firstTargetCoord();
+      const radius = antipodeRadius();
+      // Track polygon filter changes
+      const insideSet = multiInsideSet();
+      polygonFilterActive();
+      polygonFilterMode();
+      // Schedule debounced computation
+      return { currentMode, entries, vPlayers, tMode, cr, firstCoord, radius, insideSet };
+    },
+    ({ currentMode, entries, vPlayers, tMode, cr, firstCoord, radius, insideSet }) => {
+      const timeoutId = setTimeout(() => {
+        if (currentMode !== 'multi') return; // only the multi page needs this
+        if (entries.length === 0 || vPlayers.length === 0) {
+          setMultiLeaderboard([]);
+          return;
+        }
 
-      const timer = startTimer('CLOSEST', 'multiLeaderboard');
-      const antipode = firstCoord ? getAntipode(firstCoord) : null;
-      let totalPoints = 0;
+        const timer = startTimer('CLOSEST', 'multiLeaderboard');
+        const antipode = firstCoord ? getAntipode(firstCoord) : null;
+        let totalPoints = 0;
 
-      const results: PlayerLeaderboardResult[] = [];
+        const results: PlayerLeaderboardResult[] = [];
 
-      for (const player of vPlayers) {
-        const playerPoints = applyPolygonFilter(player.data.points, insideSet);
-        if (playerPoints.length === 0) continue;
-        totalPoints += playerPoints.length;
+        for (const player of vPlayers) {
+          const playerPoints = applyPolygonFilter(player.data.points, insideSet);
+          if (playerPoints.length === 0) continue;
+          totalPoints += playerPoints.length;
 
-        // Batch compute distances for all points of this player
-        const batchResults = batchClosestDistances(playerPoints, entries, tMode, cr);
+          // Batch compute distances for all points of this player
+          const batchResults = batchClosestDistances(playerPoints, entries, tMode, cr);
 
-        let bestPoint: Point | null = null;
-        let bestDistance = Infinity;
-        let bestDistanceToAntipode = Infinity;
-        let bestIsInAntipode = false;
-        let bestMatchedIndex = 0;
+          let bestPoint: Point | null = null;
+          let bestDistance = Infinity;
+          let bestDistanceToAntipode = Infinity;
+          let bestIsInAntipode = false;
+          let bestMatchedIndex = 0;
 
-        for (let i = 0; i < playerPoints.length; i++) {
-          const point = playerPoints[i];
-          const { distance: distanceToTarget, matchedIndex } = batchResults[i];
-          const distanceToAntipode = antipode ? getDistance(point, antipode) : Infinity;
-          const isInAntipode = antipode ? distanceToAntipode <= radius : false;
+          for (let i = 0; i < playerPoints.length; i++) {
+            const point = playerPoints[i];
+            const { distance: distanceToTarget, matchedIndex } = batchResults[i];
+            const distanceToAntipode = antipode ? getDistance(point, antipode) : Infinity;
+            const isInAntipode = antipode ? distanceToAntipode <= radius : false;
 
-          if (isInAntipode && !bestIsInAntipode) {
-            bestPoint = point;
-            bestDistance = distanceToTarget;
-            bestDistanceToAntipode = distanceToAntipode;
-            bestIsInAntipode = true;
-            bestMatchedIndex = matchedIndex;
-          } else if (isInAntipode === bestIsInAntipode && distanceToTarget < bestDistance) {
-            bestPoint = point;
-            bestDistance = distanceToTarget;
-            bestDistanceToAntipode = distanceToAntipode;
-            bestIsInAntipode = isInAntipode;
-            bestMatchedIndex = matchedIndex;
+            if (isInAntipode && !bestIsInAntipode) {
+              bestPoint = point;
+              bestDistance = distanceToTarget;
+              bestDistanceToAntipode = distanceToAntipode;
+              bestIsInAntipode = true;
+              bestMatchedIndex = matchedIndex;
+            } else if (isInAntipode === bestIsInAntipode && distanceToTarget < bestDistance) {
+              bestPoint = point;
+              bestDistance = distanceToTarget;
+              bestDistanceToAntipode = distanceToAntipode;
+              bestIsInAntipode = isInAntipode;
+              bestMatchedIndex = matchedIndex;
+            }
+          }
+
+          if (bestPoint) {
+            results.push({
+              player,
+              closestPoint: bestPoint,
+              distanceToTarget: bestDistance,
+              distanceToAntipode: bestDistanceToAntipode,
+              isInAntipodeZone: bestIsInAntipode,
+              matchedTargetIndex: bestMatchedIndex,
+            });
           }
         }
 
-        if (bestPoint) {
-          results.push({
-            player,
-            closestPoint: bestPoint,
-            distanceToTarget: bestDistance,
-            distanceToAntipode: bestDistanceToAntipode,
-            isInAntipodeZone: bestIsInAntipode,
-            matchedTargetIndex: bestMatchedIndex,
-          });
-        }
-      }
+        results.sort((a, b) => {
+          if (a.isInAntipodeZone && !b.isInAntipodeZone) return -1;
+          if (!a.isInAntipodeZone && b.isInAntipodeZone) return 1;
+          return a.distanceToTarget - b.distanceToTarget;
+        });
 
-      results.sort((a, b) => {
-        if (a.isInAntipodeZone && !b.isInAntipodeZone) return -1;
-        if (!a.isInAntipodeZone && b.isInAntipodeZone) return 1;
-        return a.distanceToTarget - b.distanceToTarget;
-      });
+        const elapsed = timer.stop({
+          players: vPlayers.length,
+          totalPoints,
+          targets: entries.length,
+          mode: tMode,
+        });
+        logBatch('multiLeaderboard', totalPoints, elapsed, {
+          players: vPlayers.length,
+          targets: entries.length,
+        });
 
-      const elapsed = timer.stop({
-        players: vPlayers.length,
-        totalPoints,
-        targets: entries.length,
-        mode: tMode,
-      });
-      logBatch('multiLeaderboard', totalPoints, elapsed, {
-        players: vPlayers.length,
-        targets: entries.length,
-      });
-
-      setMultiLeaderboard(results);
-    }, 50);
-
-    onCleanup(() => clearTimeout(timeoutId));
-  });
+        setMultiLeaderboard(results);
+      }, 50);
+      return () => clearTimeout(timeoutId);
+    },
+  );
 
   // ========== Group Mode ==========
 
@@ -843,98 +850,101 @@ export function Closest() {
   // Manual recompute trigger — bumps the seed and forces the effect to re-run.
   const recomputeStrategy = () => setStrategySamplingSeed(Math.floor(Math.random() * 1_000_000_000));
 
-  createEffect(() => {
-    // The strategy recommender is a group-mode feature. Track mode eagerly so it
-    // stops recomputing (and bleeding the heavy per-member precompute into the
-    // single/multi pages) the moment we leave group mode.
-    const currentMode = mode();
-    // Eager deps — these drive recomputation
-    const myId = myGroupId();
-    const allGroups = groups.map((g) => g);
-    const entries = targetEntries();
-    const tMode = targetMode();
-    const cr = circleRadius();
-    const seedPool = landSeedPool();
-    const samplingSeed = strategySamplingSeed();
-    const maxIterations = strategyMaxIterations();
-    const algorithm = strategyAlgorithm();
+  createEffect(
+    () => {
+      // The strategy recommender is a group-mode feature. Track mode eagerly so it
+      // stops recomputing (and bleeding the heavy per-member precompute into the
+      // single/multi pages) the moment we leave group mode.
+      const currentMode = mode();
+      // Eager deps — these drive recomputation
+      const myId = myGroupId();
+      const allGroups = groups.map((g) => g);
+      const entries = targetEntries();
+      const tMode = targetMode();
+      const cr = circleRadius();
+      const seedPool = landSeedPool();
+      const samplingSeed = strategySamplingSeed();
+      const maxIterations = strategyMaxIterations();
+      const algorithm = strategyAlgorithm();
+      return { currentMode, myId, allGroups, entries, tMode, cr, seedPool, samplingSeed, maxIterations, algorithm };
+    },
+    ({ currentMode, myId, allGroups, entries, tMode, cr, seedPool, samplingSeed, maxIterations, algorithm }) => {
+      const timeoutId = setTimeout(() => {
+        // Bail conditions: not in group mode, no marked team, no target, no groups, or land pool not loaded
+        if (currentMode !== 'group' || !myId || entries.length === 0 || allGroups.length === 0 || !seedPool) {
+          cancelStrategy();
+          setStrategyRecommendations([]);
+          setStrategyReport(null);
+          setStrategyProgress({
+            status: 'idle',
+            step: 0,
+            totalSteps: 0,
+            converged: false,
+            iterationsRun: 0,
+          });
+          return;
+        }
 
-    const timeoutId = setTimeout(() => {
-      // Bail conditions: not in group mode, no marked team, no target, no groups, or land pool not loaded
-      if (currentMode !== 'group' || !myId || entries.length === 0 || allGroups.length === 0 || !seedPool) {
-        cancelStrategy();
-        setStrategyRecommendations([]);
-        setStrategyReport(null);
-        setStrategyProgress({
-          status: 'idle',
-          step: 0,
-          totalSteps: 0,
-          converged: false,
-          iterationsRun: 0,
-        });
-        return;
-      }
+        const myGroup = allGroups.find((g) => g.id === myId);
+        if (!myGroup || !myGroup.members.some((m) => m.enabled && m.data.points.length > 0)) {
+          cancelStrategy();
+          setStrategyRecommendations([]);
+          setStrategyReport(null);
+          setStrategyProgress({
+            status: 'idle',
+            step: 0,
+            totalSteps: 0,
+            converged: false,
+            iterationsRun: 0,
+          });
+          return;
+        }
 
-      const myGroup = allGroups.find((g) => g.id === myId);
-      if (!myGroup || !myGroup.members.some((m) => m.enabled && m.data.points.length > 0)) {
-        cancelStrategy();
-        setStrategyRecommendations([]);
-        setStrategyReport(null);
-        setStrategyProgress({
-          status: 'idle',
-          step: 0,
-          totalSteps: 0,
-          converged: false,
-          iterationsRun: 0,
-        });
-        return;
-      }
-
-      const entry = entries[0];
-      runStrategy(
-        {
-          currentTarget: entry.coord,
-          targetMode: tMode,
-          circleRadius: cr,
-          lineEnd: entry.lineEnd,
-          myGroupId: myId,
-          allGroups,
-          seedPool,
-          samplingSeed,
-          maxIterations,
-          algorithm,
-        },
-        {
-          onProgress: (progress) => setStrategyProgress(progress),
-          onResult: (recs, iterationsRun, converged, report) => {
-            setStrategyRecommendations(recs);
-            setStrategyReport(report);
-            setStrategyProgress({
-              status: 'done',
-              step: iterationsRun,
-              totalSteps: 0,
-              converged,
-              iterationsRun,
-            });
+        const entry = entries[0];
+        runStrategy(
+          {
+            currentTarget: entry.coord,
+            targetMode: tMode,
+            circleRadius: cr,
+            lineEnd: entry.lineEnd,
+            myGroupId: myId,
+            allGroups,
+            seedPool,
+            samplingSeed,
+            maxIterations,
+            algorithm,
           },
-          onError: (error) => {
-            setStrategyRecommendations([]);
-            setStrategyReport(null);
-            setStrategyProgress({
-              status: 'error',
-              step: 0,
-              totalSteps: 0,
-              converged: false,
-              iterationsRun: 0,
-              error,
-            });
+          {
+            onProgress: (progress) => setStrategyProgress(progress),
+            onResult: (recs, iterationsRun, converged, report) => {
+              setStrategyRecommendations(recs);
+              setStrategyReport(report);
+              setStrategyProgress({
+                status: 'done',
+                step: iterationsRun,
+                totalSteps: 0,
+                converged,
+                iterationsRun,
+              });
+            },
+            onError: (error) => {
+              setStrategyRecommendations([]);
+              setStrategyReport(null);
+              setStrategyProgress({
+                status: 'error',
+                step: 0,
+                totalSteps: 0,
+                converged: false,
+                iterationsRun: 0,
+                error,
+              });
+            },
           },
-        },
-      );
-    }, 80);
-
-    onCleanup(() => clearTimeout(timeoutId));
-  });
+        );
+      }, 80);
+      return () => clearTimeout(timeoutId);
+    },
+  );
 
   // "Grouped per team" — same members as allPlayersLeaderboard, but re-sorted:
   // teams appear in the order of groupLeaderboard (best team first), and within
@@ -967,154 +977,157 @@ export function Closest() {
     return a.distanceToTarget < b.distanceToTarget;
   }
 
-  createEffect(() => {
-    const currentMode = mode();
-    // Eager dependency tracking
-    const entries = targetEntries();
-    const allGroups = groups.map((g) => g); // copy triggers store read
-    const tMode = targetMode();
-    const cr = circleRadius();
-    const firstCoord = firstTargetCoord();
-    const radius = antipodeRadius();
-    const insideSet = groupInsideSet();
-    polygonFilterActive();
-    polygonFilterMode();
+  createEffect(
+    () => {
+      const currentMode = mode();
+      // Eager dependency tracking
+      const entries = targetEntries();
+      const allGroups = groups.map((g) => g); // copy triggers store read
+      const tMode = targetMode();
+      const cr = circleRadius();
+      const firstCoord = firstTargetCoord();
+      const radius = antipodeRadius();
+      const insideSet = groupInsideSet();
+      polygonFilterActive();
+      polygonFilterMode();
+      return { currentMode, entries, allGroups, tMode, cr, firstCoord, radius, insideSet };
+    },
+    ({ currentMode, entries, allGroups, tMode, cr, firstCoord, radius, insideSet }) => {
+      const timeoutId = setTimeout(() => {
+        if (currentMode !== 'group') return; // only the group page needs this
+        if (allGroups.length === 0) {
+          setGroupLeaderboard([]);
+          setAllPlayersLeaderboard([]);
+          return;
+        }
 
-    const timeoutId = setTimeout(() => {
-      if (currentMode !== 'group') return; // only the group page needs this
-      if (allGroups.length === 0) {
-        setGroupLeaderboard([]);
-        setAllPlayersLeaderboard([]);
-        return;
-      }
+        // Even with no targets, still surface the groups so the UI shows them (sorted empty last).
+        if (entries.length === 0) {
+          const empty: GroupLeaderboardResult[] = allGroups.map((g) => ({
+            group: g,
+            bestMember: null,
+            closestPoint: null,
+            distanceToTarget: Infinity,
+            distanceToAntipode: Infinity,
+            isInAntipodeZone: false,
+          }));
+          setGroupLeaderboard(empty);
+          setAllPlayersLeaderboard([]);
+          return;
+        }
 
-      // Even with no targets, still surface the groups so the UI shows them (sorted empty last).
-      if (entries.length === 0) {
-        const empty: GroupLeaderboardResult[] = allGroups.map((g) => ({
-          group: g,
-          bestMember: null,
-          closestPoint: null,
-          distanceToTarget: Infinity,
-          distanceToAntipode: Infinity,
-          isInAntipodeZone: false,
-        }));
-        setGroupLeaderboard(empty);
-        setAllPlayersLeaderboard([]);
-        return;
-      }
+        const timer = startTimer('CLOSEST', 'groupLeaderboard');
+        const antipode = firstCoord ? getAntipode(firstCoord) : null;
+        let totalPoints = 0;
 
-      const timer = startTimer('CLOSEST', 'groupLeaderboard');
-      const antipode = firstCoord ? getAntipode(firstCoord) : null;
-      let totalPoints = 0;
+        // Pass 1: compute best per enabled member (flat list).
+        const memberResults: MemberLeaderboardResult[] = [];
+        const bestByGroupId = new Map<string, MemberLeaderboardResult>();
 
-      // Pass 1: compute best per enabled member (flat list).
-      const memberResults: MemberLeaderboardResult[] = [];
-      const bestByGroupId = new Map<string, MemberLeaderboardResult>();
+        for (const group of allGroups) {
+          for (const member of group.members) {
+            if (!member.enabled || member.data.points.length === 0) continue;
 
-      for (const group of allGroups) {
-        for (const member of group.members) {
-          if (!member.enabled || member.data.points.length === 0) continue;
+            const memberPoints = applyPolygonFilter(member.data.points, insideSet);
+            if (memberPoints.length === 0) continue;
+            totalPoints += memberPoints.length;
 
-          const memberPoints = applyPolygonFilter(member.data.points, insideSet);
-          if (memberPoints.length === 0) continue;
-          totalPoints += memberPoints.length;
+            const batchResults = batchClosestDistances(memberPoints, entries, tMode, cr);
 
-          const batchResults = batchClosestDistances(memberPoints, entries, tMode, cr);
+            let bestForMember: MemberLeaderboardResult | null = null;
 
-          let bestForMember: MemberLeaderboardResult | null = null;
+            for (let i = 0; i < memberPoints.length; i++) {
+              const point = memberPoints[i];
+              const { distance: distanceToTarget, matchedIndex } = batchResults[i];
+              const distanceToAntipode = antipode ? getDistance(point, antipode) : Infinity;
+              const isInAntipodeZone = antipode ? distanceToAntipode <= radius : false;
 
-          for (let i = 0; i < memberPoints.length; i++) {
-            const point = memberPoints[i];
-            const { distance: distanceToTarget, matchedIndex } = batchResults[i];
-            const distanceToAntipode = antipode ? getDistance(point, antipode) : Infinity;
-            const isInAntipodeZone = antipode ? distanceToAntipode <= radius : false;
+              const candidate: MemberLeaderboardResult = {
+                group,
+                member,
+                closestPoint: point,
+                distanceToTarget,
+                distanceToAntipode,
+                isInAntipodeZone,
+                matchedTargetIndex: matchedIndex,
+              };
 
-            const candidate: MemberLeaderboardResult = {
-              group,
-              member,
-              closestPoint: point,
-              distanceToTarget,
-              distanceToAntipode,
-              isInAntipodeZone,
-              matchedTargetIndex: matchedIndex,
-            };
-
-            if (!bestForMember || isBetterScore(candidate, bestForMember)) {
-              bestForMember = candidate;
+              if (!bestForMember || isBetterScore(candidate, bestForMember)) {
+                bestForMember = candidate;
+              }
             }
-          }
 
-          if (bestForMember) {
-            memberResults.push(bestForMember);
-            const currentGroupBest = bestByGroupId.get(group.id);
-            if (!currentGroupBest || isBetterScore(bestForMember, currentGroupBest)) {
-              bestByGroupId.set(group.id, bestForMember);
+            if (bestForMember) {
+              memberResults.push(bestForMember);
+              const currentGroupBest = bestByGroupId.get(group.id);
+              if (!currentGroupBest || isBetterScore(bestForMember, currentGroupBest)) {
+                bestByGroupId.set(group.id, bestForMember);
+              }
             }
           }
         }
-      }
 
-      // Pass 2: sort the flat per-member list globally (antipode-priority then distance).
-      memberResults.sort((a, b) => {
-        if (a.isInAntipodeZone && !b.isInAntipodeZone) return -1;
-        if (!a.isInAntipodeZone && b.isInAntipodeZone) return 1;
-        return a.distanceToTarget - b.distanceToTarget;
-      });
+        // Pass 2: sort the flat per-member list globally (antipode-priority then distance).
+        memberResults.sort((a, b) => {
+          if (a.isInAntipodeZone && !b.isInAntipodeZone) return -1;
+          if (!a.isInAntipodeZone && b.isInAntipodeZone) return 1;
+          return a.distanceToTarget - b.distanceToTarget;
+        });
 
-      // Pass 3: build per-group leaderboard including empty groups.
-      const groupResults: GroupLeaderboardResult[] = allGroups.map((group) => {
-        const best = bestByGroupId.get(group.id);
-        if (best) {
+        // Pass 3: build per-group leaderboard including empty groups.
+        const groupResults: GroupLeaderboardResult[] = allGroups.map((group) => {
+          const best = bestByGroupId.get(group.id);
+          if (best) {
+            return {
+              group,
+              bestMember: best.member,
+              closestPoint: best.closestPoint,
+              distanceToTarget: best.distanceToTarget,
+              distanceToAntipode: best.distanceToAntipode,
+              isInAntipodeZone: best.isInAntipodeZone,
+              matchedTargetIndex: best.matchedTargetIndex,
+            };
+          }
           return {
             group,
-            bestMember: best.member,
-            closestPoint: best.closestPoint,
-            distanceToTarget: best.distanceToTarget,
-            distanceToAntipode: best.distanceToAntipode,
-            isInAntipodeZone: best.isInAntipodeZone,
-            matchedTargetIndex: best.matchedTargetIndex,
+            bestMember: null,
+            closestPoint: null,
+            distanceToTarget: Infinity,
+            distanceToAntipode: Infinity,
+            isInAntipodeZone: false,
           };
-        }
-        return {
-          group,
-          bestMember: null,
-          closestPoint: null,
-          distanceToTarget: Infinity,
-          distanceToAntipode: Infinity,
-          isInAntipodeZone: false,
-        };
-      });
+        });
 
-      // Sort: antipode priority → distance ascending → empty groups sink to the bottom
-      groupResults.sort((a, b) => {
-        const aEmpty = a.closestPoint === null;
-        const bEmpty = b.closestPoint === null;
-        if (aEmpty && !bEmpty) return 1;
-        if (!aEmpty && bEmpty) return -1;
-        if (a.isInAntipodeZone && !b.isInAntipodeZone) return -1;
-        if (!a.isInAntipodeZone && b.isInAntipodeZone) return 1;
-        return a.distanceToTarget - b.distanceToTarget;
-      });
+        // Sort: antipode priority → distance ascending → empty groups sink to the bottom
+        groupResults.sort((a, b) => {
+          const aEmpty = a.closestPoint === null;
+          const bEmpty = b.closestPoint === null;
+          if (aEmpty && !bEmpty) return 1;
+          if (!aEmpty && bEmpty) return -1;
+          if (a.isInAntipodeZone && !b.isInAntipodeZone) return -1;
+          if (!a.isInAntipodeZone && b.isInAntipodeZone) return 1;
+          return a.distanceToTarget - b.distanceToTarget;
+        });
 
-      const elapsed = timer.stop({
-        groups: allGroups.length,
-        members: memberResults.length,
-        totalPoints,
-        targets: entries.length,
-        mode: tMode,
-      });
-      logBatch('groupLeaderboard', totalPoints, elapsed, {
-        groups: allGroups.length,
-        members: memberResults.length,
-        targets: entries.length,
-      });
+        const elapsed = timer.stop({
+          groups: allGroups.length,
+          members: memberResults.length,
+          totalPoints,
+          targets: entries.length,
+          mode: tMode,
+        });
+        logBatch('groupLeaderboard', totalPoints, elapsed, {
+          groups: allGroups.length,
+          members: memberResults.length,
+          targets: entries.length,
+        });
 
-      setGroupLeaderboard(groupResults);
-      setAllPlayersLeaderboard(memberResults);
-    }, 50);
-
-    onCleanup(() => clearTimeout(timeoutId));
-  });
+        setGroupLeaderboard(groupResults);
+        setAllPlayersLeaderboard(memberResults);
+      }, 50);
+      return () => clearTimeout(timeoutId);
+    },
+  );
 
   // Contour distance: auto from best result or manual
   const contourDist = createMemo(() => {
@@ -1143,69 +1156,76 @@ export function Closest() {
   // Batch load locations for visible leaderboard items only (not all 50k results).
   // Re-runs when visible count changes (user clicks "Show more") to fetch the next batch.
   // Waits for the country map so the labels don't all resolve at once later.
-  createEffect(() => {
-    if (!boundariesReady()) return;
-    const currentMode = mode();
-    const visibleLimit = currentMode === 'single' ? singleVisibleCount() : Infinity;
-    const results =
-      currentMode === 'single'
-        ? singleResults()
-        : currentMode === 'group'
-          ? groupViewMode() === 'all'
-            ? allPlayersLeaderboard()
-            : groupViewMode() === 'grouped'
-              ? groupedLeaderboard()
-              : groupLeaderboard()
-          : multiLeaderboard();
-    if (results.length === 0) return;
+  createEffect(
+    (): Coordinate[] => {
+      if (!boundariesReady()) return [];
+      const currentMode = mode();
+      const visibleLimit = currentMode === 'single' ? singleVisibleCount() : Infinity;
+      const results =
+        currentMode === 'single'
+          ? singleResults()
+          : currentMode === 'group'
+            ? groupViewMode() === 'all'
+              ? allPlayersLeaderboard()
+              : groupViewMode() === 'grouped'
+                ? groupedLeaderboard()
+                : groupLeaderboard()
+            : multiLeaderboard();
+      if (results.length === 0) return [];
 
-    const cache = untrack(() => locationCache());
-    const coordsToLookup: Coordinate[] = [];
-    const limit = Math.min(results.length, visibleLimit);
+      // The cache as it is, unfollowed: the lookup below writes it, and must not ask again for that.
+      const cache = untrack(() => locationCache());
+      const coordsToLookup: Coordinate[] = [];
+      const limit = Math.min(results.length, visibleLimit);
 
-    if (currentMode === 'single') {
-      for (let i = 0; i < limit; i++) {
-        const result = (results as ClosestPointResult[])[i];
-        const key = getCoordKey(result.point);
-        if (!cache.has(key)) {
-          coordsToLookup.push(result.point);
-        }
-      }
-    } else if (currentMode === 'group') {
-      // Both GroupLeaderboardResult and MemberLeaderboardResult expose `closestPoint`,
-      // but GroupLeaderboardResult can have null (empty group).
-      for (let i = 0; i < limit; i++) {
-        const result = (results as Array<GroupLeaderboardResult | MemberLeaderboardResult>)[i];
-        if (!result.closestPoint) continue;
-        const key = getCoordKey(result.closestPoint);
-        if (!cache.has(key)) {
-          coordsToLookup.push(result.closestPoint);
-        }
-      }
-    } else {
-      for (let i = 0; i < limit; i++) {
-        const result = (results as PlayerLeaderboardResult[])[i];
-        const key = getCoordKey(result.closestPoint);
-        if (!cache.has(key)) {
-          coordsToLookup.push(result.closestPoint);
-        }
-      }
-    }
-
-    if (coordsToLookup.length === 0) return;
-
-    identifyLocationsBatch(coordsToLookup).then((locationResults) => {
-      setLocationCache((prev) => {
-        const next = new Map(prev);
-        for (const [key, info] of locationResults) {
-          if (info) {
-            next.set(key, info.formatted);
+      if (currentMode === 'single') {
+        for (let i = 0; i < limit; i++) {
+          const result = (results as ClosestPointResult[])[i];
+          const key = getCoordKey(result.point);
+          if (!cache.has(key)) {
+            coordsToLookup.push(result.point);
           }
         }
-        return next;
+      } else if (currentMode === 'group') {
+        // Both GroupLeaderboardResult and MemberLeaderboardResult expose `closestPoint`,
+        // but GroupLeaderboardResult can have null (empty group).
+        for (let i = 0; i < limit; i++) {
+          const result = (results as Array<GroupLeaderboardResult | MemberLeaderboardResult>)[i];
+          if (!result.closestPoint) continue;
+          const key = getCoordKey(result.closestPoint);
+          if (!cache.has(key)) {
+            coordsToLookup.push(result.closestPoint);
+          }
+        }
+      } else {
+        for (let i = 0; i < limit; i++) {
+          const result = (results as PlayerLeaderboardResult[])[i];
+          const key = getCoordKey(result.closestPoint);
+          if (!cache.has(key)) {
+            coordsToLookup.push(result.closestPoint);
+          }
+        }
+      }
+
+      // plain copies: the points are the stores', and the apply half must not read a store
+      return coordsToLookup.map((c) => ({ lat: c.lat, lng: c.lng }));
+    },
+    (coordsToLookup) => {
+      if (coordsToLookup.length === 0) return;
+
+      identifyLocationsBatch(coordsToLookup).then((locationResults) => {
+        setLocationCache((prev) => {
+          const next = new Map(prev);
+          for (const [key, info] of locationResults) {
+            if (info) {
+              next.set(key, info.formatted);
+            }
+          }
+          return next;
+        });
       });
-    });
-  });
+    },
+  );
 
   // Bounds to fly to when selecting a result
   // Uses the nearest point on the matched target (not the raw target coord)
@@ -1251,7 +1271,7 @@ export function Closest() {
   });
 
   // Initialize on mount
-  onMount(async () => {
+  async function start() {
     const mountStart = performance.now();
     console.log('[Closest] Mount starting...');
 
@@ -1263,6 +1283,7 @@ export function Closest() {
 
     // Load antipode settings
     loadAntipodeSettings();
+    setSettingsRead(true);
 
     await new Promise((r) => requestAnimationFrame(r));
     console.log(`[Closest] UI painted in ${(performance.now() - mountStart).toFixed(0)}ms`);
@@ -1310,28 +1331,38 @@ export function Closest() {
     setLoadingStatus('');
     setIsPageReady(true);
     console.log(`[Closest] Page ready in ${(performance.now() - mountStart).toFixed(0)}ms total`);
+  }
+  onSettled(() => {
+    void start();
   });
 
   // Lazy-initialize Delusional Point Proximity when backend switches to it
-  createEffect(() => {
-    if (computeBackend() === 'delusional' && !isPointProximityReady()) {
-      initPointProximity().catch(() => console.warn('[Closest] Delusional Point Proximity not available'));
-    }
-  });
+  createEffect(
+    () => computeBackend() === 'delusional' && !isPointProximityReady(),
+    (wanted) => {
+      if (wanted) initPointProximity().catch(() => console.warn('[Closest] Delusional Point Proximity not available'));
+    },
+  );
+
+  // The two effects below save what start() has read from storage, and every change after. They wait
+  // for that read: an effect runs before onSettled does, and would save the defaults over what's stored.
+  const [settingsRead, setSettingsRead] = createSignal(false);
 
   // Persist antipode settings when changed
-  createEffect(() => {
-    antipodeRadius();
-    showAntipodeZone();
-    saveAntipodeSettings();
-  });
+  createEffect(
+    () => (settingsRead() ? { radius: antipodeRadius(), showZone: showAntipodeZone() } : null),
+    (settings) => {
+      if (settings) saveAntipodeSettings(settings);
+    },
+  );
 
   // Persist target mode settings when changed
-  createEffect(() => {
-    targetMode();
-    circleRadius();
-    saveTargetModeSettings();
-  });
+  createEffect(
+    () => settingsRead() && [targetMode(), circleRadius()],
+    (read) => {
+      if (read) saveTargetModeSettings();
+    },
+  );
 
   function handleTargetModeChange(newMode: TargetMode) {
     setTargetMode(newMode);

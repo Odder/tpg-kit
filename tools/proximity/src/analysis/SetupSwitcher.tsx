@@ -12,7 +12,7 @@
  * overflow and the map paints over in-flow dropdowns.
  */
 import { Portal } from '@solidjs/web';
-import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { FlagText } from '@tpg-kit/ui';
 import {
   setups,
@@ -82,12 +82,15 @@ export function SetupSwitcher(props: {
     document.addEventListener('mousedown', onDocDown);
     document.addEventListener('keydown', onKey, true);
   }
-  function close() {
-    setOpen(false);
+  function unlisten() {
     document.removeEventListener('mousedown', onDocDown);
     document.removeEventListener('keydown', onKey, true);
   }
-  onCleanup(close);
+  function close() {
+    setOpen(false);
+    unlisten();
+  }
+  onSettled(() => unlisten);
 
   function pick(s: LabSetupMeta) {
     close();

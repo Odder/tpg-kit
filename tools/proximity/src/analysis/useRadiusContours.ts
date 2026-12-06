@@ -51,20 +51,24 @@ export function useRadiusContours(opts: Options): RadiusContours {
       });
   };
 
-  createEffect(() => {
-    const points = opts.points();
-    const radiusKm = opts.radiusKm();
-    const mine = ++seq;
-    if (!points || points.length === 0 || !(radiusKm > 0)) {
-      queued = null;
-      setOutline(null);
-      setBusy(false);
-      return;
-    }
-    setBusy(true);
-    if (running) queued = { points, radiusKm, seq: mine };
-    else run(points, radiusKm, mine);
-  });
+  // The worker is outside Solid: the effect hands it the newest request, and its answer writes the
+  // result, which keeps the last one drawn (and `busy` on) while the next is worked out.
+  createEffect(
+    // plain copies: the points may be a store's, and the apply half (and the worker call it makes) must not read a store
+    () => ({ points: opts.points()?.map((p): Coordinate => ({ lat: p.lat, lng: p.lng })) ?? null, radiusKm: opts.radiusKm() }),
+    ({ points, radiusKm }) => {
+      const mine = ++seq;
+      if (!points || points.length === 0 || !(radiusKm > 0)) {
+        queued = null;
+        setOutline(null);
+        setBusy(false);
+        return;
+      }
+      setBusy(true);
+      if (running) queued = { points, radiusKm, seq: mine };
+      else run(points, radiusKm, mine);
+    },
+  );
   onCleanup(() => {
     seq++;
     queued = null;

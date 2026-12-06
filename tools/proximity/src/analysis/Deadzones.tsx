@@ -23,7 +23,7 @@
  */
 
 import type * as maplibregl from 'maplibre-gl';
-import { type Accessor, createEffect, createMemo, createSignal, For, onCleanup, Show, untrack } from 'solid-js';
+import { type Accessor, createDeferred, createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { useMapContext } from '@tpg-kit/map';
 import { DistanceFieldLayer, RadiusLayer } from '@tpg-kit/map';
 import { FlagText } from '@tpg-kit/ui';
@@ -112,32 +112,28 @@ interface Props {
 export function DeadzonesLayer(props: Props) {
   const { map, isReady } = useMapContext();
   const isMobile = useIsMobile();
-  const [raw, setRaw] = createSignal<Deadzone[]>([]);
-  const [loading, setLoading] = createSignal(false);
-  const [failed, setFailed] = createSignal(false);
   const [places, setPlaces] = createSignal<Map<string, LocationInfo | null>>(new Map());
-  /** Faces — a deadzone's identity survives re-ranking. */
-  const [selected, setSelected] = createSignal<number | null>(null);
   const [hovered, setHovered] = createSignal<number | null>(null);
-  const [region, setRegion] = createSignal<OutlineInfo | null>(null);
   const [view, setView] = createSignal<{ west: number; east: number; south: number; north: number } | null>(null);
-  const [listOpen, setListOpen] = createSignal(!isMobile());
+  // Open on a wide screen, folded on a phone, until the header is pressed.
+  const [listOpen, setListOpen] = createSignal(() => !isMobile());
   const gradient = () => props.style() === 'gradient';
-  const [field, setField] = createSignal<FieldInfo | null>(null);
-  const [fieldLoading, setFieldLoading] = createSignal(false);
-  const [fieldFailed, setFieldFailed] = createSignal(false);
+  /** The map once it's ready, else null. */
+  const readyMap = () => {
+    const m = map();
+    return m && isReady() ? m : null;
+  };
 
   // The viewport, settled after each move (scope 'view')
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
+  createEffect(readyMap, (m) => {
+    if (!m) return;
     const read = () => {
       const b = m.getBounds();
       setView({ west: b.getWest(), east: b.getEast(), south: b.getSouth(), north: b.getNorth() });
     };
     read();
     m.on('moveend', read);
-    onCleanup(() => m.off('moveend', read));
+    return () => m.off('moveend', read);
   });
   const inView = (z: Deadzone) => {
     const v = view();
@@ -149,61 +145,53 @@ export function DeadzonesLayer(props: Props) {
 
   // ── model: deadzones (worker), then where they are (land / polygon).
   //    The gradient needs them only to find the worst one. ──
-  let seq = 0;
-  createEffect(() => {
-    const pts = gradient() && !props.toWorst() ? null : props.points();
-    const mine = ++seq;
-    setSelected(null);
-    setFailed(false);
-    if (!pts || pts.length < 3) {
-      setRaw([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    computeDeadzones(pts, CANDIDATES)
-      .then((zones) => {
-        if (mine !== seq) return;
-        setRaw(zones);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (mine !== seq) return;
-        console.warn('[deadzones]', err);
-        setRaw([]);
-        setLoading(false);
-        setFailed(true);
-      });
+  //    The worker's answers are deferred async memos with a loading value: nothing waits for them
+  //    at a boundary, the last answer stays drawn while the next is worked out, and a late answer to
+  //    an old question never lands. Each answer carries the points it is for, which is how "still
+  //    working" is read; one that failed says so (an error left in a memo would stop Solid).
+  const modelPoints = createMemo(() => (gradient() && !props.toWorst() ? null : props.points()));
+  const model = createDeferred<{ points: Point[] | null | undefined; zones: Deadzone[]; failed: boolean }>(
+    () => {
+      const points = modelPoints();
+      if (!points || points.length < 3) return { points, zones: [], failed: false };
+      return computeDeadzones(points, CANDIDATES).then(
+        (zones) => ({ points, zones, failed: false }),
+        (err) => {
+          console.warn('[deadzones]', err);
+          return { points, zones: [], failed: true };
+        },
+      );
+    },
+    { loadingValue: { points: undefined, zones: [], failed: false } },
+  );
+  const raw = () => model().zones;
+  const loading = () => model().points !== modelPoints();
+  const failed = () => !loading() && model().failed;
+  /** Faces — a deadzone's identity survives re-ranking. Let go whenever the points change. */
+  const [selected, setSelected] = createSignal<number | null>(() => {
+    modelPoints();
+    return null;
   });
-  onCleanup(() => seq++);
 
   // ── gradient: the distance field itself; the worker draws its tiles ──
-  let fieldSeq = 0;
-  createEffect(() => {
-    const pts = gradient() ? props.points() : null;
-    const mine = ++fieldSeq;
-    setFieldFailed(false);
-    if (!pts || pts.length === 0) {
-      setField(null);
-      setFieldLoading(false);
-      return;
-    }
-    setFieldLoading(true);
-    computeDistanceField(pts)
-      .then((f) => {
-        if (mine !== fieldSeq) return;
-        setField(f);
-        setFieldLoading(false);
-      })
-      .catch((err) => {
-        if (mine !== fieldSeq) return;
-        console.warn('[deadzones] field', err);
-        setField(null);
-        setFieldLoading(false);
-        setFieldFailed(true);
-      });
-  });
-  onCleanup(() => fieldSeq++);
+  const fieldPoints = createMemo(() => (gradient() ? props.points() : null));
+  const fieldModel = createDeferred<{ points: Point[] | null | undefined; field: FieldInfo | null; failed: boolean }>(
+    () => {
+      const points = fieldPoints();
+      if (!points || points.length === 0) return { points, field: null, failed: false };
+      return computeDistanceField(points).then(
+        (field) => ({ points, field, failed: false }),
+        (err) => {
+          console.warn('[deadzones] field', err);
+          return { points, field: null, failed: true };
+        },
+      );
+    },
+    { loadingValue: { points: undefined, field: null, failed: false } },
+  );
+  const field = () => fieldModel().field;
+  const fieldLoading = () => fieldModel().points !== fieldPoints();
+  const fieldFailed = () => !fieldLoading() && fieldModel().failed;
 
   const byFace = createMemo(() => new Map(raw().map((z) => [z.face, z])));
   const keyOf = (z: Deadzone) => `${z.lat.toFixed(4)},${z.lng.toFixed(4)}`;
@@ -215,16 +203,22 @@ export function DeadzonesLayer(props: Props) {
       .filter((z) => props.scope() === 'world' || inView(z))
       .slice(0, LOCATE),
   );
-  createEffect(() => {
-    const known = places();
-    const missing = inScope().filter((z) => !known.has(keyOf(z)));
-    if (missing.length === 0) return;
-    void identifyLocationsBatch(missing.map((z) => ({ lat: z.lat, lng: z.lng }))).then((found) => {
-      const next = new Map(places());
-      for (const z of missing) next.set(keyOf(z), found.get(keyOf(z)) ?? null);
-      setPlaces(next);
-    });
-  });
+  createEffect(
+    () => {
+      const known = places();
+      return inScope().filter((z) => !known.has(keyOf(z)));
+    },
+    (missing) => {
+      if (missing.length === 0) return;
+      void identifyLocationsBatch(missing.map((z) => ({ lat: z.lat, lng: z.lng }))).then((found) => {
+        setPlaces((known) => {
+          const next = new Map(known);
+          for (const z of missing) next.set(keyOf(z), found.get(keyOf(z)) ?? null);
+          return next;
+        });
+      });
+    },
+  );
 
   /** Every candidate in scope (on screen, on land, inside the polygon), most persistent first. */
   const pool = createMemo(() => {
@@ -298,47 +292,45 @@ export function DeadzonesLayer(props: Props) {
   });
   const legendCss = () => `linear-gradient(to right, ${GRADIENT.map(([at, c]) => `${rgb(c)} ${at * 100}%`).join(', ')})`;
 
-  createEffect(() => {
+  const status = createMemo<string | null>(() => {
     const n = props.points()?.length ?? 0;
     if (gradient()) {
-      props.onStatus?.(
-        fieldLoading()
-          ? `Measuring the gaps between ${n.toLocaleString()} points…`
-          : fieldFailed()
-            ? 'Couldn’t draw the gradient'
-            : loading()
-              ? `Finding your worst spot among ${n.toLocaleString()} points…`
-              : null,
-      );
-    } else if (loading()) {
-      props.onStatus?.(`Finding deadzones in ${n.toLocaleString()} points…`);
-    } else if (failed()) {
-      props.onStatus?.('Couldn’t work out the deadzones');
-    } else if (raw().length > 0 && shown().length === 0) {
-      props.onStatus?.(props.scope() === 'view' ? 'None on screen — zoom out' : 'None found');
-    } else {
-      props.onStatus?.(null);
+      return fieldLoading()
+        ? `Measuring the gaps between ${n.toLocaleString()} points…`
+        : fieldFailed()
+          ? 'Couldn’t draw the gradient'
+          : loading()
+            ? `Finding your worst spot among ${n.toLocaleString()} points…`
+            : null;
     }
+    if (loading()) return `Finding deadzones in ${n.toLocaleString()} points…`;
+    if (failed()) return 'Couldn’t work out the deadzones';
+    if (raw().length > 0 && shown().length === 0) return props.scope() === 'view' ? 'None on screen — zoom out' : 'None found';
+    return null;
   });
-  onCleanup(() => props.onStatus?.(null));
+  createEffect(status, (text) => {
+    props.onStatus?.(text);
+  });
+  onSettled(() => () => props.onStatus?.(null));
 
   // ── regions: each deadzone's own part of its gap. Above its saddle by
-  //    construction, so it never spills into a neighbour (or the ocean). ──
-  createEffect(() => {
-    const pts = props.points();
-    const hs = heads();
-    if (props.style() !== 'regions' || !pts || hs.length === 0) {
-      setRegion(null);
-      return;
-    }
-    const mine = seq;
-    computeDeadzoneRegions(
-      pts,
-      hs.map((zone) => ({ zone, levelKm: zone.saddleKm + CORE * zone.persistenceKm })),
-    )
-      .then((o) => mine === seq && setRegion(o))
-      .catch((err) => console.warn('[deadzones] regions', err));
-  });
+  //    construction, so it never spills into a neighbour (or the ocean).
+  //    The last answer stays drawn while the next is worked out, and when one fails. ──
+  const region = createDeferred<OutlineInfo | null>(
+    (last) => {
+      const pts = props.points();
+      const hs = heads();
+      if (props.style() !== 'regions' || !pts || hs.length === 0) return null;
+      return computeDeadzoneRegions(
+        pts,
+        hs.map((zone) => ({ zone, levelKm: zone.saddleKm + CORE * zone.persistenceKm })),
+      ).catch((err) => {
+        console.warn('[deadzones] regions', err);
+        return last ?? null;
+      });
+    },
+    { loadingValue: null },
+  );
 
   // ── map sources ──
   const ranked = () => props.style() === 'ranked';
@@ -489,9 +481,8 @@ export function DeadzonesLayer(props: Props) {
     const face = hit?.properties?.face;
     return typeof face === 'number' ? face : null;
   };
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
+  createEffect(readyMap, (m) => {
+    if (!m) return;
     const click = (e: maplibregl.MapMouseEvent) => {
       if (props.clicksDisabled?.()) return;
       const face = hitAt(m, e.point.x, e.point.y);
@@ -506,12 +497,12 @@ export function DeadzonesLayer(props: Props) {
       const r = m.getContainer().getBoundingClientRect();
       return hitAt(m, clientX - r.left, clientY - r.top) !== null;
     });
-    onCleanup(() => {
+    return () => {
       m.off('click', click);
       m.off('mousemove', move);
       m.getCanvas().style.cursor = '';
       props.registerHitTest?.(null);
-    });
+    };
   });
 
   function flyTo(z: Deadzone) {
@@ -648,29 +639,34 @@ function useGeoJson(id: string, data: Accessor<GeoJSON.FeatureCollection>, layer
     layerIds = [];
   };
 
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    const d = data();
-    const src = m.getSource(id) as maplibregl.GeoJSONSource | undefined;
-    if (src) src.setData(d);
-    else m.addSource(id, { type: 'geojson', data: d });
-  });
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    const specs = layers();
-    // After a style swap (projection, basemap) both effects re-run in
-    // whichever order Solid has them — the source may not be back yet
-    if (!m.getSource(id)) m.addSource(id, { type: 'geojson', data: untrack(data) });
-    ensureDotImage(m);
-    removeLayers(m);
-    for (const spec of specs) {
-      m.addLayer({ ...spec, source: id } as maplibregl.LayerSpecification);
-      layerIds.push(spec.id);
-    }
-  });
-  onCleanup(() => {
+  // One effect in two halves, as @tpg-kit/map's layers are written: the data goes to the source on
+  // every change, and the layers are made when their specs change, and again after a style swap
+  // (projection, basemap), which drops them with the source.
+  const specsNow = createMemo(layers);
+  let drawn: ReturnType<typeof layers> | null = null;
+  createEffect(
+    () => {
+      const m = map();
+      if (!m || !isReady()) return null;
+      return { m, d: data(), specs: specsNow() };
+    },
+    (next) => {
+      if (!next) return;
+      const { m, d, specs } = next;
+      const src = m.getSource(id) as maplibregl.GeoJSONSource | undefined;
+      if (src) src.setData(d);
+      else m.addSource(id, { type: 'geojson', data: d });
+      if (src && specs === drawn) return;
+      ensureDotImage(m);
+      removeLayers(m);
+      for (const spec of specs) {
+        m.addLayer({ ...spec, source: id } as maplibregl.LayerSpecification);
+        layerIds.push(spec.id);
+      }
+      drawn = specs;
+    },
+  );
+  onSettled(() => () => {
     const m = map();
     if (!m) return;
     removeLayers(m);

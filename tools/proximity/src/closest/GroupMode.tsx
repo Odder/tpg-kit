@@ -359,7 +359,7 @@ function TeamSidebarRow(props: {
       {/* Header (clickable to expand) */}
       <div
         class="flex items-center gap-2 px-2 py-1.5 cursor-pointer hover:bg-white/5"
-        onClick={props.onToggleExpanded}
+        onClick={() => props.onToggleExpanded()}
       >
         <svg
           class={`w-3 h-3 text-text-muted transition-transform flex-shrink-0 ${
