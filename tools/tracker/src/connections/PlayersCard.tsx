@@ -2,7 +2,7 @@
 // hand-picked list built with the same player import the Mystery page uses —
 // paste names or a Discord thread, or add one player from any dataset.
 
-import { createSignal, For, onCleanup, Show } from 'solid-js';
+import { createSignal, For, onSettled, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { DataSourcePicker } from '@tpg-kit/widgets';
 import { MAX_MIN_POINTS, useConnections } from './state';
@@ -56,7 +56,7 @@ function MinPoints() {
   const c = useConnections();
   const [draft, setDraft] = createSignal<string | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  onCleanup(() => clearTimeout(timer));
+  onSettled(() => () => clearTimeout(timer));
 
   const commit = (v: number) => {
     clearTimeout(timer);
@@ -161,7 +161,8 @@ function MyList() {
               <DataSourcePicker
                 onDataLoaded={(points, source, name, id) => {
                   r.addFromPicker(points, source, name, id);
-                  if (name && points.length) queueMicrotask(() => setPickerRun((n) => n + 1));
+                  // The write lands once the picker's own handler is done, so it isn't taken away from under it.
+                  if (name && points.length) setPickerRun((n) => n + 1);
                 }}
               />
             )}

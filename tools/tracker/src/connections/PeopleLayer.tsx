@@ -4,8 +4,8 @@
 // instant even with ~60k points — re-uploading the GeoJSON took ~250 ms a go.
 
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, createMemo, onCleanup } from 'solid-js';
-import { useMapContext } from '@tpg-kit/map';
+import { createEffect, createMemo, onSettled } from 'solid-js';
+import { createLayerPlace, useMapContext } from '@tpg-kit/map';
 import type { People } from '@tpg-kit/connections';
 
 interface Props {
@@ -41,6 +41,8 @@ function byPerson<T extends string | number>(values: ArrayLike<T>, fallback: T):
 
 export function PeopleLayer(props: Props) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the map's layers: its layer goes there.
+  const place = createLayerPlace();
   const sourceId = () => `${props.id}-source`;
   const layerId = () => `${props.id}-layer`;
 
@@ -59,59 +61,58 @@ export function PeopleLayer(props: Props) {
 
   let uploaded: GeoJSON.FeatureCollection | null = null;
 
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    const fc = data();
-    let src = m.getSource(sourceId()) as maplibregl.GeoJSONSource | undefined;
-    if (!src) {
-      m.addSource(sourceId(), { type: 'geojson', data: fc });
-      uploaded = fc;
-      m.addLayer({
-        id: layerId(),
-        type: 'circle',
-        source: sourceId(),
-        paint: { 'circle-radius': props.radius, 'circle-color': '#9a9aa6', 'circle-opacity': 0 },
-      });
-      m.on('click', layerId(), onClick);
-      m.on('mouseenter', layerId(), onEnter);
-      m.on('mouseleave', layerId(), onLeave);
-      src = m.getSource(sourceId()) as maplibregl.GeoJSONSource;
-    } else if (uploaded !== fc) {
-      src.setData(fc);
-      uploaded = fc;
-    }
-  });
+  // One effect in two halves, as @tpg-kit/map's layers are written: the first reads the map and the
+  // props, the second makes the source and the layer when they aren't there, uploads the points when
+  // they're other ones, and paints. The teardown is below.
+  createEffect(
+    () => {
+      const m = map();
+      if (!m || !isReady()) return null;
+      return { m, source: sourceId(), layer: layerId(), fc: data(), color: props.color, alpha: props.alpha, front: props.front, radius: props.radius };
+    },
+    (next) => {
+      if (!next) return;
+      const { m, source, layer, fc, color, alpha, front, radius: r } = next;
+      const src = m.getSource(source) as maplibregl.GeoJSONSource | undefined;
+      if (!src) {
+        m.addSource(source, { type: 'geojson', data: fc });
+        uploaded = fc;
+        place.add(m, {
+          id: layer,
+          type: 'circle',
+          source,
+          paint: { 'circle-radius': r, 'circle-color': '#9a9aa6', 'circle-opacity': 0 },
+        });
+        m.on('click', layer, onClick);
+        m.on('mouseenter', layer, onEnter);
+        m.on('mouseleave', layer, onLeave);
+      } else if (uploaded !== fc) {
+        src.setData(fc);
+        uploaded = fc;
+      }
 
-  // Paint: cheap, re-evaluated on the GPU side.
-  createEffect(() => {
-    const m = map();
-    const color = props.color,
-      alpha = props.alpha,
-      front = props.front;
-    if (!m || !isReady() || !color || !alpha) return;
-    data(); // re-apply after a re-upload / style reload
-    if (!m.getLayer(layerId())) return;
-    const r = props.radius;
-    m.setPaintProperty(layerId(), 'circle-color', byPerson(color, '#9a9aa6'));
-    m.setPaintProperty(
-      layerId(),
-      'circle-opacity',
-      byPerson(
-        Array.from(alpha, (a) => Math.round(a * 100) / 100),
+      // Paint: cheap, re-evaluated on the GPU side, and applied again after a re-upload or a style reload.
+      if (!color || !alpha || !m.getLayer(layer)) return;
+      m.setPaintProperty(layer, 'circle-color', byPerson(color, '#9a9aa6'));
+      m.setPaintProperty(
+        layer,
+        'circle-opacity',
+        byPerson(
+          Array.from(alpha, (a) => Math.round(a * 100) / 100),
+          0,
+        ),
+      );
+      // People the story is about are drawn a little bigger.
+      const bump = byPerson(
+        Array.from(alpha, (_, p) => (front?.has(p) ? 1.5 : 0)),
         0,
-      ),
-    );
-    // People the story is about are drawn a little bigger.
-    const bump = byPerson(
-      Array.from(alpha, (_, p) => (front?.has(p) ? 1.5 : 0)),
-      0,
-    );
-    const at = (base: number) => (typeof bump === 'number' ? base : (['+', base, bump] as Expr));
-    m.setPaintProperty(layerId(), 'circle-radius', ['interpolate', ['linear'], ['zoom'], 0, at(r), 8, at(r), 12, at(r + 2), 16, at(r + 4)] as Expr);
-    const rank = Array.from(alpha, (a, p) => (front?.has(p) ? 2 : a >= 0.9 ? 1 : 0));
-    m.setLayoutProperty(layerId(), 'circle-sort-key', byPerson(rank, 0));
-  });
+      );
+      const at = (base: number) => (typeof bump === 'number' ? base : (['+', base, bump] as Expr));
+      m.setPaintProperty(layer, 'circle-radius', ['interpolate', ['linear'], ['zoom'], 0, at(r), 8, at(r), 12, at(r + 2), 16, at(r + 4)] as Expr);
+      const rank = Array.from(alpha, (a, p) => (front?.has(p) ? 2 : a >= 0.9 ? 1 : 0));
+      m.setLayoutProperty(layer, 'circle-sort-key', byPerson(rank, 0));
+    },
+  );
 
   function onClick(e: maplibregl.MapLayerMouseEvent) {
     const alpha = props.alpha;
@@ -128,7 +129,7 @@ export function PeopleLayer(props: Props) {
     if (m) m.getCanvas().style.cursor = '';
   };
 
-  onCleanup(() => {
+  onSettled(() => () => {
     const m = map();
     if (!m) return;
     m.off('click', layerId(), onClick);
@@ -138,5 +139,5 @@ export function PeopleLayer(props: Props) {
     if (m.getSource(sourceId())) m.removeSource(sourceId());
   });
 
-  return null;
+  return place.mark;
 }

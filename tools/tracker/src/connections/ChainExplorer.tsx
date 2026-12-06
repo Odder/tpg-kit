@@ -3,7 +3,7 @@
 // still one link. Per hop: who could stand there and how many chains run
 // through them (pin to narrow); below, the chains themselves, a page at a time.
 
-import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { useConnections } from './state';
 import { formatCount } from './format';
@@ -13,11 +13,13 @@ const CHIPS = 6;
 
 export function ChainExplorer() {
   const c = useConnections();
-  const [page, setPage] = createSignal(0);
-  // Follow the chain on show — stepping through chains above moves the list too.
-  createEffect(on(c.chainRank, (r) => setPage(Math.floor(r / PAGE))));
-  const [expanded, setExpanded] = createSignal<ReadonlySet<number>>(new Set());
-  createEffect(on(c.space, () => setExpanded(new Set<number>())));
+  // Follow the chain on show — stepping through chains above moves the list too. The pager below sets it in between.
+  const [page, setPage] = createSignal(() => Math.floor(c.chainRank() / PAGE));
+  // Folded again for each new set of chains.
+  const [expanded, setExpanded] = createSignal<ReadonlySet<number>>(() => {
+    c.space();
+    return new Set<number>();
+  });
 
   const count = () => c.space()?.count ?? 0;
   const pages = () => Math.ceil(count() / PAGE);

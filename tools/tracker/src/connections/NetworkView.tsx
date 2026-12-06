@@ -6,7 +6,7 @@
 // Canvas 2D, drawn by hand: a few thousand nodes and tens of thousands of
 // links redraw in a few milliseconds, which SVG can't do.
 
-import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, onSettled, Show } from 'solid-js';
 import { forceSimulation, forceLink, forceManyBody, forceX, forceY, type Simulation, type SimulationNodeDatum } from 'd3-force';
 import { useConnections } from './state';
 import { createPaint, CHAIN_COLOR } from './paint';
@@ -48,22 +48,26 @@ export function NetworkView() {
   let dirty = true;
 
   // ─── Layout ───
+  // The graph to lay out, with the handles of the people it numbers (a graph is only ever on show
+  // for the people now in play).
   const graphData = createMemo(() => {
     const b = c.graph();
     if (!b) return null;
     const keep: number[] = [];
     for (let v = 0; v < b.label.length; v++) if (b.sizes[b.label[v]] > 1) keep.push(v);
-    return { b, keep };
+    return { b, keep, keys: c.people()?.keys ?? [] };
   });
 
+  // The simulation and the canvas are outside Solid: the effects here hand them what changed, and
+  // the frame loop below draws from what Solid shows at that moment.
   createEffect(
-    on(graphData, (data) => {
+    () => graphData(),
+    (data) => {
       sim?.stop();
       if (!data) return;
-      const { b, keep } = data;
+      const { b, keep, keys } = data;
       // Reuse positions from the previous layout so a new radius morphs rather
       // than starts over. Keyed by handle: a new minimum renumbers everyone.
-      const keys = c.people()?.keys ?? [];
       const prev = new Map(nodes.map((n) => [layoutKeys[n.p], n]));
       layoutKeys = keys;
       nodes = keep.map((p) => {
@@ -91,7 +95,7 @@ export function NetworkView() {
       links = raw.map((l) => ({ s: l.source as Node, t: l.target as Node }));
       follow = true;
       dirty = true;
-    }),
+    },
   );
 
   // ─── Rendering ───
@@ -243,9 +247,16 @@ export function NetworkView() {
 
   // Repaint whenever what's highlighted changes.
   createEffect(
-    on([paint, () => c.chain(), () => c.space(), () => c.hovered(), hover], () => {
+    () => {
+      paint();
+      c.chain();
+      c.space();
+      c.hovered();
+      hover();
+    },
+    () => {
       dirty = true;
-    }),
+    },
   );
 
   // Zoom to whatever the story is about, once the layout has a shape.
@@ -257,35 +268,36 @@ export function NetworkView() {
     }
   };
   createEffect(
-    on(
-      () => c.chain(),
-      (ch) => {
-        if (ch) focusOn(ch);
-      },
-      { defer: true },
-    ),
+    () => c.chain(),
+    (ch) => {
+      if (ch) focusOn(ch);
+    },
+    { defer: true },
   );
   createEffect(
-    on(
-      () => (c.view() === 'islands' ? c.spotlight() : null),
-      (k) => {
-        const b = c.graph();
-        if (k === null || !b) return;
-        const m: number[] = [];
-        for (let v = 0; v < b.label.length; v++) if (b.label[v] === k) m.push(v);
-        focusOn(m);
-      },
-      { defer: true },
-    ),
+    () => {
+      const k = c.view() === 'islands' ? c.spotlight() : null;
+      const b = c.graph();
+      if (k === null || !b) return null;
+      const m: number[] = [];
+      for (let v = 0; v < b.label.length; v++) if (b.label[v] === k) m.push(v);
+      return m;
+    },
+    (members) => {
+      if (members) focusOn(members);
+    },
+    { defer: true },
   );
   createEffect(
-    on(
-      c.connector,
-      (sel) => {
-        if (sel !== null) focusOn([sel, ...c.stranded()]);
-      },
-      { defer: true },
-    ),
+    () => {
+      const sel = c.connector();
+      return { sel, around: sel === null ? [] : [sel, ...c.stranded()] };
+    },
+    (next, before) => {
+      // For a connector just taken out: not again when only who it strands was worked out anew.
+      if (next.sel !== null && next.sel !== before?.sel) focusOn(next.around);
+    },
+    { defer: true },
   );
 
   // ─── Interaction ───
@@ -345,7 +357,7 @@ export function NetworkView() {
     dirty = true;
   }
 
-  onMount(() => {
+  onSettled(() => {
     const resize = () => {
       dpr = window.devicePixelRatio || 1;
       width = wrap.clientWidth;
@@ -362,12 +374,12 @@ export function NetworkView() {
     resize();
     canvas.addEventListener('wheel', onWheel, { passive: false });
     frame = requestAnimationFrame(loop);
-    onCleanup(() => {
+    return () => {
       ro.disconnect();
       canvas.removeEventListener('wheel', onWheel);
       cancelAnimationFrame(frame);
       sim?.stop();
-    });
+    };
   });
 
   return (

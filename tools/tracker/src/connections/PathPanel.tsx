@@ -2,7 +2,7 @@
 // who crossed paths between them — or pick one and see their ripple through
 // the community.
 
-import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js';
+import { createDeferred, createMemo, createSignal, For, Show } from 'solid-js';
 import { Card, FlagText } from '@tpg-kit/ui';
 import { identifyLocation } from '@tpg-kit/import';
 import { useConnections, type Hop } from './state';
@@ -309,14 +309,27 @@ function Chain() {
 
 function HopDetail(props: { hop: Hop | undefined }) {
   const c = useConnections();
-  const [place, setPlace] = createSignal<string | null>(null);
-  createEffect(on(() => props.hop, hop => {
-    setPlace(null);
-    if (!hop) return;
-    void identifyLocation(hop.at[0].lat, hop.at[0].lng).then(info => {
-      if (props.hop === hop) setPlace(info?.formatted ?? null);
-    });
-  }));
+  // Where they met, by name. It fills in after the rest of the hop, so the request never waits at a
+  // boundary, and its answer says which hop it names: a new hop shows no name until its own is in.
+  // A lookup that fails reads as no name (the line stays as it is without one), with a warning.
+  const named = createDeferred<{ hop: Hop | undefined; name: string | null }>(
+    () => {
+      const hop = props.hop;
+      if (!hop) return { hop, name: null };
+      return identifyLocation(hop.at[0].lat, hop.at[0].lng).then(
+        info => ({ hop, name: info?.formatted ?? null }),
+        err => {
+          console.warn('[connections] naming a meeting place failed', err);
+          return { hop, name: null };
+        },
+      );
+    },
+    { loadingValue: { hop: undefined, name: null } },
+  );
+  const place = () => {
+    const n = named();
+    return n.hop === props.hop ? n.name : null;
+  };
 
   return (
     <div class="pb-3 pt-0.5 text-[11px] text-text-muted leading-relaxed">
@@ -335,8 +348,12 @@ function HopDetail(props: { hop: Hop | undefined }) {
               <span>
                 {hop().meters < 1 ? 'same spot' : `${formatMeters(hop().meters)} apart`}
                 <Show when={place()}>
-                  {' · '}
-                  <FlagText text={place()!} />
+                  {name => (
+                    <>
+                      {' · '}
+                      <FlagText text={name()} />
+                    </>
+                  )}
                 </Show>
               </span>
             </button>

@@ -1,7 +1,7 @@
 // The map workspace: every guess, coloured by whatever the tab is about —
 // islands, someone's ripple, a chain, or who a connector holds together.
 
-import { createEffect, createMemo, createSignal, on, Show } from 'solid-js';
+import { createMemo, Show } from 'solid-js';
 import { Map as MapComponent, BatchedCircleLayer, type CircleGroup } from '@tpg-kit/map';
 import { mapTheme } from '@tpg-kit/shell/settings';
 import type { Coordinate, Point } from '@tpg-kit/geo';
@@ -11,6 +11,18 @@ import { ChainLayer } from './ChainLayer';
 import { PeopleLayer } from './PeopleLayer';
 
 type Camera = { bounds: [Coordinate, Coordinate] } | { fly: { center: Coordinate; zoom: number } };
+/** The camera, and what it was last made from. */
+interface Looked {
+  camera: Camera | null;
+  stops: Coordinate[];
+  from: number | null;
+  to: number | null;
+  points: Point[][];
+  spotlight: number | null;
+  view: string;
+  connector: number | null;
+  flyTo: { center: Coordinate; zoom: number } | null;
+}
 
 /**
  * Frame a set of points. Longitudes are wrapped to the tightest arc that holds
@@ -75,59 +87,49 @@ export function ConnectionsMap() {
   const stops = createMemo<Coordinate[]>(() => (c.hops() ?? []).map((h) => ({ lat: (h.at[0].lat + h.at[1].lat) / 2, lng: (h.at[0].lng + h.at[1].lng) / 2 })));
 
   // ─── Camera ───
-  const [camera, setCamera] = createSignal<Camera | null>(null);
+  // Where the map looks: at whatever moved last. Each of these moves it when it changes, and only
+  // then, so the memo keeps what it last saw of each beside the camera it made. A new camera is a
+  // new object every time, which is what makes the map fly again to a place it has been.
   const pointsOf = (people: Iterable<number>) => {
     const out: Coordinate[] = [];
     for (const v of people) out.push(...(points()[v] ?? []));
     return out;
   };
-  const go = (cam: Camera | null) => {
-    if (cam) setCamera(cam);
-  };
-
-  createEffect(
-    on(stops, (s) => {
-      if (s.length) go(frame(s));
-    }),
-  );
-  createEffect(
-    on([c.from, c.to, points], ([f, t]) => {
-      if (f !== null && t === null) go(frame(pointsOf([f])));
-    }),
-  );
-  createEffect(
-    on(
-      [c.spotlight, () => c.view()],
-      ([k, view]) => {
-        const b = c.graph();
-        if (view !== 'islands' || k === null || !b) return;
+  const looked = createMemo((seen: Looked | undefined): Looked => {
+    const now = {
+      stops: stops(),
+      from: c.from(),
+      to: c.to(),
+      points: points(),
+      spotlight: c.spotlight(),
+      view: c.view(),
+      connector: c.connector(),
+      flyTo: c.flyTo(),
+    };
+    let camera = seen?.camera ?? null;
+    const go = (next: Camera | null) => {
+      if (next) camera = next;
+    };
+    // The chain's meeting spots, and one player's submissions: as the map opens, too.
+    if (now.stops !== seen?.stops && now.stops.length) go(frame(now.stops));
+    if ((!seen || now.from !== seen.from || now.to !== seen.to || now.points !== seen.points) && now.from !== null && now.to === null) {
+      go(frame(pointsOf([now.from])));
+    }
+    // An island picked out, a connector taken out, a meeting place asked for: only once the map is open.
+    if (seen && (now.spotlight !== seen.spotlight || now.view !== seen.view)) {
+      const b = c.graph();
+      if (now.view === 'islands' && now.spotlight !== null && b) {
         const members: number[] = [];
-        for (let v = 0; v < b.label.length; v++) if (b.label[v] === k) members.push(v);
+        for (let v = 0; v < b.label.length; v++) if (b.label[v] === now.spotlight) members.push(v);
         go(frame(pointsOf(members)));
-      },
-      { defer: true },
-    ),
-  );
-  createEffect(
-    on(
-      c.connector,
-      (sel) => {
-        if (sel !== null) go(frame(pointsOf([sel, ...c.stranded()])));
-      },
-      { defer: true },
-    ),
-  );
-  createEffect(
-    on(
-      c.flyTo,
-      (f) => {
-        if (f) go({ fly: f });
-      },
-      { defer: true },
-    ),
-  );
+      }
+    }
+    if (seen && now.connector !== seen.connector && now.connector !== null) go(frame(pointsOf([now.connector, ...c.stranded()])));
+    if (seen && now.flyTo !== seen.flyTo && now.flyTo) go({ fly: now.flyTo });
+    return { ...now, camera };
+  });
+  const cam = createMemo(() => looked().camera);
 
-  const cam = camera;
   return (
     <MapComponent
       flyToBounds={(() => {

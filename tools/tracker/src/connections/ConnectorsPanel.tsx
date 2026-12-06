@@ -31,15 +31,17 @@ export function ConnectorsPanel() {
         </p>
         <div class="mt-2 text-[11px] text-text-muted">
           <Show
-            when={progress()?.phase === 'ranking'}
+            when={progress()?.phase === 'ranking' ? progress() : null}
             fallback={<span class="animate-pulse">Counting who sits on whose chains…</span>}
           >
-            <Show
-              when={progress()!.done}
-              fallback={<span class="animate-pulse">Re-measured {progress()!.evaluated} players so far…</span>}
-            >
-              Exact — only {progress()!.evaluated} of {progress()!.candidates.toLocaleString()} could have made the top {CONNECTOR_TOP}, so those were all I had to re-measure.
-            </Show>
+            {ranking => (
+              <Show
+                when={ranking().done}
+                fallback={<span class="animate-pulse">Re-measured {ranking().evaluated} players so far…</span>}
+              >
+                Exact — only {ranking().evaluated} of {ranking().candidates.toLocaleString()} could have made the top {CONNECTOR_TOP}, so those were all I had to re-measure.
+              </Show>
+            )}
           </Show>
         </div>
       </Card>
