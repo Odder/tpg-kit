@@ -9,7 +9,7 @@
 // sign-in: signed out, signed in without the servers scope, and with them, and its login click.
 import { describe, expect, it, vi } from 'vitest';
 import { pinDefaultLocale } from '../../../packages/explorer/src/golden.test-utils';
-import { fromGoldens, type Goldens, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
+import { fromGoldens, type Goldens, goldenRecorder, RECORDED_WITH_ROUTER, RUNS, recording } from '../../../tooling/vitest/equiv.test-utils';
 import goldenFile from './__fixtures__/settings-goldens.json';
 import { equivalence, onTheTestSite, portKit } from './equivalence.test-utils';
 import { cases } from './settings.cases.test-utils';
@@ -49,5 +49,9 @@ describe.skipIf(recording())('what the goldens hold', () => {
   });
 });
 
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/settings-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/settings-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH_ROUTER,
+});
 equivalence(goldens, all, recorder);

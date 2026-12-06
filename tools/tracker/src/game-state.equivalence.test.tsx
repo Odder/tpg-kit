@@ -9,7 +9,7 @@
 // standard's EXAMPLES, with synthetic people (D24), and documents pasted by the cases.
 import { describe, expect, it, vi } from 'vitest';
 import { pinDefaultLocale } from '../../../packages/explorer/src/golden.test-utils';
-import { fromGoldens, type Goldens, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
+import { fromGoldens, type Goldens, goldenRecorder, RECORDED_WITH_ROUTER, RUNS, recording } from '../../../tooling/vitest/equiv.test-utils';
 import goldenFile from './__fixtures__/game-state-goldens.json';
 import { equivalence, onTheTestSite, portKit } from './equivalence.test-utils';
 import { cases } from './game-state.cases.test-utils';
@@ -41,5 +41,9 @@ describe.skipIf(recording())('what the goldens hold', () => {
   });
 });
 
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/game-state-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/game-state-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH_ROUTER,
+});
 equivalence(goldens, all, recorder);

@@ -67,6 +67,11 @@ The pages keep no stored keys of their own: the Game State sidebar's and cards' 
   window).
 - `tile-client.test.ts`: the client claims `tpgexplorer://` on its first call, not when its
   module loads, and a second evaluation of the module (a dev server's hot reload) loads.
+- `layers.test.tsx`: the four layers that call MapLibre themselves (the Explorer's `SubmissionLayer`
+  and `HighlightLayer`, Connections' `PeopleLayer` and `ChainLayer`) stand where they are written
+  among `@tpg-kit/map`'s layers, through its `createLayerPlace`: one that arrives late goes under
+  the layers written after it, and a layer written before it goes under it. On the pages every layer
+  arrives in the written order, so the goldens show no placing; this test makes them arrive out of it.
 
 The data is synthetic (D24, D60): tracker indexes from `@tpg-kit/explorer`'s golden generator
 (players `player-<letters>`, games "Game <LETTERS>") and one of made-up handles for the alias scan,
@@ -81,7 +86,7 @@ redirects, route names, nav, flags and Storage tab rules; `src/routes.test.ts` o
 ### Known limits
 
 - **On a mock site the trackers are the mock's.** Settings reads the trackers sheet as soon as it
-  opens (`TrackerSettings.tsx`'s `onMount` → `loadFacets`), and Import reads it and every map. Both
+  opens (`TrackerSettings.tsx`'s `onSettled` → `loadFacets`), and Import reads it and every map. Both
   go through the site's fetch (`siteFetch()`), so on Cellery's dev server (the mock backend) they reach
   only the mock's network: its synthetic trackers sheet, served at the site's sheet URL, and its My Maps
   maps, which hold the mock's cast (`player-a` to `player-f`). Only that sheet is the mock's: another

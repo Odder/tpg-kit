@@ -65,7 +65,7 @@ describe('the keys', () => {
     expect(src('connections/IslandsPanel.tsx')).toContain('storageKey="connections-loners"');
     expect(src('connections/LongestPanel.tsx')).toContain('storageKey="connections-centre"');
     const ui = (f: string) => readFileSync(join(SRC, '../../../ui/ui/src', f), 'utf8');
-    expect(ui('CollapsibleSidebar.tsx')).toContain('uiStorage.setItem(`tpg_sidebar_${props.storageKey}`, String(collapsed()))');
+    expect(ui('CollapsibleSidebar.tsx')).toContain('uiStorage.setItem(`tpg_sidebar_${storageKey}`, String(isCollapsed))');
     expect(ui('Card.tsx')).toContain("const COLLAPSE_STORAGE_PREFIX = 'tpg_collapse_';");
   });
 

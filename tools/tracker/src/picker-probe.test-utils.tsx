@@ -4,7 +4,7 @@
 // over) and keeps its onDataLoaded, so a case can load a player through it as a person does. The
 // picker itself is @tpg-kit/widgets', with goldens of its own in ui/widgets (its datasources
 // goldens); what matters here is what My list does with the player it hands over.
-import { onCleanup, splitProps } from 'solid-js';
+import { omit, onSettled } from 'solid-js';
 
 type OnData = (points: { lat: number; lng: number }[], source: string, name: string, id?: string) => void;
 
@@ -23,11 +23,11 @@ export function pickerLoads(points: { lat: number; lng: number }[], source: stri
 }
 
 export function DataSourcePicker(props: { onDataLoaded: OnData; [prop: string]: unknown }) {
-  const [own, rest] = splitProps(props, ['onDataLoaded']);
+  const rest = omit(props, 'onDataLoaded');
   const mount = ++pickerProbe.mounts;
-  const handOver: OnData = (...args) => own.onDataLoaded(...args);
+  const handOver: OnData = (...args) => props.onDataLoaded(...args);
   pickerProbe.onDataLoaded = handOver;
-  onCleanup(() => {
+  onSettled(() => () => {
     if (pickerProbe.onDataLoaded === handOver) pickerProbe.onDataLoaded = null;
   });
   return <div data-probe="DataSourcePicker" data-mount={String(mount)} data-props={JSON.stringify(rest)} />;

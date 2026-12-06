@@ -102,14 +102,16 @@ export interface World {
   setProgress: (p: ImportProgress | null) => void;
   finishImport: (outcome: { ok: true; index: PlayerIndex; meta: ImportMeta } | { ok: false; message: string }) => void;
   letPlacesIn: () => void;
-  // internal
+  // internal. A selection and the aliases change from the value they have now, as the shell's store
+  // changes them (its setter's own value: an accessor shows a write only at Solid's next flush, so two
+  // changes in one tick, "Merge all", would lose the first).
   excludedServers: () => Set<string>;
   excludedGames: () => Set<string>;
   excludedOfficial: () => Set<string>;
-  setExcludedServers: (s: Set<string>) => void;
-  setExcludedGames: (s: Set<string>) => void;
-  setExcludedOfficial: (s: Set<string>) => void;
-  setAliases: (a: AliasMap) => void;
+  changeExcludedServers: (change: (now: Set<string>) => Set<string>) => void;
+  changeExcludedGames: (change: (now: Set<string>) => Set<string>) => void;
+  changeExcludedOfficial: (change: (now: Set<string>) => Set<string>) => void;
+  changeAliases: (change: (now: AliasMap) => AliasMap) => void;
   setIndex: (i: PlayerIndex | null) => void;
   setMeta: (m: ImportMeta | null) => void;
   setImporting: (b: boolean) => void;
@@ -190,23 +192,29 @@ const toggled = (set: Set<string>, value: string) => {
 };
 export function toggleServer(value: string): void {
   w().log(`toggleServer ${value}`);
-  w().setExcludedServers(toggled(w().excludedServers(), value));
+  w().changeExcludedServers((now) => toggled(now, value));
 }
 export function toggleGame(value: string): void {
   w().log(`toggleGame ${value}`);
-  w().setExcludedGames(toggled(w().excludedGames(), value));
+  w().changeExcludedGames((now) => toggled(now, value));
 }
 export function setAllServers(enabled: boolean): void {
   w().log(`setAllServers ${enabled}`);
-  const next = new Set(w().excludedServers());
-  for (const f of scopedServerFacets()) enabled ? next.delete(f.value) : next.add(f.value);
-  w().setExcludedServers(next);
+  const scoped = scopedServerFacets();
+  w().changeExcludedServers((now) => {
+    const next = new Set(now);
+    for (const f of scoped) enabled ? next.delete(f.value) : next.add(f.value);
+    return next;
+  });
 }
 export function setAllGames(enabled: boolean): void {
   w().log(`setAllGames ${enabled}`);
-  const next = new Set(w().excludedGames());
-  for (const f of visibleGameFacets()) enabled ? next.delete(f.value) : next.add(f.value);
-  w().setExcludedGames(next);
+  const visible = visibleGameFacets();
+  w().changeExcludedGames((now) => {
+    const next = new Set(now);
+    for (const f of visible) enabled ? next.delete(f.value) : next.add(f.value);
+    return next;
+  });
 }
 const sheetRows = () => (w().facets() ? (w().setup.sheet ?? SHEET) : []);
 export function visibleGameFacets(): Facet[] {
@@ -219,11 +227,12 @@ export const trackerOfficialGames = () => w().official();
 export const isOfficialGameEnabled = (name: string) => !w().excludedOfficial().has(name);
 export function toggleOfficialGame(name: string): void {
   w().log(`toggleOfficialGame ${name}`);
-  w().setExcludedOfficial(toggled(w().excludedOfficial(), name));
+  w().changeExcludedOfficial((now) => toggled(now, name));
 }
 export function setAllOfficialGames(enabled: boolean): void {
   w().log(`setAllOfficialGames ${enabled}`);
-  w().setExcludedOfficial(enabled ? new Set() : new Set((w().official() ?? []).map((g) => g.name)));
+  const all = (w().official() ?? []).map((g) => g.name);
+  w().changeExcludedOfficial(() => (enabled ? new Set() : new Set(all)));
 }
 export const officialSelectedCount = () => (w().official() ?? []).filter((g) => isOfficialGameEnabled(g.name)).length;
 
@@ -254,17 +263,17 @@ export async function clearTrackerData(): Promise<void> {
   const world = w();
   world.log('clearTrackerData');
   world.setIndex(null);
-  world.setAliases({});
+  world.changeAliases(() => ({}));
   world.setMeta(null);
   world.setProgress(null);
 }
 export async function removeTrackerAlias(canonical: string, alias: string): Promise<void> {
   w().log(`removeTrackerAlias ${canonical} ${alias}`);
-  w().setAliases(removeAlias(w().aliases(), canonical, alias));
+  w().changeAliases((now) => removeAlias(now, canonical, alias));
 }
 export async function removeTrackerGroup(canonical: string): Promise<void> {
   w().log(`removeTrackerGroup ${canonical}`);
-  w().setAliases(removeGroup(w().aliases(), canonical));
+  w().changeAliases((now) => removeGroup(now, canonical));
 }
 export function detectTrackerAliases(): AliasSuggestion[] {
   w().log('detectTrackerAliases');
@@ -273,9 +282,11 @@ export function detectTrackerAliases(): AliasSuggestion[] {
 }
 export async function applyAliasSuggestion(canonical: string, memberHandles: string[]): Promise<void> {
   w().log(`applyAliasSuggestion ${canonical} ${memberHandles.join(',')}`);
-  let map = w().aliases();
-  for (const m of memberHandles) if (m !== canonical) map = addAlias(map, canonical, m);
-  w().setAliases(map);
+  w().changeAliases((now) => {
+    let map = now;
+    for (const m of memberHandles) if (m !== canonical) map = addAlias(map, canonical, m);
+    return map;
+  });
 }
 export function searchTracker(query: string, limit = 30): SearchResult {
   const idx = w().index();
@@ -514,10 +525,10 @@ export function install(setup: Setup, log: Log): { world: World; restore: () => 
     excludedServers,
     excludedGames,
     excludedOfficial,
-    setExcludedServers,
-    setExcludedGames,
-    setExcludedOfficial,
-    setAliases,
+    changeExcludedServers: (change) => void setExcludedServers((now) => change(now)),
+    changeExcludedGames: (change) => void setExcludedGames((now) => change(now)),
+    changeExcludedOfficial: (change) => void setExcludedOfficial((now) => change(now)),
+    changeAliases: (change) => void setAliases((now) => change(now)),
     setIndex,
     setMeta,
     setImporting,

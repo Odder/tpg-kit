@@ -3,7 +3,16 @@
 // the site's modules itself (vi.mock is hoisted only in the test file; tracker.mocks.test-utils.ts
 // lists them), loads its page once the default locale is pinned, and calls `equivalence` with them.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { expectSource, firstDifference, fromGoldens, type GoldenRecorder, type Goldens, play, recording } from '../../../tooling/vitest/equiv.test-utils';
+import {
+  expectSource,
+  firstDifference,
+  fromGoldens,
+  type GoldenRecorder,
+  type Goldens,
+  play,
+  RECORDED_VERSIONS_WITH_ROUTER,
+  recording,
+} from '../../../tooling/vitest/equiv.test-utils';
 import { CLOCK, grouped, type Kit } from './cases.test-utils';
 import type { Case } from '../../../tooling/vitest/equiv.test-utils';
 import { installTestSite, PROXIMITY, portFrame } from './tracker.site.test-utils';
@@ -41,14 +50,7 @@ export function equivalence(goldens: Goldens, all: Case[], recorder: GoldenRecor
   describe.skipIf(recording())('the goldens', () => {
     it('carry their source and the versions they were recorded with', () => {
       expectSource(goldens.source);
-      expect(goldens.recordedWith).toEqual({
-        'solid-js': '1.9.20',
-        jsdom: '31.0.1',
-        'vite-plugin-solid': '2.11.17',
-        vitest: '5.1.2',
-        'babel-preset-solid': '1.9.19',
-        '@solidjs/router': '1.0.3',
-      });
+      expect(goldens.recordedWith).toEqual(RECORDED_VERSIONS_WITH_ROUTER);
     });
 
     it('hold one recording per case, no more and no fewer', () => {

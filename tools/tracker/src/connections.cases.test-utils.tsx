@@ -19,6 +19,7 @@
 // no Worker; connections.worker.test.ts has the Worker's round trip).
 import { createHash } from 'node:crypto';
 import { buildIndex, type ImportRow } from '@tpg-kit/tracker';
+import { flush } from 'solid-js';
 import { $, type Case, click, key, type Log, type Step, typeInto } from '../../../tooling/vitest/equiv.test-utils';
 import { mouse } from '../../../ui/map/src/fake-maplibre.test-utils';
 import { button, find, type Kit, logLocation, logTitle, now, pageCase, step, titled } from './cases.test-utils';
@@ -262,12 +263,19 @@ const at = (query = '') => `/tracker/connections${query}`;
 const pickers = () => [...document.querySelectorAll<HTMLInputElement>('input[placeholder="Search a player…"]')];
 /** The dropdown's row with this label (a div.group with a div.text-sm holding it). */
 const row = (label: string) => find('div.group div.text-sm', label).closest('div.group') as HTMLElement;
+/**
+ * Two things a person does one after the other are two events, and Solid shows the first's writes
+ * at its flush between them: a step that sends two flushes there too, or the second would find the
+ * page as it was before the first.
+ */
+const then = flush;
 /** Type into the (first or only) empty end's search, then take the row with this label. */
 const choose = (end: 'from' | 'to', typed: string, label: string): Step[] => [
   now(`${end}: type "${typed}"`, () => {
     const all = pickers();
     const input = end === 'to' && all.length === 2 ? all[1] : all[0];
     click(input);
+    then();
     typeInto(input, typed);
   }),
   step(`${end}: take ${label}`, () => click(row(label))),
@@ -415,6 +423,7 @@ export function cases(k: Kit): Case[] {
     step('Surprise me again', () => click(button('Surprise me'))),
     step('clear both ends', () => {
       click(document.querySelectorAll('button[title="Clear"]')[1]!);
+      then();
       click(document.querySelectorAll('button[title="Clear"]')[0]!);
     }),
     logLocation(),
@@ -431,6 +440,7 @@ export function cases(k: Kit): Case[] {
     now('type it', () => {
       const input = pickers()[0];
       click(input);
+      then();
       typeInto(input, 'plaeyr-q');
     }),
     now('nobody at all', () => typeInto(pickers()[0], 'zzqq')),
@@ -496,6 +506,7 @@ export function cases(k: Kit): Case[] {
     step('one more point', () => click(document.querySelector('button[aria-label="More points"]'))),
     step('two fewer', () => {
       click(document.querySelector('button[aria-label="Fewer points"]'));
+      then();
       click(document.querySelector('button[aria-label="Fewer points"]'));
     }),
     now('type 5: not yet', () => typeInto($('input[type="number"]'), '5')),
@@ -503,11 +514,13 @@ export function cases(k: Kit): Case[] {
     step('1000, with Enter', () => {
       const input = $('input[type="number"]') as HTMLInputElement;
       typeInto(input, '1000');
+      then();
       key(input, 'Enter');
     }),
     step('10 again, then away', () => {
       const input = $('input[type="number"]') as HTMLInputElement;
       typeInto(input, '10');
+      then();
       input.dispatchEvent(new FocusEvent('blur'));
     }),
     logLocation(),
