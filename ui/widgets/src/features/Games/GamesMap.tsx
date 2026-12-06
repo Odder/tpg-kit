@@ -138,20 +138,16 @@ export function GamesMap(props: GamesMapProps) {
         <Show when={props.field && props.field.length > 0}>
           <BatchedCircleLayer id="games-field" groups={groups()} minPixelRadius={5} opacity={0.92} onContextMenu={(point) => onPinContextMenu(point)} />
         </Show>
-        {/* Under a <Show> like its neighbours, so the arcs are made in their turn, after the field's
-            layer and before the target's: the map stacks its layers in the order they're added. */}
-        <Show when={arcs().length > 0}>
-          {arcs().map((f) => (
-            <ArcLayer
-              id={`games-arc-${f.place}-${f.coord.lat.toFixed(3)}`}
-              start={f.coord}
-              end={props.target!}
-              color={PLACE_COLORS[f.place] ?? FIELD_COLOR}
-              width={1.5}
-              opacity={0.5}
-            />
-          ))}
-        </Show>
+        {arcs().map((f) => (
+          <ArcLayer
+            id={`games-arc-${f.place}-${f.coord.lat.toFixed(3)}`}
+            start={f.coord}
+            end={props.target!}
+            color={PLACE_COLORS[f.place] ?? FIELD_COLOR}
+            width={1.5}
+            opacity={0.5}
+          />
+        ))}
         <Show when={props.target}>
           <MarkerLayer id="games-target" points={[props.target!]} color={THEMES[DEFAULT_THEME]['accent-red']} size={8} />
         </Show>

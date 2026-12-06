@@ -29,9 +29,6 @@ import { siteApi } from '@tpg-kit/shell/api';
 // The same post on the bot's own site (the site client's bot.siteUrl).
 const botSiteUrl = (guildId: string, roundId: string, submissionId?: string) => siteApi().bot.siteUrl(guildId, roundId, submissionId);
 
-/** A coordinate copied out of the store: what a map layer is handed is plain (its effect's second half reads it). */
-const plain = (c: Coordinate): Coordinate => ({ lat: c.lat, lng: c.lng });
-
 /** "Score as" accent (cyan) — the ring + dashed hop to where a ruling scores. */
 const SCORE_AS_COLOR = '#06b6d4';
 
@@ -503,8 +500,8 @@ export function ReviewModal(props: ReviewModalProps) {
 
   // ─── Embedded map ───
 
-  const targetCoords = createMemo(() => hostTargets.validTargets().map(t => plain(t.coord)));
-  const entryCoords = createMemo(() => current()?.entries.map(e => plain(e.coord)) ?? []);
+  const targetCoords = createMemo(() => hostTargets.validTargets().map(t => t.coord));
+  const entryCoords = createMemo(() => current()?.entries.map(e => e.coord) ?? []);
 
   /** Midpoint mode: the team pair + scored midpoint for the current message. */
   const teamMidpoint = createMemo(() => {
@@ -1300,7 +1297,7 @@ export function ReviewModal(props: ReviewModalProps) {
                       <BatchedMarkerLayer id="review-score-as-rings" markers={scoreAsRings()} />
                       <MarkerLayer
                         id="review-midpoint"
-                        points={teamMidpoint() ? [plain(teamMidpoint()!.midpoint)] : []}
+                        points={teamMidpoint() ? [teamMidpoint()!.midpoint] : []}
                         color="#f97316"
                         size={mapTheme().pointSize + 3}
                       />
@@ -1309,7 +1306,7 @@ export function ReviewModal(props: ReviewModalProps) {
                           camera marker reads as the offset reference it is. */}
                       <MarkerLayer
                         id="review-focus"
-                        points={focusedCoord() ? [plain(focusedCoord()!)] : []}
+                        points={focusedCoord() ? [focusedCoord()!] : []}
                         color="#3b82f6"
                         size={mapTheme().pointSize + 6}
                       />

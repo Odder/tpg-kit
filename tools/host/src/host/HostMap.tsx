@@ -1,4 +1,3 @@
-import type { JSX } from '@solidjs/web';
 import { type Accessor, createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { Map as MapComponent, MapDisplayOptions, LayerIcons, type TargetLabel, type ClickedPoint, type ContextMenuExtraOption, type CoordinateStat, type LayerOption } from '@tpg-kit/map';
 import {
@@ -82,19 +81,6 @@ interface HostMapProps {
   onLassoComplete?: (path: Coordinate[], tag: string) => void;
 }
 
-/** A coordinate copied out of the store: what a map layer is handed is plain (its effect's second half reads it). */
-const plain = (c: Coordinate): Coordinate => ({ lat: c.lat, lng: c.lng });
-
-/**
- * Makes a <For>'s rows now, in their turn among the layers around it. The map stacks its layers in the
- * order they're added, and a <For> otherwise makes its rows when the map takes its children: after
- * every layer beside it, so the circles and lines it draws would lie over the markers meant to be on top.
- */
-function inTurn(rows: JSX.Element): JSX.Element {
-  if (typeof rows === 'function') (rows as () => unknown)();
-  return rows;
-}
-
 const EXCLUDE_COLOR = '#ef4444';
 /** Line anchors: List-A blue — distinct from targets (red) and submissions (orange). */
 const ANCHOR_COLOR = '#3b82f6';
@@ -114,9 +100,9 @@ export function HostMap(props: HostMapProps) {
   const mode = hostTargets.targetMode;
   const circleRadius = hostTargets.circleRadius;
 
-  const targetCoords = createMemo(() => validTargets().map(t => plain(t.coord)));
+  const targetCoords = createMemo(() => validTargets().map(t => t.coord));
   const lineEnds = createMemo(() =>
-    mode() === 'line' ? validTargets().filter(t => t.lineEnd).map(t => plain(t.lineEnd!)) : []
+    mode() === 'line' ? validTargets().filter(t => t.lineEnd).map(t => t.lineEnd!) : []
   );
 
   const targetLabels = createMemo((): TargetLabel[] => {
@@ -194,7 +180,7 @@ export function HostMap(props: HostMapProps) {
     }
   }
 
-  const submissionCoords = createMemo(() => rows().map(r => plain(r.coord)));
+  const submissionCoords = createMemo(() => rows().map(r => r.coord));
 
   // ─── Generator preview (ephemeral; Generators page only) ───
   const sampleTargets = () => props.sampleTargets?.() ?? [];
@@ -307,7 +293,7 @@ export function HostMap(props: HostMapProps) {
 
   /** Midpoint teams: the two source coordinates behind each midpoint. */
   const sourceCoords = createMemo(() =>
-    showSources() ? rows().flatMap(r => (r.sourceCoords.length > 1 ? r.sourceCoords.map(plain) : [])) : []
+    showSources() ? rows().flatMap(r => (r.sourceCoords.length > 1 ? r.sourceCoords : [])) : []
   );
 
   /** Pair arcs (team member → member) plus submission → nearest target arcs. */
@@ -448,7 +434,6 @@ export function HostMap(props: HostMapProps) {
             color={EXCLUDE_COLOR}
             fillOpacity={0.15}
           />
-          {inTurn(
           <For each={props.exclusionCircles?.() ?? []}>
             {zone => (
               <TargetCircle
@@ -458,15 +443,13 @@ export function HostMap(props: HostMapProps) {
                 color={EXCLUDE_COLOR}
               />
             )}
-          </For>,
-          )}
+          </For>
         </Show>
 
         {/* Outlines for the rounds carried into this one. The red fill under
             them says how hard each pushes; the ring says where it ends — solid
             for a block, faint for a zone you can still land in. */}
         <Show when={showCarried()}>
-          {inTurn(
           <For each={carriedCircles()}>
             {zone => (
               <TargetCircle
@@ -477,8 +460,7 @@ export function HostMap(props: HostMapProps) {
                 opacity={zone.soft ? 0.3 : 0.7}
               />
             )}
-          </For>,
-          )}
+          </For>
         </Show>
 
         {/* Line anchor points — the fixed points lines are built from
@@ -486,7 +468,7 @@ export function HostMap(props: HostMapProps) {
         <Show when={showAnchors()}>
           <MarkerLayer
             id="host-line-anchors"
-            points={anchorPts().map(plain)}
+            points={anchorPts()}
             color={ANCHOR_COLOR}
             size={mapTheme().pointSize + 1}
             onContextMenu={(_point, _pos, index) => anchorClicked(index)}
@@ -533,7 +515,6 @@ export function HostMap(props: HostMapProps) {
         <Show when={hasSim()}>
           {/* Outlines so a hard block reads as a wall and a soft zone shows
               where it stops mattering — the fill alone can't say which. */}
-          {inTurn(
           <For each={simFrame()?.now.zones ?? []}>
             {(zone, i) => (
               <TargetCircle
@@ -544,8 +525,7 @@ export function HostMap(props: HostMapProps) {
                 opacity={zone.weight <= 0 ? 0.75 : 0.3}
               />
             )}
-          </For>,
-          )}
+          </For>
           <BatchedArcLayer id="host-sim-lines" arcs={simArcs()} width={2} opacity={1} />
           <BatchedCircleLayer
             id="host-sim-points"
@@ -565,20 +545,16 @@ export function HostMap(props: HostMapProps) {
           />
         </Show>
         <Show when={sampleTargets().length > 0}>
-          {inTurn(
           <For each={sampleTargets().filter(t => t.lineEnd)}>
             {(t, i) => (
               <ArcLayer id={`host-sample-line-${i()}`} start={t.coord} end={t.lineEnd!} color={PREVIEW_COLOR} width={2} />
             )}
-          </For>,
-          )}
-          {inTurn(
+          </For>
           <For each={sampleTargets().filter(t => t.radius)}>
             {(t, i) => (
               <TargetCircle id={`host-sample-circle-${i()}`} center={t.coord} radiusKm={t.radius!} color={PREVIEW_COLOR} />
             )}
-          </For>,
-          )}
+          </For>
           <MarkerLayer
             id="host-sample-line-ends"
             points={sampleLineEnds()}
@@ -598,7 +574,6 @@ export function HostMap(props: HostMapProps) {
         {/* Targets on top */}
         <Show when={showTargets()}>
         <Show when={mode() === 'line'}>
-          {inTurn(
           <For each={validTargets().filter(t => t.lineEnd)}>
             {target => (
               <ArcLayer
@@ -609,11 +584,9 @@ export function HostMap(props: HostMapProps) {
                 width={3}
               />
             )}
-          </For>,
-          )}
+          </For>
         </Show>
         <Show when={mode() === 'circle'}>
-          {inTurn(
           <For each={validTargets()}>
             {target => (
               <TargetCircle
@@ -623,8 +596,7 @@ export function HostMap(props: HostMapProps) {
                 color={mapTheme().targetColor}
               />
             )}
-          </For>,
-          )}
+          </For>
         </Show>
         {/* End dots — in line mode they can be hidden to leave just the arcs */}
         <Show when={mode() !== 'line' || showLineEnds()}>
