@@ -1,5 +1,5 @@
 {
-  "source": "tpg-kit ui/map/src/layers.equivalence.test.tsx @ 96edf7329f + uncommitted changes",
+  "source": "tpg-kit ui/map/src/layers.equivalence.test.tsx @ f72421aec8 + uncommitted changes",
   "recordedWith": {"solid-js":"2.0.4","jsdom":"31.0.1","@solidjs/vite-plugin":"3.0.1","vitest":"5.1.2","@solidjs/web":"2.0.4"},
   "ArcLayer: defaults, then styled; across the antimeridian and near a pole": [23,"gbfgkioikmbaklgikagbigoihhnjoogbpchiaijldjgpmgmmmcihjikonmbmchkn"],
   "ArcLayer: dashed, on a map that arrives late": [10,"nnafmepdoobbabfegjbidmoeedgdhhkldcpkhbcahjcmilbogfchaibfmdhdcgfm"],
@@ -24,7 +24,7 @@
   "RadiusLayer: no label, then one; a new tileset and colour (tpgradius:// URLs)": [23,"pmplddigmhnpfohncdhpbgmmkmcoipcahadghknhabpgpiaanalhbikpgnckkbhg"],
   "RadiusLayer: with a label from the start": [25,"njcjiffalmihhdeenddpdieihohicgaghkmbplagnjnhfpddpjohpiehikoejmab"],
   "DistanceFieldLayer: under the labels; new stops, opacity and tileset": [18,"hphcalgpebbcamcifdojjgfkgmgkkfnlfbkgpbhhonmnabglliakggcchpkdgpcl"],
-  "DistanceFieldLayer: a basemap without a symbol layer": [8,"hmedncimailpogdnmhhfdfgbkdgkghhjmkaaahkadegieeiiojmlmjandijpoikp"],
+  "DistanceFieldLayer: a basemap without a symbol layer": [8,"cepcgkeeiflmmhmngeackiicjofmlgbcnflfmmfmeajdknefpnenpghndcmheehb"],
   "VoronoiLayer: empty until WASM and three points; selection, opacity, the click highlight, a cell click": [66,"eohlfeliinanlaphimdneakknpfkgcjbgefgfabbnhohmmflmajegllehddkcjea"],
   "VoronoiLayer: a cell menu, and a computation that fails": [44,"edhjhcpbmjniamjpelmimgegglefkaolcikfkhkohlpmmabgpfdnfenlmofnmocm"],
   "VoronoiLayer: eight cells, every palette colour": [29,"glogocncnlgllmpfdhkjdgoeklcfjilenmfkndebhoglddmbeblkambnlbpfbcho"],

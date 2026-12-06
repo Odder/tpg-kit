@@ -1,5 +1,5 @@
 {
-  "source": "tpg-kit ui/map/src/frame.equivalence.test.tsx @ 96edf7329f + uncommitted changes",
+  "source": "tpg-kit ui/map/src/frame.equivalence.test.tsx @ f72421aec8 + uncommitted changes",
   "recordedWith": {"solid-js":"2.0.4","jsdom":"31.0.1","@solidjs/vite-plugin":"3.0.1","vitest":"5.1.2","@solidjs/web":"2.0.4"},
   "ContextMenu: a place on the map, identified; the targets, a stat; every option; copying, in km then miles": [53,"enoolgbfobmlknapdpkbbkdapbjegjfiobodaljfgkhigkdacdcbkidgjnokpgdn"],
   "ContextMenu: on a target, at sea (no label); the map theme changes": [10,"odkfebaiclhehgpmpdmbjhoafnofnjjmoeconpbindmflpcihlodohifbgmbigmn"],
