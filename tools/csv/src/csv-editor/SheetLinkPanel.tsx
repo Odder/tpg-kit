@@ -7,11 +7,14 @@ export function SheetLinkPanel(props: { ed: DatasetEditor; checkColumns?: boolea
   const ed = props.ed;
   const [url, setUrl] = createSignal('');
   const valid = () => isSheetUrl(url());
+  let field!: HTMLInputElement;
 
+  /** Submit: the link the field holds, read from the field (the keystroke before it may not have flushed). */
   async function submit(e: Event) {
     e.preventDefault();
-    if (!valid() || ed.sheetBusy()) return;
-    if (await ed.importSheet(url(), { checkColumns: props.checkColumns })) props.onDone();
+    const link = field.value;
+    if (!isSheetUrl(link) || ed.sheetBusy()) return;
+    if (await ed.importSheet(link, { checkColumns: props.checkColumns })) props.onDone();
   }
 
   return (
@@ -27,7 +30,10 @@ export function SheetLinkPanel(props: { ed: DatasetEditor; checkColumns?: boolea
           placeholder="https://docs.google.com/spreadsheets/d/…"
           value={url()}
           onInput={(e) => setUrl(e.currentTarget.value)}
-          ref={(el) => queueMicrotask(() => el.focus())}
+          ref={(el) => {
+            field = el;
+            queueMicrotask(() => el.focus());
+          }}
         />
       </label>
       <Show when={url().trim() && !valid()}>

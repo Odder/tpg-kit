@@ -80,7 +80,7 @@ export function ColumnsPanel(props: { ed: DatasetEditor }) {
             <Show when={imp()?.report.confidence === 'unsure'}>
               <div class="rounded-lg border border-accent-orange/35 bg-accent-orange/5 px-3 py-2 text-xs text-text-secondary">
                 <span class="text-accent-orange font-medium">I'm not sure about this one.</span>{' '}
-                {imp()!.report.reason ?? 'Check that the dots landed where they should.'} Pick the right columns below. The map updates as you go.
+                {imp()?.report.reason ?? 'Check that the dots landed where they should.'} Pick the right columns below. The map updates as you go.
               </div>
             </Show>
 

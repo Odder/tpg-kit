@@ -8,7 +8,7 @@
  * Data lives in IndexedDB via lib/datasets. Files from the old editor
  * (localStorage `tpg_editor_files`) are copied over once and left in place.
  */
-import { createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createMemo, createSignal, onSettled, Show } from 'solid-js';
 import { Map as MapComponent } from '@tpg-kit/map';
 import { ShardedPointLayer } from '@tpg-kit/map';
 import { DraggableMarker } from '@tpg-kit/map';
@@ -105,7 +105,7 @@ export function CsvEditor() {
   const isEditable = (t: EventTarget | null) =>
     t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || (t instanceof HTMLElement && t.isContentEditable);
 
-  onMount(() => {
+  onSettled(() => {
     void initWasm();
     preloadBoundaries();
     void ed.init({ datasetId: typeof params.dataset === 'string' ? params.dataset : undefined }).then(() => {
@@ -185,8 +185,8 @@ export function CsvEditor() {
             const w = ed.current()!;
             const r = indexOfId(w, id);
             // keep the list flow for cleanup runs, but don't throw the map around
-            ed.stepSelection(1, { fly: false });
-            if (ed.selectedId() === id) ed.select(null);
+            // (the step answers what it selected: the same point means there was no next one)
+            if (ed.stepSelection(1, { fly: false }) === id) ed.select(null);
             ed.deletePoints([id], `Deleted ${pointAt(w, r).description ?? 'a point'}`);
           }
           break;
@@ -201,7 +201,7 @@ export function CsvEditor() {
           if (ed.current()) {
             e.preventDefault();
             ed.setColumnsOpen(false);
-            ed.setFocusAdd((n) => n + 1);
+            ed.addField.ask();
           }
           break;
         case 'Enter':
@@ -226,7 +226,7 @@ export function CsvEditor() {
     document.addEventListener('keydown', onKey);
     window.addEventListener('pagehide', onHide);
     document.addEventListener('visibilitychange', onVisibility);
-    onCleanup(() => {
+    return () => {
       ed.flushSaves();
       document.removeEventListener('paste', onPaste);
       window.removeEventListener('dragenter', onDragEnter);
@@ -236,7 +236,7 @@ export function CsvEditor() {
       document.removeEventListener('keydown', onKey);
       window.removeEventListener('pagehide', onHide);
       document.removeEventListener('visibilitychange', onVisibility);
-    });
+    };
   });
 
   // ── pieces ─────────────────────────────────────────────────────────
@@ -506,6 +506,7 @@ export function CsvEditor() {
 
 function PasteForm(props: { onSubmit: (text: string) => void; hasDataset: boolean }) {
   const [text, setText] = createSignal('');
+  let box!: HTMLTextAreaElement;
   return (
     <div class="px-4 md:px-6 pb-5 space-y-3">
       <p class="text-sm text-text-secondary">
@@ -513,7 +514,10 @@ function PasteForm(props: { onSubmit: (text: string) => void; hasDataset: boolea
         <Show when={props.hasDataset}> A single coordinate or Maps link adds a point to the open one.</Show>
       </p>
       <textarea
-        ref={(el) => queueMicrotask(() => el.focus())}
+        ref={(el) => {
+          box = el;
+          queueMicrotask(() => el.focus());
+        }}
         class="w-full h-40 bg-bg-tertiary border border-white/10 rounded-lg p-3 font-mono text-xs text-text-primary focus:outline-none focus:border-accent-green/60"
         placeholder={'name,lat,lng\nEiffel Tower,48.8584,2.2945'}
         value={text()}
@@ -523,7 +527,7 @@ function PasteForm(props: { onSubmit: (text: string) => void; hasDataset: boolea
         type="button"
         class="w-full py-2 rounded-lg bg-accent-green text-[#052e14] text-sm font-semibold disabled:opacity-40"
         disabled={!text().trim()}
-        onClick={() => props.onSubmit(text())}
+        onClick={() => props.onSubmit(box.value)}
       >
         Import
       </button>

@@ -1,5 +1,4 @@
-import { A } from '@solidjs/router';
-import { onMount, Show } from 'solid-js';
+import { onSettled, Show } from 'solid-js';
 import { link } from '@tpg-kit/shell';
 import { UserSearch } from '@tpg-kit/widgets';
 import { MERGE_METERS } from '@tpg-kit/import';
@@ -12,7 +11,9 @@ import type { DatasetEditor } from './editor';
  */
 export function PlayerLinkPanel(props: { ed: DatasetEditor; mode: 'link' | 'new' }) {
   const ed = props.ed;
-  onMount(() => void initTracker());
+  onSettled(() => {
+    void initTracker();
+  });
   const name = () => ed.ds()?.name;
   // Tracker → Settings, or null on a site without the tracker: then the words stay, without the link (D45).
   const trackerSettings = link('tracker:settings');
@@ -34,9 +35,9 @@ export function PlayerLinkPanel(props: { ed: DatasetEditor; mode: 'link' | 'new'
             The tracker isn't loaded in this browser yet.{' '}
             <Show when={trackerSettings} fallback="Import it on Tracker → Settings">
               {(href) => (
-                <A href={href()} class="text-accent-green hover:underline">
+                <a href={href()} class="text-accent-green hover:underline">
                   Import it on Tracker → Settings
-                </A>
+                </a>
               )}
             </Show>{' '}
             and come back. It only takes a minute.
