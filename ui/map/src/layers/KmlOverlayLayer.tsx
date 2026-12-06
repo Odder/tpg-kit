@@ -2,6 +2,7 @@ import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
+import { plainOf } from '../plain';
 
 interface KmlOverlayLayerProps {
   id: string;
@@ -17,7 +18,8 @@ export function KmlOverlayLayer(props: KmlOverlayLayerProps) {
     () => {
       const m = map();
       if (!m || !isReady()) return null;
-      return { m, id: props.id, data: props.data };
+      // The data is handed to MapLibre as it is: plain, or a store read whole here, where the reads are tracked.
+      return { m, id: props.id, data: plainOf(props.data) };
     },
     (next) => {
       if (!next) return;

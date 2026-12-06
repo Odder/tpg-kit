@@ -2,6 +2,7 @@ import { createEffect, untrack } from 'solid-js';
 import * as maplibregl from 'maplibre-gl';
 import { useMapContext } from './MapContext';
 import type { Coordinate } from '@tpg-kit/geo';
+import { latLng } from './plain';
 
 /**
  * A single highlighted point you can drag. DOM marker (not a layer) so the
@@ -39,7 +40,7 @@ export function DraggableMarker(props: {
         m,
         // The marker is made once per map with the position and the draggable flag it has then: the
         // effects below keep both in step, so making it must not follow them.
-        start: untrack(() => ({ draggable: props.draggable ?? true, coord: props.coord })),
+        start: untrack(() => ({ draggable: props.draggable ?? true, coord: latLng(props.coord) })),
         swallowClicks: props.swallowClicks,
       };
     },
@@ -95,8 +96,10 @@ export function DraggableMarker(props: {
     },
   );
 
+  // The two numbers are read here, where the reads are tracked: a coordinate edited in place in a
+  // store moves the marker too.
   createEffect(
-    () => props.coord,
+    () => latLng(props.coord),
     ({ lat, lng }) => {
       if (marker && !dragging) marker.setLngLat([lng, lat]);
     },

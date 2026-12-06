@@ -63,11 +63,21 @@ export function PinLayer(props: PinLayerProps) {
     () => {
       const m = map();
       if (!m || !isReady()) return null;
-      return { m, id: props.id, color: props.color, height: props.height ?? 34, points: props.points };
+      // The points are read here, where the reads are tracked (a store's too). Pins are few, so the
+      // GeoJSON is built every run.
+      const points = props.points;
+      return {
+        m,
+        id: props.id,
+        color: props.color,
+        height: props.height ?? 34,
+        signature: points.map((p) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`).join('|'),
+        data: toGeoJSON(points),
+      };
     },
     (next) => {
       if (!next) return;
-      const { m, points } = next;
+      const { m, data, signature } = next;
 
       const sourceId = `${next.id}-source`;
       const layerId = `${next.id}-layer`;
@@ -78,20 +88,18 @@ export function PinLayer(props: PinLayerProps) {
         m.addImage(imageId, image, { pixelRatio });
       }
 
-      const signature = points.map((p) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`).join('|');
-
       const existingSource = m.getSource(sourceId);
       if (existingSource) {
         if (signature !== lastSignature) {
           lastSignature = signature;
-          (existingSource as maplibregl.GeoJSONSource).setData(toGeoJSON(points));
+          (existingSource as maplibregl.GeoJSONSource).setData(data);
         }
         if (m.getLayer(layerId)) {
           m.setLayoutProperty(layerId, 'icon-image', imageId);
         }
       } else {
         lastSignature = signature;
-        m.addSource(sourceId, { type: 'geojson', data: toGeoJSON(points) });
+        m.addSource(sourceId, { type: 'geojson', data });
         m.addLayer({
           id: layerId,
           type: 'symbol',

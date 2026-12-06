@@ -4,6 +4,7 @@ import { useMapContext } from '../MapContext';
 import type { Coordinate } from '@tpg-kit/geo';
 import { greatCircleSegments } from '@tpg-kit/geo';
 import { startTimer, detectExcessiveCalls } from '@tpg-kit/base';
+import { plainOf } from '../plain';
 
 export interface ArcDefinition {
   start: Coordinate;
@@ -198,7 +199,7 @@ export function BatchedArcLayer(props: BatchedArcLayerProps) {
 
       // What only making the layer uses is read only until it's made, and the data only when it
       // goes to the source, so a later change to either re-runs nothing.
-      const make = made ? null : { dashArray: props.dashArray, data: geoJsonData() };
+      const make = made ? null : { dashArray: plainOf(props.dashArray), data: geoJsonData() };
       return {
         id,
         m,

@@ -2,6 +2,7 @@ import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
+import { plainOf } from '../plain';
 
 export type HeatmapColorMode = 'gradient' | 'binary';
 
@@ -31,7 +32,8 @@ export function HeatmapLayer(props: HeatmapLayerProps) {
       return {
         m,
         id,
-        data: props.data,
+        // Handed to MapLibre as it is: plain, or a store read whole here, where the reads are tracked.
+        data: plainOf(props.data),
         minDist: props.minDistance,
         maxDist: props.maxDistance,
         colorMode: props.colorMode ?? 'gradient',

@@ -147,6 +147,20 @@ Every layer has the same shape ([docs/solid.md](../../docs/solid.md#effects-have
   `compute` returned and reads no prop or signal itself: it updates the source and the paint when
   the source is there, and makes the source, the layers and their listeners when it isn't (after a
   style change MapLibre has dropped them, and `isReady` going false then true runs the effect again).
+- **The data is read in `compute`, and `apply` gets plain data.** A caller's points may be a Solid
+  store, store items in a plain array, or plain; `apply` tracks nothing, so a store read there
+  would warn and an edit made in place would never reach the map. So a layer that builds GeoJSON
+  from points, arcs or markers builds it in `compute` or in a memo, where each field it reads is
+  tracked, and one that hands MapLibre a GeoJSON object as it is (`GeoJsonAreaLayer`,
+  `HeatmapLayer`, `ContourLayer`, `KmlOverlayLayer`, `PenaltyFillLayer`, and a dash array) passes
+  it through `plainOf` (`src/plain.ts`): Solid's `deep()`, which answers a store with a tracked
+  plain snapshot and plain data with itself. Plain data costs one property lookup there, whatever
+  its size (measured: 0.2 µs for 50,000 points, against 34 ms for `snapshot()`, which walks it), so
+  the big layers pay nothing for it; the price is that a store hidden inside a plain GeoJSON
+  object isn't found, so GeoJSON is a store from the top or plain all the way down. Coordinates
+  (`DraggableMarker`, `<Map>`'s camera props) are copied number by number. `ShardedPointLayer`
+  takes plain arrays through its `ref`, not props. A handler gives the caller back its own item,
+  store or not. `src/store-data.test.tsx` holds each layer to this.
 - **What only making the layer uses** (a dash array, whether there's a click handler, an opacity
   that's only in the layer's spec) is read in `compute` only until the layer is made (`make`, behind
   the `made` flag `apply` keeps), so a later change to it re-runs nothing.

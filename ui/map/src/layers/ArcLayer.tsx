@@ -4,6 +4,7 @@ import { useMapContext } from '../MapContext';
 import type { Coordinate } from '@tpg-kit/geo';
 import { greatCircleSegments } from '@tpg-kit/geo';
 import { startTimer, detectExcessiveCalls } from '@tpg-kit/base';
+import { plainOf } from '../plain';
 
 interface ArcLayerProps {
   id: string;
@@ -63,14 +64,14 @@ export function ArcLayer(props: ArcLayerProps) {
       return {
         id,
         m,
-        start: props.start,
-        end: props.end,
+        // The two ends are read here, where the reads are tracked (a store's too).
+        data: toGeoJSON(props.start, props.end),
         color: props.color ?? '#ffffff',
         width: props.width ?? 2,
         opacity: props.opacity ?? 0.8,
         // What only making the layer uses is read only until it's made, so a later change to it
         // re-runs nothing.
-        make: made ? null : { dashArray: props.dashArray },
+        make: made ? null : { dashArray: plainOf(props.dashArray) },
       };
     },
     (next) => {
@@ -82,11 +83,10 @@ export function ArcLayer(props: ArcLayerProps) {
         effectTimer.stop({ status: 'not_ready' });
         return;
       }
-      const { m } = next;
+      const { m, data } = next;
 
       const sourceId = `${next.id}-arc-source`;
       const layerId = `${next.id}-arc-layer`;
-      const data = toGeoJSON(next.start, next.end);
 
       const existingSource = m.getSource(sourceId);
       if (existingSource) {

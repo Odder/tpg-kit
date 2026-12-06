@@ -72,10 +72,17 @@ export function CircleLayer(props: CircleLayerProps) {
       // On touch devices, use transparent stroke to expand hit target without changing visual size
       const hitPad = isTouchDevice && isInteractive ? MOBILE_HIT_PAD : 0;
       const baseStrokeW = props.strokeWidth ?? 1;
+      // The points are read here, where the reads are tracked (a store's too): the signature every
+      // run, and the GeoJSON when it will go to the source (the layer is still to make, or the
+      // signature moved).
+      const points = props.points;
+      const signature = getPointsSignature(points);
       return {
         id,
         m,
-        points: props.points,
+        signature,
+        data: !made || signature !== lastPointsSignature ? toGeoJSON(points) : null,
+        count: points.length,
         minRadius: props.minPixelRadius ?? 4,
         strokeW: hitPad > 0 ? Math.max(baseStrokeW, hitPad) : baseStrokeW,
         strokeOpacity: hitPad > 0 && baseStrokeW === 0 ? 0 : 0.8,
@@ -98,18 +105,13 @@ export function CircleLayer(props: CircleLayerProps) {
 
       const sourceId = `${next.id}-source`;
       const layerId = `${next.id}-layer`;
-      const { m, make, points, minRadius, strokeW, strokeOpacity } = next;
-
-      // Check if points actually changed before updating
-      const newSignature = getPointsSignature(points);
-      const pointsChanged = newSignature !== lastPointsSignature;
+      const { m, make, data, signature, minRadius, strokeW, strokeOpacity } = next;
 
       const existingSource = m.getSource(sourceId);
       if (existingSource) {
         // Only update if points actually changed
-        if (pointsChanged) {
-          lastPointsSignature = newSignature;
-          const data = toGeoJSON(points);
+        if (data && signature !== lastPointsSignature) {
+          lastPointsSignature = signature;
           (existingSource as maplibregl.GeoJSONSource).setData(data);
         }
         // Always update paint properties reactively
@@ -121,10 +123,9 @@ export function CircleLayer(props: CircleLayerProps) {
           m.setPaintProperty(layerId, 'circle-stroke-color', next.color);
           m.setPaintProperty(layerId, 'circle-stroke-opacity', strokeOpacity);
         }
-        effectTimer.stop({ points: points.length, isUpdate: true });
-      } else if (make) {
-        lastPointsSignature = newSignature;
-        const data = toGeoJSON(points);
+        effectTimer.stop({ points: next.count, isUpdate: true });
+      } else if (make && data) {
+        lastPointsSignature = signature;
         // Add new source and layer
         m.addSource(sourceId, {
           type: 'geojson',
@@ -212,7 +213,7 @@ export function CircleLayer(props: CircleLayerProps) {
           });
         }
 
-        effectTimer.stop({ points: points.length, isUpdate: false });
+        effectTimer.stop({ points: next.count, isUpdate: false });
       }
       made = true;
     },

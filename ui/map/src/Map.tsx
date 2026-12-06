@@ -19,6 +19,7 @@ import {
   type CoordinateStat,
 } from './ContextMenu';
 import { MapTools, type MapToolsApi, type ToolRequest } from './MapTools';
+import { latLng } from './plain';
 import { type MapStorage, useMapSettings } from './settings';
 
 // maplibre-gl 6 is an ES module and can't find its own worker file once a bundler has moved it: it is told.
@@ -663,8 +664,11 @@ export function Map(props: MapProps) {
   // lastFlyBoundsKey below) so reactive churn can't re-apply the same
   // camera. Re-applying fires `movestart`, which instantly closes a
   // just-opened context menu and snaps the view back.
+  //
+  // The camera props are read in each effect's first half, down to their numbers: there the reads
+  // are tracked, so a coordinate edited in place in a store moves the camera too.
   createEffect(
-    () => ({ m: map(), center: props.center }),
+    () => ({ m: map(), center: props.center && latLng(props.center) }),
     ({ m, center }) => {
       if (m && center) {
         const key = `${center.lat},${center.lng}`;
@@ -687,9 +691,18 @@ export function Map(props: MapProps) {
 
   // Fly to fit bounds when flyToBounds changes
   createEffect(
-    () => ({ m: map(), bounds: props.flyToBounds, padding: props.flyToPadding ?? 80, maxZoom: props.flyToMaxZoom ?? 10 }),
+    () => {
+      const bounds = props.flyToBounds;
+      const padding = props.flyToPadding ?? 80;
+      return {
+        m: map(),
+        bounds: bounds?.[0] && bounds[1] ? ([latLng(bounds[0]), latLng(bounds[1])] as const) : null,
+        padding: typeof padding === 'number' ? padding : { ...padding },
+        maxZoom: props.flyToMaxZoom ?? 10,
+      };
+    },
     ({ m, bounds, padding, maxZoom }) => {
-      if (!m || !bounds || !bounds[0] || !bounds[1]) {
+      if (!m || !bounds) {
         lastFlyBoundsKey = null;
         return;
       }
@@ -740,7 +753,10 @@ export function Map(props: MapProps) {
   // Smoothly fly to a center+zoom (no fit-bounds, so antimeridian-safe).
   // Keyed by value so reactive churn can't re-fly the same camera.
   createEffect(
-    () => ({ m: map(), target: props.flyTo }),
+    () => {
+      const target = props.flyTo;
+      return { m: map(), target: target ? { center: latLng(target.center), zoom: target.zoom } : null };
+    },
     ({ m, target }) => {
       if (!m || !target) {
         lastFlyToKey = null;

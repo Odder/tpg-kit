@@ -2,6 +2,7 @@ import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
+import { plainOf } from '../plain';
 
 interface GeoJsonAreaLayerProps {
   id: string;
@@ -27,7 +28,8 @@ export function GeoJsonAreaLayer(props: GeoJsonAreaLayerProps) {
       return {
         m,
         id: props.id,
-        data: props.data,
+        // Handed to MapLibre as it is: plain, or a store read whole here, where the reads are tracked.
+        data: plainOf(props.data),
         color: props.color,
         fillOpacity: props.fillOpacity ?? 0.08,
         lineWidth: props.lineWidth ?? 1.5,

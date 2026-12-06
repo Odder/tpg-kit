@@ -2,6 +2,7 @@ import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
+import { plainOf } from '../plain';
 
 interface PenaltyFillLayerProps {
   id: string;
@@ -31,7 +32,8 @@ export function PenaltyFillLayer(props: PenaltyFillLayerProps) {
     () => {
       const m = map();
       if (!m || !isReady()) return null;
-      return { m, id: props.id, features: props.features, color: props.color ?? DEFAULT_COLOR };
+      // The features are handed to MapLibre as they are: plain, or a store read whole here, where the reads are tracked.
+      return { m, id: props.id, features: plainOf(props.features), color: props.color ?? DEFAULT_COLOR };
     },
     (next) => {
       if (!next) return;

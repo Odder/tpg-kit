@@ -62,10 +62,16 @@ export function ClusteredMarkerLayer(props: ClusteredMarkerLayerProps) {
       if (!m || !isReady()) return null;
 
       const id = props.id;
+      // The points are read here, where the reads are tracked (a store's too): the signature every
+      // run, and the GeoJSON when it will go to the source (the layer is still to make, or the
+      // signature moved).
+      const points = props.points;
+      const signature = getPointsSignature(points);
       return {
         id,
         m,
-        points: props.points,
+        signature,
+        data: !made || signature !== lastPointsSignature ? toGeoJSON(points) : null,
         strokeW: props.strokeWidth ?? 2,
         color: props.color,
         size: props.size ?? 6,
@@ -84,16 +90,12 @@ export function ClusteredMarkerLayer(props: ClusteredMarkerLayerProps) {
       const sourceId = `${next.id}-source`;
       const clusterLayerId = `${next.id}-clusters`;
       const unclusteredLayerId = `${next.id}-unclustered`;
-      const { m, make, points, strokeW } = next;
-
-      const newSignature = getPointsSignature(points);
-      const pointsChanged = newSignature !== lastPointsSignature;
+      const { m, make, data, signature, strokeW } = next;
 
       const existingSource = m.getSource(sourceId);
       if (existingSource) {
-        if (pointsChanged) {
-          lastPointsSignature = newSignature;
-          const data = toGeoJSON(points);
+        if (data && signature !== lastPointsSignature) {
+          lastPointsSignature = signature;
           (existingSource as maplibregl.GeoJSONSource).setData(data);
         }
         // Update paint properties reactively
@@ -107,9 +109,8 @@ export function ClusteredMarkerLayer(props: ClusteredMarkerLayerProps) {
           m.setPaintProperty(unclusteredLayerId, 'circle-opacity', next.opacity);
           m.setPaintProperty(unclusteredLayerId, 'circle-stroke-opacity', next.opacity);
         }
-      } else if (make) {
-        lastPointsSignature = newSignature;
-        const data = toGeoJSON(points);
+      } else if (make && data) {
+        lastPointsSignature = signature;
         m.addSource(sourceId, {
           type: 'geojson',
           data,

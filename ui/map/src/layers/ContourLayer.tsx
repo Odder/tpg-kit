@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { plainOf } from '../plain';
 
 interface ContourLayerProps {
   id: string;
@@ -44,7 +45,8 @@ export function ContourLayer(props: ContourLayerProps) {
     () => {
       const m = map();
       if (!m || !isReady()) return null;
-      return { m, id: props.id, data: props.data, fillOpacity: props.fillOpacity ?? 0.2 };
+      // The data is handed on as it is: plain, or a store read whole here, where the reads are tracked.
+      return { m, id: props.id, data: plainOf(props.data), fillOpacity: props.fillOpacity ?? 0.2 };
     },
     (next) => {
       if (!next) return;
