@@ -1,11 +1,15 @@
 // The three pages, on a smoke entry list (ui's ./gallery replaced; the other packages' are real):
-// the solo page's whole sequence and its failures, the entry page's iframes, and the index with its
-// search and the browser run's list. jsdom loads no iframe, so the iframes are checked by their src.
-import { createMemoryHistory, MemoryRouter, Route } from '@solidjs/router';
+// the solo page's whole sequence and its failures, a state as a root of its own (nothing from the
+// page's router, gone with the page), the entry page's iframes, and the index with its search and
+// the browser run's list. jsdom loads no iframe, so the iframes are checked by their src.
+import { createRouter, type MemoryHistoryAdapter, memoryHistory, useInRouter } from '@solidjs/router';
 import type { GalleryEntry } from '@tpg-kit/ui';
 import { render } from '@solidjs/web';
-import type { Component } from 'solid-js';
+import { type Component, createSignal, flush, onCleanup } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+/** What the "alone" states saw and did, for the tests to read. */
+const alone = { cleanups: 0, clicks: 0 };
 
 const SMOKE: GalleryEntry[] = [
   {
@@ -50,6 +54,36 @@ const SMOKE: GalleryEntry[] = [
     height: 300,
     states: [{ id: 'one', title: 'one', widths: ['phone'], render: () => <div class="tall" /> }],
   },
+  {
+    id: 'ui/alone',
+    title: 'Alone',
+    covers: [],
+    frame: 'inline',
+    states: [
+      {
+        id: 'one',
+        title: 'one',
+        // Says whether a router is above it, counts its clicks itself, and says when it's taken down.
+        render: () => {
+          const [count, setCount] = createSignal(0);
+          onCleanup(() => alone.cleanups++);
+          return (
+            <button
+              type="button"
+              class="alone"
+              data-in-router={String(useInRouter())}
+              onClick={() => {
+                alone.clicks++;
+                setCount((n) => n + 1);
+              }}
+            >
+              {count()}
+            </button>
+          );
+        },
+      },
+    ],
+  },
 ];
 
 vi.mock('@tpg-kit/ui/gallery', () => ({ gallery: SMOKE }));
@@ -69,22 +103,23 @@ afterEach(() => {
   delete window.__gallery;
 });
 
+/** The page's router, as the last mount made it: a test moves it on with `history.set`. */
+let history: MemoryHistoryAdapter;
+
+/** The page at `path` in a router of its own (one a mount), with a line for every other address. */
 function mount(path: string, pattern: string, Page: Component): HTMLElement {
-  const history = createMemoryHistory();
-  history.set({ value: path });
+  history = memoryHistory(path);
   const root = document.createElement('div');
   root.id = 'root';
   document.body.append(root);
-  disposers.push(
-    render(
-      () => (
-        <MemoryRouter history={history}>
-          <Route path={pattern} component={Page} />
-        </MemoryRouter>
-      ),
-      root,
-    ),
-  );
+  const Router = createRouter({
+    routes: [
+      { path: pattern, component: Page },
+      { path: '*all', component: () => <p class="elsewhere">another page</p> },
+    ],
+    history,
+  });
+  disposers.push(render(() => <Router>{(p) => <>{p.children}</>}</Router>, root));
   return root;
 }
 
@@ -127,6 +162,28 @@ describe('the solo page', () => {
     expect((root.querySelector('[data-gallery-frame]') as HTMLElement).style.height).toBe('300px');
   });
 
+  it('mounts the state in a root of its own: no router above it, its own events, and gone with the page', async () => {
+    alone.cleanups = 0;
+    alone.clicks = 0;
+    const root = solo('/gallery/ui/alone/one');
+    await settled();
+    expect(html.getAttribute('data-gallery-error')).toBeNull();
+    // in the frame's box, where the page's own tree used to put it
+    const button = root.querySelector('[data-gallery-frame] > .inline-block > button.alone') as HTMLButtonElement;
+    // the page is in a router, the state isn't
+    expect(button.getAttribute('data-in-router')).toBe('false');
+    button.click();
+    flush();
+    expect([alone.clicks, button.textContent]).toEqual([1, '1']);
+    // the page goes (its router moves on): the state's root is unmounted
+    expect(alone.cleanups).toBe(0);
+    history.set({ value: '/somewhere/else', scroll: false });
+    flush();
+    expect(root.querySelector('.elsewhere')?.textContent).toBe('another page');
+    expect(root.querySelector('button.alone')).toBeNull();
+    expect(alone.cleanups).toBe(1);
+  });
+
   it('a failing setup, a failing render and an unknown state mark the page failed, with the message', async () => {
     const cases: [string, string][] = [
       ['/gallery/ui/smoke/setup-fails', 'no setup today'],
@@ -140,6 +197,7 @@ describe('the solo page', () => {
       await settled();
       expect([path, html.getAttribute('data-gallery-error')]).toEqual([path, message]);
       expect(html.hasAttribute('data-gallery-ready')).toBe(false);
+      flush();
       expect(root.querySelector('[role="alert"]')?.textContent).toBe(message);
       expect(root.querySelector('.never')).toBeNull();
       for (const d of disposers) d();
@@ -200,6 +258,7 @@ describe('the index', () => {
       '/gallery/ui/smoke/setup-fails',
       '/gallery/ui/smoke/render-fails',
       '/gallery/ui/tall/one',
+      '/gallery/ui/alone/one',
     ]);
     expect(window.__gallery?.find((s) => s.path === '/gallery/ui/tall/one')?.widths).toEqual(['phone']);
     expect(root.querySelector('a[href="/gallery/ui/smoke"]')?.textContent).toContain('A test entry.');
@@ -210,10 +269,12 @@ describe('the index', () => {
     expect(document.activeElement).toBe(input);
     input.value = 'smoke plain';
     input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    flush();
     expect([...root.querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['@tpg-kit/ui']);
     expect([...root.querySelectorAll('a[href^="/gallery/"]')].map((a) => a.getAttribute('href'))).toEqual(['/gallery/ui/smoke']);
     input.value = 'nothing like this';
     input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    flush();
     expect(root.textContent).toContain('Nothing matches “nothing like this”.');
   });
 });
