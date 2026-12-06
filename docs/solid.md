@@ -132,6 +132,12 @@ const board = createMemo(() => client.board(props.id));
   `createDeferred(() => fetch(), { loadingValue: EMPTY })`: it never waits at a boundary, and a new question keeps
   the last answer on screen while the new one loads. `isPending` is false during that first flight, so "still loading"
   is read from the answer (it carries what it answers). `ui/widgets`' `TargetRoundImport` is the worked example.
+- **One request, two readers that wait differently** (a list that shows "Loading round…" and a map that keeps the last
+  field): the request is one async memo; the reader that waits sits under the `<Loading>`, and the other reads a
+  deferred view of it, `createDeferred(() => memo(), { loadingValue })`. A page title or an effect that reads a pending
+  memo simply waits, so one that should say something meanwhile reads a deferred view too.
+- Several requests that fill one piece of screen sit under one boundary. There are no `.loading` flags to combine.
+  [tools/games](../tools/games) has every shape on its pages.
 - A request that may fail and has no `<Errored>` above it catches its own failure (`.then(ok, failed)`) and answers
   with a value that says so. Left to throw, it would stop Solid.
 - Read async values in JSX or a memo. A read of a pending one in a component's body or in `apply` throws.
@@ -191,5 +197,10 @@ request) is caught where it happens or sits under an `<Errored>`, and a page nev
 - The ui packages' tests run on Solid's browser build through the shared preset
   ([tooling/vitest](../tooling/vitest/README.md)). In development builds Solid's checks are on, so a write from a
   scope or an `onCleanup` in a ref fails the test that does it.
+- Run a package's tests with `--silent=false` when you're looking for Solid's diagnostics: vitest hides the console
+  output of tests that pass.
+- Over the mock a request answers in the first turn, so a golden's first frame is the loaded page: it can't show a
+  loading state. A page with loading UI has a test that holds the mock's requests and looks before, between and after
+  the answers, and at each failure (`tools/games/src/loading.test.tsx`).
 - A golden moves only for a reason Solid 2 gives (markers, attribute spelling, the frame a write shows in), and its
   diff is read like code ([CLAUDE.md](../CLAUDE.md#commands)).
