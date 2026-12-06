@@ -9,11 +9,12 @@
 // names the golden case it mirrors (the "mock:" one where both exist, since the site is the mock).
 // The frame's components that read the router (Nav, UserChip, AuthCallback, ShortRedirect) run in a
 // memory router of their own (createRouter over memoryHistory), as the golden cases mount them, so
-// each reads the location its state names. Router 2 has one link handler a document, though: inside
-// the gallery's own ShellApp the page's router takes a click on a state's link (the demo pages are
-// real pages of that site, with a link back), and Solid's development build warns about the router
-// inside a router. Every name is the mock's synthetic cast (player-a …) and servers (SERVER-A …), D24.
-import { createRouter, memoryHistory, useLocation } from '@solidjs/router';
+// each reads the location its state names. The gallery mounts a state in a Solid root of its own, so
+// that router isn't inside the page's (router 2 takes no router inside another), and the demo takes
+// the clicks on its own links (OwnLinks, below): a page's routers all listen for link clicks on the
+// document, and the first one mounted, the page's own, would take them. Every name is the mock's
+// synthetic cast (player-a …) and servers (SERVER-A …), D24.
+import { createRouter, memoryHistory, useLocation, useNavigate } from '@solidjs/router';
 import type { CastKey } from '@tpg-kit/client/mock';
 import type { GalleryEntry } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
@@ -299,19 +300,45 @@ const SEEDED: Record<string, string> = {
 
 /**
  * `frame` inside a memory router at `path` (as the golden cases mount the frame), with `page` under
- * it at every path: the demo's placeholder by default.
+ * it at every path: the demo's placeholder by default. The demo's links are that router's (OwnLinks).
  */
 function routed(path: string, frame: () => JSX.Element, page: Component = DemoPage): JSX.Element {
   const Router = createRouter({ routes: [{ path: '*all', component: page }], history: memoryHistory(path) });
   return (
     <Router>
       {(props) => (
-        <>
+        <OwnLinks>
           {frame()}
           {props.children}
-        </>
+        </OwnLinks>
       )}
     </Router>
+  );
+}
+
+/**
+ * A demo's box (it lays nothing out itself), which takes the clicks on the demo's own links and
+ * moves the demo's router. Every router on a page listens for link clicks on the document, and the
+ * one mounted first hears a click first and takes it: in the gallery that's the page's own router,
+ * which would leave the state for one of the site's pages. Taken here, the click's default is
+ * prevented, which both routers leave alone. The click comes through Solid's delegation: after the
+ * link's own handler (a menu that closes), and from what the demo portals out too.
+ */
+function OwnLinks(props: { children: JSX.Element }): JSX.Element {
+  const navigate = useNavigate();
+  const take = (e: MouseEvent) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) return;
+    const a = e.target instanceof Element ? e.target.closest('a') : null;
+    if (!a?.getAttribute('href') || a.target || a.hasAttribute('download')) return;
+    const to = new URL(a.href, document.baseURI);
+    if (to.origin !== window.location.origin) return;
+    e.preventDefault();
+    navigate(to.pathname + to.search + to.hash, { replace: a.hasAttribute('replace'), scroll: !a.hasAttribute('noscroll') });
+  };
+  return (
+    <div class="contents" onClick={take}>
+      {props.children}
+    </div>
   );
 }
 
