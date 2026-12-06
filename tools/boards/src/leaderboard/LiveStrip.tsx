@@ -1,7 +1,7 @@
 // The one line about the round in play: how fresh it is and what its placings
 // mean. Paused feeds say so here too; a refused one says nothing at all.
 
-import { createMemo, createSignal, onCleanup, Show } from 'solid-js';
+import { createMemo, createSignal, onSettled, Show } from 'solid-js';
 import { isDistanceOnly } from '@tpg-kit/board';
 import type { LeaderboardSnapshot } from '@tpg-kit/board';
 import type { LiveBoard } from './useLiveBoard';
@@ -10,8 +10,10 @@ import { UnverifiedMark } from './parts';
 
 export function LiveStrip(props: { snapshot: LeaderboardSnapshot; live: LiveBoard }) {
   const [now, setNow] = createSignal(Date.now());
-  const clock = setInterval(() => setNow(Date.now()), 1000);
-  onCleanup(() => clearInterval(clock));
+  onSettled(() => {
+    const clock = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(clock);
+  });
 
   /** The live round on the board, when it's the feed's. */
   const round = createMemo(() => {
@@ -35,9 +37,7 @@ export function LiveStrip(props: { snapshot: LeaderboardSnapshot; live: LiveBoar
               {r().name ?? `Round ${r().index}`}
               <span class="text-text-muted font-normal">· {closed() ? 'closed' : 'live'}</span>
             </span>
-            <Show when={props.live.asOf() != null}>
-              <span class="text-text-muted tabular-nums">{updatedAgo(now() - props.live.asOf()!)}</span>
-            </Show>
+            <Show when={props.live.asOf()}>{(asOf) => <span class="text-text-muted tabular-nums">{updatedAgo(now() - asOf())}</span>}</Show>
             <span class="text-text-muted">
               {isDistanceOnly(r())
                 ? 'The host keeps the scoring private, so I can only order this round by distance. Points and cuts come when they finish it.'

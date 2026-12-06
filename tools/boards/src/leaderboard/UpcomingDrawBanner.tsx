@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { siteApi, siteFetch } from '@tpg-kit/shell/api';
 import { link, toolLinkOptions } from '@tpg-kit/shell';
 import { runContract, fetchContractBeacon, type FairDrawContract } from '@tpg-kit/fairdraw';
@@ -22,8 +22,6 @@ import type { UpcomingDraw } from '@tpg-kit/board';
  */
 export function UpcomingDrawBanner(props: { upcoming: UpcomingDraw }) {
   const [nowMs, setNowMs] = createSignal(Date.now());
-  const clock = setInterval(() => setNowMs(Date.now()), 1000);
-  onCleanup(() => clearInterval(clock));
 
   const drawMs = () => Date.parse(props.upcoming.drawTimeUtc);
   const msLeft = () => drawMs() - nowMs();
@@ -35,7 +33,15 @@ export function UpcomingDrawBanner(props: { upcoming: UpcomingDraw }) {
   const [targets, setTargets] = createSignal<GeneratedTarget[]>([]);
   const [copied, setCopied] = createSignal(false);
   let disposed = false;
-  onCleanup(() => { disposed = true; });
+  // The clock is a timer, outside Solid: started once the banner is up, stopped with it (and a reveal
+  // on its way then drops what it finds).
+  onSettled(() => {
+    const clock = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => {
+      clearInterval(clock);
+      disposed = true;
+    };
+  });
 
   const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 
@@ -72,12 +78,16 @@ export function UpcomingDrawBanner(props: { upcoming: UpcomingDraw }) {
   // Fire the reveal the moment the countdown crosses zero (or immediately, when
   // the page is opened after the draw time). Exactly once.
   let started = false;
-  createEffect(() => {
-    if (msLeft() <= 0 && !started && props.upcoming.code) {
-      started = true;
-      void reveal(props.upcoming.code);
-    }
-  });
+  const due = createMemo(() => msLeft() <= 0);
+  createEffect(
+    () => (due() ? props.upcoming.code : undefined),
+    (code) => {
+      if (code && !started) {
+        started = true;
+        void reveal(code);
+      }
+    },
+  );
 
   /** Adaptive: "3d 04:12:09" → "04:12:09" → "12:09". */
   const countdown = () => {
