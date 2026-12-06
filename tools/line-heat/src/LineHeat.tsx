@@ -209,7 +209,7 @@ export function LineHeat() {
     setCount({ rounds: 0, lines: 0 });
     run = runLineHeat({ ...t.settings, targetCount: count }, rounds(), {
       onGrid: (g, s) => {
-        // The last run's grid: it was set a run ago, so it's what the page shows.
+        // The box of the run before: it was set a run ago, so it's what the page shows.
         const last = grid();
         const sameBox = last && last.west === g.west && last.south === g.south && last.cols === g.cols && last.rows === g.rows;
         setGrid(g);
