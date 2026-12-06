@@ -1,27 +1,38 @@
 // /gallery: every package's entries, grouped by package, with one search over them. "/" focuses the
 // search. Once the entries are in, the page sets window.__gallery (what the browser run shoots) and
 // data-gallery-ready on <html>.
-import { A } from '@solidjs/router';
 import type { GalleryEntry } from '@tpg-kit/ui';
-import { createEffect, createMemo, createResource, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
-import { entryPath, loadAll, markError, markReady, PACKAGE_INFO, shotList } from './entries';
+import { createDeferred, createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from 'solid-js';
+import { entryPath, loadAll, markError, markReady, PACKAGE_INFO, type PackageEntries, shotList } from './entries';
 import { search } from './search';
 
 const stateCount = (entries: readonly GalleryEntry[]) => entries.reduce((n, e) => n + e.states.length, 0);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** The entries as they loaded, or why they didn't. */
+type Loaded = { groups: PackageEntries[]; error: null } | { groups: null; error: unknown };
+
 export default function GalleryIndex() {
-  const [groups] = createResource(loadAll);
+  // The entries: one request, whose answer says how it went (the page has a line for a failure).
+  // The list reads it under the <Loading> below, and the header's count reads a view of it that
+  // never waits.
+  const loaded = createMemo(
+    (): Promise<Loaded> =>
+      loadAll().then(
+        (groups): Loaded => ({ groups, error: null }),
+        (error): Loaded => ({ groups: null, error }),
+      ),
+  );
+  const ready = createDeferred<Loaded | null>(() => loaded(), { loadingValue: null });
   const [query, setQuery] = createSignal('');
-  const all = () => (groups.state === 'ready' ? groups() : []);
-  const shown = createMemo(() => search(all(), query()));
+  const shown = createMemo(() => search(loaded().groups ?? [], query()));
   const totals = createMemo(() => {
-    const entries = all().flatMap((g) => g.entries);
+    const entries = (ready()?.groups ?? []).flatMap((g) => g.entries);
     return `${plural(entries.length, 'entry', 'entries')}, ${plural(stateCount(entries), 'state', 'states')}`;
   });
   let input: HTMLInputElement | undefined;
 
-  onMount(() => {
+  onSettled(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
@@ -30,15 +41,19 @@ export default function GalleryIndex() {
       input?.focus();
     };
     document.addEventListener('keydown', onKey);
-    onCleanup(() => document.removeEventListener('keydown', onKey));
+    return () => document.removeEventListener('keydown', onKey);
   });
 
-  createEffect(() => {
-    if (groups.state === 'ready') {
-      window.__gallery = shotList(groups());
-      markReady();
-    } else if (groups.state === 'errored') markError(groups.error);
-  });
+  // The page says it's ready (or failed) once the answer is in: the effect waits for it.
+  createEffect(
+    () => loaded(),
+    (answer) => {
+      if (answer.groups) {
+        window.__gallery = shotList(answer.groups);
+        markReady();
+      } else markError(answer.error);
+    },
+  );
 
   return (
     <div data-gallery-page class="h-full overflow-y-auto">
@@ -48,7 +63,7 @@ export default function GalleryIndex() {
             <h1 class="text-2xl font-semibold text-text-primary">Gallery</h1>
             <p class="text-sm text-text-secondary">
               Every component of the kit in each of its states, at desktop and phone width.
-              <Show when={groups.state === 'ready'}> {totals()}.</Show>
+              <Show when={ready()?.groups}> {totals()}.</Show>
             </p>
           </div>
           <input
@@ -62,8 +77,8 @@ export default function GalleryIndex() {
           />
         </header>
 
-        <Show when={groups.state !== 'errored'} fallback={<p class="text-sm text-accent-red">I couldn't load the entries: {String(groups.error)}</p>}>
-          <Show when={groups.state === 'ready'} fallback={<p class="text-sm text-text-muted">Loading the entries…</p>}>
+        <Loading fallback={<p class="text-sm text-text-muted">Loading the entries…</p>}>
+          <Show when={loaded().groups} fallback={<p class="text-sm text-accent-red">I couldn't load the entries: {String(loaded().error)}</p>}>
             <Show when={shown().length > 0} fallback={<p class="text-sm text-text-muted">Nothing matches “{query().trim()}”.</p>}>
               <For each={shown()}>
                 {(group) => (
@@ -83,7 +98,7 @@ export default function GalleryIndex() {
               </For>
             </Show>
           </Show>
-        </Show>
+        </Loading>
       </div>
     </div>
   );
@@ -97,7 +112,7 @@ function EntryRow(props: { entry: GalleryEntry }) {
     return c.length === 1 && c[0] === props.entry.title ? null : `Covers ${c.join(', ')}`;
   };
   return (
-    <A href={entryPath(props.entry.id)} class="block rounded-lg border border-white/10 bg-bg-secondary px-4 py-3 transition-colors hover:border-accent-blue/40">
+    <a href={entryPath(props.entry.id)} class="block rounded-lg border border-white/10 bg-bg-secondary px-4 py-3 transition-colors hover:border-accent-blue/40">
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span class="font-medium text-text-primary">{props.entry.title}</span>
         <span class="font-mono text-xs text-text-muted">{props.entry.id}</span>
@@ -107,6 +122,6 @@ function EntryRow(props: { entry: GalleryEntry }) {
         <p class="mt-1 text-sm text-text-secondary">{props.entry.notes}</p>
       </Show>
       <Show when={covers()}>{(text) => <p class="mt-1 text-xs text-text-muted">{text()}</p>}</Show>
-    </A>
+    </a>
   );
 }
