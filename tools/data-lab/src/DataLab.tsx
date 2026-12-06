@@ -14,7 +14,7 @@
  * baseline — Street View coverage alone breaks it — and the copy says so every
  * time it reports a rejection.
  */
-import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { createDeferred, createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { Map as MapComponent, MapDisplayOptions, LayerIcons } from '@tpg-kit/map';
 import { BatchedCircleLayer, BatchedArcLayer, GeoJsonAreaLayer, type CircleGroup } from '@tpg-kit/map';
 import { Modal } from '@tpg-kit/ui';
@@ -102,19 +102,46 @@ function ratioWord(ratio: number): string {
   return ratio > 1 ? `${ratio.toFixed(1)}× over` : `${(1 / ratio).toFixed(1)}× under`;
 }
 
+/** The games' list before it arrives, and when it can't be fetched. */
+const NO_GAMES: Game[] = [];
+
+/** The land model, with the choice it answers. */
+interface IndexAnswer {
+  model: ContinentModel | null;
+  index: ContinentIndex | null;
+  failed: boolean;
+}
+const NO_INDEX: IndexAnswer = { model: null, index: null, failed: false };
+
+/** A game's rounds, with the game they're of. */
+interface RoundsAnswer {
+  game: number | null;
+  rounds: Round[];
+  failed: boolean;
+}
+const NO_ROUNDS: RoundsAnswer = { game: null, rounds: [], failed: false };
+
+/** The exclusion radii read off submissions, with the rounds they were asked for. */
+interface RadiiAnswer {
+  of: Round[] | null;
+  radii: Map<string, number>;
+}
+const NO_RADII = new Map<string, number>();
+
+/** What a simulation is asked: the land, how long a season is, and the rule it ran under. */
+interface SimQuestion {
+  index: ContinentIndex;
+  n: number;
+  radii: number[];
+  lapse: number;
+}
+
 export function DataLab() {
   usePageTitle('Data Lab', installedSite().name);
   const isMobile = useIsMobile();
 
-  // ── data ──
-  const [games, setGames] = createSignal<Game[]>([]);
+  // ── choices ──
   const [gameId, setGameId] = createSignal<number>(Number(readStored(KEYS.game, String(DEFAULT_GAME))) || DEFAULT_GAME);
-  const [rounds, setRounds] = createSignal<Round[]>([]);
-  const [index, setIndex] = createSignal<ContinentIndex | null>(null);
-  const [loading, setLoading] = createSignal(true);
-  const [error, setError] = createSignal<string | null>(null);
-
-  // ── model choices ──
   const [continentModel, setContinentModelRaw] = createSignal<ContinentModel>(
     readStored(KEYS.continentModel, 'split') === 'whole' ? 'whole' : 'split',
   );
@@ -123,12 +150,21 @@ export function DataLab() {
   );
   const setContinentModel = (m: ContinentModel) => { setContinentModelRaw(m); store(KEYS.continentModel, m); };
   const setNullModel = (m: NullModel) => { setNullModelRaw(m); store(KEYS.nullModel, m); };
+  // The game is stored as the page opens and whenever it changes. The three choices are read from
+  // storage as the signals above are made, so nothing is saved over them before they're read.
+  createEffect(gameId, id => store(KEYS.game, String(id)));
   /**
    * Seasons are a multi-select, not a radio: the rules changed between seasons
    * 4 and 5, so "everything except the season with the new rule" is a question
    * worth being able to ask. Empty means all of them.
+   *
+   * Season numbers don't mean the same thing across games, so the picker starts
+   * over with the game.
    */
-  const [seasons, setSeasons] = createSignal<number[]>([]);
+  const [seasons, setSeasons] = createSignal<number[]>(() => {
+    gameId();
+    return [];
+  });
   const toggleSeason = (s: number) => {
     setSeasons(current => {
       // Coming from "All", clicking one season means *only* that season.
@@ -140,7 +176,9 @@ export function DataLab() {
 
   // ── view state ──
   const [setupCollapsed, setSetupCollapsed] = createSignal(false);
-  const [sheetOpen, setSheetOpen] = createSignal(false);
+  // Mobile: the expanded setup panel and the sheet compete for the same space,
+  // so unfolding the setup closes the sheet.
+  const [sheetOpen, setSheetOpen] = createSignal<boolean>(prev => (isMobile() && !setupCollapsed() ? false : (prev ?? false)));
   const [focused, setFocused] = createSignal<Continent | null>(null);
   const [selectedRound, setSelectedRound] = createSignal<number | null>(null);
   const [methodOpen, setMethodOpen] = createSignal(false);
@@ -148,39 +186,66 @@ export function DataLab() {
   const [showOrder, setShowOrder] = createSignal(false);
   const [showTint, setShowTint] = createSignal(false);
 
-  onMount(() => {
-    siteApi().games.fetchGames()
-      .then(setGames)
-      .catch(e => console.warn('[labs/data] games list failed:', e));
-  });
+  // ── data ──
+  //
+  // Each request is a deferred async memo with a loading value, and its answer says what it
+  // answers. Nothing here waits at a boundary: the page's one loading line stands where the
+  // verdict will be, while the map, the header, the setup and the phone's bar show what they have,
+  // so "still loading" is read from the answers (`loading`, `index`). A failure is caught where the
+  // request is made: it's warned about, and the answer says it failed.
+
+  // The games fill the picker in when they arrive.
+  const games = createDeferred<Game[]>(
+    () => siteApi().games.fetchGames().catch(e => {
+      console.warn('[labs/data] games list failed:', e);
+      return NO_GAMES;
+    }),
+    { loadingValue: NO_GAMES },
+  );
 
   // The land model — one download, shared with the Host generator's cache.
-  createEffect(() => {
-    const model = continentModel();
-    setIndex(null);
-    loadContinentIndex(model)
-      .then(setIndex)
-      .catch(e => {
-        console.warn('[labs/data] country boundaries failed:', e);
-        setError('Could not load the country boundaries this audit measures against.');
-      });
+  const indexAnswer = createDeferred<IndexAnswer>(
+    () => {
+      const model = continentModel();
+      return loadContinentIndex(model).then(
+        (index): IndexAnswer => ({ model, index, failed: false }),
+        (e): IndexAnswer => {
+          console.warn('[labs/data] country boundaries failed:', e);
+          return { model, index: null, failed: true };
+        },
+      );
+    },
+    { loadingValue: NO_INDEX },
+  );
+  /** The land model of the choice as it stands: null while it loads (the other choice's isn't used). */
+  const index = createMemo(() => {
+    const answer = indexAnswer();
+    return answer.model === continentModel() ? answer.index : null;
   });
 
-  createEffect(() => {
-    const id = gameId();
-    store(KEYS.game, String(id));
-    setLoading(true);
-    setError(null);
-    // Season numbers don't mean the same thing across games — reset the picker.
-    setSeasons([]);
-    siteApi().games.fetchRounds(id)
-      .then(setRounds)
-      .catch(e => {
-        console.warn('[labs/data] rounds failed:', e);
-        setRounds([]);
-        setError('Could not reach the official TPG API. Try again in a moment.');
-      })
-      .finally(() => setLoading(false));
+  // While another game's rounds load, the last game's stay, and its verdict with them.
+  const roundsAnswer = createDeferred<RoundsAnswer>(
+    () => {
+      const game = gameId();
+      return siteApi().games.fetchRounds(game).then(
+        (rounds): RoundsAnswer => ({ game, rounds, failed: false }),
+        (e): RoundsAnswer => {
+          console.warn('[labs/data] rounds failed:', e);
+          return { game, rounds: [], failed: true };
+        },
+      );
+    },
+    { loadingValue: NO_ROUNDS },
+  );
+  const rounds = () => roundsAnswer().rounds;
+  const loading = () => roundsAnswer().game !== gameId();
+
+  const error = createMemo(() => {
+    const r = roundsAnswer();
+    if (r.failed && r.game === gameId()) return 'Could not reach the official TPG API. Try again in a moment.';
+    const i = indexAnswer();
+    if (i.failed && i.model === continentModel()) return 'Could not load the country boundaries this audit measures against.';
+    return null;
   });
 
   const seasonsAvailable = createMemo(() =>
@@ -198,41 +263,43 @@ export function DataLab() {
    * off the whole game rather than the season filter so switching seasons
    * doesn't refetch, and the games API caches finished rounds permanently.
    */
-  const [radii, setRadii] = createSignal<Map<string, number>>(new Map());
-  const [radiiLoading, setRadiiLoading] = createSignal(false);
-
-  createEffect(() => {
-    const needed = rounds().filter(
-      r => !r.ongoing && ruleFor(r.game, r.season)?.kind === 'median-submissions',
-    );
-    setRadii(new Map());
-    if (needed.length === 0) return;
-
-    let cancelled = false;
-    setRadiiLoading(true);
-    void (async () => {
-      const found = new Map<string, number>();
-      const BATCH = 6;
-      for (let i = 0; i < needed.length && !cancelled; i += BATCH) {
-        await Promise.all(needed.slice(i, i + BATCH).map(async r => {
-          try {
-            const subs = await siteApi().games.fetchRoundSubmissions(r.game, r.number, false);
-            const distances = subs.map(s =>
-              distance(r.target, { lat: s.latitude, lng: s.longitude }));
-            const m = median(distances);
-            if (m !== null) found.set(`${r.game}:${r.number}`, m);
-          } catch (e) {
-            // A round we can't score just leaves its rule unknown, which the
-            // compliance panel reports rather than papering over.
-            console.warn(`[labs/data] submissions for round ${r.number} failed:`, e);
-          }
-        }));
-      }
-      if (!cancelled) setRadii(found);
-    })().finally(() => { if (!cancelled) setRadiiLoading(false); });
-
-    onCleanup(() => { cancelled = true; });
-  });
+  const medianRounds = createMemo(() =>
+    rounds().filter(r => !r.ongoing && ruleFor(r.game, r.season)?.kind === 'median-submissions'),
+  );
+  const radiiAnswer = createDeferred<RadiiAnswer>(
+    () => {
+      const needed = medianRounds();
+      if (needed.length === 0) return { of: needed, radii: NO_RADII };
+      // Other rounds asked for: this run stops at its next batch, and its answer is dropped.
+      let cancelled = false;
+      onCleanup(() => { cancelled = true; });
+      return (async (): Promise<RadiiAnswer> => {
+        const found = new Map<string, number>();
+        const BATCH = 6;
+        for (let i = 0; i < needed.length && !cancelled; i += BATCH) {
+          await Promise.all(needed.slice(i, i + BATCH).map(async r => {
+            try {
+              const subs = await siteApi().games.fetchRoundSubmissions(r.game, r.number, false);
+              const distances = subs.map(s =>
+                distance(r.target, { lat: s.latitude, lng: s.longitude }));
+              const m = median(distances);
+              if (m !== null) found.set(`${r.game}:${r.number}`, m);
+            } catch (e) {
+              // A round we can't score just leaves its rule unknown, which the
+              // compliance panel reports rather than papering over.
+              console.warn(`[labs/data] submissions for round ${r.number} failed:`, e);
+            }
+          }));
+        }
+        return { of: needed, radii: found };
+      })();
+    },
+    { loadingValue: { of: null, radii: NO_RADII } },
+  );
+  /** True from the moment other rounds need their radii until those are in. */
+  const radiiLoading = () => radiiAnswer().of !== medianRounds();
+  /** The radii of the rounds as they stand: none while they load (the last rounds' aren't used). */
+  const radii = () => (radiiLoading() ? NO_RADII : radiiAnswer().radii);
 
   const radiusOf: RadiusOf = round => {
     const rule = ruleFor(round.game, round.season);
@@ -252,10 +319,6 @@ export function DataLab() {
   });
 
   // ── the rule-aware null: whole synthetic seasons, simulated ──
-
-  const [pool, setPool] = createSignal<LandPool | null>(null);
-  const [sample, setSample] = createSignal<SimulationResult | null>(null);
-  const [simProgress, setSimProgress] = createSignal<{ label: string; done: number; total: number } | null>(null);
 
   /** How many rounds a synthetic season should have, without needing the audit. */
   const placedCount = createMemo(() => {
@@ -279,77 +342,6 @@ export function DataLab() {
     }
     return values;
   });
-
-  createEffect(() => {
-    const idx = index();
-    if (!idx || nullModel() !== 'rule') { setSample(null); setSimProgress(null); return; }
-    const n = placedCount();
-    const radii = observedRadii();
-    const lapse = breachRate();
-    if (n < 5 || radii.length === 0) { setSample(null); return; }
-    // Season 5's radii arrive over the network. Starting before they land would
-    // simulate the wrong rule and then have to do the whole thing again.
-    if (radiiLoading()) { setSample(null); return; }
-
-    let cancelled = false;
-    onCleanup(() => { cancelled = true; });
-    setSample(null);
-
-    void (async () => {
-      let landPool = pool();
-      if (!landPool) {
-        setSimProgress({ label: 'Sampling land', done: 0, total: POOL_SIZE });
-        landPool = await buildLandPool(idx, POOL_SIZE, POOL_SEED, (done, total) => {
-          if (!cancelled) setSimProgress({ label: 'Sampling land', done, total });
-        });
-        if (cancelled) return;
-        setPool(landPool);
-      }
-      setSimProgress({ label: 'Simulating seasons', done: 0, total: SIM_RUNS });
-      const simulated = await simulateUnderRule(
-        landPool,
-        { n, radii, lapseRate: lapse, runs: SIM_RUNS, seed: SIM_SEED },
-        (done, total) => { if (!cancelled) setSimProgress({ label: 'Simulating seasons', done, total }); },
-      );
-      if (cancelled) return;
-      setSample(simulated);
-      setSimProgress(null);
-    })();
-  });
-
-  // The land pool depends on where continents end, so a model switch voids it.
-  createEffect(() => {
-    continentModel();
-    setPool(null);
-  });
-
-  const result = createMemo<AuditResult | null>(() => {
-    const idx = index();
-    if (!idx || filteredRounds().length === 0) return null;
-    return auditRounds(filteredRounds(), idx, {
-      nullModel: nullModel(),
-      radiusOf,
-      nullSample: nullModel() === 'rule' ? sample() : null,
-    });
-  });
-
-  const verdict = createMemo(() => {
-    const r = result();
-    return r ? headline(r, nullModel()) : null;
-  });
-
-  /**
-   * A game that only ever draws inside one country (US TPG) makes the continent
-   * test a foregone conclusion. Say so rather than reporting a p-value of zero
-   * as if it meant something.
-   */
-  const singleContinent = createMemo(() => {
-    const r = result();
-    if (!r || r.n === 0) return false;
-    return Math.max(...r.rows.map(row => row.observed)) / r.n >= 0.9;
-  });
-
-  const gameName = createMemo(() => games().find(g => g.id === gameId())?.name ?? 'TPG');
 
   /**
    * Compliance computed straight from the rounds, deliberately *not* read off
@@ -379,6 +371,101 @@ export function DataLab() {
     const c = checkCompliance(chainRounds(), radiusOf);
     return c.checked > 0 ? c.violations / c.checked : 0;
   });
+
+  /** What to simulate: null when there's nothing to, or while what it needs is still loading. */
+  const simQuestion = createMemo<SimQuestion | null>(() => {
+    const idx = index();
+    if (!idx || nullModel() !== 'rule') return null;
+    const n = placedCount();
+    const observed = observedRadii();
+    const lapse = breachRate();
+    if (n < 5 || observed.length === 0) return null;
+    // Season 5's radii arrive over the network. Starting before they land would
+    // simulate the wrong rule and then have to do the whole thing again.
+    if (radiiLoading()) return null;
+    return { index: idx, n, radii: observed, lapse };
+  });
+
+  // A run's answer and its progress carry the question they're of, so both are gone the moment the
+  // question changes, not a flush later when the next run starts.
+  const [simulated, setSimulated] = createSignal<{ of: SimQuestion; sample: SimulationResult } | null>(null);
+  const [runProgress, setRunProgress] = createSignal<{ of: SimQuestion; label: string; done: number; total: number } | null>(null);
+  const sample = createMemo(() => {
+    const s = simulated();
+    return s && s.of === simQuestion() ? s.sample : null;
+  });
+  const simProgress = createMemo(() => {
+    const p = runProgress();
+    return p && p.of === simQuestion() ? p : null;
+  });
+
+  // The land pool depends on where continents end, so it's kept with the land model it was drawn from.
+  let landPool: { index: ContinentIndex; pool: LandPool } | null = null;
+
+  // The simulation runs in chunks, reports its progress and can be called off: the effect starts
+  // it and returns what calls it off.
+  createEffect(simQuestion, question => {
+    if (!question) return;
+    let cancelled = false;
+    const progress = (label: string) => (done: number, total: number) => {
+      if (!cancelled) setRunProgress({ of: question, label, done, total });
+    };
+    void (async () => {
+      let pool = landPool?.index === question.index ? landPool.pool : null;
+      if (!pool) {
+        progress('Sampling land')(0, POOL_SIZE);
+        pool = await buildLandPool(question.index, POOL_SIZE, POOL_SEED, progress('Sampling land'));
+        if (cancelled) return;
+        landPool = { index: question.index, pool };
+      }
+      progress('Simulating seasons')(0, SIM_RUNS);
+      const run = await simulateUnderRule(
+        pool,
+        { n: question.n, radii: question.radii, lapseRate: question.lapse, runs: SIM_RUNS, seed: SIM_SEED },
+        progress('Simulating seasons'),
+      );
+      if (cancelled) return;
+      setSimulated({ of: question, sample: run });
+      setRunProgress(null);
+    })();
+    return () => { cancelled = true; };
+  });
+
+  const result = createMemo<AuditResult | null>(() => {
+    const idx = index();
+    if (!idx || filteredRounds().length === 0) return null;
+    return auditRounds(filteredRounds(), idx, {
+      nullModel: nullModel(),
+      radiusOf,
+      nullSample: nullModel() === 'rule' ? sample() : null,
+    });
+  });
+
+  const verdict = createMemo(() => {
+    const r = result();
+    return r ? headline(r, nullModel()) : null;
+  });
+
+  /**
+   * A game that only ever draws inside one country (US TPG) makes the continent
+   * test a foregone conclusion. Say so rather than reporting a p-value of zero
+   * as if it meant something.
+   */
+  const singleContinent = createMemo(() => {
+    const r = result();
+    if (!r || r.n === 0) return false;
+    return Math.max(...r.rows.map(row => row.observed)) / r.n >= 0.9;
+  });
+
+  /** The three nulls side by side, when all three have something to say. */
+  const threeNulls = createMemo(() => {
+    const r = result();
+    return r?.simulatedOrder && r.constrained && !r.constrained.degenerate
+      ? { free: r, constrained: r.constrained, simulated: r.simulatedOrder }
+      : null;
+  });
+
+  const gameName = createMemo(() => games().find(g => g.id === gameId())?.name ?? 'TPG');
 
   // ── map ──
 
@@ -430,11 +517,6 @@ export function DataLab() {
   const selected = createMemo(() => {
     const n = selectedRound();
     return n === null ? null : (result()?.rounds.find(r => r.number === n) ?? null);
-  });
-
-  // Mobile: the expanded setup panel and the sheet compete for the same space.
-  createEffect(() => {
-    if (isMobile() && !setupCollapsed()) setSheetOpen(false);
   });
 
   // ── pieces ──
@@ -946,72 +1028,68 @@ export function DataLab() {
       </Show>
 
       {/* Three nulls, one question — if they disagree, one of them is lying. */}
-      <Show when={result()?.simulatedOrder && result()?.constrained && !result()?.constrained?.degenerate}>
-        <div>
-          <div class={`${SECTION_LABEL} px-2 pb-1`}>Do the three nulls agree?</div>
-          <Show when={result()}>
-            {r => (
-              <>
-                <For each={[
-                  {
-                    statistic: 'Back-to-back repeats',
-                    observed: `${r().repeats.observed}`,
-                    fmt: (v: number) => v.toFixed(1),
-                    rows: [
-                      { label: 'Free shuffle of the real targets', v: r().repeats },
-                      { label: 'Reorderings that keep the rule', v: r().constrained!.repeats },
-                      { label: 'Whole seasons simulated', v: r().simulatedOrder!.repeats },
-                    ],
-                  },
-                  {
-                    statistic: 'Distance between rounds',
-                    observed: formatDistance(r().hops.observed),
-                    fmt: formatDistance,
-                    rows: [
-                      { label: 'Free shuffle of the real targets', v: r().hops },
-                      { label: 'Reorderings that keep the rule', v: r().constrained!.hops },
-                      { label: 'Whole seasons simulated', v: r().simulatedOrder!.hops },
-                    ],
-                  },
-                ]}>
-                  {block => (
-                    <div class="pb-1">
-                      <div class="px-2 pb-0.5 text-[10px] text-text-secondary">
-                        {block.statistic}: <span class="text-text-primary">{block.observed}</span> observed
+      <Show when={threeNulls()}>
+        {nulls => (
+          <div>
+            <div class={`${SECTION_LABEL} px-2 pb-1`}>Do the three nulls agree?</div>
+            <For each={[
+              {
+                statistic: 'Back-to-back repeats',
+                observed: `${nulls().free.repeats.observed}`,
+                fmt: (v: number) => v.toFixed(1),
+                rows: [
+                  { label: 'Free shuffle of the real targets', v: nulls().free.repeats },
+                  { label: 'Reorderings that keep the rule', v: nulls().constrained.repeats },
+                  { label: 'Whole seasons simulated', v: nulls().simulated.repeats },
+                ],
+              },
+              {
+                statistic: 'Distance between rounds',
+                observed: formatDistance(nulls().free.hops.observed),
+                fmt: formatDistance,
+                rows: [
+                  { label: 'Free shuffle of the real targets', v: nulls().free.hops },
+                  { label: 'Reorderings that keep the rule', v: nulls().constrained.hops },
+                  { label: 'Whole seasons simulated', v: nulls().simulated.hops },
+                ],
+              },
+            ]}>
+              {block => (
+                <div class="pb-1">
+                  <div class="px-2 pb-0.5 text-[10px] text-text-secondary">
+                    {block.statistic}: <span class="text-text-primary">{block.observed}</span> observed
+                  </div>
+                  <For each={block.rows}>
+                    {row => (
+                      <div class="px-2 py-0.5 flex items-baseline gap-2">
+                        <span class="text-[11px] text-text-muted truncate">{row.label}</span>
+                        <span class="ml-auto text-[10px] text-text-primary font-mono shrink-0">
+                          {block.fmt(row.v.expected)}
+                        </span>
+                        <span class="text-[10px] text-text-muted font-mono shrink-0 w-28 text-right">
+                          [{block.fmt(row.v.interval[0])}–{block.fmt(row.v.interval[1])}]
+                        </span>
+                        <span class={`text-[10px] font-mono shrink-0 w-16 text-right ${
+                          row.v.p < 0.05 ? 'text-accent-orange' : 'text-text-muted'
+                        }`}>
+                          {formatP(row.v.p)}
+                        </span>
                       </div>
-                      <For each={block.rows}>
-                        {row => (
-                          <div class="px-2 py-0.5 flex items-baseline gap-2">
-                            <span class="text-[11px] text-text-muted truncate">{row.label}</span>
-                            <span class="ml-auto text-[10px] text-text-primary font-mono shrink-0">
-                              {block.fmt(row.v.expected)}
-                            </span>
-                            <span class="text-[10px] text-text-muted font-mono shrink-0 w-28 text-right">
-                              [{block.fmt(row.v.interval[0])}–{block.fmt(row.v.interval[1])}]
-                            </span>
-                            <span class={`text-[10px] font-mono shrink-0 w-16 text-right ${
-                              row.v.p < 0.05 ? 'text-accent-orange' : 'text-text-muted'
-                            }`}>
-                              {formatP(row.v.p)}
-                            </span>
-                          </div>
-                        )}
-                      </For>
-                    </div>
-                  )}
-                </For>
-                <p class="px-2 pt-1 text-[10px] text-text-muted leading-relaxed">
-                  They answer different questions and are meant to differ. The free shuffle ignores
-                  the rule, so it expects far more repeats — and far shorter hops — than any
-                  rule-abiding draw could produce. The other two both apply the rule and should
-                  broadly agree; the simulated one redraws its targets, so it also carries the
-                  null's continent mix rather than this draw's. Where they disagree about
-                  significance, treat the finding as unproven rather than picking the one you like.
-                </p>
-              </>
-            )}
-          </Show>
-        </div>
+                    )}
+                  </For>
+                </div>
+              )}
+            </For>
+            <p class="px-2 pt-1 text-[10px] text-text-muted leading-relaxed">
+              They answer different questions and are meant to differ. The free shuffle ignores
+              the rule, so it expects far more repeats — and far shorter hops — than any
+              rule-abiding draw could produce. The other two both apply the rule and should
+              broadly agree; the simulated one redraws its targets, so it also carries the
+              null's continent mix rather than this draw's. Where they disagree about
+              significance, treat the finding as unproven rather than picking the one you like.
+            </p>
+          </div>
+        )}
       </Show>
 
       <Show when={result()}>

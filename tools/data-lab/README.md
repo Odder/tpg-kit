@@ -37,6 +37,11 @@ The stored keys: `tpg_labs_data_continent_model`, `tpg_labs_data_null_model` and
   official API, with a synthetic World TPG for game-1, the country list off disk and a stand-in
   `formatDistance`; the map is a probe (`map-probe.test-utils.tsx`) that writes what the page hands it
   into the DOM.
+- `data-lab.loading.test.tsx`: what the page shows while its reads are on their way, which the golden
+  can't say (over the world every read answers within the page's first turn). The world holds answers
+  back (`hold`, `release`): the loading line until the land and the rounds are in, the last game's
+  verdict while another game's rounds load, and the simulation's progress, gone with what it was
+  simulating.
 - `data-lab.storage.test.ts`: the three keys, and that no rule (the recorded list's, the site's) claims
   them.
 

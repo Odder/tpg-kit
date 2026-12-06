@@ -10,7 +10,18 @@
 // the page's title.
 import { installSite } from '@tpg-kit/shell';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { firstDifference, fromGoldens, type Goldens, play, expectSource, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
+import {
+  firstDifference,
+  fromGoldens,
+  type Goldens,
+  play,
+  expectSource,
+  goldenRecorder,
+  RECORDED_VERSIONS,
+  RECORDED_WITH,
+  recording,
+  RUNS,
+} from '../../../tooling/vitest/equiv.test-utils';
 import goldenFile from './__fixtures__/data-lab-goldens.json';
 import { cases } from './data-lab.cases.test-utils';
 import { pinLocale } from './data-lab.world.test-utils';
@@ -26,7 +37,11 @@ vi.mock('@tpg-kit/map', () => import('./map-probe.test-utils'));
 
 const goldens = goldenFile as unknown as Goldens;
 const all = cases({ DataLab });
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/data-lab-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/data-lab-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH,
+});
 const TOUR = 'World TPG, all seasons, against land and the rule: the simulation, then the verdict';
 
 let unpin = () => {};
@@ -53,13 +68,7 @@ afterAll(() => {
 describe.skipIf(recording())('the goldens', () => {
   it('carry their source and the versions they were recorded with', () => {
     expectSource(goldens.source);
-    expect(goldens.recordedWith).toEqual({
-      'solid-js': '1.9.20',
-      jsdom: '31.0.1',
-      'vite-plugin-solid': '2.11.17',
-      vitest: '5.1.2',
-      'babel-preset-solid': '1.9.19',
-    });
+    expect(goldens.recordedWith).toEqual(RECORDED_VERSIONS);
   });
 
   it('hold one recording per case, no more and no fewer', () => {
