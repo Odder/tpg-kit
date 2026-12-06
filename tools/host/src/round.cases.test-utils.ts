@@ -24,7 +24,7 @@ import { RECORDED_DRAW_TIME } from '@tpg-kit/client/mock';
 import { bytesToHex, contractAnchorRound, QUICKNET, roundToTime } from '@tpg-kit/fairdraw';
 import type { HostConfig } from '@tpg-kit/scoring';
 import { serialise } from '../../../tooling/vitest/equiv.test-utils';
-import { expand } from './frame.cases.test-utils';
+import { afterEvent, expand, fire, settleWith } from './frame.cases.test-utils';
 import type { Bench, Mounted, RoundParts } from './round.mount.test-utils';
 import { type SiteCase, type SiteSteps, playOnSite } from './site-cases.test-utils';
 import type { HostStore } from './stores/store.cases.test-utils';
@@ -108,24 +108,27 @@ const dialog = () => one('[role="dialog"]');
 /** The control inside the label whose words start with `text`. */
 const field = (text: string, tag = 'input') => find('label', text, { prefix: true }).querySelector(tag) as HTMLInputElement;
 
-const click = (e: HTMLElement) => e.click();
+const click = (e: HTMLElement) => {
+  e.click();
+  afterEvent();
+};
 function typeInto(e: HTMLElement, value: string): void {
   const input = e as HTMLInputElement;
   input.value = value;
-  input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  fire(input, new InputEvent('input', { bubbles: true }));
 }
 function choose(e: HTMLElement, value: string): void {
   const select = e as HTMLSelectElement;
   select.value = value;
-  select.dispatchEvent(new Event('change', { bubbles: true }));
+  fire(select, new Event('change', { bubbles: true }));
 }
 function check(e: HTMLElement, on: boolean): void {
   const box = e as HTMLInputElement;
   box.checked = on;
-  box.dispatchEvent(new Event('change', { bubbles: true }));
+  fire(box, new Event('change', { bubbles: true }));
 }
-const enter = (e: HTMLElement) => e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-const blur = (e: HTMLElement) => e.dispatchEvent(new FocusEvent('blur', { bubbles: false }));
+const enter = (e: HTMLElement) => fire(e, new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+const blur = (e: HTMLElement) => fire(e, new FocusEvent('blur', { bubbles: false }));
 
 /** Every form control's state, in document order: what the attributes don't show. */
 function controls(): string[] {
@@ -194,6 +197,7 @@ async function playOne(c: RoundCase, load: () => Promise<RoundModules>, bodies: 
       await c.before?.(tab.host, t, tab);
       ownOf = c.own ? () => c.own!(tab) : null;
       const page = tab.mount(tab.parts, c.url, { bench: c.bench });
+      settleWith(page.flush);
       const s: RoundSteps = {
         t,
         page,
@@ -692,13 +696,13 @@ export function roundCases(): RoundCase[] {
       bench: 'tokens',
       run: async ({ step }) => {
         const editor = () => one('div[contenteditable]');
-        await step('focus it', () => editor().dispatchEvent(new FocusEvent('focus')));
+        await step('focus it', () => fire(editor(), new FocusEvent('focus')));
         await step('pick the {name} chip', () => click(find('.token-chip', 'name', { prefix: true, within: editor() })));
         await step('format it', () => click(button('bench: format the chip')));
         await step('insert {rank}', () => click(button('bench: insert {rank}')));
         await step('type some text', () => {
           editor().append(document.createTextNode(' and more'));
-          editor().dispatchEvent(new InputEvent('input', { bubbles: true }));
+          fire(editor(), new InputEvent('input', { bubbles: true }));
         });
         await step('leave it', () => blur(editor()));
         await step('a template from outside', () => click(button('bench: set the template')));
@@ -773,7 +777,7 @@ export function roundCases(): RoundCase[] {
         await step('why', () => {
           const why = one('input[placeholder^="why?"]') as HTMLInputElement;
           why.value = 'broke a rule';
-          why.dispatchEvent(new Event('change', { bubbles: true }));
+          fire(why, new Event('change', { bubbles: true }));
         });
         await step('put them back', () => click(firstTitled('Put them back in the running')));
         await step('take one out again', () => choose(one('select'), (one('select') as HTMLSelectElement).options[1].value));

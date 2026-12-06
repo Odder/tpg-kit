@@ -24,7 +24,7 @@
 import { defaultContext } from '@tpg-kit/browser/host';
 import type { HostConfig } from '@tpg-kit/scoring';
 import { type FakeGoogle, installFakeGoogle } from './fake-google-maps.test-utils';
-import { button, card, click, type FrameCase, type FrameGoldens, find, one, playFrame, titled, typeInto, words } from './frame.cases.test-utils';
+import { button, card, click, type FrameCase, type FrameGoldens, find, fire, one, playFrame, titled, typeInto, words } from './frame.cases.test-utils';
 import { resetReviewMap, reviewMap } from './review-map.test-utils';
 import { caseSite, type SiteSteps } from './site-cases.test-utils';
 import type { FrameModules } from './frame.cases.test-utils';
@@ -261,25 +261,25 @@ function paste(text: string, html = ''): void {
   const box = find('div[tabindex="0"]', 'Click here and press Ctrl+V', { prefix: true });
   const e = new Event('paste', { bubbles: true, cancelable: true });
   Object.defineProperty(e, 'clipboardData', { value: { getData: (type: string) => (type === 'text/html' ? html : type === 'text/plain' ? text : '') } });
-  box.dispatchEvent(e);
+  fire(box, e);
 }
 
 /** A key pressed while nothing in particular has the focus (Review's shortcuts). */
-const press = (key: string) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+const press = (key: string) => fire(document.body, new KeyboardEvent('keydown', { key, bubbles: true }));
 
 /** A key pressed in a field. */
-const keyIn = (e: HTMLElement, key: string) => e.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+const keyIn = (e: HTMLElement, key: string) => fire(e, new KeyboardEvent('keydown', { key, bubbles: true }));
 
 /** A field changed and left (what a change event follows). */
 function change(e: HTMLElement, value: string): void {
   const input = e as HTMLInputElement;
   input.value = value;
-  input.dispatchEvent(new Event('change', { bubbles: true }));
+  fire(input, new Event('change', { bubbles: true }));
 }
 function tick(e: HTMLElement, checked: boolean): void {
   const input = e as HTMLInputElement;
   input.checked = checked;
-  input.dispatchEvent(new Event('change', { bubbles: true }));
+  fire(input, new Event('change', { bubbles: true }));
 }
 
 /** A row of the Submissions list, by the poster's name. */
@@ -310,9 +310,9 @@ function dragCone(x: number, y: number): void {
     ?.markers()
     .find((m) => m.options.element.title === 'Drag to aim Street View');
   if (!handle) throw new Error('no cone handle on the review map');
-  handle.options.element.dispatchEvent(new MouseEvent('pointerdown', { button: 0, bubbles: true, cancelable: true }));
-  window.dispatchEvent(new MouseEvent('pointermove', { clientX: x, clientY: y }));
-  window.dispatchEvent(new MouseEvent('pointerup', { clientX: x, clientY: y }));
+  fire(handle.options.element, new MouseEvent('pointerdown', { button: 0, bubbles: true, cancelable: true }));
+  fire(window, new MouseEvent('pointermove', { clientX: x, clientY: y }));
+  fire(window, new MouseEvent('pointerup', { clientX: x, clientY: y }));
 }
 
 // ── Fixtures ────────────────────────────────────────────────────────────────
@@ -493,7 +493,7 @@ export function submissionsCases(): FrameCase[] {
           keyIn(coordField(0), 'Enter');
         });
         await step('a coordinate that does not parse', () => typeInto(coordField(0), 'not a place'));
-        await step('and blur it', () => coordField(0).dispatchEvent(new FocusEvent('blur')));
+        await step('and blur it', () => fire(coordField(0), new FocusEvent('blur')));
         await step('add a missed coordinate', () => {
           typeInto(one('input[placeholder="Add a missed coordinate…"]'), '45.5, 10.5');
           click(button('Add'));
@@ -544,7 +544,7 @@ export function submissionsCases(): FrameCase[] {
         await step('a note for the board', () => {
           const note = one('input[placeholder^="Note for the board"]');
           typeInto(note, 'same tower, per rule 4');
-          note.dispatchEvent(new FocusEvent('blur'));
+          fire(note, new FocusEvent('blur'));
         });
         await step('done', () => click(button('Done')));
         await step('the next: score as a place typed in', () => {

@@ -69,6 +69,9 @@ async function openTab(): Promise<Host> {
   return host;
 }
 
+/** A view (a memo, a signal) shows a write at Solid's next flush, a microtask later: where a page reads it. */
+const shown = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+
 async function settle(...tabs: Host[]): Promise<void> {
   await Promise.all(tabs.map((tab) => tab.flushHost()));
   await sleep(60);
@@ -193,6 +196,7 @@ describe('a linked round', () => {
     tab.applyBotRound(tab.claimContext(), [sub()]);
     await settle(tab);
     tab.applyBotRound(tab.claimContext(), []);
+    await shown();
     expect(tab.threadMessages()).toEqual([]);
     expect(tab.hostNotices().some((notice) => notice.text.includes('has gone from the bot'))).toBe(true);
   });
@@ -200,6 +204,7 @@ describe('a linked round', () => {
   it('says so when an edit takes a ruling with it', async () => {
     const tab = await linkedTab();
     tab.applyBotRound(tab.claimContext(), [sub()]);
+    await shown();
     const row = tab.threadMessages()[0];
     tab.updateThreadMessage(row.id, { entries: [{ ...row.entries[0], scoreAs: { kind: 'spot', coord: { lat: 8, lng: 8 } } }] });
     await settle(tab);
@@ -213,6 +218,7 @@ describe('a linked round', () => {
       sourceLine: '5, 5',
     };
     tab.applyBotRound(tab.claimContext(), [sub({ entries: [edited], version: 2 })]);
+    await shown();
     expect(tab.threadMessages()[0].entries[0].scoreAs).toBeUndefined();
     expect(tab.hostNotices().some((notice) => notice.text.includes('no longer applies'))).toBe(true);
   });
@@ -220,11 +226,13 @@ describe('a linked round', () => {
   it('keeps a ruling through any other update', async () => {
     const tab = await linkedTab();
     tab.applyBotRound(tab.claimContext(), [sub()]);
+    await shown();
     const row = tab.threadMessages()[0];
     const ruling = { kind: 'spot' as const, coord: { lat: 8, lng: 8 } };
     tab.updateThreadMessage(row.id, { entries: [{ ...row.entries[0], scoreAs: ruling }], bonuses: { photo: 1 } });
     await settle(tab);
     tab.applyBotRound(tab.claimContext(), [sub({ status: 'verified', version: 2 })]);
+    await shown();
     const after = tab.threadMessages()[0];
     expect(after.reviewed).toBe(true);
     expect(after.entries[0].scoreAs).toEqual(ruling);
@@ -234,6 +242,7 @@ describe('a linked round', () => {
   it("leaves no review record for a bot post, which isn't pasted again", async () => {
     const tab = await linkedTab();
     tab.applyBotRound(tab.claimContext(), [sub()]);
+    await shown();
     const row = tab.threadMessages()[0];
     tab.updateThreadMessage(row.id, { bonuses: { photo: 1 } });
     await settle(tab);
@@ -264,6 +273,7 @@ describe('a locked round', () => {
     await tab.lockRound();
     await settle(tab);
     expect(tab.botRoundEditable(tab.claimContext())).toBe(false);
+    await shown();
     expect(tab.hostNotices().some((notice) => notice.text.includes('is locked'))).toBe(true);
   });
 
@@ -563,6 +573,7 @@ describe('running a game on the bot', () => {
       expect(tab.botLink()).toBeUndefined();
       // Its own game isn't taken from where it's connected.
       tab.switchContext(first);
+      await shown();
       expect(bot.botGamesInUse().size).toBe(0);
     });
 
@@ -879,6 +890,7 @@ describe('running a game on the bot', () => {
       const ahead = tab.addRound();
       await settle(tab);
       tab.selectRound(ahead.id);
+      await shown();
       tab.hostTargets.updateTargetInput(tab.hostTargets.targets[0].id, '10, 20');
       tab.backToCurrent();
       await settle(tab);
@@ -1148,8 +1160,8 @@ describe('running a game on the bot', () => {
       const plan = await bot.botStartPlan();
       expect(plan.board).toEqual({ slug: 'cup' });
       republish.mockImplementation(async () => {
-        // The board is built from the round as it is now: already on the bot.
-        expect(tab.currentRound()?.botRoundId).toBe('r2');
+        // The board is built from the round as it is now (the engine's, which a publish reads): already on the bot.
+        expect(tab.hostNow.currentRound()?.botRoundId).toBe('r2');
         return { ok: true as const, lastUpdated: 1 };
       });
       expect(await bot.botStartRound(plan)).toBe(true);
@@ -1166,6 +1178,7 @@ describe('running a game on the bot', () => {
       const ahead = tab.addRound();
       await settle(tab);
       tab.selectRound(ahead.id);
+      await shown();
       tab.hostTargets.updateTargetInput(tab.hostTargets.targets[0].id, '10, 20');
       tab.backToCurrent();
       tab.setContextPublished({ slug: 'cup', lastUpdated: 1, status: 'live' });

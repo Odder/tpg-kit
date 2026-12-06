@@ -11,7 +11,7 @@
 // person would: a click on the map, "Set target here", a target typed or picked on the map.
 import { createHash } from 'node:crypto';
 import type { JSX } from '@solidjs/web';
-import { For, splitProps } from 'solid-js';
+import { For, omit } from 'solid-js';
 
 // biome-ignore lint/suspicious/noExplicitAny: the probes take the props the pages pass
 type Props = Record<string, any>;
@@ -52,7 +52,7 @@ export const MAP_CLICK = { lat: 41.5, lng: 12.25 };
 export const LayerIcons = new Proxy({} as Record<string, string>, { get: (_, k) => `icon:${String(k)}` });
 
 export function Map(props: Props) {
-  const [own, rest] = splitProps(props, ['children']);
+  const rest = omit(props, 'children');
   return (
     <div data-probe="Map" data-props={json(rest)} data-fns={fns(rest)}>
       <button type="button" onClick={() => rest.onMapClick?.(MAP_CLICK)}>
@@ -64,7 +64,7 @@ export function Map(props: Props) {
       <button type="button" onClick={() => rest.onContextMenuClose?.()}>
         map: close the menu
       </button>
-      {own.children}
+      {props.children}
     </div>
   );
 }

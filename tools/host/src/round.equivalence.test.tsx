@@ -37,114 +37,126 @@ import { stamps } from './engine-stamps.test-utils';
 import { connectSite } from './site-cases.test-utils';
 import { SCORING_ENGINE } from '@tpg-kit/scoring';
 
-vi.mock('../../../ui/shell/src/api/site-api', async (importOriginal) => {
-  const { caseSite } = await import('./frame.site.test-utils');
-  return {
+/** Whether the page is on a local address (the round action shows only there, D65): a test turns it off. */
+const env = { local: true };
+
+// The mocks, declared again for every tab (load, after vi.resetModules): vitest keeps a mocked module
+// across a reset, so one declared once would stay the first tab's, with the first tab's Solid under the
+// shell's components and stores. Solid 2 doesn't mix copies: a tab's page inside another copy's gate is
+// built again at every change the gate hears of.
+function mockTheSite(): void {
+  vi.doMock('../../../ui/shell/src/api/site-api', async (importOriginal) => {
+    const { caseSite } = await import('./frame.site.test-utils');
+    return {
+      ...(await importOriginal<object>()),
+      siteApi: () => caseSite().api,
+      siteServers: () => caseSite().servers,
+      siteOrigin: () => 'https://tpg.odder.dev',
+      // The site's fetch, for the drand relays: the case's mock network. The global fetch reaches
+      // nothing here (below), so a relay asked through it fails.
+      siteFetch: () => (input: RequestInfo | URL, init?: RequestInit) => caseSite().control.fetch(input as never, init as never),
+    };
+  });
+  // Whether the page runs on a local address (D65's gate on the round action): yes, as in the recording,
+  // unless a test says otherwise.
+  vi.doMock('@tpg-kit/shell/env', async (importOriginal) => ({ ...(await importOriginal<object>()), isLocalhost: () => env.local }));
+  // The OpenStreetMap sampling a draw over land reads: the cases' made-up world (round.osm.test-utils.ts).
+  vi.doMock('../../../packages/targets/src/osm-sampling', async () => await import('./round.osm.test-utils'));
+  vi.doMock('../../../ui/shell/src/auth/community-auth', async (importOriginal) => {
+    const s = await import('./frame.site.test-utils');
+    return {
+      ...(await importOriginal<object>()),
+      isAuthenticated: s.isAuthenticated,
+      currentUser: s.currentUser,
+      authError: s.authError,
+      hasGuildData: s.hasGuildData,
+      ensureFreshToken: s.ensureFreshToken,
+      login: s.login,
+      userGuildIds: s.userGuildIds,
+      isInServer: s.isInServer,
+      memberServerLabel: s.memberServerLabel,
+      myTpgServers: s.myTpgServers,
+      ensureGuilds: s.ensureGuilds,
+    };
+  });
+  vi.doMock('@tpg-kit/shell/flags', async (importOriginal) => {
+    const { caseSite } = await import('./frame.site.test-utils');
+    return { ...(await importOriginal<object>()), flagEnabled: (name: string) => caseSite().flags[name] ?? false };
+  });
+  // And the shell's own reads of them (toolLinkOptions reads the flags' state module, not the entry).
+  vi.doMock('../../../ui/shell/src/flags/state', async (importOriginal) => {
+    const { caseSite } = await import('./frame.site.test-utils');
+    return { ...(await importOriginal<object>()), flagEnabled: (name: string) => caseSite().flags[name] ?? false };
+  });
+  vi.doMock('@tpg-kit/shell/settings', async (importOriginal) => {
+    const s = await import('./round.site.test-utils');
+    return {
+      ...(await importOriginal<object>()),
+      isPointOnLand: s.isPointOnLand,
+      distanceUnit: s.distanceUnit,
+      mapTheme: s.mapTheme,
+      formatDistance: s.formatDistance,
+    };
+  });
+  vi.doMock('@tpg-kit/shell/tracker', async (importOriginal) => {
+    const s = await import('./round.site.test-utils');
+    return { ...(await importOriginal<object>()), trackerSheetUrl: s.trackerSheetUrl };
+  });
+  vi.doMock('@tpg-kit/shell/aliases', async (importOriginal) => {
+    const s = await import('./frame.site.test-utils');
+    return { ...(await importOriginal<object>()), aliasMapReady: s.aliasMapReady, resolveHandle: s.resolveHandle, ensureAliasMap: s.ensureAliasMap };
+  });
+  // The site's round action: the stand-in for the private Rig (round.rig.test-utils.tsx), so the page shows
+  // the recorded Rig button where the recording has it (D65).
+  vi.doMock('@tpg-kit/shell', async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    siteApi: () => caseSite().api,
-    siteServers: () => caseSite().servers,
-    siteOrigin: () => 'https://tpg.odder.dev',
-    // The site's fetch, for the drand relays: the case's mock network. The global fetch reaches
-    // nothing here (below), so a relay asked through it fails.
-    siteFetch: () => (input: RequestInfo | URL, init?: RequestInit) => caseSite().control.fetch(input as never, init as never),
-  };
-});
-// Whether the page runs on a local address (D65's gate on the round action): yes, as in the recording,
-// unless a test says otherwise.
-const env = vi.hoisted(() => ({ local: true }));
-vi.mock('@tpg-kit/shell/env', async (importOriginal) => ({ ...(await importOriginal<object>()), isLocalhost: () => env.local }));
-// The OpenStreetMap sampling a draw over land reads: the cases' made-up world (round.osm.test-utils.ts).
-vi.mock('../../../packages/targets/src/osm-sampling', async () => await import('./round.osm.test-utils'));
-vi.mock('../../../ui/shell/src/auth/community-auth', async (importOriginal) => {
-  const s = await import('./frame.site.test-utils');
-  return {
-    ...(await importOriginal<object>()),
-    isAuthenticated: s.isAuthenticated,
-    currentUser: s.currentUser,
-    authError: s.authError,
-    hasGuildData: s.hasGuildData,
-    ensureFreshToken: s.ensureFreshToken,
-    login: s.login,
-    userGuildIds: s.userGuildIds,
-    isInServer: s.isInServer,
-    memberServerLabel: s.memberServerLabel,
-    myTpgServers: s.myTpgServers,
-    ensureGuilds: s.ensureGuilds,
-  };
-});
-vi.mock('@tpg-kit/shell/flags', async (importOriginal) => {
-  const { caseSite } = await import('./frame.site.test-utils');
-  return { ...(await importOriginal<object>()), flagEnabled: (name: string) => caseSite().flags[name] ?? false };
-});
-// And the shell's own reads of them (toolLinkOptions reads the flags' state module, not the entry).
-vi.mock('../../../ui/shell/src/flags/state', async (importOriginal) => {
-  const { caseSite } = await import('./frame.site.test-utils');
-  return { ...(await importOriginal<object>()), flagEnabled: (name: string) => caseSite().flags[name] ?? false };
-});
-vi.mock('@tpg-kit/shell/settings', async (importOriginal) => {
-  const s = await import('./round.site.test-utils');
-  return {
-    ...(await importOriginal<object>()),
-    isPointOnLand: s.isPointOnLand,
-    distanceUnit: s.distanceUnit,
-    mapTheme: s.mapTheme,
-    formatDistance: s.formatDistance,
-  };
-});
-vi.mock('@tpg-kit/shell/tracker', async (importOriginal) => {
-  const s = await import('./round.site.test-utils');
-  return { ...(await importOriginal<object>()), trackerSheetUrl: s.trackerSheetUrl };
-});
-vi.mock('@tpg-kit/shell/aliases', async (importOriginal) => {
-  const s = await import('./frame.site.test-utils');
-  return { ...(await importOriginal<object>()), aliasMapReady: s.aliasMapReady, resolveHandle: s.resolveHandle, ensureAliasMap: s.ensureAliasMap };
-});
-// The site's round action: the stand-in for the private Rig (round.rig.test-utils.tsx), so the page shows
-// the recorded Rig button where the recording has it (D65).
-vi.mock('@tpg-kit/shell', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  installedSite: () => ({ name: "Cellery's TPG Tools" }),
-  installedRegistry: () => ({ slots: { roundAction: { toolId: 'rig', load: () => import('./round.rig.test-utils') } } }),
-}));
-vi.mock('@tpg-kit/import', async (importOriginal) => {
-  const s = await import('./round.site.test-utils');
-  return { ...(await importOriginal<object>()), preloadBoundaries: s.preloadBoundaries, identifyLocationsBatch: s.identifyLocationsBatch };
-});
-vi.mock('@tpg-kit/targets', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@tpg-kit/targets')>();
-  const { countryLoader } = await import('./frame.site.test-utils');
-  return { ...real, loadCountryAreas: countryLoader(real.registerCountryAreas) };
-});
-// TargetCard's own module, and the map's (below), not their barrels: the probes in their place, the rest real.
-vi.mock('../../../ui/widgets/src/ui/TargetCard', async () => ({ TargetCard: (await import('./round.probes.test-utils')).TargetCard }));
-vi.mock('../../../ui/map/src/Map', async () => ({ Map: (await import('./round.probes.test-utils')).Map }));
-vi.mock('../../../ui/map/src/MapDisplayOptions', async () => {
-  const p = await import('./round.probes.test-utils');
-  return { MapDisplayOptions: p.MapDisplayOptions, LayerIcons: p.LayerIcons };
-});
-vi.mock('../../../ui/map/src/layers/MarkerLayer', async () => ({ MarkerLayer: (await import('./round.probes.test-utils')).MarkerLayer }));
-vi.mock('../../../ui/map/src/layers/ArcLayer', async () => ({ ArcLayer: (await import('./round.probes.test-utils')).ArcLayer }));
-vi.mock('../../../ui/map/src/layers/BatchedArcLayer', async () => ({ BatchedArcLayer: (await import('./round.probes.test-utils')).BatchedArcLayer }));
-vi.mock('../../../ui/map/src/layers/BatchedCircleLayer', async () => ({ BatchedCircleLayer: (await import('./round.probes.test-utils')).BatchedCircleLayer }));
-vi.mock('../../../ui/map/src/layers/BatchedMarkerLayer', async () => ({ BatchedMarkerLayer: (await import('./round.probes.test-utils')).BatchedMarkerLayer }));
-vi.mock('../../../ui/map/src/layers/GeoJsonAreaLayer', async () => ({ GeoJsonAreaLayer: (await import('./round.probes.test-utils')).GeoJsonAreaLayer }));
-vi.mock('../../../ui/map/src/layers/PenaltyFillLayer', async () => ({ PenaltyFillLayer: (await import('./round.probes.test-utils')).PenaltyFillLayer }));
-// The Submissions page, Setup's TPG bot card and the Review ask: placeholders
-// (submissions.equivalence.test.tsx plays the real ones).
-vi.mock('./host/SubmissionsMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/BotGameCard', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/review-request', async () => await import('./round.placeholders.test-utils'));
-// The Communications page and the Discord preview: placeholders (communications.equivalence.test.tsx plays
-// the real ones).
-vi.mock('./host/CommunicationsMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/DiscordPreview', async () => await import('./frame.placeholders.test-utils'));
-// The Leaderboard, Standings and Contexts pages, the drift bar and the live board's button: placeholders
-// (publishing.equivalence.test.tsx plays the real ones).
-vi.mock('./host/LeaderboardMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/ConfigurationsMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/ScoreboardMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/LeaderboardDriftBar', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/LiveBoardUpdateButton', async () => await import('./frame.placeholders.test-utils'));
+    installedSite: () => ({ name: "Cellery's TPG Tools" }),
+    installedRegistry: () => ({ slots: { roundAction: { toolId: 'rig', load: () => import('./round.rig.test-utils') } } }),
+  }));
+  vi.doMock('@tpg-kit/import', async (importOriginal) => {
+    const s = await import('./round.site.test-utils');
+    return { ...(await importOriginal<object>()), preloadBoundaries: s.preloadBoundaries, identifyLocationsBatch: s.identifyLocationsBatch };
+  });
+  vi.doMock('@tpg-kit/targets', async (importOriginal) => {
+    const real = await importOriginal<typeof import('@tpg-kit/targets')>();
+    const { countryLoader } = await import('./frame.site.test-utils');
+    return { ...real, loadCountryAreas: countryLoader(real.registerCountryAreas) };
+  });
+  // TargetCard's own module, and the map's (below), not their barrels: the probes in their place, the rest real.
+  vi.doMock('../../../ui/widgets/src/ui/TargetCard', async () => ({ TargetCard: (await import('./round.probes.test-utils')).TargetCard }));
+  vi.doMock('../../../ui/map/src/Map', async () => ({ Map: (await import('./round.probes.test-utils')).Map }));
+  vi.doMock('../../../ui/map/src/MapDisplayOptions', async () => {
+    const p = await import('./round.probes.test-utils');
+    return { MapDisplayOptions: p.MapDisplayOptions, LayerIcons: p.LayerIcons };
+  });
+  vi.doMock('../../../ui/map/src/layers/MarkerLayer', async () => ({ MarkerLayer: (await import('./round.probes.test-utils')).MarkerLayer }));
+  vi.doMock('../../../ui/map/src/layers/ArcLayer', async () => ({ ArcLayer: (await import('./round.probes.test-utils')).ArcLayer }));
+  vi.doMock('../../../ui/map/src/layers/BatchedArcLayer', async () => ({ BatchedArcLayer: (await import('./round.probes.test-utils')).BatchedArcLayer }));
+  vi.doMock('../../../ui/map/src/layers/BatchedCircleLayer', async () => ({
+    BatchedCircleLayer: (await import('./round.probes.test-utils')).BatchedCircleLayer,
+  }));
+  vi.doMock('../../../ui/map/src/layers/BatchedMarkerLayer', async () => ({
+    BatchedMarkerLayer: (await import('./round.probes.test-utils')).BatchedMarkerLayer,
+  }));
+  vi.doMock('../../../ui/map/src/layers/GeoJsonAreaLayer', async () => ({ GeoJsonAreaLayer: (await import('./round.probes.test-utils')).GeoJsonAreaLayer }));
+  vi.doMock('../../../ui/map/src/layers/PenaltyFillLayer', async () => ({ PenaltyFillLayer: (await import('./round.probes.test-utils')).PenaltyFillLayer }));
+  // The Submissions page, Setup's TPG bot card and the Review ask: placeholders
+  // (submissions.equivalence.test.tsx plays the real ones).
+  vi.doMock('./host/SubmissionsMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/BotGameCard', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/review-request', async () => await import('./round.placeholders.test-utils'));
+  // The Communications page and the Discord preview: placeholders (communications.equivalence.test.tsx plays
+  // the real ones).
+  vi.doMock('./host/CommunicationsMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/DiscordPreview', async () => await import('./frame.placeholders.test-utils'));
+  // The Leaderboard, Standings and Contexts pages, the drift bar and the live board's button: placeholders
+  // (publishing.equivalence.test.tsx plays the real ones).
+  vi.doMock('./host/LeaderboardMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/ConfigurationsMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/ScoreboardMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/LeaderboardDriftBar', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/LiveBoardUpdateButton', async () => await import('./frame.placeholders.test-utils'));
+}
 
 const goldens = goldenFile as unknown as RoundGoldens;
 const cases = roundCases();
@@ -194,6 +206,7 @@ let resets = 0;
 
 async function load(): Promise<RoundModules> {
   vi.resetModules();
+  mockTheSite();
   resetMockedModules();
   connectSite(await import('@tpg-kit/client'));
   // The collapse states in this tab's localStorage, as the shell installs them.
@@ -224,7 +237,7 @@ let played: RoundGoldens;
 const recorder = goldenRecorder(import.meta.url, './__fixtures__/round-goldens.json', {
   ids: cases.map((c) => c.name),
   format: { build: (recorded, p) => ({ ...p, bodies: played.bodies, ...Object.fromEntries(recorded) }) },
-  recordedWith: ['solid-js', 'jsdom', 'vite-plugin-solid', 'vitest', 'babel-preset-solid', '@solidjs/router'],
+  recordedWith: ['solid-js', 'jsdom', '@solidjs/vite-plugin', 'vitest', '@solidjs/web', '@solidjs/router'],
 });
 beforeAll(async () => {
   // Nothing here reaches the network: a fetch the site's client and site fetch don't cover fails.

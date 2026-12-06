@@ -16,79 +16,86 @@ import { expand, type FrameGoldens, type FrameModules } from './frame.cases.test
 import { connectSite } from './site-cases.test-utils';
 import { caseMapsKey, playSubmissions, submissionsCases } from './submissions.cases.test-utils';
 
-vi.mock('../../../ui/shell/src/api/site-api', async (importOriginal) => {
-  const { caseSite } = await import('./frame.site.test-utils');
-  return {
+// The mocks, declared again for every tab (load, after vi.resetModules): vitest keeps a mocked module
+// across a reset, so one declared once would stay the first tab's, with the first tab's Solid under the
+// shell's components and stores. Solid 2 doesn't mix copies: a tab's page inside another copy's gate is
+// built again at every change the gate hears of.
+function mockTheSite(): void {
+  vi.doMock('../../../ui/shell/src/api/site-api', async (importOriginal) => {
+    const { caseSite } = await import('./frame.site.test-utils');
+    return {
+      ...(await importOriginal<object>()),
+      siteApi: () => caseSite().api,
+      siteServers: () => caseSite().servers,
+      siteOrigin: () => 'https://tpg.odder.dev',
+    };
+  });
+  vi.doMock('../../../ui/shell/src/auth/community-auth', async (importOriginal) => {
+    const s = await import('./frame.site.test-utils');
+    return {
+      ...(await importOriginal<object>()),
+      isAuthenticated: s.isAuthenticated,
+      currentUser: s.currentUser,
+      authError: s.authError,
+      hasGuildData: s.hasGuildData,
+      ensureFreshToken: s.ensureFreshToken,
+      login: s.login,
+      userGuildIds: s.userGuildIds,
+      isInServer: s.isInServer,
+      memberServerLabel: s.memberServerLabel,
+      myTpgServers: s.myTpgServers,
+      ensureGuilds: s.ensureGuilds,
+    };
+  });
+  vi.doMock('@tpg-kit/shell/flags', async (importOriginal) => {
+    const { caseSite } = await import('./frame.site.test-utils');
+    return { ...(await importOriginal<object>()), flagEnabled: (name: string) => caseSite().flags[name] ?? false };
+  });
+  vi.doMock('@tpg-kit/shell/settings', async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    siteApi: () => caseSite().api,
-    siteServers: () => caseSite().servers,
-    siteOrigin: () => 'https://tpg.odder.dev',
-  };
-});
-vi.mock('../../../ui/shell/src/auth/community-auth', async (importOriginal) => {
-  const s = await import('./frame.site.test-utils');
-  return {
+    isPointOnLand: (lat: number, _lng: number) => lat >= 0,
+  }));
+  vi.doMock('@tpg-kit/shell/aliases', async (importOriginal) => {
+    const s = await import('./frame.site.test-utils');
+    return { ...(await importOriginal<object>()), aliasMapReady: s.aliasMapReady, resolveHandle: s.resolveHandle, ensureAliasMap: s.ensureAliasMap };
+  });
+  vi.doMock('@tpg-kit/shell', async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    isAuthenticated: s.isAuthenticated,
-    currentUser: s.currentUser,
-    authError: s.authError,
-    hasGuildData: s.hasGuildData,
-    ensureFreshToken: s.ensureFreshToken,
-    login: s.login,
-    userGuildIds: s.userGuildIds,
-    isInServer: s.isInServer,
-    memberServerLabel: s.memberServerLabel,
-    myTpgServers: s.myTpgServers,
-    ensureGuilds: s.ensureGuilds,
-  };
-});
-vi.mock('@tpg-kit/shell/flags', async (importOriginal) => {
-  const { caseSite } = await import('./frame.site.test-utils');
-  return { ...(await importOriginal<object>()), flagEnabled: (name: string) => caseSite().flags[name] ?? false };
-});
-vi.mock('@tpg-kit/shell/settings', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  isPointOnLand: (lat: number, _lng: number) => lat >= 0,
-}));
-vi.mock('@tpg-kit/shell/aliases', async (importOriginal) => {
-  const s = await import('./frame.site.test-utils');
-  return { ...(await importOriginal<object>()), aliasMapReady: s.aliasMapReady, resolveHandle: s.resolveHandle, ensureAliasMap: s.ensureAliasMap };
-});
-vi.mock('@tpg-kit/shell', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  installedSite: () => ({ name: "Cellery's TPG Tools" }),
-}));
-vi.mock('@tpg-kit/import', async (importOriginal) => {
-  const s = await import('./frame.site.test-utils');
-  return { ...(await importOriginal<object>()), preloadBoundaries: s.preloadBoundaries, identifyLocationsBatch: s.identifyLocationsBatch };
-});
-vi.mock('@tpg-kit/targets', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@tpg-kit/targets')>();
-  const { countryLoader } = await import('./frame.site.test-utils');
-  return { ...real, loadCountryAreas: countryLoader(real.registerCountryAreas) };
-});
+    installedSite: () => ({ name: "Cellery's TPG Tools" }),
+  }));
+  vi.doMock('@tpg-kit/import', async (importOriginal) => {
+    const s = await import('./frame.site.test-utils');
+    return { ...(await importOriginal<object>()), preloadBoundaries: s.preloadBoundaries, identifyLocationsBatch: s.identifyLocationsBatch };
+  });
+  vi.doMock('@tpg-kit/targets', async (importOriginal) => {
+    const real = await importOriginal<typeof import('@tpg-kit/targets')>();
+    const { countryLoader } = await import('./frame.site.test-utils');
+    return { ...real, loadCountryAreas: countryLoader(real.registerCountryAreas) };
+  });
 
-// The Round page, the round bar, the map and the roster card: placeholders (round.equivalence.test.tsx plays the real ones).
-vi.mock('./host/RoundMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/NextStepBar', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/HostMap', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/PlayerRoster', async () => await import('./frame.placeholders.test-utils'));
-// The Communications page and the Discord preview: placeholders (communications.equivalence.test.tsx plays the real ones).
-vi.mock('./host/CommunicationsMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/DiscordPreview', async () => await import('./frame.placeholders.test-utils'));
-// The Leaderboard, Standings and Contexts pages, the drift bar and the live board's button: placeholders
-// (publishing.equivalence.test.tsx plays the real ones).
-vi.mock('./host/LeaderboardMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/ConfigurationsMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/ScoreboardMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/LeaderboardDriftBar', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/LiveBoardUpdateButton', async () => await import('./frame.placeholders.test-utils'));
+  // The Round page, the round bar, the map and the roster card: placeholders (round.equivalence.test.tsx plays the real ones).
+  vi.doMock('./host/RoundMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/NextStepBar', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/HostMap', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/PlayerRoster', async () => await import('./frame.placeholders.test-utils'));
+  // The Communications page and the Discord preview: placeholders (communications.equivalence.test.tsx plays the real ones).
+  vi.doMock('./host/CommunicationsMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/DiscordPreview', async () => await import('./frame.placeholders.test-utils'));
+  // The Leaderboard, Standings and Contexts pages, the drift bar and the live board's button: placeholders
+  // (publishing.equivalence.test.tsx plays the real ones).
+  vi.doMock('./host/LeaderboardMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/ConfigurationsMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/ScoreboardMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/LeaderboardDriftBar', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/LiveBoardUpdateButton', async () => await import('./frame.placeholders.test-utils'));
+}
 
 const goldens = goldenFile as unknown as FrameGoldens;
 const cases = submissionsCases();
 
 async function load(): Promise<FrameModules> {
   vi.resetModules();
+  mockTheSite();
   connectSite(await import('@tpg-kit/client'));
   // Review's map: the probe over @tpg-kit/map's MapContext, drawing on ui/map's recording fake. Mocked per
   // tab (vi.doMock after the reset), as a hoisted vi.mock's module outlives vi.resetModules: the tab's map,
@@ -122,7 +129,7 @@ let played: FrameGoldens;
 const recorder = goldenRecorder(import.meta.url, './__fixtures__/submissions-goldens.json', {
   ids: cases.map((c) => c.name),
   format: { build: (recorded, p) => ({ ...p, bodies: played.bodies, ...Object.fromEntries(recorded) }) },
-  recordedWith: ['solid-js', 'jsdom', 'vite-plugin-solid', 'vitest', 'babel-preset-solid', '@solidjs/router'],
+  recordedWith: ['solid-js', 'jsdom', '@solidjs/vite-plugin', 'vitest', '@solidjs/web', '@solidjs/router'],
 });
 beforeAll(async () => {
   played = await playSubmissions(load);

@@ -21,99 +21,106 @@ import { connectSite } from './site-cases.test-utils';
 
 const site = vi.hoisted(() => ({ tools: true }));
 
-vi.mock('../../../ui/shell/src/api/site-api', async (importOriginal) => {
-  const { caseSite } = await import('./frame.site.test-utils');
-  return {
-    ...(await importOriginal<object>()),
-    siteApi: () => caseSite().api,
-    siteServers: () => caseSite().servers,
-    siteOrigin: () => 'https://tpg.odder.dev',
-  };
-});
-vi.mock('../../../ui/shell/src/auth/community-auth', async (importOriginal) => {
-  const s = await import('./frame.site.test-utils');
-  return {
-    ...(await importOriginal<object>()),
-    isAuthenticated: s.isAuthenticated,
-    currentUser: s.currentUser,
-    authError: s.authError,
-    hasGuildData: s.hasGuildData,
-    ensureFreshToken: s.ensureFreshToken,
-    login: s.login,
-    userGuildIds: s.userGuildIds,
-    isInServer: s.isInServer,
-    memberServerLabel: s.memberServerLabel,
-    myTpgServers: s.myTpgServers,
-    ensureGuilds: s.ensureGuilds,
-  };
-});
-vi.mock('@tpg-kit/shell/flags', async (importOriginal) => {
-  const { caseSite } = await import('./frame.site.test-utils');
-  return { ...(await importOriginal<object>()), flagEnabled: (name: string) => caseSite().flags[name] ?? false };
-});
-// And the shell's own reads of them (toolLinkOptions reads the flags' state module, not the entry).
-vi.mock('../../../ui/shell/src/flags/state', async (importOriginal) => {
-  const { caseSite } = await import('./frame.site.test-utils');
-  return { ...(await importOriginal<object>()), flagEnabled: (name: string) => caseSite().flags[name] ?? false };
-});
-vi.mock('@tpg-kit/shell/settings', async (importOriginal) => {
-  const s = await import('./round.site.test-utils');
-  return {
-    ...(await importOriginal<object>()),
-    isPointOnLand: s.isPointOnLand,
-    distanceUnit: s.distanceUnit,
-    mapTheme: s.mapTheme,
-    formatDistance: s.formatDistance,
-  };
-});
-vi.mock('@tpg-kit/shell/tracker', async (importOriginal) => {
-  const s = await import('./round.site.test-utils');
-  return { ...(await importOriginal<object>()), trackerSheetUrl: s.trackerSheetUrl };
-});
-vi.mock('@tpg-kit/shell/aliases', async (importOriginal) => {
-  const s = await import('./frame.site.test-utils');
-  return { ...(await importOriginal<object>()), aliasMapReady: s.aliasMapReady, resolveHandle: s.resolveHandle, ensureAliasMap: s.ensureAliasMap };
-});
-// The boards and the Games page, as their manifests name their routes (tools/boards, tools/games): what the
-// pages' links ask link() for. Off (site.tools false), the site ships neither.
-vi.mock('../../../ui/shell/src/site', async (importOriginal) => {
-  const page = () => Promise.resolve({ default: () => null });
-  const tools = [
-    {
-      id: 'boards',
-      title: 'Leaderboard',
-      description: 'The public board.',
-      status: 'unlisted',
-      routes: [{ path: '/leaderboard/:slug/:tab?/:sub?', component: page, standalone: true, name: 'board' }],
-    },
-    { id: 'games', title: 'Games', description: 'The Games page.', status: 'stable', routes: [{ path: '/games', component: page, name: 'overview' }] },
-  ];
-  return { ...(await importOriginal<object>()), installedSite: () => ({ name: "Cellery's TPG Tools", tools: site.tools ? tools : [] }) };
-});
-vi.mock('@tpg-kit/import', async (importOriginal) => {
-  const s = await import('./publishing.site.test-utils');
-  return { ...(await importOriginal<object>()), preloadBoundaries: s.preloadBoundaries, identifyLocationsBatch: s.identifyLocationsBatch };
-});
-vi.mock('@tpg-kit/targets', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@tpg-kit/targets')>();
-  const { countryLoader } = await import('./frame.site.test-utils');
-  return { ...real, loadCountryAreas: countryLoader(real.registerCountryAreas) };
-});
+// The mocks, declared again for every tab (load, after vi.resetModules): vitest keeps a mocked module
+// across a reset, so one declared once would stay the first tab's, with the first tab's Solid under the
+// shell's components and stores. Solid 2 doesn't mix copies: a tab's page inside another copy's gate is
+// built again at every change the gate hears of.
+function mockTheSite(): void {
+  vi.doMock('../../../ui/shell/src/api/site-api', async (importOriginal) => {
+    const { caseSite } = await import('./frame.site.test-utils');
+    return {
+      ...(await importOriginal<object>()),
+      siteApi: () => caseSite().api,
+      siteServers: () => caseSite().servers,
+      siteOrigin: () => 'https://tpg.odder.dev',
+    };
+  });
+  vi.doMock('../../../ui/shell/src/auth/community-auth', async (importOriginal) => {
+    const s = await import('./frame.site.test-utils');
+    return {
+      ...(await importOriginal<object>()),
+      isAuthenticated: s.isAuthenticated,
+      currentUser: s.currentUser,
+      authError: s.authError,
+      hasGuildData: s.hasGuildData,
+      ensureFreshToken: s.ensureFreshToken,
+      login: s.login,
+      userGuildIds: s.userGuildIds,
+      isInServer: s.isInServer,
+      memberServerLabel: s.memberServerLabel,
+      myTpgServers: s.myTpgServers,
+      ensureGuilds: s.ensureGuilds,
+    };
+  });
+  vi.doMock('@tpg-kit/shell/flags', async (importOriginal) => {
+    const { caseSite } = await import('./frame.site.test-utils');
+    return { ...(await importOriginal<object>()), flagEnabled: (name: string) => caseSite().flags[name] ?? false };
+  });
+  // And the shell's own reads of them (toolLinkOptions reads the flags' state module, not the entry).
+  vi.doMock('../../../ui/shell/src/flags/state', async (importOriginal) => {
+    const { caseSite } = await import('./frame.site.test-utils');
+    return { ...(await importOriginal<object>()), flagEnabled: (name: string) => caseSite().flags[name] ?? false };
+  });
+  vi.doMock('@tpg-kit/shell/settings', async (importOriginal) => {
+    const s = await import('./round.site.test-utils');
+    return {
+      ...(await importOriginal<object>()),
+      isPointOnLand: s.isPointOnLand,
+      distanceUnit: s.distanceUnit,
+      mapTheme: s.mapTheme,
+      formatDistance: s.formatDistance,
+    };
+  });
+  vi.doMock('@tpg-kit/shell/tracker', async (importOriginal) => {
+    const s = await import('./round.site.test-utils');
+    return { ...(await importOriginal<object>()), trackerSheetUrl: s.trackerSheetUrl };
+  });
+  vi.doMock('@tpg-kit/shell/aliases', async (importOriginal) => {
+    const s = await import('./frame.site.test-utils');
+    return { ...(await importOriginal<object>()), aliasMapReady: s.aliasMapReady, resolveHandle: s.resolveHandle, ensureAliasMap: s.ensureAliasMap };
+  });
+  // The boards and the Games page, as their manifests name their routes (tools/boards, tools/games): what the
+  // pages' links ask link() for. Off (site.tools false), the site ships neither.
+  vi.doMock('../../../ui/shell/src/site', async (importOriginal) => {
+    const page = () => Promise.resolve({ default: () => null });
+    const tools = [
+      {
+        id: 'boards',
+        title: 'Leaderboard',
+        description: 'The public board.',
+        status: 'unlisted',
+        routes: [{ path: '/leaderboard/:slug/:tab?/:sub?', component: page, standalone: true, name: 'board' }],
+      },
+      { id: 'games', title: 'Games', description: 'The Games page.', status: 'stable', routes: [{ path: '/games', component: page, name: 'overview' }] },
+    ];
+    return { ...(await importOriginal<object>()), installedSite: () => ({ name: "Cellery's TPG Tools", tools: site.tools ? tools : [] }) };
+  });
+  vi.doMock('@tpg-kit/import', async (importOriginal) => {
+    const s = await import('./publishing.site.test-utils');
+    return { ...(await importOriginal<object>()), preloadBoundaries: s.preloadBoundaries, identifyLocationsBatch: s.identifyLocationsBatch };
+  });
+  vi.doMock('@tpg-kit/targets', async (importOriginal) => {
+    const real = await importOriginal<typeof import('@tpg-kit/targets')>();
+    const { countryLoader } = await import('./frame.site.test-utils');
+    return { ...real, loadCountryAreas: countryLoader(real.registerCountryAreas) };
+  });
 
-// What these pages don't show (the Round and Submissions sidebars, the map, the roster card, Setup's bot card):
-// the frame's placeholders (their own cases play the real ones). The round bar, the formula, eliminations and
-// pairings cards, the export format editor and the KML tracker note on the Leaderboard page are the real ones.
-vi.mock('./host/RoundMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/HostMap', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/PlayerRoster', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/SubmissionsMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/BotGameCard', async () => await import('./frame.placeholders.test-utils'));
+  // What these pages don't show (the Round and Submissions sidebars, the map, the roster card, Setup's bot card):
+  // the frame's placeholders (their own cases play the real ones). The round bar, the formula, eliminations and
+  // pairings cards, the export format editor and the KML tracker note on the Leaderboard page are the real ones.
+  vi.doMock('./host/RoundMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/HostMap', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/PlayerRoster', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/SubmissionsMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/BotGameCard', async () => await import('./frame.placeholders.test-utils'));
+}
 
 const goldens = goldenFile as unknown as FrameGoldens;
 const cases = publishingCases();
 
 async function load(): Promise<FrameModules> {
   vi.resetModules();
+  mockTheSite();
   connectSite(await import('@tpg-kit/client'));
   // The collapse states in this tab's localStorage, as the shell installs them.
   (await import('@tpg-kit/ui')).setUiPlatform({ storage: { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) } });
@@ -136,7 +143,7 @@ let played: FrameGoldens;
 const recorder = goldenRecorder(import.meta.url, './__fixtures__/publishing-goldens.json', {
   ids: cases.map((c) => c.name),
   format: { build: (recorded, p) => ({ ...p, bodies: played.bodies, ...Object.fromEntries(recorded) }) },
-  recordedWith: ['solid-js', 'jsdom', 'vite-plugin-solid', 'vitest', 'babel-preset-solid', '@solidjs/router'],
+  recordedWith: ['solid-js', 'jsdom', '@solidjs/vite-plugin', 'vitest', '@solidjs/web', '@solidjs/router'],
 });
 let named: unknown[];
 let stamped: typeof stamps;

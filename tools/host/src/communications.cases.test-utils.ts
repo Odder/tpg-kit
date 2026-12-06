@@ -31,7 +31,7 @@ import { CAST } from '@tpg-kit/client/mock';
 import { defaultContext } from '@tpg-kit/browser/host';
 import type { HostConfig } from '@tpg-kit/scoring';
 import { setCaseUnit } from './communications.site.test-utils';
-import { button, click, type FrameCase, type FrameGoldens, type FrameModules, find, one, playFrame, typeInto } from './frame.cases.test-utils';
+import { button, click, type FrameCase, type FrameGoldens, type FrameModules, find, fire, one, playFrame, typeInto } from './frame.cases.test-utils';
 import { caseSite, type SiteSteps } from './site-cases.test-utils';
 import type { HostStore } from './stores/store.cases.test-utils';
 import { groupDigits } from './submissions.cases.test-utils';
@@ -203,17 +203,17 @@ const option = (name: string, label: string) => button(label, { within: panel(na
 function pasteInto(field: HTMLElement, text: string): void {
   const e = new Event('paste', { bubbles: true, cancelable: true });
   Object.defineProperty(e, 'clipboardData', { value: { getData: (type: string) => (type === 'text/plain' ? text : ''), setData: () => {} } });
-  field.dispatchEvent(e);
+  fire(field, e);
 }
 
 /** A template field emptied (select all, delete). */
 function clearField(field: HTMLElement): void {
   field.textContent = '';
-  field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  fire(field, new InputEvent('input', { bubbles: true }));
 }
 
 /** Focus moved into a template field (which field the shared palette inserts into). */
-const focusField = (field: HTMLElement) => field.dispatchEvent(new FocusEvent('focus'));
+const focusField = (field: HTMLElement) => fire(field, new FocusEvent('focus'));
 
 /** Select these words in a template field. */
 function selectWords(field: HTMLElement, text: string): void {
@@ -236,7 +236,7 @@ function selectWords(field: HTMLElement, text: string): void {
 export function change(e: HTMLElement, value: string): void {
   const input = e as HTMLInputElement;
   input.value = value;
-  input.dispatchEvent(new Event('change', { bubbles: true }));
+  fire(input, new Event('change', { bubbles: true }));
 }
 
 /** The page's "Copied!" fades: its 1.5 s timers, which wait for the case (holdFrom), run. */
@@ -251,7 +251,7 @@ export function fadeCopied(t: SiteSteps<FrameModules>): void {
 }
 
 /** A key pressed in a field. */
-const keyIn = (e: HTMLElement, key: string) => e.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+const keyIn = (e: HTMLElement, key: string) => fire(e, new KeyboardEvent('keydown', { key, bubbles: true }));
 
 /** The one element with this title (any characters in it). */
 function byTitle(title: string): HTMLElement {

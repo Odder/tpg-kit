@@ -47,7 +47,20 @@ import {
   ROSTER,
   withContext,
 } from './communications.cases.test-utils';
-import { button, click, type FrameCase, type FrameGoldens, type FrameModules, find, one, playFrame, titled, typeInto, words } from './frame.cases.test-utils';
+import {
+  button,
+  click,
+  type FrameCase,
+  type FrameGoldens,
+  type FrameModules,
+  find,
+  fire,
+  one,
+  playFrame,
+  titled,
+  typeInto,
+  words,
+} from './frame.cases.test-utils';
 import { clearStamps, unstampSnapshot, unstampYaml } from './engine-stamps.test-utils';
 import { caseSite, type SiteSteps } from './site-cases.test-utils';
 import type { HostStore } from './stores/store.cases.test-utils';
@@ -260,7 +273,7 @@ function pickFile(e: HTMLElement, name: string, text: string): void {
   const input = e as HTMLInputElement;
   const file = { name, type: 'text/yaml', size: text.length, text: async () => text };
   Object.defineProperty(input, 'files', { configurable: true, value: [file] });
-  input.dispatchEvent(new Event('change', { bubbles: true }));
+  fire(input, new Event('change', { bubbles: true }));
 }
 
 /** A context's row on the Contexts page, by its name. */
@@ -283,7 +296,7 @@ function backupRow(name: string): HTMLElement {
 }
 
 /** A key pressed in a field. */
-const keyIn = (e: HTMLElement, key: string) => e.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+const keyIn = (e: HTMLElement, key: string) => fire(e, new KeyboardEvent('keydown', { key, bubbles: true }));
 
 /** The live board button's "Board updated." fades: its 2.5 s timer, which waits for the case, runs. */
 function fadeNote(t: SiteSteps<FrameModules>): void {

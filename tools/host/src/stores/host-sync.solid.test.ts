@@ -44,6 +44,8 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable
 Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, writable: true, value: storage(new Map()) });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** A view (a memo, a signal) shows a write at Solid's next flush, a microtask later: where a page reads it. */
+const shown = () => new Promise<void>((resolve) => queueMicrotask(resolve));
 
 beforeEach(() => {
   distanceEngine.extraKm = 0;
@@ -238,11 +240,12 @@ function editEverything(tab: Host, tag: string): void {
   tab.setRoundDefaults({ durationHours: 72 });
   tab.setScoring('dedupe', 'first');
   tab.setGeneration('targetCount', 9);
-  tab.updateAnnouncement(tab.announcements()[0].id, { template: `Edited ${tag}` });
+  // Straight after a switchContext, as a handler would be: from the engine, which is current (hostNow).
+  tab.updateAnnouncement(tab.hostNow.announcements()[0].id, { template: `Edited ${tag}` });
   tab.addRosterPlayer(`Newcomer ${tag}`);
   tab.setActiveContextName(`Renamed ${tag}`);
-  const card = tab.hostTargets.targets[0];
-  tab.hostTargets.updateTargetInput(card.id, `${tag.length}.5, 3.25`);
+  const card = tab.hostNow.viewedRound()!.snapshot.targets[0];
+  tab.hostTargets.updateTargetInput(card.id!, `${tag.length}.5, 3.25`);
   tab.hostTargets.setCircleRadius(1234);
   tab.setThreadMessages((prev) => [...prev, msg(`late-${tag}`, `Late${tag}`, 9)]);
 }
@@ -386,6 +389,7 @@ describe('host-sync.md 2 — two DIFFERENT contexts open at once', () => {
     // Now they swap: A opens Y, B opens X, and both edit again.
     a.switchContext('Y');
     b.switchContext('X');
+    await shown();
     expect(a.hostTargets.targets[0].input).toBe('-30, 40'); // A sees Y's target, not its own
     expect(b.hostTargets.targets[0].input).toBe('10, 20');
     a.setContextDiscordThread('https://d/y-from-a');

@@ -11,7 +11,7 @@
 // registry, and the cases module isn't in it, so what the cases read (the map on screen, its props, the
 // trace and the markers) is kept on globalThis.
 import type { JSX } from '@solidjs/web';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 import { FakeMap, markers, trace } from '../../../ui/map/src/fake-maplibre.test-utils';
 
 // biome-ignore lint/suspicious/noExplicitAny: the MapContext provider, taken as it is.
@@ -52,12 +52,12 @@ class ReviewFakeMap extends FakeMap {
 
 export function makeReviewMapProbe(MapProvider: Provider) {
   return function Map(props: { children?: JSX.Element; [prop: string]: unknown }) {
-    const [own, rest] = splitProps(props, ['children']);
+    const rest = omit(props, 'children');
     const map = new ReviewFakeMap();
     (globalThis as Record<string, unknown>)[KEY] = { map, props: rest, trace: () => trace, markers: () => markers } satisfies ReviewMapProbe;
     return (
       <div data-probe="Map" data-props={JSON.stringify(rest)}>
-        <MapProvider value={{ map: () => map, isReady: () => true }}>{own.children}</MapProvider>
+        <MapProvider value={{ map: () => map, isReady: () => true }}>{props.children}</MapProvider>
       </div>
     );
   };
