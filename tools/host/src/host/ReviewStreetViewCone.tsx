@@ -13,7 +13,7 @@
 
 import { createEffect, onSettled } from 'solid-js';
 import * as maplibregl from 'maplibre-gl';
-import { useMapContext } from '@tpg-kit/map';
+import { createLayerPlace, useMapContext } from '@tpg-kit/map';
 import { getBearing, getDestination } from '@tpg-kit/geo';
 import type { Coordinate } from '@tpg-kit/geo';
 
@@ -56,6 +56,9 @@ const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: 
 
 export function StreetViewCone(props: StreetViewConeProps) {
   const { map, isReady } = useMapContext();
+  // Where the cone is written among the map's layers: its two map layers go there, under whatever is
+  // written after it, however late the cone turns on (its two markers are HTML, above them all).
+  const place = createLayerPlace();
   let pegman: maplibregl.Marker | null = null;
   let handle: maplibregl.Marker | null = null;
   let onView: (() => void) | null = null;
@@ -156,13 +159,13 @@ export function StreetViewCone(props: StreetViewConeProps) {
 
       if (!m.getSource(SOURCE_ID)) {
         m.addSource(SOURCE_ID, { type: 'geojson', data: EMPTY });
-        m.addLayer({
+        place.add(m, {
           id: FILL_ID,
           type: 'fill',
           source: SOURCE_ID,
           paint: { 'fill-color': CONE_COLOR, 'fill-opacity': 0.16 },
         });
-        m.addLayer({
+        place.add(m, {
           id: LINE_ID,
           type: 'line',
           source: SOURCE_ID,
@@ -234,5 +237,5 @@ export function StreetViewCone(props: StreetViewConeProps) {
     if (m.getSource(SOURCE_ID)) m.removeSource(SOURCE_ID);
   });
 
-  return null;
+  return place.mark;
 }
