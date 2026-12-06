@@ -21,7 +21,9 @@ database's store) show a write when Solid flushes, a microtask later. There is n
 - **Don't read back what you just wrote.** Keep the value in a local and use that. A handler that writes, then computes
   from several signals, computes from the values it has.
 - An external engine is current at once: `db.engine.view.get()` has an edit as soon as `edit` returns, `db.state` at the
-  next flush.
+  next flush. So in the Host tool **a view reads the store and an action reads the engine**: every function in
+  `tools/host`'s `stores/host.ts` that edits and then needs the result reads it through the store's "now" readers
+  (`hostNow`), never through a signal or a memo. An engine record is a snapshot: after an `await`, read it again by id.
 - The shell's stores are the same: `setSettings`, `setFlagOverride`, `mockLogin` and the rest return before their
   accessors show the change. A change from the previous value goes through the setter's updater (`set((prev) => …)`),
   which sees writes that haven't flushed yet.
