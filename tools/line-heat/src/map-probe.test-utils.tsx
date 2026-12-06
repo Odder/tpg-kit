@@ -7,10 +7,14 @@
 // - useMapContext: the world's fake map, ready (line-heat.world.test-utils.ts), which logs what the
 //   page's heat layer (HeatGridLayer, the page's own file, as it is) and its cursor probe do to it.
 // - BatchedArcLayer: its props as JSON (the arcs' count and a digest stand for the arcs).
+// - createLayerPlace: @tpg-kit/map/mock's stand-in, for the heat layer's place among the layers: it adds the
+//   layer under the labels the layer names, as the layer did itself, and asks the world's map nothing else.
 import { createHash } from 'node:crypto';
 import type { JSX } from '@solidjs/web';
 import { omit } from 'solid-js';
 import { world } from './line-heat.world.test-utils';
+
+export { createLayerPlace } from '@tpg-kit/map/mock';
 
 const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
 const json = (props: object) => JSON.stringify(props);

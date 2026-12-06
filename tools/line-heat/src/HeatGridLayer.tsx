@@ -1,6 +1,6 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
-import { useMapContext } from '@tpg-kit/map';
+import { createLayerPlace, useMapContext } from '@tpg-kit/map';
 import { gridEast, gridNorth, type HeatGrid } from '@tpg-kit/line-heat';
 
 /**
@@ -40,9 +40,14 @@ interface HeatGridLayerProps {
  * A lat/lng grid painted as one image. MapLibre stretches an image source
  * linearly in Web Mercator, so the canvas rows are laid out in Mercator y and
  * each looks up the grid row under it. Nearest resampling: cells stay cells.
+ * It sits under the basemap's labels; on a basemap that has none, where it's
+ * written among the page's layers (the first: under its arcs).
  */
 export function HeatGridLayer(props: HeatGridLayerProps) {
   const { map, isReady } = useMapContext();
+  // Where this layer is written among the page's layers: it goes there, or under the basemap's labels
+  // when those are lower.
+  const place = createLayerPlace();
   const idsOf = (id: string) => ({ sourceId: `${id}-source`, layerId: `${id}-raster` });
   const canvas = document.createElement('canvas');
 
@@ -106,8 +111,10 @@ export function HeatGridLayer(props: HeatGridLayerProps) {
         return;
       }
       m.addSource(sourceId, { type: 'image', url, coordinates });
+      // The style's first symbol layer: the basemap's labels, or on a basemap without any, one of the page's own.
       const labels = m.getStyle().layers.find((l) => l.type === 'symbol')?.id;
-      m.addLayer(
+      place.add(
+        m,
         {
           id: layerId,
           type: 'raster',
@@ -127,5 +134,5 @@ export function HeatGridLayer(props: HeatGridLayerProps) {
     if (m.getSource(sourceId)) m.removeSource(sourceId);
   });
 
-  return null;
+  return place.mark;
 }
