@@ -9,7 +9,18 @@
 // is (installedSite().name, which the page's usePageTitle takes), and its photo decoder
 // (photoDecoder(), D41) is a logged stand-in a JPEG never reaches.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { firstDifference, fromGoldens, type Goldens, play, expectSource, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
+import {
+  firstDifference,
+  fromGoldens,
+  type Goldens,
+  play,
+  expectSource,
+  goldenRecorder,
+  RECORDED_VERSIONS,
+  RECORDED_WITH,
+  recording,
+  RUNS,
+} from '../../../tooling/vitest/equiv.test-utils';
 import goldenFile from './__fixtures__/star-pinpoint-goldens.json';
 import StarPinpoint from './StarPinpoint';
 import { CLOCK, cases } from './star-pinpoint.cases.test-utils';
@@ -31,7 +42,11 @@ vi.mock('@tpg-kit/shell/photos', () => ({
 
 const goldens = goldenFile as unknown as Goldens;
 const all = cases({ StarPinpoint });
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/star-pinpoint-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/star-pinpoint-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH,
+});
 
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -44,13 +59,7 @@ afterAll(() => {
 describe.skipIf(recording())('the goldens', () => {
   it('carry their source and the versions they were recorded with', () => {
     expectSource(goldens.source);
-    expect(goldens.recordedWith).toEqual({
-      'solid-js': '1.9.20',
-      jsdom: '31.0.1',
-      'vite-plugin-solid': '2.11.17',
-      vitest: '5.1.2',
-      'babel-preset-solid': '1.9.19',
-    });
+    expect(goldens.recordedWith).toEqual(RECORDED_VERSIONS);
   });
 
   it('hold one recording per case, no more and no fewer', () => {

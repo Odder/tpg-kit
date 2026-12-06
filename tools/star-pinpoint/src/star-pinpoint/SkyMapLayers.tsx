@@ -7,9 +7,9 @@
  * latitude (each hour moves it 15°).
  */
 
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 import * as maplibregl from 'maplibre-gl';
-import { useMapContext } from '@tpg-kit/map';
+import { createLayerPlace, useMapContext } from '@tpg-kit/map';
 import type { Coordinate } from '@tpg-kit/base';
 import type { LatLng } from '@tpg-kit/sky';
 import type { FixLine, FixQuality } from '@tpg-kit/sky';
@@ -58,14 +58,15 @@ const ring = (path: LatLng[]) => path.map((p) => [p.lng, p.lat]);
 
 export function SkyMapLayers(props: Props) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the map's layers: its own go there, lowest first.
+  const place = createLayerPlace();
   let answerMarker: maplibregl.Marker | null = null;
   let gpsMarker: maplibregl.Marker | null = null;
   const gpMarkers: maplibregl.Marker[] = [];
   const zoneMarkers: maplibregl.Marker[] = [];
 
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
+  /** Everything the one source holds, built from the props where they're tracked. */
+  const drawn = (): GeoJSON.FeatureCollection => {
     const features: GeoJSON.Feature[] = [];
     if (props.outline && props.outline.length > 3) {
       features.push({
@@ -104,143 +105,180 @@ export function SkyMapLayers(props: Props) {
     for (const c of props.circles) {
       features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: ring(c.ring) }, properties: { kind: 'circle' } });
     }
-    const data: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features };
-    const src = m.getSource(SOURCE) as maplibregl.GeoJSONSource | undefined;
-    if (src) {
-      src.setData(data);
-      return;
-    }
-    m.addSource(SOURCE, { type: 'geojson', data });
-    m.addLayer({
-      id: 'starpin-circles',
-      type: 'line',
-      source: SOURCE,
-      filter: ['==', ['get', 'kind'], 'circle'],
-      paint: { 'line-color': CIRCLE_COLOR, 'line-width': 1.3, 'line-opacity': 0.55, 'line-dasharray': [3, 3] },
-    });
-    m.addLayer({
-      id: 'starpin-band-fill',
-      type: 'fill',
-      source: SOURCE,
-      filter: ['==', ['get', 'kind'], 'band'],
-      paint: { 'fill-color': ANSWER_COLOR, 'fill-opacity': 0.12, 'fill-antialias': false },
-    }); // no seams where the segments meet
-    m.addLayer({
-      id: 'starpin-band-edge',
-      type: 'line',
-      source: SOURCE,
-      filter: ['==', ['get', 'kind'], 'band-edge'],
-      paint: { 'line-color': ANSWER_COLOR, 'line-width': 1, 'line-opacity': 0.5, 'line-dasharray': [2, 2] },
-    });
-    m.addLayer({
-      id: 'starpin-line-casing',
-      type: 'line',
-      source: SOURCE,
-      filter: ['==', ['get', 'kind'], 'line'],
-      paint: { 'line-color': 'rgba(0,0,0,0.55)', 'line-width': 4.5, 'line-opacity': 0.5 },
-    });
-    m.addLayer({
-      id: 'starpin-line',
-      type: 'line',
-      source: SOURCE,
-      filter: ['==', ['get', 'kind'], 'line'],
-      paint: { 'line-color': ANSWER_COLOR, 'line-width': 2.2, 'line-opacity': 0.95 },
-    });
-    m.addLayer({
-      id: 'starpin-outline-fill',
-      type: 'fill',
-      source: SOURCE,
-      filter: ['==', ['get', 'kind'], 'outline'],
-      paint: { 'fill-color': ANSWER_COLOR, 'fill-opacity': ['match', ['get', 'quality'], 'fix', 0.16, 0.08] },
-    });
-    m.addLayer({
-      id: 'starpin-outline-casing',
-      type: 'line',
-      source: SOURCE,
-      filter: ['==', ['get', 'kind'], 'outline'],
-      paint: { 'line-color': 'rgba(0,0,0,0.55)', 'line-width': 4, 'line-opacity': 0.5 },
-    });
-    m.addLayer({
-      id: 'starpin-outline',
-      type: 'line',
-      source: SOURCE,
-      filter: ['==', ['get', 'kind'], 'outline'],
-      paint: { 'line-color': ANSWER_COLOR, 'line-width': 2, 'line-opacity': 0.95 },
-    });
-    m.addLayer({
-      id: 'starpin-inner',
-      type: 'line',
-      source: SOURCE,
-      filter: ['==', ['get', 'kind'], 'inner'],
-      paint: { 'line-color': ANSWER_COLOR, 'line-width': 1.2, 'line-opacity': 0.6, 'line-dasharray': [2, 2] },
-    });
-  });
+    return { type: 'FeatureCollection', features };
+  };
 
-  createEffect(() => {
-    const m = map();
-    if (!m) return;
-    const a = props.answer;
-    if (a && (props.quality === 'fix' || props.quality === 'weak')) {
-      if (!answerMarker) {
-        const el = document.createElement('div');
-        el.className = 'w-[28px] h-[28px] rounded-full grid place-items-center border-2 border-white shadow-xl';
-        el.style.backgroundColor = ANSWER_COLOR;
-        el.innerHTML = STAR_SVG;
-        el.title = 'Where the stars say the photo was taken';
-        answerMarker = new maplibregl.Marker({ element: el }).setLngLat([a.lng, a.lat]).addTo(m);
+  // Each thing on the map is one effect in two halves, as @tpg-kit/map's layers are written: compute
+  // reads the map and the props, apply makes the thing when it isn't there and updates it when it is.
+  // The teardown is below.
+  createEffect(
+    () => {
+      const m = map();
+      return m && isReady() ? { m, data: drawn() } : null;
+    },
+    (next) => {
+      if (!next) return;
+      const { m, data } = next;
+      const src = m.getSource(SOURCE) as maplibregl.GeoJSONSource | undefined;
+      if (src) {
+        src.setData(data);
+        return;
       }
-      answerMarker.setLngLat([a.lng, a.lat]);
-    } else if (answerMarker) {
-      answerMarker.remove();
-      answerMarker = null;
-    }
-  });
+      m.addSource(SOURCE, { type: 'geojson', data });
+      place.add(m, {
+        id: 'starpin-circles',
+        type: 'line',
+        source: SOURCE,
+        filter: ['==', ['get', 'kind'], 'circle'],
+        paint: { 'line-color': CIRCLE_COLOR, 'line-width': 1.3, 'line-opacity': 0.55, 'line-dasharray': [3, 3] },
+      });
+      place.add(m, {
+        id: 'starpin-band-fill',
+        type: 'fill',
+        source: SOURCE,
+        filter: ['==', ['get', 'kind'], 'band'],
+        paint: { 'fill-color': ANSWER_COLOR, 'fill-opacity': 0.12, 'fill-antialias': false },
+      }); // no seams where the segments meet
+      place.add(m, {
+        id: 'starpin-band-edge',
+        type: 'line',
+        source: SOURCE,
+        filter: ['==', ['get', 'kind'], 'band-edge'],
+        paint: { 'line-color': ANSWER_COLOR, 'line-width': 1, 'line-opacity': 0.5, 'line-dasharray': [2, 2] },
+      });
+      place.add(m, {
+        id: 'starpin-line-casing',
+        type: 'line',
+        source: SOURCE,
+        filter: ['==', ['get', 'kind'], 'line'],
+        paint: { 'line-color': 'rgba(0,0,0,0.55)', 'line-width': 4.5, 'line-opacity': 0.5 },
+      });
+      place.add(m, {
+        id: 'starpin-line',
+        type: 'line',
+        source: SOURCE,
+        filter: ['==', ['get', 'kind'], 'line'],
+        paint: { 'line-color': ANSWER_COLOR, 'line-width': 2.2, 'line-opacity': 0.95 },
+      });
+      place.add(m, {
+        id: 'starpin-outline-fill',
+        type: 'fill',
+        source: SOURCE,
+        filter: ['==', ['get', 'kind'], 'outline'],
+        paint: { 'fill-color': ANSWER_COLOR, 'fill-opacity': ['match', ['get', 'quality'], 'fix', 0.16, 0.08] },
+      });
+      place.add(m, {
+        id: 'starpin-outline-casing',
+        type: 'line',
+        source: SOURCE,
+        filter: ['==', ['get', 'kind'], 'outline'],
+        paint: { 'line-color': 'rgba(0,0,0,0.55)', 'line-width': 4, 'line-opacity': 0.5 },
+      });
+      place.add(m, {
+        id: 'starpin-outline',
+        type: 'line',
+        source: SOURCE,
+        filter: ['==', ['get', 'kind'], 'outline'],
+        paint: { 'line-color': ANSWER_COLOR, 'line-width': 2, 'line-opacity': 0.95 },
+      });
+      place.add(m, {
+        id: 'starpin-inner',
+        type: 'line',
+        source: SOURCE,
+        filter: ['==', ['get', 'kind'], 'inner'],
+        paint: { 'line-color': ANSWER_COLOR, 'line-width': 1.2, 'line-opacity': 0.6, 'line-dasharray': [2, 2] },
+      });
+    },
+  );
 
-  createEffect(() => {
-    const m = map();
-    if (!m) return;
-    for (const mk of gpMarkers.splice(0)) mk.remove();
-    for (const c of props.circles) {
-      const el = document.createElement('div');
-      el.className = 'px-1.5 py-0.5 rounded bg-black/70 border border-sky-300/40 text-[10px] font-semibold text-sky-200 whitespace-nowrap pointer-events-none';
-      el.textContent = `${c.name} overhead`;
-      gpMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([c.gp.lng, c.gp.lat]).addTo(m));
-    }
-  });
-
-  createEffect(() => {
-    const m = map();
-    if (!m) return;
-    for (const mk of zoneMarkers.splice(0)) mk.remove();
-    for (const z of props.zoneCandidates) {
-      const el = document.createElement('div');
-      el.className = 'px-1.5 py-0.5 rounded-full bg-accent-orange/90 text-[10px] font-semibold text-white whitespace-nowrap shadow';
-      el.textContent = z.label;
-      el.title = `Where you'd be if the photo's clock was on ${z.label}`;
-      zoneMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([z.at.lng, z.at.lat]).addTo(m));
-    }
-  });
-
-  createEffect(() => {
-    const m = map();
-    if (!m) return;
-    const gps = props.exifGps;
-    if (gps) {
-      if (!gpsMarker) {
-        const el = document.createElement('div');
-        el.className = 'w-[20px] h-[20px] rounded-full border-2 border-white/80 shadow-lg';
-        el.style.backgroundColor = GPS_COLOR;
-        el.title = "The photo's own GPS tag — for reference only, not used in the fix";
-        gpsMarker = new maplibregl.Marker({ element: el }).setLngLat([gps.lng, gps.lat]).addTo(m);
+  createEffect(
+    () => {
+      const m = map();
+      const a = props.answer;
+      return m ? { m, at: a && (props.quality === 'fix' || props.quality === 'weak') ? { lat: a.lat, lng: a.lng } : null } : null;
+    },
+    (next) => {
+      if (!next) return;
+      const { m, at } = next;
+      if (at) {
+        if (!answerMarker) {
+          const el = document.createElement('div');
+          el.className = 'w-[28px] h-[28px] rounded-full grid place-items-center border-2 border-white shadow-xl';
+          el.style.backgroundColor = ANSWER_COLOR;
+          el.innerHTML = STAR_SVG;
+          el.title = 'Where the stars say the photo was taken';
+          answerMarker = new maplibregl.Marker({ element: el }).setLngLat([at.lng, at.lat]).addTo(m);
+        }
+        answerMarker.setLngLat([at.lng, at.lat]);
+      } else if (answerMarker) {
+        answerMarker.remove();
+        answerMarker = null;
       }
-      gpsMarker.setLngLat([gps.lng, gps.lat]);
-    } else if (gpsMarker) {
-      gpsMarker.remove();
-      gpsMarker = null;
-    }
-  });
+    },
+  );
 
-  onCleanup(() => {
+  createEffect(
+    () => {
+      const m = map();
+      return m ? { m, overhead: props.circles.map((c) => ({ name: c.name, lat: c.gp.lat, lng: c.gp.lng })) } : null;
+    },
+    (next) => {
+      if (!next) return;
+      for (const mk of gpMarkers.splice(0)) mk.remove();
+      for (const c of next.overhead) {
+        const el = document.createElement('div');
+        el.className =
+          'px-1.5 py-0.5 rounded bg-black/70 border border-sky-300/40 text-[10px] font-semibold text-sky-200 whitespace-nowrap pointer-events-none';
+        el.textContent = `${c.name} overhead`;
+        gpMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([c.lng, c.lat]).addTo(next.m));
+      }
+    },
+  );
+
+  createEffect(
+    () => {
+      const m = map();
+      return m ? { m, zones: props.zoneCandidates.map((z) => ({ label: z.label, lat: z.at.lat, lng: z.at.lng })) } : null;
+    },
+    (next) => {
+      if (!next) return;
+      for (const mk of zoneMarkers.splice(0)) mk.remove();
+      for (const z of next.zones) {
+        const el = document.createElement('div');
+        el.className = 'px-1.5 py-0.5 rounded-full bg-accent-orange/90 text-[10px] font-semibold text-white whitespace-nowrap shadow';
+        el.textContent = z.label;
+        el.title = `Where you'd be if the photo's clock was on ${z.label}`;
+        zoneMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([z.lng, z.lat]).addTo(next.m));
+      }
+    },
+  );
+
+  createEffect(
+    () => {
+      const m = map();
+      const gps = props.exifGps;
+      return m ? { m, gps: gps ? { lat: gps.lat, lng: gps.lng } : null } : null;
+    },
+    (next) => {
+      if (!next) return;
+      const { m, gps } = next;
+      if (gps) {
+        if (!gpsMarker) {
+          const el = document.createElement('div');
+          el.className = 'w-[20px] h-[20px] rounded-full border-2 border-white/80 shadow-lg';
+          el.style.backgroundColor = GPS_COLOR;
+          el.title = "The photo's own GPS tag — for reference only, not used in the fix";
+          gpsMarker = new maplibregl.Marker({ element: el }).setLngLat([gps.lng, gps.lat]).addTo(m);
+        }
+        gpsMarker.setLngLat([gps.lng, gps.lat]);
+      } else if (gpsMarker) {
+        gpsMarker.remove();
+        gpsMarker = null;
+      }
+    },
+  );
+
+  onSettled(() => () => {
     answerMarker?.remove();
     gpsMarker?.remove();
     for (const mk of [...gpMarkers, ...zoneMarkers]) mk.remove();
@@ -250,5 +288,5 @@ export function SkyMapLayers(props: Props) {
     if (m.getSource(SOURCE)) m.removeSource(SOURCE);
   });
 
-  return null;
+  return place.mark;
 }

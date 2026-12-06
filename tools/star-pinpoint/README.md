@@ -33,6 +33,11 @@ its route, name and status.
   typed, and an analysis that fails. The star Worker there is the cases' fake: it logs every message
   the page's client posts and answers an analysis by script. The map is a probe over ui/map's
   recording MapLibre fake (`map-probe.test-utils.tsx`).
+- `star-pinpoint.solved.test.tsx`: the page once the sky is recognised, where the golden's cases stop.
+  The cases' Worker answers an analysis with a plate and each fix with a made-up result: the answer
+  and its rows, the map framed once a photo, the hand tilt's panel coming and going, a line answer
+  turning into a place, a vertical drawn over three pointer events, and another photo opened over a
+  solved one.
 - `sky-worker.equivalence.test.ts`: the Worker's message round trip against its golden,
   `src/__fixtures__/sky-worker-goldens.json`. `src/sky.worker.ts`, loaded fresh as a Worker loads it,
   gets the messages of four of `@tpg-kit/browser`'s star-worker stories over their synthetic skies (a

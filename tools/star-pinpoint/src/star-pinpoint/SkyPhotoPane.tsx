@@ -15,7 +15,7 @@
  */
 
 import type { JSX } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import type { StarDetection } from '@tpg-kit/sky';
 import type { PixelPoint, VerticalLine } from '@tpg-kit/sky';
 import type { SkyLabel, SkyOverlayPath } from '@tpg-kit/sky';
@@ -82,6 +82,8 @@ export function SkyPhotoPane(props: Props) {
     axis?: 'x' | 'y' | null;
     pitch0?: number;
     roll0?: number;
+    /** The line being drawn, as the handlers have it (the `draft` signal shows it a flush later). */
+    line?: VerticalLine;
   } | null = null;
   const [tilting, setTilting] = createSignal(false);
   let fittedUrl: string | null = null;
@@ -92,34 +94,43 @@ export function SkyPhotoPane(props: Props) {
     return { x: (clientX - r.left - v.tx) / v.scale, y: (clientY - r.top - v.ty) / v.scale };
   };
 
-  function fit() {
-    if (!box || !props.width) return;
+  /** Fits a photo of this size to the pane. */
+  function fitTo(width: number, height: number) {
+    if (!box || !width) return;
     const r = box.getBoundingClientRect();
-    const scale = Math.min(r.width / props.width, r.height / props.height) * 0.98;
-    setView({ scale, tx: (r.width - props.width * scale) / 2, ty: (r.height - props.height * scale) / 2 });
+    const scale = Math.min(r.width / width, r.height / height) * 0.98;
+    setView({ scale, tx: (r.width - width * scale) / 2, ty: (r.height - height * scale) / 2 });
   }
+  /** Fits the photo on show (from a handler: the FIT button, the pane changing size). */
+  const fit = () => fitTo(props.width, props.height);
 
-  createEffect(() => {
-    if (props.url && props.url !== fittedUrl && props.width) {
-      fittedUrl = props.url;
-      queueMicrotask(fit);
-    }
-  });
+  // A new photo is fitted once, when the pane has it: compute reads which photo and its size, apply
+  // measures the pane.
+  createEffect(
+    () => (props.url && props.width ? { url: props.url, width: props.width, height: props.height } : null),
+    (photo) => {
+      if (!photo || photo.url === fittedUrl) return;
+      fittedUrl = photo.url;
+      fitTo(photo.width, photo.height);
+    },
+  );
 
-  onMount(() => {
+  onSettled(() => {
     const ro = new ResizeObserver(() => fit());
     if (box) ro.observe(box);
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // A line being drawn is dropped: letting go of the pointer adds nothing.
+        if (gesture) gesture.line = undefined;
         setDraft(null);
         props.onExitTool();
       }
     };
     window.addEventListener('keydown', key);
-    onCleanup(() => {
+    return () => {
       ro.disconnect();
       window.removeEventListener('keydown', key);
-    });
+    };
   });
 
   function zoomAt(clientX: number, clientY: number, factor: number) {
@@ -160,8 +171,9 @@ export function SkyPhotoPane(props: Props) {
       setTilting(true);
     } else if (props.tool === 'vertical') {
       const p = toImage(e.clientX, e.clientY);
-      setDraft({ a: p, b: p });
-      gesture = { kind: 'draw', x: e.clientX, y: e.clientY, tx: v.tx, ty: v.ty, moved: false };
+      const line = { a: p, b: p };
+      setDraft(line);
+      gesture = { kind: 'draw', x: e.clientX, y: e.clientY, tx: v.tx, ty: v.ty, moved: false, line };
     } else {
       gesture = { kind: 'pan', x: e.clientX, y: e.clientY, tx: v.tx, ty: v.ty, moved: false };
     }
@@ -185,9 +197,9 @@ export function SkyPhotoPane(props: Props) {
     } else if (gesture.kind === 'pan') {
       const g = gesture;
       setView((v) => ({ ...v, tx: g.tx + e.clientX - g.x, ty: g.ty + e.clientY - g.y }));
-    } else {
-      const d = draft();
-      if (d) setDraft({ a: d.a, b: toImage(e.clientX, e.clientY) });
+    } else if (gesture.line) {
+      gesture.line = { a: gesture.line.a, b: toImage(e.clientX, e.clientY) };
+      setDraft(gesture.line);
     }
   };
 
@@ -198,7 +210,7 @@ export function SkyPhotoPane(props: Props) {
     if (!g) return;
     if (g.kind === 'tilt') return;
     if (g.kind === 'draw') {
-      const d = draft();
+      const d = g.line;
       setDraft(null);
       if (d && Math.hypot(d.b.x - d.a.x, d.b.y - d.a.y) * view().scale > 12) props.onAddVertical(d);
       return;
@@ -288,7 +300,7 @@ export function SkyPhotoPane(props: Props) {
           class="absolute top-0 left-0 origin-top-left will-change-transform"
           style={{ transform: `translate(${view().tx}px, ${view().ty}px) scale(${s()})`, width: `${props.width}px`, height: `${props.height}px` }}
         >
-          <img src={props.url!} width={props.width} height={props.height} class="block max-w-none pointer-events-none" draggable={false} alt="" />
+          <img src={props.url!} width={props.width} height={props.height} class="block max-w-none pointer-events-none" draggable="false" alt="" />
           <svg class="absolute inset-0 overflow-hidden" width={props.width} height={props.height} viewBox={`0 0 ${props.width} ${props.height}`}>
             <Show when={props.show.constellations}>
               <For each={props.constellations}>
