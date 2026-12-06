@@ -164,7 +164,7 @@ export function createLabRoster(kvKey: string, legacyKey?: string) {
           migrated = true;
         }
       });
-      setCompetitors(loaded);
+      setCompetitors(() => loaded);
       if (moved) {
         // Free the localStorage slot only once IndexedDB holds the copy.
         void kvSet(kvKey, JSON.parse(JSON.stringify(loaded))).then((ok) => {
@@ -180,6 +180,8 @@ export function createLabRoster(kvKey: string, legacyKey?: string) {
     }
   }
 
+  const memberOf = (list: LabCompetitor[], compId: string, memberId: string) => list.find((c) => c.id === compId)?.members.find((m) => m.id === memberId);
+
   function makeMember(m: Partial<LabMember> & { name: string }): LabMember {
     return {
       id: m.id ?? crypto.randomUUID(),
@@ -193,15 +195,21 @@ export function createLabRoster(kvKey: string, legacyKey?: string) {
   }
 
   function add(entry: { id?: string; name: string; color?: string; members: (Partial<LabMember> & { name: string })[] }): LabCompetitor {
-    const competitor: LabCompetitor = {
-      id: entry.id ?? crypto.randomUUID(),
-      name: entry.name,
-      color: entry.color ?? nextColor(competitors.map((c) => c.color)),
-      members: entry.members.map(makeMember),
-    };
-    setCompetitors((list) => [...list, competitor]);
+    const id = entry.id ?? crypto.randomUUID();
+    // The colour is picked on the draft, which holds the competitors added earlier in this tick too.
+    let competitor: LabCompetitor | undefined;
+    setCompetitors((list) => {
+      competitor = {
+        id,
+        name: entry.name,
+        color: entry.color ?? nextColor(list.map((c) => c.color)),
+        members: entry.members.map(makeMember),
+      };
+      list.push(competitor);
+    });
+    // The save reads the store a microtask later: after Solid's flush, which the write queued first.
     queueMicrotask(save);
-    return competitor;
+    return competitor as LabCompetitor;
   }
 
   /** Convenience for the common case: one competitor = one player. */
@@ -210,69 +218,69 @@ export function createLabRoster(kvKey: string, legacyKey?: string) {
   }
 
   function addMany(entries: LabCompetitor[]) {
-    setCompetitors((list) => [...list, ...entries]);
+    setCompetitors((list) => {
+      list.push(...entries);
+    });
     queueMicrotask(save);
   }
 
   function replaceAll(entries: LabCompetitor[]) {
-    setCompetitors(entries);
+    setCompetitors(() => entries);
     queueMicrotask(save);
   }
 
   function update(id: string, patch: Partial<Omit<LabCompetitor, 'id' | 'members'>>) {
-    setCompetitors((c) => c.id === id, patch);
+    setCompetitors((list) => {
+      const competitor = list.find((c) => c.id === id);
+      if (competitor) Object.assign(competitor, patch);
+    });
     queueMicrotask(save);
   }
 
   function remove(id: string) {
-    setCompetitors((list) => list.filter((c) => c.id !== id));
+    setCompetitors((list) => {
+      const at = list.findIndex((c) => c.id === id);
+      if (at !== -1) list.splice(at, 1);
+    });
     queueMicrotask(save);
   }
 
   function clear() {
-    setCompetitors([]);
+    setCompetitors(() => []);
     queueMicrotask(save);
   }
 
   function addMember(compId: string, m: Partial<LabMember> & { name: string }): LabMember {
     const member = makeMember(m);
-    setCompetitors(
-      (c) => c.id === compId,
-      'members',
-      (list) => [...list, member],
-    );
+    setCompetitors((list) => {
+      list.find((c) => c.id === compId)?.members.push(member);
+    });
     queueMicrotask(save);
     return member;
   }
 
   function updateMember(compId: string, memberId: string, patch: Partial<Omit<LabMember, 'id'>>) {
-    setCompetitors(
-      (c) => c.id === compId,
-      'members',
-      (m) => m.id === memberId,
-      patch,
-    );
+    setCompetitors((list) => {
+      const member = memberOf(list, compId, memberId);
+      if (member) Object.assign(member, patch);
+    });
     queueMicrotask(save);
   }
 
   /** Append one point to a member (the map's "add a point here"). */
   function addMemberPoint(compId: string, memberId: string, point: Point) {
-    setCompetitors(
-      (c) => c.id === compId,
-      'members',
-      (m) => m.id === memberId,
-      'points',
-      (pts) => [...pts, point],
-    );
+    setCompetitors((list) => {
+      memberOf(list, compId, memberId)?.points.push(point);
+    });
     queueMicrotask(save);
   }
 
   function removeMember(compId: string, memberId: string) {
-    setCompetitors(
-      (c) => c.id === compId,
-      'members',
-      (list) => list.filter((m) => m.id !== memberId),
-    );
+    setCompetitors((list) => {
+      const members = list.find((c) => c.id === compId)?.members;
+      const at = members ? members.findIndex((m) => m.id === memberId) : -1;
+      if (members && at !== -1) members.splice(at, 1);
+    });
     queueMicrotask(save);
   }
 

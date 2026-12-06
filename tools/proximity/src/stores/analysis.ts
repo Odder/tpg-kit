@@ -15,9 +15,9 @@ export function createEmptyPlayer(): PlayerData {
   };
 }
 
-// Create a new team with empty players
-export function createTeam(): Team {
-  const teamIndex = teams.length;
+// Create a new team with empty players. `teamIndex` is its place in the list: the store shows a team
+// added in this same tick only at the next flush, so a caller that has just added one passes the index.
+export function createTeam(teamIndex: number = teams.length): Team {
   return {
     id: crypto.randomUUID(),
     name: `Team ${teamIndex + 1}`,
@@ -44,20 +44,28 @@ export function generateTeamName(playerA: PlayerData, playerB: PlayerData): stri
 
 // Add a new team
 export function addTeam(team?: Team) {
-  const newTeam = team || createTeam();
-  setTeams((t) => [...t, newTeam]);
-  // Reassign colors to ensure consistency
-  reassignTeamColors();
-  // Auto-save after state update
+  // One write: the draft holds the teams added earlier in this tick too, so the name counts them and
+  // the colours are set on the list as it will be.
+  // A given team comes back with the colour of its place, as the list will show it.
+  let newTeam = team;
+  setTeams((list) => {
+    newTeam = newTeam ? { ...newTeam, color: getColor(list.length) } : createTeam(list.length);
+    list.push(newTeam);
+    recolor(list);
+  });
+  // Auto-save after state update (the microtask runs after Solid's flush, which the write queued first)
   queueMicrotask(() => saveTeamsToStorage());
-  return newTeam;
+  return newTeam as Team;
 }
 
 // Remove a team
 export function removeTeam(id: string) {
-  setTeams((t) => t.filter((team) => team.id !== id));
-  // Reassign colors so remaining teams fill gaps
-  reassignTeamColors();
+  // Reassign colors in the same write, so remaining teams fill gaps
+  setTeams((list) => {
+    const at = list.findIndex((team) => team.id === id);
+    if (at !== -1) list.splice(at, 1);
+    recolor(list);
+  });
   // Auto-save after state update
   queueMicrotask(() => saveTeamsToStorage());
 }
@@ -65,39 +73,38 @@ export function removeTeam(id: string) {
 // Update player data for a team
 export function updateTeamPlayer(teamId: string, player: 'A' | 'B', data: Partial<PlayerData>) {
   const field = player === 'A' ? 'playerA' : 'playerB';
-  setTeams(
-    (team) => team.id === teamId,
-    field,
-    (prev) => ({ ...prev, ...data }),
-  );
-
-  // Auto-update team name if both players have names
-  const team = teams.find((t) => t.id === teamId);
-  if (team) {
-    const playerA = player === 'A' ? { ...team.playerA, ...data } : team.playerA;
-    const playerB = player === 'B' ? { ...team.playerB, ...data } : team.playerB;
-    const autoName = generateTeamName(playerA, playerB);
+  let named = false;
+  setTeams((list) => {
+    const team = list.find((t) => t.id === teamId);
+    if (!team) return;
+    team[field] = { ...team[field], ...data };
+    // Auto-update team name if both players have names
+    const autoName = generateTeamName(team.playerA, team.playerB);
     if (autoName) {
-      setTeams((t) => t.id === teamId, 'name', autoName);
-      // Save when team name changes
-      queueMicrotask(() => saveTeamsToStorage());
+      team.name = autoName;
+      named = true;
     }
-  }
+  });
+  // Save when team name changes
+  if (named) queueMicrotask(() => saveTeamsToStorage());
 }
 
 // Reassign colors after team removal (so colors stay sequential)
 export function reassignTeamColors() {
-  teams.forEach((team, index) => {
+  setTeams(recolor);
+}
+
+/** Each team's colour by its place, written on the draft a setter hands over. */
+function recolor(list: Team[]) {
+  list.forEach((team, index) => {
     const newColor = getColor(index);
-    if (team.color !== newColor) {
-      setTeams((t) => t.id === team.id, 'color', newColor);
-    }
+    if (team.color !== newColor) team.color = newColor;
   });
 }
 
 // Reset analysis state
 export function resetAnalysis() {
-  setTeams([]);
+  setTeams(() => []);
 }
 
 // ========== LocalStorage Persistence ==========
@@ -208,7 +215,7 @@ export function loadTeamsFromStorage(): boolean {
       playerB: storedToPlayerData(t.playerB),
     }));
 
-    setTeams(restoredTeams);
+    setTeams(() => restoredTeams);
     timer.stop({ teams: restoredTeams.length, bytes: stored.length });
     return true;
   } catch (e) {

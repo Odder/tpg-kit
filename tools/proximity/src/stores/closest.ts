@@ -44,42 +44,34 @@ export function addPointToDataset(coord: Coordinate, description?: string) {
     description,
   };
 
-  const current = singlePlayerData();
-  if (!current) {
-    // Create new dataset with this point
-    setSinglePlayerData({
-      source: 'user',
-      name: 'Custom Dataset',
-      points: [newPoint],
-    });
-  } else {
-    // Add to existing dataset
-    setSinglePlayerData({
-      ...current,
-      points: [...current.points, newPoint],
-    });
-  }
+  // The updater gets the newest value, a point added earlier in this tick included.
+  setSinglePlayerData((current) =>
+    current
+      ? // Add to existing dataset
+        { ...current, points: [...current.points, newPoint] }
+      : // Create new dataset with this point
+        { source: 'user', name: 'Custom Dataset', points: [newPoint] },
+  );
 }
 
 // Remove a point from the dataset (single mode)
 export function removePointFromDataset(point: Point) {
-  const current = singlePlayerData();
-  if (!current) return;
-
   const key = pointKey(point);
-  setSinglePlayerData({
-    ...current,
-    points: current.points.filter((p) => pointKey(p) !== key),
+  let had = false;
+  setSinglePlayerData((current) => {
+    if (!current) return current;
+    had = true;
+    return { ...current, points: current.points.filter((p) => pointKey(p) !== key) };
   });
+  if (!had) return;
 
   // Also remove from ignored if it was ignored
-  if (singleIgnoredPoints().has(key)) {
-    setSingleIgnoredPoints((prev) => {
-      const next = new Set(prev);
-      next.delete(key);
-      return next;
-    });
-  }
+  setSingleIgnoredPoints((prev) => {
+    if (!prev.has(key)) return prev;
+    const next = new Set(prev);
+    next.delete(key);
+    return next;
+  });
 }
 
 // Ignore a point (single mode)
@@ -113,9 +105,9 @@ export const [players, setPlayers] = createStore<ClosestPlayer[]>([]);
 
 // ========== Player CRUD Operations ==========
 
-// Create a new player with empty data
-export function createPlayer(): ClosestPlayer {
-  const playerIndex = players.length;
+// Create a new player with empty data. `playerIndex` is its place in the list: the store shows a
+// player added in this same tick only at the next flush, so a caller that has just added one passes it.
+export function createPlayer(playerIndex: number = players.length): ClosestPlayer {
   return {
     id: crypto.randomUUID(),
     name: `Player ${playerIndex + 1}`,
@@ -132,52 +124,60 @@ export function generatePlayerName(data: PlayerData): string {
 
 // Add a new player
 export function addPlayer(player?: ClosestPlayer) {
-  const newPlayer = player || createPlayer();
-  setPlayers((p) => [...p, newPlayer]);
-  // Reassign colors to ensure consistency
-  reassignPlayerColors();
-  // Auto-save after state update
+  // One write: the draft holds the players added earlier in this tick too, so the name counts them
+  // and the colours are set on the list as it will be.
+  // A given player comes back with the colour of its place, as the list will show it.
+  let newPlayer = player;
+  setPlayers((list) => {
+    newPlayer = newPlayer ? { ...newPlayer, color: getColor(list.length) } : createPlayer(list.length);
+    list.push(newPlayer);
+    recolor(list);
+  });
+  // Auto-save after state update (the microtask runs after Solid's flush, which the write queued first)
   queueMicrotask(() => savePlayersToStorage());
-  return newPlayer;
+  return newPlayer as ClosestPlayer;
 }
 
 // Remove a player
 export function removePlayer(id: string) {
-  setPlayers((p) => p.filter((player) => player.id !== id));
-  // Reassign colors so remaining players fill gaps
-  reassignPlayerColors();
+  // Reassign colors in the same write, so remaining players fill gaps
+  setPlayers((list) => {
+    const at = list.findIndex((player) => player.id === id);
+    if (at !== -1) list.splice(at, 1);
+    recolor(list);
+  });
   // Auto-save after state update
   queueMicrotask(() => savePlayersToStorage());
 }
 
 // Update player data
 export function updatePlayer(playerId: string, data: Partial<PlayerData>) {
-  setPlayers(
-    (player) => player.id === playerId,
-    'data',
-    (prev) => ({ ...prev, ...data }),
-  );
-
-  // Auto-update player name if data has a name
-  const player = players.find((p) => p.id === playerId);
-  if (player) {
-    const updatedData = { ...player.data, ...data };
-    const autoName = generatePlayerName(updatedData);
+  let named = false;
+  setPlayers((list) => {
+    const player = list.find((p) => p.id === playerId);
+    if (!player) return;
+    player.data = { ...player.data, ...data };
+    // Auto-update player name if data has a name
+    const autoName = generatePlayerName(player.data);
     if (autoName) {
-      setPlayers((p) => p.id === playerId, 'name', autoName);
-      // Save when player name changes
-      queueMicrotask(() => savePlayersToStorage());
+      player.name = autoName;
+      named = true;
     }
-  }
+  });
+  // Save when player name changes
+  if (named) queueMicrotask(() => savePlayersToStorage());
 }
 
 // Reassign colors after player removal (so colors stay sequential)
 export function reassignPlayerColors() {
-  players.forEach((player, index) => {
+  setPlayers(recolor);
+}
+
+/** Each entry's colour by its place, written on the draft a setter hands over. */
+function recolor(list: { color: string }[]) {
+  list.forEach((entry, index) => {
     const newColor = getColor(index);
-    if (player.color !== newColor) {
-      setPlayers((p) => p.id === player.id, 'color', newColor);
-    }
+    if (entry.color !== newColor) entry.color = newColor;
   });
 }
 
@@ -198,6 +198,10 @@ export const [myGroupId, setMyGroupIdSignal] = createSignal<string | null>(loadM
 
 export function setMyGroupId(id: string | null) {
   setMyGroupIdSignal(id);
+  storeMyGroupId(id);
+}
+
+function storeMyGroupId(id: string | null) {
   try {
     if (id === null) localStorage.removeItem(MY_GROUP_STORAGE_KEY);
     else localStorage.setItem(MY_GROUP_STORAGE_KEY, id);
@@ -213,8 +217,8 @@ function createGroupMember(name: string = ''): ClosestGroupMember {
   };
 }
 
-export function createGroup(name?: string): ClosestGroup {
-  const index = groups.length;
+/** A new one. `index` is its place in the list (see createPlayer). */
+export function createGroup(name?: string, index: number = groups.length): ClosestGroup {
   return {
     id: crypto.randomUUID(),
     name: name ?? `Team ${index + 1}`,
@@ -224,103 +228,100 @@ export function createGroup(name?: string): ClosestGroup {
 }
 
 export function addGroup(group?: ClosestGroup): ClosestGroup {
-  const newGroup = group ?? createGroup();
-  setGroups((g) => [...g, newGroup]);
-  reassignGroupColors();
+  let newGroup = group;
+  setGroups((list) => {
+    newGroup = newGroup ? { ...newGroup, color: getColor(list.length) } : createGroup(undefined, list.length);
+    list.push(newGroup);
+    recolor(list);
+  });
   queueMicrotask(() => saveGroupsToStorage());
-  return newGroup;
+  return newGroup as ClosestGroup;
 }
 
 export function removeGroup(id: string) {
-  setGroups((g) => g.filter((group) => group.id !== id));
-  if (myGroupId() === id) setMyGroupId(null);
-  reassignGroupColors();
+  setGroups((list) => {
+    const at = list.findIndex((group) => group.id === id);
+    if (at !== -1) list.splice(at, 1);
+    recolor(list);
+  });
+  // "Mine" follows by an updater, which gets the newest value (one set earlier in this tick too).
+  let wasMine = false;
+  setMyGroupIdSignal((mine) => {
+    wasMine = mine === id;
+    return wasMine ? null : mine;
+  });
+  if (wasMine) storeMyGroupId(null);
+  queueMicrotask(() => saveGroupsToStorage());
+}
+
+/** One member, changed on the draft; an id that is gone changes nothing. */
+function editMember(groupId: string, memberId: string, change: (member: ClosestGroupMember) => void) {
+  setGroups((list) => {
+    const member = list.find((g) => g.id === groupId)?.members.find((m) => m.id === memberId);
+    if (member) change(member);
+  });
   queueMicrotask(() => saveGroupsToStorage());
 }
 
 export function renameGroup(id: string, name: string) {
-  setGroups((g) => g.id === id, 'name', name);
+  setGroups((list) => {
+    const group = list.find((g) => g.id === id);
+    if (group) group.name = name;
+  });
   queueMicrotask(() => saveGroupsToStorage());
 }
 
 export function addMemberToGroup(groupId: string, member?: ClosestGroupMember): ClosestGroupMember {
   const newMember = member ?? createGroupMember();
-  setGroups(
-    (g) => g.id === groupId,
-    'members',
-    (ms) => [...ms, newMember],
-  );
+  setGroups((list) => {
+    list.find((g) => g.id === groupId)?.members.push(newMember);
+  });
   queueMicrotask(() => saveGroupsToStorage());
   return newMember;
 }
 
 export function removeMemberFromGroup(groupId: string, memberId: string) {
-  setGroups(
-    (g) => g.id === groupId,
-    'members',
-    (ms) => ms.filter((m) => m.id !== memberId),
-  );
+  setGroups((list) => {
+    const members = list.find((g) => g.id === groupId)?.members;
+    const at = members ? members.findIndex((m) => m.id === memberId) : -1;
+    if (members && at !== -1) members.splice(at, 1);
+  });
   queueMicrotask(() => saveGroupsToStorage());
 }
 
 export function toggleMemberEnabled(groupId: string, memberId: string) {
-  setGroups(
-    (g) => g.id === groupId,
-    'members',
-    (m) => m.id === memberId,
-    'enabled',
-    (prev) => !prev,
-  );
-  queueMicrotask(() => saveGroupsToStorage());
+  editMember(groupId, memberId, (member) => {
+    member.enabled = !member.enabled;
+  });
 }
 
 export function setMemberEnabled(groupId: string, memberId: string, enabled: boolean) {
-  setGroups(
-    (g) => g.id === groupId,
-    'members',
-    (m) => m.id === memberId,
-    'enabled',
-    enabled,
-  );
-  queueMicrotask(() => saveGroupsToStorage());
+  editMember(groupId, memberId, (member) => {
+    member.enabled = enabled;
+  });
 }
 
 export function renameMember(groupId: string, memberId: string, name: string) {
-  setGroups(
-    (g) => g.id === groupId,
-    'members',
-    (m) => m.id === memberId,
-    'name',
-    name,
-  );
-  queueMicrotask(() => saveGroupsToStorage());
+  editMember(groupId, memberId, (member) => {
+    member.name = name;
+  });
 }
 
 export function updateMemberData(groupId: string, memberId: string, data: Partial<PlayerData>) {
-  setGroups(
-    (g) => g.id === groupId,
-    'members',
-    (m) => m.id === memberId,
-    'data',
-    (prev) => ({ ...prev, ...data }),
-  );
-  queueMicrotask(() => saveGroupsToStorage());
+  editMember(groupId, memberId, (member) => {
+    member.data = { ...member.data, ...data };
+  });
 }
 
 export function reassignGroupColors() {
-  groups.forEach((group, index) => {
-    const newColor = getColor(index);
-    if (group.color !== newColor) {
-      setGroups((g) => g.id === group.id, 'color', newColor);
-    }
-  });
+  setGroups(recolor);
 }
 
 // Reset closest state
 export function resetClosest() {
   setSinglePlayerData(null);
-  setPlayers([]);
-  setGroups([]);
+  setPlayers(() => []);
+  setGroups(() => []);
   setMyGroupId(null);
 }
 
@@ -432,7 +433,7 @@ export function loadPlayersFromStorage(): boolean {
     });
     restoreTimer.stop({ players: restoredPlayers.length });
 
-    setPlayers(restoredPlayers);
+    setPlayers(() => restoredPlayers);
     timer.stop({ players: restoredPlayers.length, bytes: stored.length });
     return true;
   } catch (e) {
@@ -534,7 +535,7 @@ export function loadGroupsFromStorage(): boolean {
       })),
     }));
 
-    setGroups(restored);
+    setGroups(() => restored);
     timer.stop({ groups: restored.length, bytes: stored.length });
     return true;
   } catch (e) {
@@ -552,13 +553,9 @@ export function clearGroupsFromStorage() {
   }
 }
 
-// Save antipode settings to localStorage
-export function saveAntipodeSettings() {
+// Save antipode settings to localStorage: the ones given (an effect passes what it read), else the committed ones
+export function saveAntipodeSettings(settings: StoredAntipodeSettings = { radius: antipodeRadius(), showZone: showAntipodeZone() }) {
   try {
-    const settings: StoredAntipodeSettings = {
-      radius: antipodeRadius(),
-      showZone: showAntipodeZone(),
-    };
     localStorage.setItem(ANTIPODE_SETTINGS_KEY, JSON.stringify(settings));
   } catch (e) {
     console.warn('Failed to save antipode settings:', e);
