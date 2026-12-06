@@ -20,7 +20,7 @@
 //   every step the fake's new trace lines and its markers go into the log.
 // Date is frozen at CLOCK by the test file.
 import type { JSX } from '@solidjs/web';
-import { onCleanup } from 'solid-js';
+import { flush, onCleanup } from 'solid-js';
 import { cameraTiff, jpegSize, makeJpeg } from '../../../packages/browser/src/photos/photo-files.test-utils';
 import { $, $$, type Case, click, type Log, type Run, typeInto } from '../../../tooling/vitest/equiv.test-utils';
 import { clickMap, menuAction, probe } from './map-probe.test-utils';
@@ -200,17 +200,17 @@ function installPlatform(log: Log): () => void {
 
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 /** Wait (by macrotasks) until `ok()`, or fail naming what never happened. */
-async function until(ok: () => boolean, what: string): Promise<void> {
+export async function until(ok: () => boolean, what: string): Promise<void> {
   for (let i = 0; i < 3000; i++) {
     if (ok()) return;
     await tick();
   }
   throw new Error(`never happened: ${what}`);
 }
-const text = () => document.body.textContent ?? '';
+export const text = () => document.body.textContent ?? '';
 
 /** The button (or other element) whose own text, trimmed, is `label`. */
-function byText(label: string, selector = 'button'): HTMLElement {
+export function byText(label: string, selector = 'button'): HTMLElement {
   const el = $$(selector).find((e) => e.textContent?.trim() === label);
   if (!el) throw new Error(`no ${selector} "${label}"`);
   return el as HTMLElement;
@@ -222,12 +222,12 @@ const byTitle = (title: string) => {
 };
 
 /** Hand files to a file input, as picking them does. */
-function pick(input: Element | null, files: File[]): void {
+export function pick(input: Element | null, files: File[]): void {
   if (!input) throw new Error('no file input');
   Object.defineProperty(input, 'files', { configurable: true, value: files });
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }
-const photoInput = () => $('input[type="file"]:not([accept*="json"])');
+export const photoInput = () => $('input[type="file"]:not([accept*="json"])');
 const jsonInput = () => $('input[type="file"][accept*="json"]');
 
 /** The photo pane (the element listening for pointers). */
@@ -258,7 +258,7 @@ function drain(log: Log): void {
 }
 
 /** A step that drains the map after it. */
-const step = (name: string, act: (log: Log) => void | Promise<void>) => ({
+export const step = (name: string, act: (log: Log) => void | Promise<void>) => ({
   name,
   act: async (log: Log) => {
     await act(log);
@@ -286,7 +286,7 @@ export function grouped(run: Run): Run {
 // ── The cases ───────────────────────────────────────────────────────────────
 
 /** The page over the cases' platform and map, as every case mounts it. */
-const pageView = (kit: Kit) => (log: Log) => {
+export const pageView = (kit: Kit) => (log: Log) => {
   resetTrace();
   probe.props = null;
   probe.map = null;
@@ -342,6 +342,8 @@ export function cases(kit: Kit): Case[] {
         step('the FOV chip again', () => click($('[data-fov-popover] > button'))),
         step('Manual: 50°', () => {
           click(byText('Manual'));
+          // The field is there once the click has landed: a click and the typing are two events.
+          flush();
           typeInto($('[data-fov-popover] input[type="number"]'), '50');
         }),
         step('Auto', () => click(byText('Auto'))),

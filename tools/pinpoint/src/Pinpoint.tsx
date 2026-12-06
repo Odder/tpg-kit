@@ -7,7 +7,7 @@
  * the conclusion is easy to share and check.
  */
 
-import { createEffect, createMemo, createSignal, createStore, For, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, createStore, For, onSettled, Show } from 'solid-js';
 import { Map } from '@tpg-kit/map';
 import { useMapContext } from '@tpg-kit/map';
 import { Button } from '@tpg-kit/ui';
@@ -144,7 +144,6 @@ export function Pinpoint() {
   const [flyToPoint, setFlyToPoint] = createSignal<{ center: Coordinate; zoom: number } | null>(null);
   let importInputRef: HTMLInputElement | undefined;
   let landmarkListRef: HTMLDivElement | undefined;
-  let prevLandmarkCount = 0;
   let autoFitted = false;
   /** Live MapLibre instance, handed up by MapCaptureBridge for PNG export. */
   let liveMap: import('maplibre-gl').Map | null = null;
@@ -362,8 +361,11 @@ export function Pinpoint() {
     const cal = fovCheck();
     if (!cal) return;
     setFovDeg(Math.round(cal.hfovDeg * 100) / 100);
+    // The lens correction as it will be: the signal shows a new one a flush from now.
+    let nextK1 = k1();
     if (cal.k1Significant && cal.k1 !== undefined) {
-      setK1(Math.round(cal.k1 * 1000) / 1000);
+      nextK1 = Math.round(cal.k1 * 1000) / 1000;
+      setK1(nextK1);
       setFovSource(
         `Calibrated against ${completeCount()} landmarks, incl. lens distortion (was ${cal.currentFov.toFixed(2)}°).`
       );
@@ -382,7 +384,7 @@ export function Pinpoint() {
     const meta = exif();
     const rawFov = exifFov();
     if (meta && rawFov && !meta.crop && !cropSuspected()) {
-      saveLensProfile(meta, { fovScale: cal.hfovDeg / rawFov, k1: k1() || undefined });
+      saveLensProfile(meta, { fovScale: cal.hfovDeg / rawFov, k1: nextK1 || undefined });
       setProfileActive(true);
     }
   }
@@ -526,7 +528,9 @@ export function Pinpoint() {
     // A different photo makes the pixel positions meaningless; keep the
     // map coordinates and names, they're usually still the same landmarks.
     if (prev && (prev.width !== width || prev.height !== height)) {
-      setLandmarks(landmarks.map((l) => ({ ...l, pixel: null })));
+      setLandmarks((list) => {
+        for (const l of list) l.pixel = null;
+      });
       if (landmarks.length > 0) setPendingPhotoId(landmarks[0]?.id ?? null);
     }
     setPhoto({
@@ -587,8 +591,11 @@ export function Pinpoint() {
         if (fovDeg() === null) setFovSource('');
         setExifFovSource('');
       }
-      // Only now — with the FOV settled too — can the compass guess be drawn.
-      frameLocation();
+      // Only now — with the FOV settled too — can the compass guess be drawn: once
+      // what this wrote has landed, since the guess is read from the memos.
+      onSettled(() => {
+        if (seq === loadSeq) frameLocation();
+      });
     });
   }
 
@@ -603,18 +610,26 @@ export function Pinpoint() {
     if (guess) {
       const lats = guess.wedge.map((c) => c.lat);
       const lngs = guess.wedge.map((c) => c.lng);
-      // Clear first, so reloading the same photo still flies back to it.
-      setFlyToBounds(null);
-      setFlyToBounds([
+      const bounds: [Coordinate, Coordinate] = [
         { lat: Math.min(...lats), lng: Math.min(...lngs) },
         { lat: Math.max(...lats), lng: Math.max(...lngs) },
-      ]);
+      ];
+      // Clear first, so reloading the same photo still flies back to it. The map
+      // flies when its target changes, and two writes in one flush are no change:
+      // the target is set once the clearing has landed.
+      setFlyToBounds(null);
+      onSettled(() => {
+        setFlyToBounds(bounds);
+      });
       return;
     }
     const gps = exif()?.gps;
     if (gps) {
+      const center = { lat: gps.lat, lng: gps.lng };
       setFlyToPoint(null);
-      setFlyToPoint({ center: gps, zoom: 14 });
+      onSettled(() => {
+        setFlyToPoint({ center, zoom: 14 });
+      });
     }
   }
 
@@ -624,25 +639,27 @@ export function Pinpoint() {
     else setLoadError("That doesn't look like an image file.");
   }
 
-  onMount(() => {
+  onSettled(() => {
     const onPaste = (e: ClipboardEvent) => {
       const item = Array.from(e.clipboardData?.items ?? []).find((i) => i.type.startsWith('image/'));
       const file = item?.getAsFile();
       if (file) void loadPhotoFile(file);
     };
     document.addEventListener('paste', onPaste);
-    onCleanup(() => {
+    return () => {
       document.removeEventListener('paste', onPaste);
       const p = photo();
       if (p) URL.revokeObjectURL(p.url);
-    });
+    };
   });
 
   // ── Landmark operations ────────────────────────────────────────────────
 
   function updateLandmark(id: string, patch: Partial<Landmark>) {
-    const i = landmarks.findIndex((l) => l.id === id);
-    if (i >= 0) setLandmarks(i, patch);
+    setLandmarks((list) => {
+      const lm = list.find((l) => l.id === id);
+      if (lm) Object.assign(lm, patch);
+    });
   }
 
   function addFromPhoto(x: number, y: number) {
@@ -664,7 +681,9 @@ export function Pinpoint() {
       coord: null,
       coordText: '',
     };
-    setLandmarks(landmarks.length, lm);
+    setLandmarks((list) => {
+      list.push(lm);
+    });
     setSelectedId(lm.id);
     setPendingMapId(lm.id);
   }
@@ -689,22 +708,28 @@ export function Pinpoint() {
       coord,
       coordText: formatCoordinate(coord.lat, coord.lng, 6),
     };
-    setLandmarks(landmarks.length, lm);
+    setLandmarks((list) => {
+      list.push(lm);
+    });
     setSelectedId(lm.id);
     if (photo()) setPendingPhotoId(lm.id);
   }
 
   function removeLandmark(id: string) {
-    setLandmarks(
-      landmarks.filter((l) => l.id !== id).map((l, i) => ({ ...l, color: landmarkColor(i) }))
-    );
+    setLandmarks((list) => {
+      const at = list.findIndex((l) => l.id === id);
+      if (at >= 0) list.splice(at, 1);
+      list.forEach((l, i) => {
+        l.color = landmarkColor(i);
+      });
+    });
     if (pendingMapId() === id) setPendingMapId(null);
     if (pendingPhotoId() === id) setPendingPhotoId(null);
     if (selectedId() === id) setSelectedId(null);
   }
 
   function clearAll() {
-    setLandmarks([]);
+    setLandmarks(() => []);
     setPendingMapId(null);
     setPendingPhotoId(null);
     setSelectedId(null);
@@ -731,39 +756,50 @@ export function Pinpoint() {
 
   // ── View helpers ───────────────────────────────────────────────────────
 
-  function fitAll() {
-    const coords = landmarks.filter((l) => l.coord).map((l) => l.coord!);
+  /** The corners around everything placed: the landmarks, the solved camera, the photo's GPS tag. Null with fewer than two. */
+  const allBounds = (): [Coordinate, Coordinate] | null => {
+    const coords = landmarks.flatMap((l) => (l.coord ? [{ lat: l.coord.lat, lng: l.coord.lng }] : []));
     const cam = solved()?.camera;
     if (cam) coords.push(cam);
     const gps = exif()?.gps;
     if (gps) coords.push(gps);
-    if (coords.length < 2) return;
-    setFlyToBounds([
+    if (coords.length < 2) return null;
+    return [
       { lat: Math.min(...coords.map((c) => c.lat)), lng: Math.min(...coords.map((c) => c.lng)) },
       { lat: Math.max(...coords.map((c) => c.lat)), lng: Math.max(...coords.map((c) => c.lng)) },
-    ]);
+    ];
+  };
+
+  function fitAll() {
+    const bounds = allBounds();
+    if (bounds) setFlyToBounds(bounds);
   }
 
   // Fly to the answer once, the first time a solve appears. After that the
-  // view is the user's — the Fit button re-frames on demand.
-  createEffect(() => {
-    if (solved() && !autoFitted) {
+  // view is the user's — the Fit button re-frames on demand. It stays an effect:
+  // the Fit button and a photo's own location send the map somewhere too. Compute
+  // reads the frame while a solve is waiting for one (apply reads no store).
+  createEffect(
+    () => (solved() && !autoFitted ? { bounds: allBounds() } : null),
+    (first) => {
+      if (!first || autoFitted) return;
       autoFitted = true;
-      fitAll();
-    }
-  });
+      if (first.bounds) setFlyToBounds(first.bounds);
+    },
+  );
 
   // A newly added landmark lands at the bottom of the list, which scrolls —
   // bring it into view so the coordinate field is right there.
-  createEffect(() => {
-    const count = landmarks.length;
-    if (count > prevLandmarkCount) {
-      requestAnimationFrame(() => {
-        landmarkListRef?.scrollTo({ top: landmarkListRef.scrollHeight, behavior: 'smooth' });
-      });
-    }
-    prevLandmarkCount = count;
-  });
+  createEffect(
+    () => landmarks.length,
+    (count, before = 0) => {
+      if (count > before) {
+        requestAnimationFrame(() => {
+          landmarkListRef?.scrollTo({ top: landmarkListRef.scrollHeight, behavior: 'smooth' });
+        });
+      }
+    },
+  );
 
   const mapHint = () => {
     if (!photo()) return null;
@@ -838,7 +874,7 @@ export function Pinpoint() {
             coordText: coord ? formatCoordinate(coord.lat, coord.lng, 6) : '',
           };
         });
-        setLandmarks(imported);
+        setLandmarks(() => imported);
         setPendingMapId(null);
         setPendingPhotoId(null);
         const fov = Number(data.hfovDeg ?? data.hfov);
@@ -959,25 +995,27 @@ export function Pinpoint() {
     });
   }
 
-  // Close the FOV popover on outside clicks.
-  createEffect(() => {
-    if (!fovOpen()) return;
-    const close = (e: MouseEvent) => {
-      if (!(e.target as Element).closest('[data-fov-popover]')) setFovOpen(false);
+  /**
+   * Closes a popover on a click outside it, while it's open. The check waits until the click's own
+   * changes are on the page: a button its click removed (Save & use, a preset's ×, a Reset) is
+   * outside by then and closes the popover, as it always has.
+   */
+  const closeOnOutsideClick = (selector: string, close: () => void) => (open: boolean) => {
+    if (!open) return;
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as Element;
+      onSettled(() => {
+        if (!target.closest(selector)) close();
+      });
     };
-    setTimeout(() => document.addEventListener('click', close), 0);
-    onCleanup(() => document.removeEventListener('click', close));
-  });
-
-  // Close the tilt popover on outside clicks.
-  createEffect(() => {
-    if (!tiltOpen()) return;
-    const close = (e: MouseEvent) => {
-      if (!(e.target as Element).closest('[data-tilt-popover]')) setTiltOpen(false);
+    const listen = setTimeout(() => document.addEventListener('click', onClick), 0);
+    return () => {
+      clearTimeout(listen);
+      document.removeEventListener('click', onClick);
     };
-    setTimeout(() => document.addEventListener('click', close), 0);
-    onCleanup(() => document.removeEventListener('click', close));
-  });
+  };
+  createEffect(fovOpen, closeOnOutsideClick('[data-fov-popover]', () => setFovOpen(false)));
+  createEffect(tiltOpen, closeOnOutsideClick('[data-tilt-popover]', () => setTiltOpen(false)));
 
   const gpsDelta = () => {
     const sol = solved();
@@ -1170,42 +1208,45 @@ export function Pinpoint() {
                     </p>
                   }
                 >
-                  <div class="space-y-1.5">
-                    <p class="text-xs text-text-secondary">
-                      The photo has a focal length ({exif()!.focalLengthMm}mm) but not the sensor.
-                      What kind of camera is it?
-                    </p>
-                    <div class="flex flex-wrap gap-1">
-                      <For
-                        each={[
-                          SENSOR_FORMATS.fullFrame,
-                          SENSOR_FORMATS.apsc,
-                          SENSOR_FORMATS.apscCanon,
-                          SENSOR_FORMATS.m43,
-                          SENSOR_FORMATS.oneInch,
-                          SENSOR_FORMATS.compact,
-                          SENSOR_FORMATS.phoneEarly,
-                        ]}
-                      >
-                        {(sensor) => (
-                          <button
-                            class="px-2 py-1 rounded text-xs bg-bg-tertiary border border-white/10 text-text-primary hover:border-accent-blue/50 transition-colors"
-                            onClick={() => {
-                              const p = photo();
-                              if (!p) return;
-                              const deg = hfovFromSensor(exif()!, sensor, p.width, p.height);
-                              setFovDeg(Math.round(deg * 10) / 10);
-                              setFovSource(
-                                `From the EXIF focal length (${exif()!.focalLengthMm}mm) on a ${sensor.label} sensor, picked manually.`
-                              );
-                            }}
-                          >
-                            {sensor.label}
-                          </button>
-                        )}
-                      </For>
+                  {(focalMm) => (
+                    <div class="space-y-1.5">
+                      <p class="text-xs text-text-secondary">
+                        The photo has a focal length ({focalMm()}mm) but not the sensor.
+                        What kind of camera is it?
+                      </p>
+                      <div class="flex flex-wrap gap-1">
+                        <For
+                          each={[
+                            SENSOR_FORMATS.fullFrame,
+                            SENSOR_FORMATS.apsc,
+                            SENSOR_FORMATS.apscCanon,
+                            SENSOR_FORMATS.m43,
+                            SENSOR_FORMATS.oneInch,
+                            SENSOR_FORMATS.compact,
+                            SENSOR_FORMATS.phoneEarly,
+                          ]}
+                        >
+                          {(sensor) => (
+                            <button
+                              class="px-2 py-1 rounded text-xs bg-bg-tertiary border border-white/10 text-text-primary hover:border-accent-blue/50 transition-colors"
+                              onClick={() => {
+                                const p = photo();
+                                const meta = exif();
+                                if (!p || !meta) return;
+                                const deg = hfovFromSensor(meta, sensor, p.width, p.height);
+                                setFovDeg(Math.round(deg * 10) / 10);
+                                setFovSource(
+                                  `From the EXIF focal length (${meta.focalLengthMm}mm) on a ${sensor.label} sensor, picked manually.`
+                                );
+                              }}
+                            >
+                              {sensor.label}
+                            </button>
+                          )}
+                        </For>
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </Show>
                 </Show>
 
@@ -1824,7 +1865,7 @@ export function Pinpoint() {
                               The sight lines fit better with FOV {cal().hfovDeg.toFixed(2)}° (±
                               {cal().sigmaHfovDeg.toFixed(2)}°)
                               <Show when={cal().k1Significant}>
-                                {' '}and lens correction k₁ {cal().k1!.toFixed(3)} (±{cal().sigmaK1!.toFixed(3)})
+                                {' '}and lens correction k₁ {cal().k1?.toFixed(3)} (±{cal().sigmaK1?.toFixed(3)})
                               </Show>
                               <Show when={cal().cxSignificant}>
                                 {' '}and optical centre at {Math.round(cal().principalXPx!)}px (±
@@ -1933,7 +1974,12 @@ export function Pinpoint() {
 /** Hands the live MapLibre instance up to the page (for the PNG export). */
 function MapCaptureBridge(props: { onMap: (m: import('maplibre-gl').Map | null) => void }) {
   const { map } = useMapContext();
-  createEffect(() => props.onMap(map()));
+  createEffect(
+    () => ({ m: map(), onMap: props.onMap }),
+    ({ m, onMap }) => {
+      onMap(m);
+    },
+  );
   return null;
 }
 
@@ -1946,7 +1992,7 @@ function ToggleChip(props: { label: string; active: boolean; onToggle: () => voi
           : 'text-text-muted hover:text-text-primary hover:bg-white/5'
       }`}
       title={props.title}
-      onClick={props.onToggle}
+      onClick={() => props.onToggle()}
     >
       {props.label}
     </button>

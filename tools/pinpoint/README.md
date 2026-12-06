@@ -41,6 +41,12 @@ end with the installed site's name (`installedSite().name`), "Cellery's TPG Tool
     are compared call by call. The map itself is goldened in ui/map.
   - The maths renderer is a probe (`markdown-probe.test-utils.ts`) that hands back the derivation's
     Markdown, so the derivation is compared as text; the renderer is goldened in ui/shell.
+- `pinpoint.loading.test.tsx`: what the page shows while it waits, which the golden can't say (over
+  the cases' platform every read answers within a step). The photo's metadata and the maths renderer
+  are held back and let go: the photo info modal's "Reading…" line, the maths modal's "Typesetting…"
+  line, and a renderer that can't load (a warning, the numbers still there). And two things the
+  synthetic photos don't reach: a photo with a GPS tag sends the map there, again when it's opened
+  again; and the FOV popover's sensor question goes when a photo with no camera info replaces it.
 - `photo-decoder.test.tsx`: a HEIC goes through the site's decoder and shows; without one, the page
   says it couldn't decode it.
 - `storage.test.ts`: the two stored keys, what the page leaves in them, and the manifest's rule.
