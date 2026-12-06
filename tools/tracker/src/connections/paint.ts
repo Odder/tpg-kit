@@ -41,7 +41,7 @@ export interface Paint {
 
 export function createPaint(c: Connections) {
   // The connector list streams in; only repaint when its membership changes.
-  const keyPeople = createMemo(() => (c.connectors()?.ranked ?? []).map((r) => r.person), [], {
+  const keyPeople = createMemo(() => (c.connectors()?.ranked ?? []).map((r) => r.person), {
     equals: (a, b) => a.length === b.length && a.every((x, i) => x === b[i]),
   });
 

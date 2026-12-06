@@ -4,7 +4,7 @@
 // two people, someone's ripple of contacts) run right here on the main thread
 // against a copy of the adjacency.
 
-import { batch, createContext, createEffect, createMemo, createSignal, on, onCleanup, untrack, useContext } from 'solid-js';
+import { createContext, createEffect, createMemo, createSignal, useContext } from 'solid-js';
 import { trackerIndex, combinedAliases } from '@tpg-kit/shell/tracker';
 import { buildPeople, peopleFromList, type People } from '@tpg-kit/connections';
 import { createRoster } from './roster';
@@ -48,15 +48,31 @@ export interface Hop {
   more: number;
 }
 
-export function createConnections() {
+/** What a link asks the graph's two knobs to open on (each already checked against its range). */
+export interface Opening {
+  within?: number;
+  minPoints?: number;
+}
+
+const clampMinPoints = (k: number) => Math.round(Math.min(MAX_MIN_POINTS, Math.max(1, k)));
+const clampWithin = (m: number) => Math.round(Math.min(MAX_WITHIN, Math.max(MIN_WITHIN, m)));
+/** Keeps a knob's value for the next visit, and hands it back. */
+function keep(key: string, v: number): number {
+  try { localStorage.setItem(key, String(v)); } catch {}
+  return v;
+}
+
+export function createConnections(open: Opening = {}) {
+  // A link's two knobs apply as the page is made, before anyone is looked up (who's in depends on
+  // the minimum), and are kept as if they had been set by hand: the radius, then the minimum.
+  const firstWithin = open.within === undefined ? loadNumber(WITHIN_KEY, MIN_WITHIN, MAX_WITHIN, DEFAULT_WITHIN) : keep(WITHIN_KEY, clampWithin(open.within));
+  const firstMinPoints =
+    open.minPoints === undefined ? loadNumber(MIN_POINTS_KEY, 1, MAX_MIN_POINTS, DEFAULT_MIN_POINTS) : keep(MIN_POINTS_KEY, clampMinPoints(open.minPoints));
+
   // ─── People ───
   /** Players with fewer points (distinct guess locations) than this are left out. */
-  const [minPoints, setMinPointsRaw] = createSignal(loadNumber(MIN_POINTS_KEY, 1, MAX_MIN_POINTS, DEFAULT_MIN_POINTS));
-  const setMinPoints = (k: number) => {
-    const v = Math.round(Math.min(MAX_MIN_POINTS, Math.max(1, k)));
-    setMinPointsRaw(v);
-    try { localStorage.setItem(MIN_POINTS_KEY, String(v)); } catch {}
-  };
+  const [minPoints, setMinPointsRaw] = createSignal(firstMinPoints);
+  const setMinPoints = (k: number) => void setMinPointsRaw(keep(MIN_POINTS_KEY, clampMinPoints(k)));
   /** Everyone in the tracker, or a hand-picked list ("My list"). */
   const roster = createRoster();
   const people = createMemo<People | null>(() => {
@@ -66,13 +82,12 @@ export function createConnections() {
   });
 
   // ─── Threshold + graph ───
-  const [within, setWithinRaw] = createSignal(loadNumber(WITHIN_KEY, MIN_WITHIN, MAX_WITHIN, DEFAULT_WITHIN));
-  const setWithin = (m: number) => {
-    const v = Math.round(Math.min(MAX_WITHIN, Math.max(MIN_WITHIN, m)));
-    setWithinRaw(v);
-    try { localStorage.setItem(WITHIN_KEY, String(v)); } catch {}
-  };
+  const [within, setWithinRaw] = createSignal(firstWithin);
+  const setWithin = (m: number) => void setWithinRaw(keep(WITHIN_KEY, clampWithin(m)));
   const [built, setBuilt] = createSignal<{ graph: BuiltGraph; people: People } | null>(null);
+  // The people the last graph was built for, kept plainly beside the signal: the build asks it
+  // from the effect's second half, where a signal isn't read.
+  let builtFor: People | null = null;
   /**
    * The graph — but only once it's been built for the people now in play. A new
    * minimum or alias renumbers everyone; until the rebuild lands, the old graph
@@ -85,35 +100,39 @@ export function createConnections() {
   const [building, setBuilding] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
 
+  // The engine is handed the people when they change, then links them for the radius. One effect
+  // for both, so the people are on their way before a build waits for them.
   let loaded: Promise<unknown> | null = null;
-  createEffect(on(people, p => {
-    if (!p) return;
-    loaded = loadPeople(p.latlng, p.ownerStart);
-  }));
-
   let buildSeq = 0;
-  let buildTimer: ReturnType<typeof setTimeout> | undefined;
-  createEffect(on([people, within], ([p, m]) => {
-    if (!p) return;
-    const seq = ++buildSeq;
-    setBuilding(true);
-    clearTimeout(buildTimer);
-    // Dragging the slider fires a stream of values; build the one it settles on.
-    buildTimer = setTimeout(async () => {
-      try {
-        await loaded;
-        const g = await buildGraphAsync(m);
-        if (seq !== buildSeq) return;
-        setBuilt({ graph: g, people: p });
-        setError(null);
-      } catch (err) {
-        if (seq === buildSeq) setError(err instanceof Error ? err.message : String(err));
-      } finally {
-        if (seq === buildSeq) setBuilding(false);
+  createEffect(
+    () => [people(), within()] as const,
+    ([p, m], before) => {
+      if (!p) {
+        // Nobody to link: a build that was waiting for the slider to settle is dropped with its timer.
+        setBuilding(false);
+        return;
       }
-    }, graph() ? 140 : 0);
-  }));
-  onCleanup(() => clearTimeout(buildTimer));
+      if (before?.[0] !== p) loaded = loadPeople(p.latlng, p.ownerStart);
+      const seq = ++buildSeq;
+      setBuilding(true);
+      // Dragging the slider fires a stream of values; build the one it settles on.
+      const timer = setTimeout(async () => {
+        try {
+          await loaded;
+          const g = await buildGraphAsync(m);
+          if (seq !== buildSeq) return;
+          builtFor = p;
+          setBuilt({ graph: g, people: p });
+          setError(null);
+        } catch (err) {
+          if (seq === buildSeq) setError(err instanceof Error ? err.message : String(err));
+        } finally {
+          if (seq === buildSeq) setBuilding(false);
+        }
+      }, builtFor === p ? 140 : 0);
+      return () => clearTimeout(timer);
+    },
+  );
 
   /** The adjacency as the analysis functions take it. */
   const g = createMemo<Graph | null>(() => {
@@ -129,66 +148,69 @@ export function createConnections() {
   const loners = createMemo(() => graph()?.sizes.filter(s => s === 1).length ?? 0);
 
   // ─── What's being looked at ───
+  // Each piece of it that follows something else is a signal made from a function: it works its
+  // value out again when what it reads changes, in the same turn, and a click sets it in between.
   const [view, setView] = createSignal<View>('path');
-  const [from, setFromRaw] = createSignal<number | null>(null);
-  const [to, setToRaw] = createSignal<number | null>(null);
-  /** Chains kept to those through these people: hop → person. */
-  const [pins, setPins] = createSignal<ReadonlyMap<number, number>>(new Map());
-  /** Which of the (pinned) chains is on show, by rank. */
-  const [chainRank, setChainRank] = createSignal(0);
-  const [island, setIsland] = createSignal(0);
-  /** The island picked out on the Islands tab (null = show them all). */
-  const [spotlight, setSpotlight] = createSignal<number | null>(null);
-  const [connector, setConnector] = createSignal<number | null>(null);
-  const [hovered, setHovered] = createSignal<number | null>(null);
-  /** A spot the map should fly to (a meeting place clicked in a chain). */
-  const [flyTo, setFlyTo] = createSignal<{ center: Coordinate; zoom: number } | null>(null);
 
   // People are re-numbered when the data or the aliases change (a merge folds
-  // two handles into one person) — carry the selection over by handle.
-  createEffect(on(people, (next, prev) => {
-    if (!next || !prev || next === prev) return;
-    const carry = (p: number | null) => (p === null ? null : next.byHandle.get(prev.keys[p]) ?? null);
-    setFromRaw(carry(untrack(from)));
-    setToRaw(carry(untrack(to)));
-    setPins(new Map());
-    setConnector(null);
-  }, { defer: true }));
+  // two handles into one person) — carry the selection over by handle. `before`
+  // is the people last in play, so the numbers are carried across a spell with nobody too.
+  const turn = createMemo<{ now: People | null; before: People | null }>(last => ({
+    now: people(),
+    before: last ? (last.now ?? last.before) : null,
+  }));
+  const carried = (p: number | null | undefined): number | null => {
+    const { now, before } = turn();
+    if (p === undefined || p === null) return null;
+    return now && before ? now.byHandle.get(before.keys[p]) ?? null : p;
+  };
+  const [from, setFromRaw] = createSignal<number | null>(p => carried(p));
+  const [to, setToRaw] = createSignal<number | null>(p => carried(p));
+  /** Chains kept to those through these people: hop → person. New numbers drop them. */
+  const [pins, setPins] = createSignal<ReadonlyMap<number, number>>(() => {
+    turn();
+    return new Map();
+  });
 
   const setFrom = (p: number | null) => { setFromRaw(p); setPins(new Map()); };
   const setTo = (p: number | null) => { setToRaw(p); setPins(new Map()); };
   const swap = () => {
     const a = from(), b = to(), d = space()?.hops ?? 0;
-    batch(() => {
-      setFromRaw(b);
-      setToRaw(a);
-      // Hop k from one end is hop d - k from the other.
-      setPins(new Map([...pins()].map(([k, p]) => [d - k, p])));
-    });
+    setFromRaw(b);
+    setToRaw(a);
+    // Hop k from one end is hop d - k from the other.
+    setPins(now => new Map([...now].map(([k, p]) => [d - k, p])));
   };
 
   /** Clicking someone on the map/network: start a chain, then finish it. */
   function pick(p: number) {
-    if (from() === null || (from() !== null && to() !== null)) { setFrom(p); setTo(null); }
-    else if (p !== from()) setTo(p);
+    const a = from();
+    if (a === null || to() !== null) { setFrom(p); setTo(null); }
+    else if (p !== a) setTo(p);
     setView('path');
   }
 
-  // The island that analysis panels look at follows whoever you're exploring.
-  createEffect(on(from, f => {
-    if (f === null) return;
-    const k = untrack(() => islandOf(f));
-    if (untrack(() => islandSize(k)) >= 3) setIsland(k);
-  }));
-  createEffect(on(graph, b => {
-    if (b && island() >= b.sizes.length) setIsland(0);
-    // Island numbers are ranks by size — a new radius reshuffles them.
-    setSpotlight(null);
-  }));
-
-  // A hover highlight belongs to a row that may vanish mid-hover (a chip that
-  // was clicked, a tab switched away) — drop it whenever the scene changes.
-  createEffect(on([view, from, to, island, spotlight, connector], () => setHovered(null), { defer: true }));
+  // The island that analysis panels look at follows whoever you're exploring: when that's someone
+  // new, and they're on an island with a shape (three or more). A graph with fewer islands than its
+  // number puts it back on the continent. `of` is who it last looked at, which tells a new player
+  // from a new graph.
+  const [looking, setLooking] = createSignal<{ island: number; of: number | null }>(held => {
+    const f = from(), b = graph();
+    let k = held?.island ?? 0;
+    if (b && f !== null && f !== (held?.of ?? null)) {
+      const theirs = b.label[f];
+      if ((b.sizes[theirs] ?? 0) >= 3) k = theirs;
+    }
+    if (b && k >= b.sizes.length) k = 0;
+    return { island: k, of: f };
+  });
+  const island = createMemo(() => looking().island);
+  const setIsland = (k: number) => void setLooking(l => ({ ...l, island: k }));
+  /** The island picked out on the Islands tab (null = show them all). Island numbers are ranks by size — a new radius reshuffles them. */
+  const [spotlight, setSpotlight] = createSignal<number | null>(() => {
+    graph();
+    return null;
+  });
 
   // ─── Chains ───
   // Every shortest chain at once (distinct by the people in it), narrowed by
@@ -198,7 +220,11 @@ export function createConnections() {
     if (!gr || a === null || b === null) return null;
     return chainSpace(gr, a, b, pins());
   });
-  createEffect(on(space, () => setChainRank(0)));
+  /** Which of the (pinned) chains is on show, by rank: the first of each new set of chains. */
+  const [chainRank, setChainRank] = createSignal(() => {
+    space();
+    return 0;
+  });
   /** Unpinned total, for "12 of 34 chains". */
   const allChains = createMemo(() => {
     const gr = g(), a = from(), b = to();
@@ -210,36 +236,55 @@ export function createConnections() {
       const sp = space();
       return sp && sp.count > 0 ? sp.chainAt(Math.min(chainRank(), sp.count - 1)) : null;
     },
-    null,
     { equals: (x, y) => x === y || (!!x && !!y && x.length === y.length && x.every((v, i) => v === y[i])) },
   );
   /** Keep only chains with `p` at hop k (again to undo). */
   function togglePin(k: number, p: number) {
-    const next = new Map(pins());
-    if (next.get(k) === p) next.delete(k); else next.set(k, p);
-    setPins(next);
+    setPins(now => {
+      const next = new Map(now);
+      if (next.get(k) === p) next.delete(k); else next.set(k, p);
+      return next;
+    });
   }
   const clearPins = () => setPins(new Map());
 
-  const [hops, setHops] = createSignal<Hop[] | null>(null);
-  let hopSeq = 0;
-  createEffect(on(chain, c => {
-    const seq = ++hopSeq;
-    setHops(null);
-    const p = untrack(people);
-    if (!c || c.length < 2 || !p) return;
-    const pairs = c.slice(1).map((b, i) => [c[i], b] as [number, number]);
-    void meetingsAsync(pairs, 50).then(all => {
-      if (seq !== hopSeq) return;
-      setHops(all.map((ms, i) => {
-        const m = ms[0];
-        const at = [m.i, m.j].map(pt => ({
-          lat: p.latlng[2 * pt], lng: p.latlng[2 * pt + 1], rounds: p.roundsAt(pt),
-        }));
-        return { a: pairs[i][0], b: pairs[i][1], meters: m.meters, at, more: ms.length - 1 };
-      }));
-    });
-  }));
+  // ─── The engine's answers ───
+  // Each is asked of the engine (its Worker, where there is one) by an effect that starts the job
+  // and returns what keeps an overtaken one from answering. What's on show starts over, empty,
+  // with the job.
+
+  /** The chain's meetings: asked again for each chain, with the people it numbers. */
+  const hopJob = createMemo(() => {
+    const c = chain(), p = people();
+    return c && c.length >= 2 && p ? { c, p } : null;
+  });
+  const [hops, setHops] = createSignal<Hop[] | null>(() => {
+    chain();
+    return null;
+  });
+  createEffect(
+    () => hopJob(),
+    job => {
+      if (!job) return;
+      const { c, p } = job;
+      let live = true;
+      const pairs = c.slice(1).map((b, i) => [c[i], b] as [number, number]);
+      meetingsAsync(pairs, 50).then(
+        all => {
+          if (!live) return;
+          setHops(all.map((ms, i) => {
+            const m = ms[0];
+            const at = [m.i, m.j].map(pt => ({
+              lat: p.latlng[2 * pt], lng: p.latlng[2 * pt + 1], rounds: p.roundsAt(pt),
+            }));
+            return { a: pairs[i][0], b: pairs[i][1], meters: m.meters, at, more: ms.length - 1 };
+          }));
+        },
+        err => console.warn('[connections] meetings failed', err),
+      );
+      return () => { live = false; };
+    },
+  );
 
   /** Hops from `from` to everyone (-1 = out of reach), when there's no `to`. */
   const ripple = createMemo<Int32Array | null>(() => {
@@ -248,34 +293,70 @@ export function createConnections() {
   });
 
   // ─── Island analytics (worker) ───
-  const [stats, setStats] = createSignal<DistanceStats | null>(null);
-  const [statsFor, setStatsFor] = createSignal<string>('');
-  const needsStats = () => view() === 'longest' || view() === 'connectors';
-  createEffect(on([graph, island, needsStats], ([b, k, need]) => {
-    if (!b || !need) return;
-    const key = `${b.thresholdM}:${k}:${b.edges}`;
-    if (untrack(statsFor) === key) return;
-    setStats(null);
-    setStatsFor(key);
-    void distanceStatsAsync(k).then(s => { if (untrack(statsFor) === key) setStats(s); });
-  }));
+  /**
+   * What an island's analysis was last asked for. It moves only while a tab that shows it is open,
+   * so the answer is kept, and a stream goes on, while you're on another tab.
+   */
+  const islandJob = (shown: () => boolean) =>
+    createMemo<{ key: string; island: number } | null>(held => {
+      const b = graph();
+      if (!b || !shown()) return held ?? null;
+      const k = island();
+      const key = `${b.thresholdM}:${k}:${b.edges}`;
+      return held?.key === key ? held : { key, island: k };
+    });
 
-  const [connectors, setConnectors] = createSignal<ConnectorUpdate | null>(null);
-  let connectorsFor = '';
-  let stopConnectors: (() => void) | null = null;
-  createEffect(on([graph, island, () => view() === 'connectors'], ([b, k, open]) => {
-    if (!b || !open) return;
-    const key = `${b.thresholdM}:${k}:${b.edges}`;
-    if (connectorsFor === key) return;
-    stopConnectors?.();
-    connectorsFor = key;
-    setConnectors(null);
-    setConnector(null);
-    const job = streamConnectors(k, CONNECTOR_TOP, p => { if (connectorsFor === key) setConnectors(p); });
-    stopConnectors = job.cancel;
-    job.done.catch(err => console.warn('[connections] connectors failed', err));
-  }));
-  onCleanup(() => stopConnectors?.());
+  const statsJob = islandJob(() => view() === 'longest' || view() === 'connectors');
+  const [stats, setStats] = createSignal<DistanceStats | null>(() => {
+    statsJob();
+    return null;
+  });
+  createEffect(
+    () => statsJob(),
+    job => {
+      if (!job) return;
+      let live = true;
+      distanceStatsAsync(job.island).then(
+        s => { if (live) setStats(s); },
+        err => console.warn('[connections] distances failed', err),
+      );
+      return () => { live = false; };
+    },
+  );
+
+  const connectorsJob = islandJob(() => view() === 'connectors');
+  const [connectors, setConnectors] = createSignal<ConnectorUpdate | null>(() => {
+    connectorsJob();
+    return null;
+  });
+  createEffect(
+    () => connectorsJob(),
+    job => {
+      if (!job) return;
+      let live = true;
+      const stream = streamConnectors(job.island, CONNECTOR_TOP, p => { if (live) setConnectors(p); });
+      stream.done.catch(err => console.warn('[connections] connectors failed', err));
+      return () => {
+        live = false;
+        stream.cancel();
+      };
+    },
+  );
+  /** The connector taken out, on the Connectors tab: nobody, for new people or a new ranking. */
+  const [connector, setConnector] = createSignal<number | null>(() => {
+    turn();
+    connectorsJob();
+    return null;
+  });
+
+  // A hover highlight belongs to a row that may vanish mid-hover (a chip that
+  // was clicked, a tab switched away) — drop it whenever the scene changes.
+  const [hovered, setHovered] = createSignal<number | null>(() => {
+    view(); from(); to(); island(); spotlight(); connector();
+    return null;
+  });
+  /** A spot the map should fly to (a meeting place clicked in a chain). */
+  const [flyTo, setFlyTo] = createSignal<{ center: Coordinate; zoom: number } | null>(null);
 
   /** Who'd be stranded from the rest of their island without `connector`. */
   const stranded = createMemo<Set<number>>(() => {
@@ -319,9 +400,7 @@ export function createConnections() {
 
 export type Connections = ReturnType<typeof createConnections>;
 
-export const ConnectionsContext = createContext<Connections>();
-export function useConnections(): Connections {
-  const c = useContext(ConnectionsContext);
-  if (!c) throw new Error('useConnections outside ConnectionsContext');
-  return c;
-}
+// No default: a read with no page above it throws, and Solid's error names this context.
+export const ConnectionsContext = createContext<Connections>(undefined, { name: 'the Connections page: TrackerConnections provides it' });
+/** The page's state, for a component under it. */
+export const useConnections = (): Connections => useContext(ConnectionsContext);
