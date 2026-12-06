@@ -7,8 +7,7 @@
 // Clear forgets the decision. The add-by-slug row force-lists a board that
 // never requested (that's how the pre-directory boards were seeded).
 
-import { createResource, createSignal, For, Match, Show, Switch } from 'solid-js';
-import { A } from '@solidjs/router';
+import { createMemo, createSignal, Errored, For, Loading, refresh, Show } from 'solid-js';
 import { Button } from '@tpg-kit/ui';
 import { usePageTitle } from '@tpg-kit/solid';
 import { installedSite, link } from '@tpg-kit/shell';
@@ -39,20 +38,20 @@ const MOD_CHIP: Record<string, string> = {
 export function Admin() {
   usePageTitle('Admin', installedSite().name);
 
-  const [refresh, setRefresh] = createSignal(0);
-  const [entries] = createResource(
-    () => (isAuthenticated() ? refresh() + 1 : null),
-    async () => {
-      const token = await ensureFreshToken();
-      if (!token) throw new CommunityApiError('Unauthorized', 401);
-      return siteApi().leaderboards.adminListing(token);
-    }
-  );
-  const forbidden = () => entries.error instanceof CommunityApiError && entries.error.status === 403;
+  // The queue, for whoever is signed in. It is read under the <Errored> and the <Loading> below: nothing
+  // shows until it answers, and a failure (the Worker's 403 for anyone who isn't an admin) shows there.
+  const entries = createMemo(async () => {
+    if (!isAuthenticated()) return [];
+    const token = await ensureFreshToken();
+    if (!token) throw new CommunityApiError('Unauthorized', 401);
+    return siteApi().leaderboards.adminListing(token);
+  });
+  const forbidden = (error: unknown) => error instanceof CommunityApiError && error.status === 403;
 
   const [busy, setBusy] = createSignal<string | null>(null);
   const [error, setError] = createSignal<string | null>(null);
 
+  // An action that went through asks for the queue again: the list on screen stays until the new one lands.
   async function act(slug: string, action: ListingAction) {
     setBusy(slug);
     setError(null);
@@ -60,7 +59,7 @@ export function Admin() {
       const token = await ensureFreshToken();
       if (!token) throw new Error('Session expired — sign in again.');
       await siteApi().leaderboards.moderate(slug, action, token);
-      setRefresh(n => n + 1);
+      void refresh(entries);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -70,16 +69,19 @@ export function Admin() {
 
   // End (or reopen) a board — for hosts who never mark theirs finished. It
   // stays ended through the host's later publishes; only Reopen undoes it.
-  async function setStatus(slug: string, status: 'live' | 'final') {
+  // Answers whether it went through, for endBySlug.
+  async function setStatus(slug: string, status: 'live' | 'final'): Promise<boolean> {
     setBusy(slug);
     setError(null);
     try {
       const token = await ensureFreshToken();
       if (!token) throw new Error('Session expired — sign in again.');
       await siteApi().leaderboards.adminSetStatus(slug, status, token);
-      setRefresh(n => n + 1);
+      void refresh(entries);
+      return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      return false;
     } finally {
       setBusy(null);
     }
@@ -97,12 +99,11 @@ export function Admin() {
   async function endBySlug() {
     const slug = slugInput().trim();
     if (!isValidSlug(slug)) return;
-    await setStatus(slug, 'final');
-    if (!error()) setSlugInput('');
+    if (await setStatus(slug, 'final')) setSlugInput('');
   }
 
-  const pending = () => (entries() ?? []).filter(e => e.moderation === 'pending');
-  const decided = () => (entries() ?? []).filter(e => e.moderation !== 'pending');
+  const pending = () => entries().filter(e => e.moderation === 'pending');
+  const decided = () => entries().filter(e => e.moderation !== 'pending');
 
   const Row = (props: { e: AdminListingEntry }) => (
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 rounded-xl border border-white/10 bg-bg-secondary/40">
@@ -171,13 +172,14 @@ export function Admin() {
         <div>
           <h1 class="text-lg font-semibold text-text-primary">Games page moderation</h1>
           <p class="text-sm text-text-muted mt-0.5">
-            Listing requests for the <A href="/games" class="text-accent-blue hover:underline">Games overview</A> — approve, feature or hide. End any game a host left running.
+            Listing requests for the <a href="/games" class="text-accent-blue hover:underline">Games overview</a> — approve, feature or hide. End any game a host left running.
           </p>
         </div>
 
-        <Switch>
-          {/* Signed out */}
-          <Match when={!isAuthenticated()}>
+        <Show
+          when={isAuthenticated()}
+          fallback={
+            // Signed out
             <div class="rounded-2xl border border-dashed border-white/15 bg-bg-secondary/40 p-8 text-center space-y-3">
               <p class="text-sm text-text-secondary">Sign in with Discord to moderate.</p>
               <div class="flex justify-center gap-2">
@@ -192,75 +194,75 @@ export function Admin() {
                 </Show>
               </div>
             </div>
-          </Match>
-
-          {/* Signed in but not on the Worker's admin list */}
-          <Match when={forbidden()}>
-            <div class="rounded-2xl border border-white/10 bg-bg-secondary/40 p-8 text-center">
-              <p class="text-sm text-text-secondary">
-                This isn't your button to press — <span class="font-mono text-text-primary">{currentUser()?.username}</span> isn't on the admin list.
-              </p>
-            </div>
-          </Match>
-
-          <Match when={entries.error}>
-            <div class="text-sm text-accent-red">{String(entries.error)}</div>
-          </Match>
-
-          <Match when={entries()}>
-            <Show when={error()}>
-              <div class="text-xs text-accent-red bg-accent-red/10 border border-accent-red/20 rounded-lg px-3 py-2">{error()}</div>
-            </Show>
-
-            {/* The queue */}
-            <section class="space-y-2">
-              <h2 class="text-sm font-semibold uppercase tracking-wider text-text-secondary">
-                Pending {pending().length > 0 ? `(${pending().length})` : ''}
-              </h2>
-              <Show
-                when={pending().length > 0}
-                fallback={<p class="text-sm text-text-muted">Nothing waiting — all caught up.</p>}
-              >
-                <For each={pending()}>{e => <Row e={e} />}</For>
-              </Show>
-            </section>
-
-            {/* Decided */}
-            <Show when={decided().length > 0}>
-              <section class="space-y-2">
-                <h2 class="text-sm font-semibold uppercase tracking-wider text-text-secondary">Decided</h2>
-                <For each={decided()}>{e => <Row e={e} />}</For>
-              </section>
-            </Show>
-
-            {/* Force-list by slug (seeding boards that never requested) */}
-            <section class="space-y-2 pt-2 border-t border-white/10">
-              <h2 class="text-sm font-semibold uppercase tracking-wider text-text-secondary">Any board, by slug</h2>
-              <div class="flex items-center gap-2">
-                <div class="flex items-center gap-1.5 flex-1 px-3 py-2 rounded-lg bg-bg-tertiary border border-white/10 focus-within:border-accent-blue/50">
-                  <span class="text-xs text-text-muted shrink-0 font-mono">/leaderboard/</span>
-                  <input
-                    value={slugInput()}
-                    onInput={e => setSlugInput(e.currentTarget.value.toLowerCase())}
-                    onKeyDown={e => { if (e.key === 'Enter' && slugOk()) void addBySlug(); }}
-                    class="flex-1 min-w-0 bg-transparent text-sm text-text-primary font-mono focus:outline-none"
-                    placeholder="board-slug"
-                  />
+          }
+        >
+          <Errored
+            fallback={failure => (
+              <Show when={forbidden(failure())} fallback={<div class="text-sm text-accent-red">{String(failure())}</div>}>
+                {/* Signed in but not on the Worker's admin list */}
+                <div class="rounded-2xl border border-white/10 bg-bg-secondary/40 p-8 text-center">
+                  <p class="text-sm text-text-secondary">
+                    This isn't your button to press — <span class="font-mono text-text-primary">{currentUser()?.username}</span> isn't on the admin list.
+                  </p>
                 </div>
-                <Button size="sm" variant="secondary" disabled={!slugOk() || !!busy()} onClick={() => void addBySlug()}>
-                  Approve
-                </Button>
-                <Button size="sm" variant="ghost" disabled={!slugOk() || !!busy()} onClick={() => void endBySlug()}>
-                  End
-                </Button>
-              </div>
-              <p class="text-[11px] text-text-muted">
-                Approve lists a board whose host never requested it (approving counts as the request).
-                End marks any board finished, listed or not — it stays ended through the host's later publishes.
-              </p>
-            </section>
-          </Match>
-        </Switch>
+              </Show>
+            )}
+          >
+            <Loading>
+              <Show when={error()}>
+                <div class="text-xs text-accent-red bg-accent-red/10 border border-accent-red/20 rounded-lg px-3 py-2">{error()}</div>
+              </Show>
+
+              {/* The queue */}
+              <section class="space-y-2">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-text-secondary">
+                  Pending {pending().length > 0 ? `(${pending().length})` : ''}
+                </h2>
+                <Show
+                  when={pending().length > 0}
+                  fallback={<p class="text-sm text-text-muted">Nothing waiting — all caught up.</p>}
+                >
+                  <For each={pending()}>{e => <Row e={e} />}</For>
+                </Show>
+              </section>
+
+              {/* Decided */}
+              <Show when={decided().length > 0}>
+                <section class="space-y-2">
+                  <h2 class="text-sm font-semibold uppercase tracking-wider text-text-secondary">Decided</h2>
+                  <For each={decided()}>{e => <Row e={e} />}</For>
+                </section>
+              </Show>
+
+              {/* Force-list by slug (seeding boards that never requested) */}
+              <section class="space-y-2 pt-2 border-t border-white/10">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-text-secondary">Any board, by slug</h2>
+                <div class="flex items-center gap-2">
+                  <div class="flex items-center gap-1.5 flex-1 px-3 py-2 rounded-lg bg-bg-tertiary border border-white/10 focus-within:border-accent-blue/50">
+                    <span class="text-xs text-text-muted shrink-0 font-mono">/leaderboard/</span>
+                    <input
+                      value={slugInput()}
+                      onInput={e => setSlugInput(e.currentTarget.value.toLowerCase())}
+                      onKeyDown={e => { if (e.key === 'Enter' && slugOk()) void addBySlug(); }}
+                      class="flex-1 min-w-0 bg-transparent text-sm text-text-primary font-mono focus:outline-none"
+                      placeholder="board-slug"
+                    />
+                  </div>
+                  <Button size="sm" variant="secondary" disabled={!slugOk() || !!busy()} onClick={() => void addBySlug()}>
+                    Approve
+                  </Button>
+                  <Button size="sm" variant="ghost" disabled={!slugOk() || !!busy()} onClick={() => void endBySlug()}>
+                    End
+                  </Button>
+                </div>
+                <p class="text-[11px] text-text-muted">
+                  Approve lists a board whose host never requested it (approving counts as the request).
+                  End marks any board finished, listed or not — it stays ended through the host's later publishes.
+                </p>
+              </section>
+            </Loading>
+          </Errored>
+        </Show>
       </div>
     </div>
   );
