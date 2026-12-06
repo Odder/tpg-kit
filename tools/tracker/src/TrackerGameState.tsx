@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { Map as MapComponent, type ClickedPoint, type TargetLabel } from '@tpg-kit/map';
 import { MarkerLayer, BatchedMarkerLayer, BatchedArcLayer, KmlOverlayLayer, type MarkerDefinition, type ArcDefinition } from '@tpg-kit/map';
 import { Card, CollapsibleSidebar } from '@tpg-kit/ui';
@@ -44,23 +44,25 @@ export function TrackerGameState() {
   const games = createMemo(() => result().games);
 
   // ── Selection: game, then round-by-index (round ids aren't guaranteed unique). ──
-  const [gameId, setGameId] = createSignal<string | null>(null);
-  createEffect(() => {
+  // The game on show: the one picked while the documents still hold it, else the first of them.
+  const [gameId, setGameId] = createSignal<string | null>((picked) => {
     const gs = games();
-    if (!gs.length) {
-      setGameId(null);
-      return;
-    }
-    if (!gs.some((g) => g.id === gameId())) setGameId(gs[0].id);
+    if (!gs.length) return null;
+    return picked != null && gs.some((g) => g.id === picked) ? picked : gs[0].id;
   });
   const game = createMemo<StdGame | null>(() => games().find((g) => g.id === gameId()) ?? null);
 
-  const [roundIdx, setRoundIdx] = createSignal(0);
-  createEffect(() => {
+  // The round on show: the first again when the game changes.
+  const [roundIdx, setRoundIdx] = createSignal(() => {
     game();
-    setRoundIdx(0);
-  }); // reset when the game changes
+    return 0;
+  });
   const round = createMemo(() => game()?.rounds[roundIdx()] ?? null);
+  /** The game, when it has rounds to step through. */
+  const stepped = createMemo(() => {
+    const g = game();
+    return g && g.rounds.length > 0 ? g : null;
+  });
 
   const colors = createMemo(() => (game() ? colorMap(game()!) : new Map<string, string>()));
   const names = createMemo(() => {
@@ -365,55 +367,60 @@ export function TrackerGameState() {
             </Show>
 
             {/* ── Round stepper ── */}
-            <Show when={game() && game()!.rounds.length > 0}>
-              <Card
-                title="Rounds"
-                storageKey="tgs-rounds"
-                headerRight={
-                  <span class="text-[11px] text-text-muted">
-                    {roundIdx() + 1} / {game()!.rounds.length}
-                  </span>
-                }
-              >
-                <div class="flex items-center gap-2 mb-2">
-                  <button
-                    class="px-2 py-1 rounded-md text-xs bg-bg-tertiary hover:bg-bg-tertiary/70 text-text-secondary disabled:opacity-30"
-                    onClick={() => setRoundIdx((i) => Math.max(0, i - 1))}
-                    disabled={roundIdx() === 0}
-                  >
-                    ‹ Prev
-                  </button>
-                  <button
-                    class="px-2 py-1 rounded-md text-xs bg-bg-tertiary hover:bg-bg-tertiary/70 text-text-secondary disabled:opacity-30"
-                    onClick={() => setRoundIdx((i) => Math.min(game()!.rounds.length - 1, i + 1))}
-                    disabled={roundIdx() >= game()!.rounds.length - 1}
-                  >
-                    Next ›
-                  </button>
-                </div>
-                <div class="space-y-1">
-                  <For each={game()!.rounds}>
-                    {(r, i) => (
-                      <button
-                        class={`w-full text-left px-2.5 py-1.5 rounded-lg border transition-colors ${
-                          i() === roundIdx() ? 'bg-accent-purple/15 border-accent-purple/30' : 'bg-bg-tertiary/40 border-white/5 hover:bg-bg-tertiary/70'
-                        }`}
-                        onClick={() => setRoundIdx(i())}
-                      >
-                        <div class="flex items-center justify-between gap-2">
-                          <span class="text-xs text-text-primary font-medium truncate">{r.title}</span>
-                          <Show when={r.submissions.length === 0}>
-                            <span class="text-[9px] text-text-muted shrink-0">pending</span>
-                          </Show>
-                        </div>
-                        <div class="text-[10px] text-text-muted">
-                          {targetSummary(r)} · {r.submissions.length} subs
-                        </div>
-                      </button>
-                    )}
-                  </For>
-                </div>
-              </Card>
+            <Show when={stepped()}>
+              {(g) => (
+                <Card
+                  title="Rounds"
+                  storageKey="tgs-rounds"
+                  headerRight={
+                    <span class="text-[11px] text-text-muted">
+                      {roundIdx() + 1} / {g().rounds.length}
+                    </span>
+                  }
+                >
+                  <div class="flex items-center gap-2 mb-2">
+                    <button
+                      class="px-2 py-1 rounded-md text-xs bg-bg-tertiary hover:bg-bg-tertiary/70 text-text-secondary disabled:opacity-30"
+                      onClick={() => setRoundIdx((i) => Math.max(0, i - 1))}
+                      disabled={roundIdx() === 0}
+                    >
+                      ‹ Prev
+                    </button>
+                    <button
+                      class="px-2 py-1 rounded-md text-xs bg-bg-tertiary hover:bg-bg-tertiary/70 text-text-secondary disabled:opacity-30"
+                      onClick={() => {
+                        const last = g().rounds.length - 1;
+                        setRoundIdx((i) => Math.min(last, i + 1));
+                      }}
+                      disabled={roundIdx() >= g().rounds.length - 1}
+                    >
+                      Next ›
+                    </button>
+                  </div>
+                  <div class="space-y-1">
+                    <For each={g().rounds}>
+                      {(r, i) => (
+                        <button
+                          class={`w-full text-left px-2.5 py-1.5 rounded-lg border transition-colors ${
+                            i() === roundIdx() ? 'bg-accent-purple/15 border-accent-purple/30' : 'bg-bg-tertiary/40 border-white/5 hover:bg-bg-tertiary/70'
+                          }`}
+                          onClick={() => setRoundIdx(i())}
+                        >
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs text-text-primary font-medium truncate">{r.title}</span>
+                            <Show when={r.submissions.length === 0}>
+                              <span class="text-[9px] text-text-muted shrink-0">pending</span>
+                            </Show>
+                          </div>
+                          <div class="text-[10px] text-text-muted">
+                            {targetSummary(r)} · {r.submissions.length} subs
+                          </div>
+                        </button>
+                      )}
+                    </For>
+                  </div>
+                </Card>
+              )}
             </Show>
 
             {/* ── Round leaderboard / submissions ── */}

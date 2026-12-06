@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { Button, Card } from '@tpg-kit/ui';
 import { installedSite } from '@tpg-kit/shell';
 import { usePageTitle } from '@tpg-kit/solid';
@@ -16,7 +16,7 @@ import {
 
 export function TrackerAliases() {
   usePageTitle('Tracker · Aliases', installedSite().name);
-  onMount(() => {
+  onSettled(() => {
     void initTracker();
   });
 

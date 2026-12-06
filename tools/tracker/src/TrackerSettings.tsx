@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { Button, Card } from '@tpg-kit/ui';
 import { RequireAuth, installedSite } from '@tpg-kit/shell';
 import { TrackerPausedNotice } from '@tpg-kit/widgets';
@@ -69,7 +69,7 @@ function fmtDuration(ms?: number): string {
 
 export function TrackerSettings() {
   usePageTitle('Tracker · Settings', installedSite().name);
-  onMount(() => { void initTracker(); void loadFacets(); });
+  onSettled(() => { void initTracker(); void loadFacets(); });
 
   const progress = trackerProgress;
   const pct = createMemo(() => {
@@ -224,33 +224,35 @@ export function TrackerSettings() {
           </div>
 
           <Show when={progress()}>
-            <div class="mt-4 space-y-2">
-              <div class="flex items-center justify-between text-xs">
-                <span class="text-text-secondary">{phaseLabel()}</span>
-                <Show when={progress()!.phase === 'fetching'}>
-                  <span class="text-text-muted">{pct()}%</span>
-                </Show>
-              </div>
-              <Show when={progress()!.total > 0 && progress()!.phase !== 'error'}>
-                <div class="h-2 rounded-full bg-bg-tertiary overflow-hidden">
-                  <div
-                    class="h-full bg-accent-purple transition-[width] duration-200"
-                    style={{ width: `${pct()}%` }}
-                  />
-                </div>
-              </Show>
-              <Show when={progress()!.phase === 'fetching' || progress()!.phase === 'building'}>
-                <div class="text-xs text-text-muted">
-                  {progress()!.rows.toLocaleString()} rows
-                  <Show when={progress()!.failed > 0}>
-                    {' · '}<span class="text-accent-orange">{progress()!.failed} failed</span>
+            {(p) => (
+              <div class="mt-4 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-text-secondary">{phaseLabel()}</span>
+                  <Show when={p().phase === 'fetching'}>
+                    <span class="text-text-muted">{pct()}%</span>
                   </Show>
                 </div>
-              </Show>
-              <Show when={progress()!.phase === 'error'}>
-                <p class="text-xs text-accent-red">{progress()!.message}</p>
-              </Show>
-            </div>
+                <Show when={p().total > 0 && p().phase !== 'error'}>
+                  <div class="h-2 rounded-full bg-bg-tertiary overflow-hidden">
+                    <div
+                      class="h-full bg-accent-purple transition-[width] duration-200"
+                      style={{ width: `${pct()}%` }}
+                    />
+                  </div>
+                </Show>
+                <Show when={p().phase === 'fetching' || p().phase === 'building'}>
+                  <div class="text-xs text-text-muted">
+                    {p().rows.toLocaleString()} rows
+                    <Show when={p().failed > 0}>
+                      {' · '}<span class="text-accent-orange">{p().failed} failed</span>
+                    </Show>
+                  </div>
+                </Show>
+                <Show when={p().phase === 'error'}>
+                  <p class="text-xs text-accent-red">{p().message}</p>
+                </Show>
+              </div>
+            )}
           </Show>
 
           <p class="text-xs text-text-muted mt-3">
