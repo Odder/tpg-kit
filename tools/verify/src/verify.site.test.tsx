@@ -5,7 +5,7 @@
 // network: the global fetch here records every request and fails it, as a browser offline would.
 // (One site per test file: a page installs one site, once. The Worker side is ui/shell's
 // api/site-api.test.ts, where siteFetch() is the global fetch.)
-import { createMemoryHistory, MemoryRouter } from '@solidjs/router';
+import { createRouter, memoryHistory } from '@solidjs/router';
 import { installSite } from '@tpg-kit/shell';
 import { render } from '@solidjs/web';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -36,11 +36,10 @@ const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 
 describe('on a mock site', () => {
   it(`verifies the mock's draw (?c=${MOCK_CONTRACT_CODE}) on the mock's relays, and asks the real network nothing`, async () => {
-    const history = createMemoryHistory();
-    history.set({ value: `/verify?c=${MOCK_CONTRACT_CODE}`, replace: true, scroll: false });
+    const Router = createRouter({ routes: [{ path: '*all', component: () => null }], history: memoryHistory(`/verify?c=${MOCK_CONTRACT_CODE}`) });
     const root = document.createElement('div');
     document.body.appendChild(root);
-    const dispose = render(() => <MemoryRouter history={history} root={() => <Verify />} />, root);
+    const dispose = render(() => <Router>{() => <Verify />}</Router>, root);
     try {
       for (let i = 0; i < 5000 && !/Verified fair|Something doesn't add up|Couldn't reach drand/.test(text()); i++) await tick();
       expect(text()).toContain('Verified fair');

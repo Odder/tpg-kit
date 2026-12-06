@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { useSearchParams } from '@solidjs/router';
 import { Map } from '@tpg-kit/map';
 import { BatchedMarkerLayer, type MarkerDefinition } from '@tpg-kit/map';
@@ -82,8 +82,10 @@ export function Verify() {
   const [copied, setCopied] = createSignal<string | null>(null);
 
   const [nowMs, setNowMs] = createSignal(Date.now());
-  const clock = setInterval(() => setNowMs(Date.now()), 1000);
-  onCleanup(() => clearInterval(clock));
+  onSettled(() => {
+    const clock = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(clock);
+  });
 
   // Verification run state
   const [steps, setSteps] = createSignal<Step[]>([]);
@@ -103,9 +105,11 @@ export function Verify() {
   const [manualMode, setManualMode] = createSignal(!navigator.onLine);
   const goOnline = () => setOnline(true);
   const goOffline = () => { setOnline(false); setManualMode(true); };
-  window.addEventListener('online', goOnline);
-  window.addEventListener('offline', goOffline);
-  onCleanup(() => { window.removeEventListener('online', goOnline); window.removeEventListener('offline', goOffline); });
+  onSettled(() => {
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => { window.removeEventListener('online', goOnline); window.removeEventListener('offline', goOffline); };
+  });
 
   function flashCopy(what: string, text: string) {
     void copyToClipboard(text).then(ok => {
@@ -116,17 +120,25 @@ export function Verify() {
   }
 
   // ── Load the contract (by code, or pasted) ──
-  (async () => {
-    const code = params.c;
-    if (!code) return;
+  // The code is the link's `?c=`. An answer to an older code (the link changed while it loaded) is dropped.
+  let asked: string | null = null;
+  async function loadByCode(code: string) {
+    asked = code;
     try {
-      const c = await siteApi().fairdraw.get(String(code));
+      const c = await siteApi().fairdraw.get(code);
+      if (asked !== code) return;
       if (!c) { setLoadError(`No draw found for code "${code}".`); return; }
       setContract(c);
     } catch (e) {
-      setLoadError(`Couldn't load the draw: ${(e as Error).message}`);
+      if (asked === code) setLoadError(`Couldn't load the draw: ${(e as Error).message}`);
     }
-  })();
+  }
+  createEffect(
+    () => (params.c ? String(params.c) : null),
+    (code) => {
+      if (code) void loadByCode(code);
+    },
+  );
 
   function loadPasted() {
     try {
@@ -166,9 +178,7 @@ export function Verify() {
   }
 
   // ── The real verification: recompute the draw from the beacon ──
-  async function runVerification(manualRandomness?: string[]) {
-    const c = contract();
-    if (!c) return;
+  async function runVerification(c: FairDrawContract, manualRandomness?: string[]) {
     const useManual = manualRandomness != null;
     setVerifying(true);
     setTargets(null);
@@ -239,12 +249,14 @@ export function Verify() {
     }
   }
 
-  // Auto-run once the draw time passes — only when online and not in manual mode.
+  // Auto-run once the draw time passes — only when online and not in manual mode. The memo holds
+  // the contract while a run is due (and null otherwise), so the clock's ticks don't reach the effect.
   let autoRan = false;
-  createEffect(() => {
-    if (contract() && ready() && online() && !manualMode() && !autoRan && !verifying() && !targets()) {
+  const dueContract = createMemo(() => (ready() && online() && !manualMode() && !verifying() && !targets() ? contract() : null));
+  createEffect(dueContract, (c) => {
+    if (c && !autoRan) {
       autoRan = true;
-      void runVerification();
+      void runVerification(c);
     }
   });
 
@@ -410,6 +422,7 @@ export function Verify() {
                 >
                   {/* Verified */}
                   <Show when={targets()}>
+                    {(drawn) => (
                     <div class="flex items-start gap-3">
                       <div class="w-10 h-10 rounded-full bg-accent-green/15 flex items-center justify-center flex-shrink-0">
                         <svg class="w-6 h-6 text-accent-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -419,11 +432,12 @@ export function Verify() {
                       <div class="space-y-0.5">
                         <div class="text-sm font-semibold text-accent-green">Verified fair</div>
                         <p class="text-[11px] text-text-secondary">
-                          Your device just recomputed all {targets()!.length} target{targets()!.length === 1 ? '' : 's'} from the
+                          Your device just recomputed all {drawn().length} target{drawn().length === 1 ? '' : 's'} from the
                           public randomness — they match exactly what the committed rules dictate.
                         </p>
                       </div>
                     </div>
+                    )}
                   </Show>
 
                   {/* Verifying (live progress) */}
@@ -457,14 +471,14 @@ export function Verify() {
                       when={manualMode()}
                       fallback={
                         <div class="space-y-1.5">
-                          <Button fullWidth onClick={() => runVerification()}>Verify the draw</Button>
+                          <Button fullWidth onClick={() => runVerification(c())}>Verify the draw</Button>
                           <button class="w-full text-[11px] text-text-muted hover:text-accent-blue" onClick={() => setManualMode(true)}>
                             No connection? Enter the randomness yourself
                           </button>
                         </div>
                       }
                     >
-                      <ManualBeacon rounds={rounds()} chainHash={c().beacon.chainHash} offline={!online()} busy={verifying()} onVerify={r => runVerification(r)} />
+                      <ManualBeacon rounds={rounds()} chainHash={c().beacon.chainHash} offline={!online()} busy={verifying()} onVerify={r => runVerification(c(), r)} />
                       <Show when={online()}>
                         <button class="w-full text-[11px] text-text-muted hover:text-accent-blue pt-1" onClick={() => { setManualMode(false); setSteps([]); }}>
                           ← back to automatic

@@ -21,6 +21,8 @@ import {
   type Run,
   expectSource,
   goldenRecorder,
+  RECORDED_VERSIONS_WITH_ROUTER,
+  RECORDED_WITH_ROUTER,
   recording,
   RUNS,
 } from '../../../tooling/vitest/equiv.test-utils';
@@ -59,7 +61,11 @@ const kit: Kit = {
 };
 const goldens = goldenFile as unknown as Goldens;
 const all = cases(kit);
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/verify-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/verify-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH_ROUTER,
+});
 
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -72,14 +78,7 @@ afterAll(() => {
 describe.skipIf(recording())('the goldens', () => {
   it('carry their source and the versions they were recorded with', () => {
     expectSource(goldens.source);
-    expect(goldens.recordedWith).toEqual({
-      'solid-js': '1.9.20',
-      jsdom: '31.0.1',
-      'vite-plugin-solid': '2.11.17',
-      vitest: '5.1.2',
-      'babel-preset-solid': '1.9.19',
-      '@solidjs/router': '1.0.3',
-    });
+    expect(goldens.recordedWith).toEqual(RECORDED_VERSIONS_WITH_ROUTER);
   });
 
   it('hold one recording per case, no more and no fewer', () => {

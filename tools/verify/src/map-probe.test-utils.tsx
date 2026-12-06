@@ -4,16 +4,16 @@
 // here what matters is what the page draws: the targets' markers and arcs, their colours, where the
 // map flies, and nothing else.
 import type { JSX } from '@solidjs/web';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 /** Every prop but the children, as JSON (each getter read, so the attribute follows it). */
 const json = (props: object) => JSON.stringify(props);
 
 export function Map(props: { children?: JSX.Element; [prop: string]: unknown }) {
-  const [own, rest] = splitProps(props, ['children']);
+  const rest = omit(props, 'children');
   return (
     <div data-probe="Map" data-props={json(rest)}>
-      {own.children}
+      {props.children}
     </div>
   );
 }
