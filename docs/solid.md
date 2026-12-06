@@ -54,6 +54,10 @@ createEffect(
 - **Effects run before `onSettled`.** A page that loads its saved state in `onSettled` and saves it from an effect
   saves its defaults over the stored state first, unless the saving effect waits for the load (a `loaded` signal in
   its `compute`). Check every load-and-save pair.
+- **State that should move for only some of what it reads** (the old `on([a, b], …)` with other reads untracked in its
+  body) is a derived signal that keeps what it was worked out for beside its value, and returns what it holds when
+  only the rest changed. `tools/tracker`'s camera (`ConnectionsMap.tsx`, `Explorer.tsx`) is the worked example.
+- An async handler that must wait for a signal uses `until(() => ready())`. It doesn't make a root and an effect.
 - Work that's debounced or runs in a Worker stays a split effect: `apply` starts it and returns what cancels it. It
   doesn't become an async memo just because it awaits.
 - **An effect that only copies state into other state is a memo.** `createEffect(() => setB(f(a())))` and every
