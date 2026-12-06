@@ -2,14 +2,14 @@
 // draggable pin per example submission, and a line from each pin to where its
 // distance is measured. Clicking the map adds a submission there.
 
-import { createMemo, For, on, Show, untrack } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import { Map as MapView } from '@tpg-kit/map';
 import { DraggableMarker } from '@tpg-kit/map';
 import { MarkerLayer } from '@tpg-kit/map';
 import { BatchedArcLayer, type ArcDefinition } from '@tpg-kit/map';
 import type { TargetLabel } from '@tpg-kit/map';
 import { getDestination, getDistanceToTargets } from '@tpg-kit/geo';
-import { fieldFrame } from '@tpg-kit/geo';
+import { fieldFrame, type MapFrame } from '@tpg-kit/geo';
 import type { SandboxRound } from '@tpg-kit/board';
 import type { Coordinate } from '@tpg-kit/geo';
 
@@ -74,26 +74,23 @@ export function ScoringSandboxMap(props: {
   );
 
   // Frame the target and the core of the field when the sandbox is (re)seeded —
-  // never while someone is dragging pins about. Same framing as the Map tab.
-  const frame = createMemo(
-    on(
-      () => props.fitKey,
-      () =>
-        untrack(() => {
-          const anchors: Coordinate[] = [];
-          for (const t of props.round.targets) {
-            anchors.push(t.coord);
-            if (t.lineEnd) anchors.push(t.lineEnd);
-            if (t.radius) for (const b of [0, 90, 180, 270]) anchors.push(getDestination(t.coord, t.radius, b));
-          }
-          const field = props.pins.map((p) => ({
-            coord: p.coord,
-            distanceKm: getDistanceToTargets(p.coord, targetsFor(), props.round.targetMode, radius()).distance,
-          }));
-          return fieldFrame(anchors, field);
-        }),
-    ),
-  );
+  // never while someone is dragging pins about: the frame made for a key is
+  // kept until the key changes. Same framing as the Map tab.
+  const framed = createMemo<{ key: number; frame: MapFrame | null }>((was) => {
+    if (was && was.key === props.fitKey) return was;
+    const anchors: Coordinate[] = [];
+    for (const t of props.round.targets) {
+      anchors.push(t.coord);
+      if (t.lineEnd) anchors.push(t.lineEnd);
+      if (t.radius) for (const b of [0, 90, 180, 270]) anchors.push(getDestination(t.coord, t.radius, b));
+    }
+    const field = props.pins.map((p) => ({
+      coord: p.coord,
+      distanceKm: getDistanceToTargets(p.coord, targetsFor(), props.round.targetMode, radius()).distance,
+    }));
+    return { key: props.fitKey, frame: fieldFrame(anchors, field) };
+  });
+  const frame = () => framed().frame;
 
   return (
     <MapView

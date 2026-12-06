@@ -106,9 +106,7 @@ export function SectionLabel(props: { children: JSX.Element; class?: string }) {
 export function PointChip(props: { value: number; live?: boolean; fmt?: (n: number) => string; breakdown?: Breakdown | null }) {
   return (
     <BreakdownTrigger data={props.breakdown}>
-      <span class="lb-pts" classList={{ 'lb-pts-live': props.live }}>
-        {(props.fmt ?? fmtPts)(props.value)}
-      </span>
+      <span class={['lb-pts', { 'lb-pts-live': props.live }]}>{(props.fmt ?? fmtPts)(props.value)}</span>
     </BreakdownTrigger>
   );
 }
@@ -151,12 +149,14 @@ export function TargetsKmlButton(props: { snapshot: LeaderboardSnapshot; round: 
 export function RankBadge(props: { rank: number }) {
   return (
     <span
-      class="lb-rank"
-      classList={{
-        'lb-rank-1': props.rank === 1,
-        'lb-rank-2': props.rank === 2,
-        'lb-rank-3': props.rank === 3,
-      }}
+      class={[
+        'lb-rank',
+        {
+          'lb-rank-1': props.rank === 1,
+          'lb-rank-2': props.rank === 2,
+          'lb-rank-3': props.rank === 3,
+        },
+      ]}
     >
       {props.rank}
     </span>

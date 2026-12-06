@@ -8,7 +8,7 @@
 // it existed).
 
 import type { JSX } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import type { LeaderboardSnapshot, SnapshotFormatRules, SnapshotRound, SnapshotScoring } from '@tpg-kit/board';
 import {
   bearingOf,
@@ -151,7 +151,7 @@ export function ScoringTab(props: { snapshot: LeaderboardSnapshot }) {
           <div class="flex flex-wrap gap-1.5">
             <For each={versions()}>
               {v => (
-                <button class="lb-seg" classList={{ 'lb-seg-on': v.key === versionKey() }} onClick={() => setVersionKey(v.key)}>
+                <button class={['lb-seg', { 'lb-seg-on': v.key === versionKey() }]} onClick={() => setVersionKey(v.key)}>
                   {v.label}
                 </button>
               )}
@@ -328,7 +328,9 @@ function CurveChart(props: {
 function DistanceCurve(props: { term: ScoreTerm; env: ExplainEnv; color: string }) {
   const xMax = () => (props.term.kind === 'distance' && props.term.zeroKm > 0 ? props.term.zeroKm : 20000);
   const fn = (km: number) => termPoints(props.term, sampleContext(km, 1, 1, props.env));
-  const [km, setKm] = createSignal(clamp(props.env.exampleKm, 0, xMax()));
+  // The readout opens at the board's typical distance, and goes back to it when that changes.
+  const typical = createMemo(() => clamp(props.env.exampleKm, 0, xMax()));
+  const [km, setKm] = createSignal(typical);
   return (
     <div class="space-y-1.5">
       <CurveChart fn={fn} xMax={xMax()} color={props.color} value={km()} onValue={setKm} label="Distance from the target — drag along the chart" />
@@ -341,8 +343,10 @@ function DistanceCurve(props: { term: ScoreTerm; env: ExplainEnv; color: string 
 }
 
 function PlaceLadder(props: { term: ScoreTerm; env: ExplainEnv; color: string }) {
-  const [n, setN] = createSignal(clamp(props.env.fieldSize, 2, 40));
-  const [place, setPlace] = createSignal(clamp(Math.round(props.env.fieldSize * 0.6), 1, 40));
+  // The ladder opens on a round of the board's typical size, and goes back to it when that changes.
+  const typical = createMemo(() => props.env.fieldSize);
+  const [n, setN] = createSignal(() => clamp(typical(), 2, 40));
+  const [place, setPlace] = createSignal(() => clamp(Math.round(typical() * 0.6), 1, 40));
   const at = () => Math.min(place(), n());
   const values = createMemo(() => Array.from({ length: n() }, (_, i) => termPoints(props.term, sampleContext(0, i + 1, n(), props.env))));
   const top = () => Math.max(1, ...values());
@@ -353,8 +357,7 @@ function PlaceLadder(props: { term: ScoreTerm; env: ExplainEnv; color: string })
         <For each={values()}>
           {(v, i) => (
             <button
-              class="lb-sc-rung"
-              classList={{ 'lb-sc-rung-on': i() + 1 === at() }}
+              class={['lb-sc-rung', { 'lb-sc-rung-on': i() + 1 === at() }]}
               aria-label={`${ordinal(i() + 1)} place: ${fmtNum(v)} points`}
               onPointerEnter={e => { if (e.pointerType === 'mouse') setPlace(i() + 1); }}
               onClick={() => setPlace(i() + 1)}
@@ -413,7 +416,9 @@ function Expression(props: { term: ScoreTerm; env: ExplainEnv; color: string }) 
   const vars = () => variablesIn(expr());
   const chartable = () => vars().every(v => v === 'distance') && vars().length > 0;
   const fn = (km: number) => termPoints(props.term, sampleContext(km, 1, 1, props.env));
-  const [km, setKm] = createSignal(clamp(props.env.exampleKm, 0, 20000));
+  // As the distance curve's: the board's typical distance, until the chart is scrubbed.
+  const typical = createMemo(() => clamp(props.env.exampleKm, 0, 20000));
+  const [km, setKm] = createSignal(typical);
   return (
     <div class="space-y-2">
       <code class="lb-sc-code">{expr()}</code>
@@ -461,10 +466,10 @@ function FinePrint(props: { snapshot: LeaderboardSnapshot; rules: SnapshotScorin
       <div class="lb-sc-fine">
         <For each={items()}>
           {it => (
-            <div class="lb-sc-fine-item" classList={{ 'lb-sc-fine-open': open().has(it.key) }}>
-              <button class="lb-sc-fine-row" aria-expanded={open().has(it.key)} onClick={() => toggle(it.key)}>
+            <div class={['lb-sc-fine-item', { 'lb-sc-fine-open': open().has(it.key) }]}>
+              <button class="lb-sc-fine-row" aria-expanded={open().has(it.key) ? 'true' : 'false'} onClick={() => toggle(it.key)}>
                 <span>{it.short}</span>
-                <svg classList={{ 'lb-caret': true, 'lb-caret-open': open().has(it.key) }} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                <svg class={['lb-caret', { 'lb-caret-open': open().has(it.key) }]} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </button>
               <Show when={open().has(it.key)}>
                 <p class="lb-sc-fine-text">{it.text}</p>
@@ -506,10 +511,8 @@ function Sandbox(props: {
   const rounds = () => props.snapshot.rounds;
   const latest = () => rounds()[rounds().length - 1];
   const [seed, setSeed] = createSignal<Seed>('example');
-  const seedRound = (): SnapshotRound => {
-    const s = seed();
-    return s === 'example' ? latest() : rounds().find(r => r.index === s) ?? latest();
-  };
+  const roundOf = (s: Seed): SnapshotRound => (s === 'example' ? latest() : rounds().find(r => r.index === s) ?? latest());
+  const seedRound = (): SnapshotRound => roundOf(seed());
   const round = createMemo(() => sandboxRoundOf(seedRound()));
   const rules = createMemo(() => {
     const s = seed();
@@ -521,19 +524,32 @@ function Sandbox(props: {
   const [fitKey, setFitKey] = createSignal(0);
   const [open, setOpen] = createSignal<ReadonlySet<string>>(new Set());
   let added = 0;
-  function reseed() {
-    setEntries(seed() === 'example' ? exampleEntries(round()) : entriesFromRound(seedRound()));
+  // The sandbox is seeded as the tab opens, when another start is picked and on Reset: each time from
+  // the start in hand, as the board stands then. A board that changes later leaves the entries alone.
+  function reseed(from: Seed) {
+    const source = roundOf(from);
+    setEntries(from === 'example' ? exampleEntries(sandboxRoundOf(source)) : entriesFromRound(source));
     setOpen(new Set<string>());
     setFitKey(k => k + 1);
   }
-  createEffect(on(seed, reseed));
+  onSettled(() => {
+    reseed('example');
+  });
+  function startFrom(next: Seed) {
+    if (next === seed()) return;
+    setSeed(next);
+    reseed(next);
+  }
 
   // A formula that asks "on land?" re-scores as the coastline it needs comes
   // in (isPointOnLand loads it and is reactive); the Delusional source needs
   // the country map instead.
-  createEffect(() => {
-    if (JSON.stringify(rules().formula).includes('isLand')) void loadGeocoder();
-  });
+  createEffect(
+    () => JSON.stringify(rules().formula).includes('isLand'),
+    asksForLand => {
+      if (asksForLand) void loadGeocoder();
+    },
+  );
 
   const result = createMemo(() => {
     geocoderReady();
@@ -619,7 +635,7 @@ function Sandbox(props: {
             <select
               class="lb-sc-select"
               value={String(seed())}
-              onChange={e => { const v = e.currentTarget.value; setSeed(v === 'example' ? 'example' : Number(v)); }}
+              onChange={e => { const v = e.currentTarget.value; startFrom(v === 'example' ? 'example' : Number(v)); }}
             >
               <option value="example">Example submissions</option>
               <For each={[...rounds()].reverse()}>
@@ -627,7 +643,7 @@ function Sandbox(props: {
               </For>
             </select>
           </label>
-          <button class="lb-analyse" onClick={reseed}>Reset</button>
+          <button class="lb-analyse" onClick={() => reseed(seed())}>Reset</button>
           <button class="lb-analyse" onClick={() => setShowMap(v => !v)}>{showMap() ? 'Hide map' : 'Show map'}</button>
         </div>
       </div>
@@ -664,12 +680,12 @@ function Sandbox(props: {
                 const entry = () => entryOf(row.id);
                 return (
                   <>
-                    <tr classList={{ 'lb-sc-row-out': row.out, 'lb-sc-row-open': open().has(row.id) }}>
-                      <td class="lb-sc-place" classList={{ [`lb-rank-${row.rank}`]: row.rank <= 3 }}>{row.rank}</td>
+                    <tr class={{ 'lb-sc-row-out': row.out, 'lb-sc-row-open': open().has(row.id) }}>
+                      <td class={['lb-sc-place', { [`lb-rank-${row.rank}`]: row.rank <= 3 }]}>{row.rank}</td>
                       <td class="lb-sc-td-player">
                         <div class="flex items-center gap-1.5 min-w-0">
-                          <button class="lb-sc-why" aria-expanded={open().has(row.id)} aria-label={`Why ${row.name} got ${fmtNum(row.points)}`} title="Where these points come from" onClick={() => toggle(row.id)}>
-                            <svg classList={{ 'lb-caret': true, 'lb-caret-open': open().has(row.id) }} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                          <button class="lb-sc-why" aria-expanded={open().has(row.id) ? 'true' : 'false'} aria-label={`Why ${row.name} got ${fmtNum(row.points)}`} title="Where these points come from" onClick={() => toggle(row.id)}>
+                            <svg class={['lb-caret', { 'lb-caret-open': open().has(row.id) }]} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
                           </button>
                           <input
                             class="lb-sc-input lb-sc-name"
@@ -744,7 +760,7 @@ function Sandbox(props: {
                     </tr>
                     <Show when={open().has(row.id)}>
                       <tr class="lb-sc-whyrow">
-                        <td colSpan={columns()}>
+                        <td colspan={columns()}>
                           <div class="lb-sc-whylist">
                             <div class="lb-sc-whyhead">{row.name}: {fmtKm(row.distanceKm)} away, {row.distanceRank === row.rank ? `${ordinal(row.rank)} place` : `${ordinal(row.distanceRank)} by distance, ${ordinal(row.rank)} on points`}</div>
                             <For each={whyLines(row)}>

@@ -84,9 +84,7 @@ export function SeedsTab(props: { snapshot: LeaderboardSnapshot; field: Accessor
             <For each={ordered()}>
               {(row) => (
                 <div class="grid grid-cols-[2rem_1fr_minmax(7rem,9rem)_5rem_4rem] items-center gap-3 px-1 py-1.5 rounded-lg hover:bg-white/[0.03]">
-                  <span class="lb-rank" classList={{ 'lb-rank-1': row.seed === 1, 'lb-rank-2': row.seed === 2, 'lb-rank-3': row.seed === 3 }}>
-                    {row.seed}
-                  </span>
+                  <span class={['lb-rank', { 'lb-rank-1': row.seed === 1, 'lb-rank-2': row.seed === 2, 'lb-rank-3': row.seed === 3 }]}>{row.seed}</span>
                   <span class="truncate text-sm font-medium text-text-primary lb-name-link" onClick={() => props.onPlayerClick(row.key)}>
                     <FlagName text={row.name} />
                   </span>
@@ -108,13 +106,15 @@ export function SeedsTab(props: { snapshot: LeaderboardSnapshot; field: Accessor
                         const s = () => sb().get(row.key) ?? 'safe';
                         return (
                           <span
-                            class="lb-tag"
-                            classList={{
-                              'lb-tag-safe': s() === 'safe',
-                              'lb-tag-risk': s() === 'at-risk',
-                              'lb-tag-wait': s() === 'not-submitted',
-                              'lb-tag-out': s() === 'eliminated',
-                            }}
+                            class={[
+                              'lb-tag',
+                              {
+                                'lb-tag-safe': s() === 'safe',
+                                'lb-tag-risk': s() === 'at-risk',
+                                'lb-tag-wait': s() === 'not-submitted',
+                                'lb-tag-out': s() === 'eliminated',
+                              },
+                            ]}
                           >
                             {survivalLabel(props.snapshot, s())}
                           </span>
@@ -135,5 +135,5 @@ export function SeedsTab(props: { snapshot: LeaderboardSnapshot; field: Accessor
 /** Current standings rank, tinted by how it compares to the projected seed. */
 function SeedDelta(props: { seed: number; rank: number }) {
   const diff = () => props.seed - props.rank; // positive = doing better than seeded
-  return <span classList={{ 'text-accent-green': diff() > 0, 'text-accent-red': diff() < 0, 'text-text-muted': diff() === 0 }}>#{props.rank}</span>;
+  return <span class={{ 'text-accent-green': diff() > 0, 'text-accent-red': diff() < 0, 'text-text-muted': diff() === 0 }}>#{props.rank}</span>;
 }

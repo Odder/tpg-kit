@@ -185,18 +185,20 @@ export function OverviewTab(props: {
                             <div class="lb-cutline">
                               <span>
                                 elimination line
-                                <Show when={live()}>{(lv) => ` · ${lv().cutCount} eliminated this round`}</Show>
+                                <Show when={live()}>{(lv) => <>{` · ${lv().cutCount} eliminated this round`}</>}</Show>
                               </span>
                             </div>
                           </Show>
                           <div
-                            class="lb-row lb-row-click"
-                            classList={{
-                              'lb-row-out': status() === 'eliminated',
-                              'lb-row-risk': status() === 'at-risk',
-                              'lb-row-lead': !isGauntlet() && row.rank === 1,
-                              'lb-row-open': expanded() === row.key,
-                            }}
+                            class={[
+                              'lb-row lb-row-click',
+                              {
+                                'lb-row-out': status() === 'eliminated',
+                                'lb-row-risk': status() === 'at-risk',
+                                'lb-row-lead': !isGauntlet() && row.rank === 1,
+                                'lb-row-open': expanded() === row.key,
+                              },
+                            ]}
                             onClick={() => toggle(row.key)}
                           >
                             {/* Gauntlet numbers the ladder by this round's order. */}
@@ -220,13 +222,15 @@ export function OverviewTab(props: {
                             {/* Gauntlet: survival tag */}
                             <Show when={isGauntlet()}>
                               <span
-                                class="lb-tag"
-                                classList={{
-                                  'lb-tag-safe': status() === 'safe',
-                                  'lb-tag-risk': status() === 'at-risk',
-                                  'lb-tag-wait': status() === 'not-submitted',
-                                  'lb-tag-out': status() === 'eliminated',
-                                }}
+                                class={[
+                                  'lb-tag',
+                                  {
+                                    'lb-tag-safe': status() === 'safe',
+                                    'lb-tag-risk': status() === 'at-risk',
+                                    'lb-tag-wait': status() === 'not-submitted',
+                                    'lb-tag-out': status() === 'eliminated',
+                                  },
+                                ]}
                               >
                                 {survivalLabel(props.snapshot, status())}
                               </span>
@@ -257,8 +261,7 @@ export function OverviewTab(props: {
                             </Show>
 
                             <svg
-                              class="lb-caret w-3.5 h-3.5 text-text-muted shrink-0"
-                              classList={{ 'lb-caret-open': expanded() === row.key }}
+                              class={['lb-caret w-3.5 h-3.5 text-text-muted shrink-0', { 'lb-caret-open': expanded() === row.key }]}
                               fill="none"
                               stroke="currentColor"
                               viewBox="0 0 24 24"
@@ -406,11 +409,13 @@ function FinalePodium(props: {
   const Column = (colProps: { pos: number }) => (
     <Show when={at(colProps.pos)}>
       {(row) => (
-        <div class="lb-finale-col" classList={{ 'lb-finale-col-1': colProps.pos === 1 }}>
+        <div class={['lb-finale-col', { 'lb-finale-col-1': colProps.pos === 1 }]}>
           <div class="lb-finale-medal">{medal(place(colProps.pos))}</div>
           <div
-            class="lb-name-link font-bold text-text-primary truncate max-w-full text-center"
-            classList={{ 'lb-finale-winner text-lg md:text-xl': place(colProps.pos) === 1, 'text-sm md:text-base': place(colProps.pos) !== 1 }}
+            class={[
+              'lb-name-link font-bold text-text-primary truncate max-w-full text-center',
+              { 'lb-finale-winner text-lg md:text-xl': place(colProps.pos) === 1, 'text-sm md:text-base': place(colProps.pos) !== 1 },
+            ]}
             onClick={() => props.onPlayerClick(row().key)}
           >
             <FlagName text={row().name} />
@@ -469,14 +474,16 @@ function RowHistory(props: {
                 <span class="flex-1 truncate text-text-secondary">{h.name}</span>
                 {/* Fixed-width slots so rank / 5K / distance / points line up down the list. */}
                 <span
-                  class="text-[11px] tabular-nums w-12 text-right shrink-0"
-                  classList={{
-                    'lb-rank-1': h.rank === 1,
-                    'lb-rank-2': h.rank === 2,
-                    'lb-rank-3': h.rank === 3,
-                    'font-bold': h.rank <= 3,
-                    'text-text-muted': h.rank > 3,
-                  }}
+                  class={[
+                    'text-[11px] tabular-nums w-12 text-right shrink-0',
+                    {
+                      'lb-rank-1': h.rank === 1,
+                      'lb-rank-2': h.rank === 2,
+                      'lb-rank-3': h.rank === 3,
+                      'font-bold': h.rank <= 3,
+                      'text-text-muted': h.rank > 3,
+                    },
+                  ]}
                 >
                   #{h.rank}/{h.fieldSize}
                 </span>

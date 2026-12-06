@@ -145,22 +145,26 @@ function RoundCard(props: {
       >
         {/* Podium — one card per place; a tied place lists everyone who shares it. */}
         <div
-          class="grid grid-cols-1 gap-2"
-          classList={{
-            'sm:grid-cols-3': podiumGroups().length >= 3,
-            'sm:grid-cols-2': podiumGroups().length === 2,
-          }}
+          class={[
+            'grid grid-cols-1 gap-2',
+            {
+              'sm:grid-cols-3': podiumGroups().length >= 3,
+              'sm:grid-cols-2': podiumGroups().length === 2,
+            },
+          ]}
         >
           <For each={podiumGroups()}>
             {g => (
               <div
-                class="lb-podium"
-                classList={{
-                  'lb-podium-1': g.rank === 1,
-                  'lb-podium-2': g.rank === 2,
-                  'lb-podium-3': g.rank === 3,
-                  'lb-podium-multi': g.rows.length > 1,
-                }}
+                class={[
+                  'lb-podium',
+                  {
+                    'lb-podium-1': g.rank === 1,
+                    'lb-podium-2': g.rank === 2,
+                    'lb-podium-3': g.rank === 3,
+                    'lb-podium-multi': g.rows.length > 1,
+                  },
+                ]}
               >
                 <span class="lb-podium-rank" title={g.rows.length > 1 ? `${g.rows.length}-way tie for place ${g.rank}` : undefined}>{g.rank}</span>
                 <div class="min-w-0 flex-1 space-y-1">
@@ -199,7 +203,7 @@ function RoundCard(props: {
           </Show>
           <button class="lb-chip lb-chip-btn ml-auto inline-flex items-center gap-1" onClick={props.onToggle}>
             {props.expanded ? 'hide' : r().rows.length > EXPAND_LIMIT ? `top ${EXPAND_LIMIT}` : 'results'}
-            <svg class="lb-caret w-3 h-3" classList={{ 'lb-caret-open': props.expanded }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class={['lb-caret w-3 h-3', { 'lb-caret-open': props.expanded }]} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
             </svg>
           </button>
@@ -216,8 +220,7 @@ function RoundCard(props: {
                 const pending = () => provisional() && !p.settled;
                 return (
                   <button
-                    class="lb-tag lb-tag-click"
-                    classList={{ 'lb-tag-risk': pending(), 'lb-tag-out': !pending() }}
+                    class={['lb-tag lb-tag-click', { 'lb-tag-risk': pending(), 'lb-tag-out': !pending() }]}
                     onClick={() => props.onPlayerClick(p.key)}
                     title="Open profile"
                   >
@@ -237,8 +240,7 @@ function RoundCard(props: {
                 {row => (
                   <div class="flex items-center gap-2.5 text-xs py-1 px-1.5 rounded-md">
                     <span
-                      class="lb-rank lb-rank-sm"
-                      classList={{ 'lb-rank-1': row.rank === 1, 'lb-rank-2': row.rank === 2, 'lb-rank-3': row.rank === 3 }}
+                      class={['lb-rank lb-rank-sm', { 'lb-rank-1': row.rank === 1, 'lb-rank-2': row.rank === 2, 'lb-rank-3': row.rank === 3 }]}
                     >{row.rank}</span>
                     <span class="flex-1 truncate text-text-secondary lb-name-link" onClick={() => props.onPlayerClick(rowKey(row))}><FlagName text={row.name} /></span>
                     <span class="w-8 shrink-0 flex justify-center">

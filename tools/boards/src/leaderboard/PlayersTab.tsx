@@ -1,7 +1,7 @@
 // Players — individual stats plus the World-Cup strength + coverage analysis
 // (shared `field` analysis is computed once at the page level and passed in).
 
-import { type Accessor, createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { type Accessor, createMemo, createSignal, For, Show } from 'solid-js';
 import type { LeaderboardSnapshot } from '@tpg-kit/board';
 import { territoryFor, matchupsFor, strengthOf, poolBounds, type FieldState, type FieldStrength } from '@tpg-kit/board';
 import { TerritoryMap, fmtStrength } from '@tpg-kit/widgets';
@@ -19,9 +19,10 @@ export function PlayersTab(props: { snapshot: LeaderboardSnapshot; field: Access
   const rows = () => st()?.rows ?? [];
   // Players cut only in the in-progress round are in the hot seat, not out.
   const live = createMemo(() => { const s = st(); return s ? gauntletLive(props.snapshot, s) : null; });
-  const [selected, setSelected] = createSignal<string>(rows()[0]?.key ?? '');
-  // Deep-link: when another tab requests a player, select them here.
-  createEffect(() => { const k = props.focusKey(); if (k) setSelected(k); });
+  // The player picked here. Deep-link: when another tab requests a player, they are the pick the tab
+  // opens with. With nobody picked, the profile is the leader's.
+  const [picked, setSelected] = createSignal<string | null>(() => props.focusKey() || null);
+  const selected = createMemo(() => picked() ?? rows()[0]?.key ?? '');
   const selectedRow = createMemo(() => rows().find(r => r.key === selected()) ?? rows()[0]);
   const nameByKey = createMemo(() => new Map(props.snapshot.competitors.map(c => [c.key, c.name])));
 
@@ -205,7 +206,7 @@ function Ladder(props: { title: string; entries: { key: string; win: number }[];
           {e => (
             <div class="flex items-center gap-2 text-xs">
               <span class="flex-1 truncate text-text-secondary lb-name-link" onClick={() => props.onPick(e.key)}><FlagName text={props.nameByKey.get(e.key) ?? e.key} /></span>
-              <span class="tabular-nums font-mono" classList={{ 'text-accent-green': props.tone === 'green', 'text-accent-red': props.tone === 'red' }}>
+              <span class={['tabular-nums font-mono', { 'text-accent-green': props.tone === 'green', 'text-accent-red': props.tone === 'red' }]}>
                 {Math.round(e.win * 100)}%
               </span>
             </div>

@@ -3,13 +3,13 @@
 // click a hit to spotlight it on the map (and vice-versa).
 
 import { Portal } from '@solidjs/web';
-import { type Accessor, createEffect, createMemo, createResource, createSignal, For, onCleanup, Show } from 'solid-js';
+import { type Accessor, createDeferred, createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { colorMapOf, type LeaderboardSnapshot } from '@tpg-kit/board';
 import { Map as MapView } from '@tpg-kit/map';
 import { BatchedCircleLayer, type CircleGroup } from '@tpg-kit/map';
 import { MarkerLayer } from '@tpg-kit/map';
 import { FlagName, CountryFlag, stripFlagEmojis } from '@tpg-kit/ui';
-import { identifyLocationsBatch } from '@tpg-kit/import';
+import { identifyLocationsBatch, type LocationInfo } from '@tpg-kit/import';
 import { SectionLabel, FiveKBadge, RankBadge, ScoreAsMark, UnverifiedMark } from './parts';
 import { fiveKHits, fiveKLeaders, fiveKCountriesFrom, fmtMeters, type FiveKLeader, type FiveKCountry, type FiveKHit } from '@tpg-kit/board';
 import { fiveKLabel } from '@tpg-kit/scoring';
@@ -20,6 +20,14 @@ const coordKey = (c: Coordinate) => `${c.lat.toFixed(4)},${c.lng.toFixed(4)}`;
 
 const GOLD = '#f59e0b';
 const GOLD_BRIGHT = '#fde047';
+
+/** Where the hits landed: the countries they fall in, and each hit's own place by its coordinate. */
+interface Places {
+  countries: FiveKCountry[];
+  byCoord: Map<string, LocationInfo | null>;
+}
+/** Before the places are known, and for a board with no 5Ks. */
+const NO_PLACES: Places = { countries: [], byCoord: new Map() };
 
 export function FiveKTab(props: {
   snapshot: LeaderboardSnapshot;
@@ -37,17 +45,29 @@ export function FiveKTab(props: {
   // location, so we resolve it client-side from row.coord. Async (loads country
   // boundaries), so the panel simply appears once it resolves. We keep the raw
   // coord→country map too, so a chip can filter the map + list by country.
-  const [geo] = createResource(hits, async (hs) => {
-    if (hs.length === 0) return { countries: [] as FiveKCountry[], byCoord: new Map() };
-    const byCoord = await identifyLocationsBatch(hs.map((h) => h.coord));
-    return { countries: fiveKCountriesFrom(hs, (c) => byCoord.get(coordKey(c)) ?? null), byCoord };
-  });
-  const countries = () => geo()?.countries ?? [];
+  // Nothing on the tab waits for it: no places until the first answer, and the
+  // last answer while another set of hits is looked up. A lookup that fails is
+  // warned about and reads as no places (the list keeps its baked locations).
+  const geo = createDeferred<Places>(
+    () => {
+      const hs = hits();
+      if (hs.length === 0) return NO_PLACES;
+      return identifyLocationsBatch(hs.map((h) => h.coord)).then(
+        (byCoord) => ({ countries: fiveKCountriesFrom(hs, (c) => byCoord.get(coordKey(c)) ?? null), byCoord }),
+        (e) => {
+          console.warn('[boards] the 5Ks’ places failed to load:', e);
+          return NO_PLACES;
+        },
+      );
+    },
+    { loadingValue: NO_PLACES },
+  );
+  const countries = () => geo().countries;
 
   // Country filter — a chip's key is its ISO code, or 'water' for the ocean
   // bucket. Null shows every 5K. A hit's key comes from the same geocode.
   const [activeCountry, setActiveCountry] = createSignal<string | null>(null);
-  const hitCountryKey = (h: FiveKHit) => geo()?.byCoord.get(coordKey(h.coord))?.countryCode || 'water';
+  const hitCountryKey = (h: FiveKHit) => geo().byCoord.get(coordKey(h.coord))?.countryCode || 'water';
   const visibleHits = createMemo(() => {
     const key = activeCountry();
     return key ? hits().filter((h) => hitCountryKey(h) === key) : hits();
@@ -57,18 +77,25 @@ export function FiveKTab(props: {
     return key ? (countries().find((c) => (c.code ?? 'water') === key) ?? null) : null;
   };
 
-  const [selected, setSelected] = createSignal<number | null>(null);
-  const [hover, setHover] = createSignal<number | null>(null);
+  // Picking another country re-indexes the list, so any selection/hover starts
+  // over with it: each follows the country picked (to nothing) until it's set again.
+  const nothing = () => {
+    activeCountry();
+    return null;
+  };
+  const [selected, setSelected] = createSignal<number | null>(nothing);
+  const [hover, setHover] = createSignal<number | null>(nothing);
   const active = () => hover() ?? selected();
+  /** The hit in the spotlight, when there is one. */
+  const activeHit = () => {
+    const i = active();
+    return i != null ? visibleHits()[i] : undefined;
+  };
 
-  // Changing the filter re-indexes the list, so drop any selection/hover. When a
-  // filter turns on, bring the map (above the chips) back into view so the effect
-  // is visible — the chips sit at the bottom of a tall page.
+  // When a country is picked, bring the map (above the chips) back into view so
+  // the change can be seen — the chips sit at the bottom of a tall page.
   let gridEl: HTMLDivElement | undefined;
-  createEffect(() => {
-    const key = activeCountry();
-    setSelected(null);
-    setHover(null);
+  createEffect(activeCountry, (key) => {
     if (key) gridEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
@@ -77,15 +104,16 @@ export function FiveKTab(props: {
   // MapLibre only re-measures on window resize, so nudge it after the resize.
   const expandedMap = () => props.expanded?.() ?? false;
   const setExpandedMap = (full: boolean) => props.onExpandedChange?.(full);
-  createEffect(() => {
-    expandedMap();
+  createEffect(expandedMap, () => {
     setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
   });
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && expandedMap()) setExpandedMap(false);
   };
-  window.addEventListener('keydown', onKey);
-  onCleanup(() => window.removeEventListener('keydown', onKey));
+  onSettled(() => {
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const rowEls = new Map<number, HTMLElement>();
   function pick(i: number) {
@@ -129,20 +157,18 @@ export function FiveKTab(props: {
   // until the geocode resolves (or for open-water hits it can't place).
   const placeOf = (i: number) => {
     const h = visibleHits()[i];
-    return geo()?.byCoord.get(coordKey(h.coord))?.formatted ?? h.row.location ?? h.round.targets[0]?.location ?? '';
+    return geo().byCoord.get(coordKey(h.coord))?.formatted ?? h.row.location ?? h.round.targets[0]?.location ?? '';
   };
 
   // The map panel — portals out to fill the screen in focus mode (fixed
   // positioning has to escape the animated ancestor). The 5K map has no toolbar,
   // so the expand/close toggle floats top-right.
   const mapPanel = () => (
-    <div class="lb-panel overflow-hidden min-h-[440px]" classList={{ relative: !expandedMap(), 'lb-map-fs': expandedMap() }}>
+    <div class={['lb-panel overflow-hidden min-h-[440px]', { relative: !expandedMap(), 'lb-map-fs': expandedMap() }]}>
       <div class="absolute inset-0">
         <MapView center={WORLD.center} zoom={WORLD.zoom} flyTo={camera()} flyToBounds={filterBounds()} flyToMaxZoom={7} showNavigationControl={false}>
           <BatchedCircleLayer id="fk-hits" groups={groups()} minPixelRadius={6} strokeWidth={1.5} onClick={(_p, gid) => pick(Number(gid))} />
-          <Show when={active() != null && visibleHits()[active()!]}>
-            <MarkerLayer id="fk-active" points={[visibleHits()[active()!].coord]} color={GOLD_BRIGHT} size={12} strokeWidth={3} />
-          </Show>
+          <Show when={activeHit()}>{(hit) => <MarkerLayer id="fk-active" points={[hit().coord]} color={GOLD_BRIGHT} size={12} strokeWidth={3} />}</Show>
         </MapView>
       </div>
       <button class="lb-map-float-pill" onClick={() => setExpandedMap(!expandedMap())} title={expandedMap() ? 'Exit map focus (Esc)' : 'Put the map in focus'}>
@@ -273,12 +299,14 @@ function FiveKCountries(props: { countries: FiveKCountry[]; active: string | nul
           <For each={props.countries}>
             {(c) => (
               <button
-                class="lb-5k-geo"
-                classList={{
-                  'lb-5k-geo-on': props.active === keyOf(c),
-                  'lb-5k-geo-dim': props.active != null && props.active !== keyOf(c),
-                }}
-                aria-pressed={props.active === keyOf(c)}
+                class={[
+                  'lb-5k-geo',
+                  {
+                    'lb-5k-geo-on': props.active === keyOf(c),
+                    'lb-5k-geo-dim': props.active != null && props.active !== keyOf(c),
+                  },
+                ]}
+                aria-pressed={props.active === keyOf(c) ? 'true' : 'false'}
                 onClick={() => props.onToggle(keyOf(c))}
                 title={`${c.label} — ${c.count} 5K${c.count === 1 ? '' : 's'} · best ${fmtMeters(c.closestKm)}\nTap to filter the map & list`}
               >
@@ -313,7 +341,7 @@ function FiveKBoard(props: { leaders: FiveKLeader[]; colors: Map<string, string>
   return (
     <div class="lb-panel p-4 md:p-5 lb-reveal" style={{ '--lb-delay': '120ms' }}>
       {/* Podium — top three */}
-      <div class="grid gap-2.5" classList={{ 'grid-cols-1': cols() === 1, 'grid-cols-2': cols() === 2, 'grid-cols-3': cols() === 3 }}>
+      <div class={['grid gap-2.5', { 'grid-cols-1': cols() === 1, 'grid-cols-2': cols() === 2, 'grid-cols-3': cols() === 3 }]}>
         <For each={podium()}>
           {(l, i) => (
             <div
