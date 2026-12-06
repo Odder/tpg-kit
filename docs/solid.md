@@ -74,8 +74,13 @@ MapLibre, the DOM's own events, a worker, a timer: they call back with no owner 
   two land together and nothing changed. A "do it again" is its own value: a counter, or a new object each time.
 - **A callback from outside that needs the effects to have run** (MapLibre's `load`, before a shared view flies in)
   calls `flush()` first, with the reason beside it.
-- **Map layers stack in the order they're added**, and one under a `<Show>` is added after its plain siblings. Layers
-  whose order matters all sit under a `<Show>`, or none does.
+- **Map layers stack as they're written** under a `<Map>`, whatever `<Show>`, `<For>`, `<Switch>` or component sits
+  between them, on load, after a style reload and for a layer that arrives later (it takes its written place, not
+  the top). `ui/map` sees to it: write layers in the order they should stack and don't wrap or reorder them for
+  stacking's sake. (Rows of a keyed `<For>` that swap keep their stacking until the next style reload.)
+- **A layer takes its data as it is**: a store, store items in a plain array, or plain data. It reads the data where
+  Solid tracks it, so an edit of one point in place reaches the map. Don't copy coordinates for a layer. GeoJSON
+  handed to a layer is a store from the top or plain all the way down.
 - State that only the outside thing shows (which cell is highlighted on the map) is written to it from the handler. It
   doesn't need a signal and an effect to carry it there.
 
