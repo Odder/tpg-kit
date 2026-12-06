@@ -249,3 +249,27 @@ function writeAtomically(file: string, text: string): void {
     rmSync(temp, { force: true });
   }
 }
+
+// ─── what a DOM recording depends on ───
+
+/**
+ * The npm packages a DOM golden names in `recordedWith`: Solid, its DOM runtime and compiler, jsdom
+ * and vitest. Pass it to `goldenRecorder` as `recordedWith`; a golden whose cases render in a router
+ * takes RECORDED_WITH_ROUTER.
+ */
+export const RECORDED_WITH = ['solid-js', 'jsdom', '@solidjs/vite-plugin', 'vitest', '@solidjs/web'] as const;
+export const RECORDED_WITH_ROUTER = [...RECORDED_WITH, '@solidjs/router'] as const;
+
+/**
+ * The versions the catalog (pnpm-workspace.yaml) has them at. A test that owns a golden expects the
+ * golden's `recordedWith` to equal these, so a bump of any of them fails until the golden is
+ * recorded again and its diff read.
+ */
+export const RECORDED_VERSIONS = {
+  'solid-js': '2.0.4',
+  jsdom: '31.0.1',
+  '@solidjs/vite-plugin': '3.0.1',
+  vitest: '5.1.2',
+  '@solidjs/web': '2.0.4',
+} as const;
+export const RECORDED_VERSIONS_WITH_ROUTER = { ...RECORDED_VERSIONS, '@solidjs/router': '2.0.1' } as const;

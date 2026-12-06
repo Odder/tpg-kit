@@ -1,14 +1,14 @@
 // The Guide's equivalence cases: guide.equivalence.test.tsx plays them on the page and compares each
 // with the recording, so a case uses only DOM events and the Kit.
 //
-// The page renders in a MemoryRouter, on a site that ships every tool the Guide links to, so each
+// The page renders in a router of its own (a memory history), on a site that ships every tool the Guide links to, so each
 // link resolves (the page asks link() for it). What jsdom lacks the page uses: IntersectionObserver
 // (a fake that logs what it observes and lets a step say which sections are on screen) and
 // scrollIntoView (logged). Each is put back when the case unmounts.
 //
 // The page shows one screenshot (layers.png): eleven more would show real names or players' points,
 // which D24 keeps out of the repo (README.md, "One screenshot"), so the recording holds none of them.
-import { MemoryRouter, useLocation } from '@solidjs/router';
+import { createRouter, memoryHistory, useLocation } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
 import { onCleanup } from 'solid-js';
 import { $$, type Case, click, type Log } from '../../../tooling/vitest/equiv.test-utils';
@@ -97,15 +97,17 @@ const linkTo = (label: string, nth = 0) => {
 export function cases(k: Kit): Case[] {
   const view = (log: Log) => {
     onCleanup(install(log));
+    // The Guide is the layout: it stays while its links move the router, as the cases follow them.
+    const Router = createRouter({ routes: [{ path: '*all', component: () => null }], history: memoryHistory('/') });
     return (
-      <MemoryRouter
-        root={() => (
+      <Router>
+        {() => (
           <>
             <Where />
             <k.Guide />
           </>
         )}
-      />
+      </Router>
     );
   };
   const where = { name: 'where the router went', act: (log: Log) => log(`at ${location?.() ?? '?'}; title ${document.title}`) };
