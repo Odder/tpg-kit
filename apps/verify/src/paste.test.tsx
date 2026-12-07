@@ -2,8 +2,8 @@
 // A text with a contract's first fields that isn't one, pasted or read by its code. Solid 1 threw out
 // of the write, into loadPasted's catch (or the read's), and the page said so; on Solid 2 the page
 // renders after the handler returns, where a throw with nothing to catch it stops every update for
-// good. So the text is worked out before it is taken (workOut, OfflineVerify.tsx): the page says
-// what's wrong, keeps the paste box, and goes on working.
+// good. So the text is worked out before it is taken (@tpg-kit/fairdraw's workOutContract): the page
+// says what's wrong, keeps the paste box, and goes on working.
 import { render } from '@solidjs/web';
 import { flush } from 'solid-js';
 import { afterEach, expect, it, vi } from 'vitest';

@@ -24,6 +24,11 @@ anywhere, with no DOM and no Node
   (`extractRandomness`, `roundUrl`).
 - **In words** (`src/describe.ts`). `describeContract`: what a draw generates, as both
   verifiers show it.
+- **Before a verifier takes a contract** (`src/work-out.ts`). `workOutContract(contract)` works out
+  what both verifiers show of one (its commitment and canonical form, its rounds and draw time, its
+  description, its chain) and throws for a value that isn't a contract. A verifier calls it on a
+  pasted or stored contract in the same `try` as the parse or the read, so it can say what's wrong
+  in its own words: found later, while a page renders, the same error has nobody to catch it.
 
 Entry point: `.` (`src/index.ts`).
 

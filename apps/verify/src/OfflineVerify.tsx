@@ -29,7 +29,7 @@ import {
 import { canonicalize } from '@tpg-kit/fairdraw';
 import { bytesToHex } from '@tpg-kit/fairdraw';
 import { getContract } from './stored-draws';
-import { describeContract } from '@tpg-kit/fairdraw';
+import { describeContract, workOutContract } from '@tpg-kit/fairdraw';
 import { verifyRoundForTime, QUICKNET } from '@tpg-kit/fairdraw';
 import { ManualBeacon } from '@tpg-kit/widgets';
 import { AirgapBadge } from '@tpg-kit/widgets';
@@ -71,21 +71,6 @@ function readParams(): { code: string | null; contract: FairDrawContract | null 
     try { contract = JSON.parse(decodeURIComponent(escape(atob(b64)))) as FairDrawContract; } catch {}
   }
   return { code, contract };
-}
-
-/**
- * What the page works out from a contract as it shows it, run once on a pasted or a stored one before
- * it is taken. A text with a contract's first fields that still isn't one throws here, inside
- * loadPasted's try or the read's catch, where the page says so. Thrown while the page renders, it
- * would stop Solid for good.
- */
-function workOut(c: FairDrawContract): void {
-  contractHash(c);
-  contractRounds(c);
-  beaconReadyTime(c, QUICKNET);
-  describeContract(c);
-  canonicalize(c);
-  c.beacon.chainHash.slice(0, 12);
 }
 
 /** Equirectangular lng/lat → x/y in a WxH viewport. */
@@ -182,7 +167,8 @@ export function OfflineVerify() {
   // Load by code if provided (fetches the immutable public contract).
   if (!initial.contract && initial.code) {
     void getContract(initial.code)
-      .then(c => { if (!c) return void setError(`No draw found for code "${initial.code}".`); workOut(c); setContract(c); })
+      // Worked out before it's taken (as a paste is, below): a stored draw that isn't a contract ends in the catch.
+      .then(c => { if (!c) return void setError(`No draw found for code "${initial.code}".`); workOutContract(c); setContract(c); })
       .catch(e => setError(`Couldn't load the draw: ${(e as Error).message}`));
   }
 
@@ -206,7 +192,10 @@ export function OfflineVerify() {
     try {
       const c = JSON.parse(pasteText()) as FairDrawContract;
       if (!c?.generation || !c?.target?.drawTimeUtc) throw new Error('Not a Fair Draw contract.');
-      workOut(c);
+      // What the page works out from a contract as it shows it, once, before the contract is taken: a
+      // text with a contract's first fields that isn't one throws here, in this try, where the page
+      // says so. Thrown while the page renders, it would stop Solid for good.
+      workOutContract(c);
       setContract(c); setError(null);
     } catch (e) { setError(`Invalid contract JSON: ${(e as Error).message}`); }
   }

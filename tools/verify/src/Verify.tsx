@@ -19,7 +19,7 @@ import {
 } from '@tpg-kit/fairdraw';
 import { canonicalize } from '@tpg-kit/fairdraw';
 import { bytesToHex } from '@tpg-kit/fairdraw';
-import { describeContract } from '@tpg-kit/fairdraw';
+import { describeContract, workOutContract } from '@tpg-kit/fairdraw';
 import { ManualBeacon } from '@tpg-kit/widgets';
 import { AirgapBadge } from '@tpg-kit/widgets';
 import { EntropyProgress } from '@tpg-kit/widgets';
@@ -128,6 +128,9 @@ export function Verify() {
       const c = await siteApi().fairdraw.get(code);
       if (asked !== code) return;
       if (!c) { setLoadError(`No draw found for code "${code}".`); return; }
+      // Worked out before it's taken (as a paste is, below): a stored draw that isn't a contract ends
+      // in the catch, and the page says it couldn't load the draw.
+      workOutContract(c);
       setContract(c);
     } catch (e) {
       if (asked === code) setLoadError(`Couldn't load the draw: ${(e as Error).message}`);
@@ -144,6 +147,11 @@ export function Verify() {
     try {
       const c = JSON.parse(pasteText()) as FairDrawContract;
       if (!c?.generation || !c?.target?.drawTimeUtc) throw new Error('Not a Fair Draw contract.');
+      // What the page works out from a contract as it shows it, once, before the contract is taken: a
+      // text with a contract's first fields that isn't one throws here, in this try, where the page
+      // says so. Thrown while the page renders, it would end in the shell's error notice (and, with
+      // nothing above it, stop Solid for good).
+      workOutContract(c);
       setContract(c);
       setLoadError(null);
       setPasteOpen(false);

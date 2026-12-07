@@ -47,6 +47,13 @@ the shell's URL, wherever the shell puts it.
 (`?c=MockDraw1`) verifies on the mock's fake relays, through `siteFetch()`, while the global fetch
 fails every request and records it, and records none.
 
+`paste.test.tsx`: a text with a contract's first fields that isn't one, pasted or stored under a
+code, is refused in the page's own words ("Invalid contract JSON: …", "Couldn't load the draw: …"),
+and the page goes on working. The page works a contract out before it takes it
+(`@tpg-kit/fairdraw`'s `workOutContract`): found later, while the page renders, the same error would
+end in the shell's error notice. The test mounts the page under a boundary standing in for the
+shell's, and nothing reaches it.
+
 ## Known limits
 
 - **On a mock site only the mock's own draw fetches its randomness.** The mock's fake relays serve

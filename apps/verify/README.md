@@ -66,8 +66,9 @@ config says: `vite-plugin-singlefile` sets it, so the file's dataset URL is rela
   its development checks, the placeholders byte for byte, each once, after the root, and no address
   but drand's, the map links', the given Worker and none other.
 - `paste.test.tsx`: a paste with a contract's first fields that isn't one is refused in the paste box,
-  with the reason, and the page goes on working (the paste is worked out before it's taken: thrown
-  while the page renders, the same error would stop Solid for good).
+  with the reason, and the page goes on working (the paste is worked out before it's taken,
+  `@tpg-kit/fairdraw`'s `workOutContract`: thrown while the page renders, the same error would stop
+  Solid for good). A stored draw that isn't a contract says it couldn't be loaded, the same way.
 - `boundaries.test.ts`, `stored-draws.test.ts`, `world-outline.test.ts`.
 - `apps/cellery/vite/offline-verifier.test.ts`: each build's Worker, the dev server's `/verify.html`
   (built once; 500 and a retry on a failed build) and the build's copy.
