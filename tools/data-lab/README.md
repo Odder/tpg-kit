@@ -44,6 +44,11 @@ The stored keys: `tpg_labs_data_continent_model`, `tpg_labs_data_null_model` and
   simulating.
 - `data-lab.storage.test.ts`: the three keys, and that no rule (the recorded list's, the site's) claims
   them.
+- `attribution.test.tsx`: the layers case with Solid's attribution engine on (the file switches it on
+  itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and no Solid
+  diagnostic. It looks at the layer menu's rows too: the page makes the menu's three layers once (the
+  menu keeps a row by the object it's handed), so a switch leaves the three rows the elements they
+  were, and the one switched says so.
 
 `apps/cellery`'s `src/site.test.ts` checks the manifest against recorded lists: its routes and
 redirects, route names, nav, flags and Storage tab rules.

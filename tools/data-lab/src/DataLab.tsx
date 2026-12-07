@@ -185,6 +185,44 @@ export function DataLab() {
   const [showTargets, setShowTargets] = createSignal(true);
   const [showOrder, setShowOrder] = createSignal(false);
   const [showTint, setShowTint] = createSignal(false);
+  // The layer menu's three rows, made once. The menu keeps a row by the object it's handed, so a list
+  // written anew at every toggle would have it build all three rows again, the switch just pressed
+  // among them. Each row reads its own switch where the menu draws it.
+  const mapLayers = [
+    {
+      id: 'targets',
+      label: 'Round targets',
+      description: 'Every audited round, coloured by continent',
+      get checked() {
+        return showTargets();
+      },
+      onChange: setShowTargets,
+      icon: LayerIcons.points,
+      color: '#f97316',
+    },
+    {
+      id: 'order',
+      label: 'Round order',
+      description: 'A line from each round to the next — what the hop test measures',
+      get checked() {
+        return showOrder();
+      },
+      onChange: setShowOrder,
+      icon: LayerIcons.paths,
+      color: '#22c55e',
+    },
+    {
+      id: 'tint',
+      label: 'Continent shading',
+      description: 'The exact polygons the land areas are measured from',
+      get checked() {
+        return showTint();
+      },
+      onChange: setShowTint,
+      icon: LayerIcons.voronoi,
+      color: '#06b6d4',
+    },
+  ];
 
   // ── data ──
   //
@@ -1276,37 +1314,7 @@ export function DataLab() {
         </Show>
       </MapComponent>
 
-      <MapDisplayOptions
-        layers={[
-          {
-            id: 'targets',
-            label: 'Round targets',
-            description: 'Every audited round, coloured by continent',
-            checked: showTargets(),
-            onChange: setShowTargets,
-            icon: LayerIcons.points,
-            color: '#f97316',
-          },
-          {
-            id: 'order',
-            label: 'Round order',
-            description: 'A line from each round to the next — what the hop test measures',
-            checked: showOrder(),
-            onChange: setShowOrder,
-            icon: LayerIcons.paths,
-            color: '#22c55e',
-          },
-          {
-            id: 'tint',
-            label: 'Continent shading',
-            description: 'The exact polygons the land areas are measured from',
-            checked: showTint(),
-            onChange: setShowTint,
-            icon: LayerIcons.voronoi,
-            color: '#06b6d4',
-          },
-        ]}
-      />
+      <MapDisplayOptions layers={mapLayers} />
 
       {/* ══ DESKTOP: one right rail ══ */}
       <Show when={!isMobile()}>
