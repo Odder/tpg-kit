@@ -437,6 +437,14 @@ export async function settle(): Promise<void> {
   throw new Error('the page never settled');
 }
 
+/**
+ * Fires the timers and frames held right now, each once, and comes back at once: what they start (a
+ * request to a Worker) is on its way, and a test can act before its answer.
+ */
+export function fireHeld(): void {
+  for (const h of held.splice(0)) h.fn();
+}
+
 /** Waits until nothing is on its way, without firing a held timer: the page as it is before a delay runs out. */
 export async function quietly(): Promise<void> {
   for (let guard = 0; guard < 5000; guard++) {

@@ -4,11 +4,12 @@
 import { parseCoordinate } from '@tpg-kit/geo';
 import { siteApi } from '@tpg-kit/shell/api';
 import { sigOfEntries } from '@tpg-kit/widgets';
+import { flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
-import type { Run, Step } from '../../../tooling/vitest/equiv.test-utils';
-import { pageCase, playCase, TARGET_LINK } from './analysis.cases.test-utils';
+import { $, $$, click, type Run, type Step } from '../../../tooling/vitest/equiv.test-utils';
+import { cases, pageCase, playCase, TARGET_LINK } from './analysis.cases.test-utils';
 import { HOME, kit, onTheTestSite } from './analysis.kit.test-utils';
-import { type GameRound, SECOND_TARGET, type Setup, TARGET } from './analysis.world.test-utils';
+import { type GameRound, SECOND_TARGET, type Setup, settle, TARGET } from './analysis.world.test-utils';
 
 // The stand-ins (analysis.mocks.test-utils.ts says what each is).
 vi.mock('@tpg-kit/map', (o) => import('./analysis.mocks.test-utils').then((m) => m.mocks['@tpg-kit/map'](o)));
@@ -31,6 +32,29 @@ const played = (url: string, steps: Step[], opts: { seed?: Record<string, string
 };
 /** What a run asked the network for. */
 const asked = (run: Run) => run.log.filter((l) => l.startsWith('fetch '));
+/** A golden case's steps from after its opening up to and including the one named `until`. */
+function stepsOf(prefix: string, until: string): Step[] {
+  const c = cases(kit()).find((x) => x.id.startsWith(prefix));
+  const at = c?.steps?.findIndex((s) => s.name === until) ?? -1;
+  if (!c?.steps || at < 0) throw new Error(`no case "${prefix}…" with a step "${until}"`);
+  return c.steps.slice(1, at + 1);
+}
+/** A step of the test's own: it acts, then the page goes quiet. */
+const step = (name: string, act: () => unknown): Step => ({
+  name,
+  act: async () => {
+    await act();
+    await settle();
+  },
+});
+const words = (e: Element | null | undefined) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
+const button = (text: string) => {
+  const all = $$('button').filter((b) => words(b) === text);
+  if (all.length !== 1) throw new Error(`${all.length} buttons with the words ${JSON.stringify(text)}`);
+  return all[0];
+};
+/** The roster case's players: a loaded dataset, then two players found by the search. */
+const ROSTER = 'roster: players found by the search';
 
 // A setup whose targets follow a game (the round was picked as "the game's current round", or was live)
 // moves to the game's newest round whenever it's opened: once, after the stored targets and their round
@@ -106,5 +130,68 @@ describe('a setup that follows a game', () => {
     expect(asked(run)).toEqual([]);
     expect(storedTargets(run)).toEqual(['41.902800, 12.496400']);
     expect(storedRound(run)).toBeNull();
+  });
+});
+
+describe('a selected competitor', () => {
+  /** The standings' rows marked as the selected one. */
+  const selectedRows = () => $$('div.rounded-lg.border').filter((e) => e.className.includes('bg-accent-green/10 border-accent-green/30'));
+  const standings = () => $$('div.rounded-lg.border > button.w-full.px-2');
+  /** How many arcs the map draws from every competitor's best point (none while one competitor is selected). */
+  const topArcs = (): number => {
+    const layer = $$('[data-probe="BatchedArcLayer"]').find((e) => (e.getAttribute('data-props') ?? '').includes('"id":"lab-top-arcs"'));
+    return (JSON.parse(layer?.getAttribute('data-props') ?? '{}') as { arcs?: unknown[] }).arcs?.length ?? -1;
+  };
+
+  it('is let go when it leaves the standings: removed in its editor, no row is selected and the map draws everyone’s best again', async () => {
+    const seen: Record<string, unknown> = {};
+    await played(HOME, [
+      ...stepsOf(ROSTER, 'pick "player-p"'),
+      step('the first standing selected', () => {
+        click(standings()[0]);
+        flush();
+        seen.selected = selectedRows().map((r) => words(r.querySelector('span.flex-1')));
+        seen.arcsWhileSelected = topArcs();
+      }),
+      step('that competitor removed in its editor', () => {
+        const [name] = seen.selected as string[];
+        for (const edit of $$('[title="Edit player"]')) {
+          click(edit);
+          flush();
+          if (($('input[type="text"][class*="mt-1"][class*="text-sm"]') as HTMLInputElement | null)?.value === name) {
+            click(button('Remove player'));
+            seen.removed = name;
+            break;
+          }
+          click(button('Done'));
+          flush();
+        }
+      }),
+      step('afterwards', () => {
+        seen.selectedAfter = selectedRows().length;
+        seen.arcsAfter = topArcs();
+        seen.standingsAfter = standings().length;
+      }),
+    ]);
+    expect(seen.selected).toHaveLength(1);
+    expect(seen.removed).toBe((seen.selected as string[])[0]);
+    // one competitor selected: its own arcs only, so none of "everyone's best"
+    expect(seen.arcsWhileSelected).toBe(0);
+    // gone from the standings, and the selection with it: the two left are drawn as before any was picked
+    expect(seen).toMatchObject({ standingsAfter: 2, selectedAfter: 0, arcsAfter: 2 });
+  });
+});
+
+describe('a loaded dataset joining the roster', () => {
+  it('keeps its colour to itself: the players added in the same click each get one of their own', async () => {
+    // The dataset becomes the roster's first player as the others are added, and shows there only at
+    // the next flush: the colours for the others are counted from the ones taken, its own among them.
+    const pastes = cases(kit()).find((c) => c.id.startsWith('roster pastes:'))?.steps ?? [];
+    const thread = pastes.filter((s) => s.name === 'paste a thread' || s.name === 'pick "Add 2 players from the thread"');
+    expect(thread).toHaveLength(2);
+    const run = await played(HOME, [...stepsOf(ROSTER, 'open the add-players input'), ...thread]);
+    const roster = JSON.parse(run.storage['labs_analysis_roster:default'] ?? '[]') as { name: string; color: string }[];
+    expect(roster.map((c) => c.name)).toEqual(['dataset-c', 'player-l', 'player-m']);
+    expect(new Set(roster.map((c) => c.color)).size).toBe(3);
   });
 });

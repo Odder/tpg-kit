@@ -36,6 +36,7 @@ export {
   fetchUserList,
   fetchUserPoints,
   findPlayerByName,
+  fireHeld,
   formatDistance,
   getDistanceUnitLabel,
   identifyLocationsBatch,

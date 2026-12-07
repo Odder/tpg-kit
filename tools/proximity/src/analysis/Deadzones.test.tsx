@@ -424,3 +424,29 @@ describe('a picked deadzone', () => {
     p.unmount();
   });
 });
+
+describe('the line the layer gives its row', () => {
+  it('says the deadzones are being found, from the change of points until the Worker answers', async () => {
+    let answer: (zones: Deadzone[]) => void = () => {};
+    radius.deadzones = () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      });
+    const p = layer();
+    expect(p.line()).toBe('Finding deadzones in 3 points…');
+    answer(ZONES);
+    await p.answered();
+    expect(p.line()).toBeNull();
+    // new points: the last deadzones stay listed while the next are found, and the row says so
+    p.setPoints([...pts, { lat: 41.9, lng: 12.5 }]);
+    expect(p.line()).toBe('Finding deadzones in 4 points…');
+    expect(p.rows()).toHaveLength(3);
+    answer(ZONES.slice(0, 2));
+    await vi.waitFor(() => {
+      flush();
+      expect(p.line()).toBeNull();
+    });
+    expect(p.rows()).toHaveLength(2);
+    p.unmount();
+  });
+});

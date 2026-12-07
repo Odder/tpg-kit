@@ -4,10 +4,10 @@
 // then steps of its own.
 import { flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
-import { $, type Case, type Run, type Step } from '../../../tooling/vitest/equiv.test-utils';
+import { $, $$, type Case, click, type Run, type Step, typeInto } from '../../../tooling/vitest/equiv.test-utils';
 import { cases, playCase } from './hash.cases.test-utils';
 import { kit, onTheTestSite } from './hash.kit.test-utils';
-import { settle } from './hash.world.test-utils';
+import { fireHeld, quietly, SECOND_TARGET, settle } from './hash.world.test-utils';
 
 // The stand-ins (hash.mocks.test-utils.ts says what each is).
 vi.mock('@tpg-kit/map', (o) => import('./hash.mocks.test-utils').then((m) => m.mocks['@tpg-kit/map'](o)));
@@ -68,5 +68,73 @@ describe('the fudge’s box', () => {
       }),
     ]);
     expect(said).toEqual({ before: '2', capped: '50', cappedShown: '50', refused: '50', refusedShown: '50', taken: '3.5' });
+  });
+});
+
+const words = (e: Element) => (e.textContent ?? '').replace(/\s+/g, ' ').trim();
+const button = (text: string) => {
+  const all = $$('button').filter((b) => words(b) === text);
+  if (all.length !== 1) throw new Error(`${all.length} buttons with the words ${JSON.stringify(text)}`);
+  return all[0];
+};
+/** Whether the map draws the layer with this id (a probe's `data-props` names it). */
+const drawn = (probe: string, id: string) => $$(`[data-probe="${probe}"]`).some((e) => (e.getAttribute('data-props') ?? '').includes(`"id":"${id}"`));
+/** The target's box, typed into and committed (the TargetCard probe's). */
+const typeTarget = (value: string) => {
+  typeInto($('[data-probe="target-input"]'), value);
+  click(button('target: type #1'));
+};
+
+describe('a found spot', () => {
+  it('is let go when the target changes: found for one target, it means nothing for another', async () => {
+    const seen: Record<string, boolean> = {};
+    await played('reverse hashing:', 'click [Show on the map]', [
+      step('the spot is in focus', () => {
+        seen.found = drawn('MarkerLayer', 'hash-found');
+      }),
+      step('another target', () => typeTarget(SECOND_TARGET)),
+      step('afterwards', () => {
+        seen.foundAfter = drawn('MarkerLayer', 'hash-found');
+      }),
+    ]);
+    expect(seen).toEqual({ found: true, foundAfter: false });
+  });
+});
+
+describe('the max-points spots near the photos', () => {
+  it('are not drawn from a late answer: the target was cleared while the Worker was searching', async () => {
+    const seen: Record<string, unknown> = {};
+    const run = await played('reverse hashing:', 'picker page: photos-b', [
+      step('the spots near the photos', () => {
+        seen.near = drawn('MarkerLayer', 'hash-near');
+      }),
+      {
+        name: 'a new search goes out, and the target is cleared before its answer',
+        act: async (log) => {
+          // another fudge: the spots are searched for again, after the search's delay
+          click(button('Off'));
+          await quietly();
+          log('—— the delay runs out: the search goes to the Worker ——');
+          fireHeld();
+          // before the Worker answers: no target, so nothing to search around
+          click(button('target: clear'));
+          flush();
+          seen.nearOnceCleared = drawn('MarkerLayer', 'hash-near');
+          log('—— the target is cleared ——');
+          await settle();
+        },
+      },
+      step('afterwards', () => {
+        seen.nearAfter = drawn('MarkerLayer', 'hash-near');
+      }),
+    ]);
+    // the answer did come, after the target was cleared: it is the one this test is about
+    const at = (line: string) => run.log.findIndex((l) => l.startsWith(line));
+    const sent = run.log.findIndex((l, i) => i > at('—— the delay runs out') && l.startsWith('hash ← {"op":"near"'));
+    const answered = run.log.findIndex((l, i) => i > sent && l.startsWith('hash → '));
+    expect(sent).toBeGreaterThan(-1);
+    expect(sent).toBeLessThan(at('—— the target is cleared'));
+    expect(answered).toBeGreaterThan(at('—— the target is cleared'));
+    expect(seen).toEqual({ near: true, nearOnceCleared: false, nearAfter: false });
   });
 });
