@@ -298,11 +298,20 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
 
   // ------------------------------------------------------------ load flows
 
-  async function loadPlayer(discordId: string, fallbackName?: string, opts: { recent?: boolean } = {}) {
+  // A requested user (`userRequest`) beats the restored selection, whenever it arrives: once a request
+  // is taken the restore doesn't start, and one still on its way drops its answer, a failure too
+  // (a restored file's goes with the link the request's load clears, in selectEditorFile).
+  // Kept outside Solid: it is read in the tick it is written, and nothing renders from it.
+  let requestTaken = false;
+  /** For a load the restore began (`restore`): whether a request took the picker over meanwhile. */
+  const overtaken = (opts: { restore?: boolean }) => !!opts.restore && requestTaken;
+
+  async function loadPlayer(discordId: string, fallbackName?: string, opts: { recent?: boolean; restore?: boolean } = {}) {
     beginLoad();
     clearEditorLink();
     try {
       const data = await fetchPlayerData(discordId);
+      if (overtaken(opts)) return;
       const name = data.name || data.username || fallbackName || discordId;
       saveSelection({ mode: 'user', discordId, userName: name });
       const points = notifyDataLoaded(data.points, 'user', name, discordId);
@@ -311,16 +320,17 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
       if (opts.recent) setRecents(pushRecent({ kind: 'player', id: discordId, name }));
     } catch (error) {
       console.error('Failed to load player points:', error);
-      failLoad('generic');
+      if (!overtaken(opts)) failLoad('generic');
     }
   }
 
-  async function loadCommunityCsv(communityId: string, cachedName?: string, opts: { recent?: boolean } = {}) {
+  async function loadCommunityCsv(communityId: string, cachedName?: string, opts: { recent?: boolean; restore?: boolean } = {}) {
     beginLoad();
     clearEditorLink();
     try {
       const token = accessToken();
       const [meta, csv] = await Promise.all([communityBackend.getMeta(communityId, token), communityBackend.getCsv(communityId, token)]);
+      if (overtaken(opts)) return;
       if (!meta || !csv) {
         // CSV was deleted by the uploader OR went private/restricted since
         // the user last linked it. Either way: can no longer load it.
@@ -335,7 +345,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
       if (opts.recent) setRecents(pushRecent({ kind: 'community', id: communityId, name }));
     } catch (e) {
       console.error('Failed to load community CSV:', e);
-      failLoad('generic');
+      if (!overtaken(opts)) failLoad('generic');
     }
   }
 
@@ -346,7 +356,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
     setSelectedEditorFileId(file.id);
     lastEditorFileModTime = file.modifiedAt;
     const raw = await loadEditorFilePoints(file.id);
-    if (selectedEditorFileId() !== file.id) return; // another pick landed meanwhile
+    if (selectedEditorFileId() !== file.id) return; // another pick landed meanwhile (a request over a restore too)
     if (!raw) return failLoad('generic');
     saveSelection({ mode: 'csv', csvSourceType: 'editor', editorFileId: opts.storedId ?? file.id, filename: file.name });
     const points = notifyDataLoaded(raw, 'csv', file.name);
@@ -409,19 +419,22 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
     preloadBoundaries();
 
     if (!props.storageKey) return;
+    // A request that was there at mount is taken already (effects run before this): it stands.
+    if (requestTaken) return;
 
     const stored = loadSelection(props.storageKey);
     if (!stored) return;
 
     if (stored.mode === 'user' && stored.discordId) {
-      void loadPlayer(stored.discordId, stored.userName);
+      void loadPlayer(stored.discordId, stored.userName, { restore: true });
     } else if (stored.mode === 'community' && stored.communityId) {
-      void loadCommunityCsv(stored.communityId, stored.communityName);
+      void loadCommunityCsv(stored.communityId, stored.communityName, { restore: true });
     } else if (stored.mode === 'csv') {
       if (stored.csvSourceType === 'editor' && stored.editorFileId) {
         // Selections saved before the editor moved to datasets carry old file ids.
         const storedId = stored.editorFileId;
         void migrateLegacyFiles().then(() => {
+          if (requestTaken) return;
           const id = resolveEditorFileId(storedId);
           const file = loadEditorFiles().find((f) => f.id === id);
           if (file) void selectEditorFile(file, { storedId });
@@ -437,7 +450,9 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
   });
 
   // Load an externally-requested user (e.g. an imported deep link) and reflect
-  // it in the control. Runs after mount, so it overrides any restored selection.
+  // it in the control. It overrides the restored selection whichever comes first: at mount this
+  // effect runs before the restore above, which then stands down, and a request that arrives while
+  // the restore is still loading has it drop its answer (`requestTaken`).
   //
   // A request is one object, and the page makes a new one for each. The memo keeps the last one while
   // the page takes it away again (what onUserRequestConsumed asks of it), so the effect runs once a
@@ -445,6 +460,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
   const userRequest = createMemo<{ id: string; name: string } | null>((last) => props.userRequest ?? last ?? null);
   createEffect(userRequest, (req) => {
     if (!req) return;
+    requestTaken = true;
     void loadPlayer(req.id, req.name, { recent: true });
     props.onUserRequestConsumed?.();
   });

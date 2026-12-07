@@ -282,7 +282,7 @@ brackets.
 
 | Export | What |
 |---|---|
-| `DataSourcePicker` | `onDataLoaded(points, source, name, discordId?)` (`source`: `'user'` · `'community'` · `'csv'`; the id is the player's for `user`, the uploader's for `community`; a cleared picker calls it with `([], 'csv', '')`), `label?`, `storageKey?` (remembers the selection, and a small upload's text, between visits), `userRequest?` (`{ id, name }`: load this player, e.g. from a deep link; a new object for each request, which the picker takes once) with `onUserRequestConsumed?` (the page takes the request away again), `keepNearby?` [false] (hand over points within 10 m of each other instead of merging them). Browsing lists Recent, Players, Community and Your CSV files; a search ranks the three groups by their best match. On a phone the field is a tap target that opens MobileSearchOverlay |
+| `DataSourcePicker` | `onDataLoaded(points, source, name, discordId?)` (`source`: `'user'` · `'community'` · `'csv'`; the id is the player's for `user`, the uploader's for `community`; a cleared picker calls it with `([], 'csv', '')`), `label?`, `storageKey?` (remembers the selection, and a small upload's text, between visits), `userRequest?` (`{ id, name }`: load this player, e.g. from a deep link; a new object for each request, which the picker takes once, and which beats the remembered selection whichever comes first) with `onUserRequestConsumed?` (the page takes the request away again), `keepNearby?` [false] (hand over points within 10 m of each other instead of merging them). Browsing lists Recent, Players, Community and Your CSV files; a search ranks the three groups by their best match. On a phone the field is a tap target that opens MobileSearchOverlay |
 | `UserSearch` | `onSelect(user)`, `placeholder?` [Search users...], `initialQuery?`, `autofocus?`, `inputClass?` (replaces the field's classes), `communityEntries?` (a page's community CSVs: each one under the player whose name matches its display name, the rest when the query matches them) with `onSelectCommunity?(entry)` |
 | `TrackerPausedNotice` | `class?`. Shows while the tracker data is a day old or more and there's no guild data to refresh it with (signed out, or signed in without servers), with a Sign in button (disabled on the mock backend) |
 | `PolygonFilter` | `filter` (the page's polygon filter, a `PolygonFilterWidgetState`), `totalPoints?` and `filteredPoints?` (accessors: the row then says `214/999 pts`), `storageKey?` (kept for the call sites; the row's open state isn't remembered) |
@@ -336,7 +336,11 @@ three cases are played again with the page stalled 20 ms after every step, and m
 same). `datasources.services.test.tsx` pins the
 stored selection: each kind's JSON written out as a literal, what the goldens stored, and the picker
 writing, reading and removing it in `services.storage` and never in localStorage; which widgets
-need a provider; PolygonFilter reading only its own filter; and the entry. `datasources.types.test.ts`
+need a provider; PolygonFilter reading only its own filter; and the entry. `datasources.order.test.tsx`
+plays what a case can't, where every answer comes back in the turn it was asked: a requested user
+against the restored selection, in both orders (there at mount, the stored player, file or upload is
+never asked for; arriving later, it loads over a restore that landed, and a restore still on its
+way drops its answer, a failure too, for each kind of stored selection). `datasources.types.test.ts`
 pins the props (a type-level test).
 
 ## The Datasets components
