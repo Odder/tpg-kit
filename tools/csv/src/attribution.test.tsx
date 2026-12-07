@@ -115,6 +115,7 @@ describe('the Columns panel, with Solid’s attribution on', () => {
         held = (labelled('What Notes holds') as unknown as HTMLSelectElement).value;
       }),
     );
+    expect.soft(diagnostics()).toEqual([]);
     expect(before.length).toBeGreaterThanOrEqual(3);
     expect(after).toHaveLength(before.length);
     for (const [i, row] of before.entries()) expect(after[i], `column ${i + 1}`).toBe(row);
@@ -122,7 +123,6 @@ describe('the Columns panel, with Solid’s attribution on', () => {
     expect(focusedAfter).toBe(select);
     // The change did land: the column is the name now.
     expect(held).toBe('name');
-    expect(diagnostics()).toEqual([]);
   });
 });
 
@@ -149,6 +149,7 @@ describe('the points browser’s chips, with Solid’s attribution on', () => {
         saidAfter = after.get('All')?.textContent ?? '';
       }),
     );
+    expect.soft(diagnostics()).toEqual([]);
     expect(before.has('Duplicates')).toBe(true);
     expect(after.has('Duplicates')).toBe(false);
     for (const label of ['All', 'Unnamed', 'No location']) {
@@ -157,6 +158,5 @@ describe('the points browser’s chips, with Solid’s attribution on', () => {
     }
     // One point fewer: the chip says so, the button it was.
     expect(saidAfter).not.toBe(saidBefore);
-    expect(diagnostics()).toEqual([]);
   });
 });
