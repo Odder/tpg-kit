@@ -255,6 +255,33 @@ describe('a page that throws, with nothing of its own to catch it', () => {
     expect(renders.item).toBe(1);
   });
 
+  it('the same path at another query is another try too: an error from /item/1?tab=a doesn’t stay over /item/1?tab=b', async () => {
+    // One route and one path, so the page stays mounted and the frame's <Loading on={pathname}> has
+    // nothing to say: only the reset the notice asks for brings the page back.
+    const item = () => {
+      const location = router.useLocation();
+      const p = el('item');
+      web.insert(p, () => `item 1${location.search}`);
+      solid.createEffect(trip, (n) => {
+        if (n > 0 && !broken.once) {
+          broken.once = true;
+          throw new Error('once');
+        }
+      });
+      return p;
+    };
+    const s = site(lazily(THROWS['as it first renders'].page), [{ path: '/item/:id', component: lazily(item) }]);
+    shell = await renderShell(s, '/item/1?tab=a', shown('item'));
+    setTrip(1);
+    await vi.waitFor(() => expect(noticed()).toBe(true));
+    window.history.pushState({}, '', '/item/1?tab=b');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await vi.waitFor(() => expect(shown('item')()).toBe(true));
+    expect(noticed()).toBe(false);
+    expect(document.querySelector('[data-page="item"]')?.textContent).toBe('item 1?tab=b');
+    expect(renders.item).toBe(1);
+  });
+
   it('a page whose code fails to load: the notice, and “Try again” loads it', async () => {
     let fails = true;
     const load = vi.fn(() =>

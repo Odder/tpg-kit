@@ -4,7 +4,6 @@
 // @tpg-kit/geo's formatters, called with the settings' { unit, precision } (distanceFormat, D45); the
 // geocoder's ready flag and the land check's version are Readables, read through fromReadable;
 // MapTheme is @tpg-kit/map's type (D46) and the default theme's colours are the tokens' (D47).
-import { flush } from 'solid-js';
 import {
   convertDistance as convertDistanceIn,
   formatDistance as formatDistanceIn,
@@ -154,12 +153,12 @@ function saveSettings(settings: Settings): void {
 // the plain value for what asks from where Solid tracks nothing (settingsNow, below).
 const [settings, writeSettings, settingsNow] = cell<Settings>(defaultSettings);
 
-/** Load the stored settings, running the migrations (the site install, once, with no owner). */
+/**
+ * Load the stored settings, running the migrations (the site install, once, with no owner). The
+ * settings' signal shows them at the next flush, which startStores makes once every store has started.
+ */
 export function startSettings(): void {
   writeSettings(loadSettings());
-  // The stored settings are the store's first values, not a change: flushed, so what starts next
-  // and the first render read them.
-  flush();
 }
 
 /**

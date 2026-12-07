@@ -132,9 +132,12 @@ Installing the same site again does nothing; another site throws. `installedSite
 `shortLinkOrigin()` the site's origins (or null; D60), and `siteStorageRules()` gives the
 Storage tab its rules. ShellApp calls `installSite` in its body, before the first render, with no
 owner (`runWithOwner(null, …)`): the install is the page's and outlives the component, and each start
-writes its store's first values, which Solid lets nothing under an owner do. Each start then flushes
-(`flush()`), so the start after it and the first render read those values and no store sees another's
-start as a change. A test that calls `installSite` or a start function itself calls it outside any
+writes its store's first values, which Solid lets nothing under an owner do. They are flushed
+(`flush()`) before what reads them next: the flags and the session by their own start (the platform
+and the stores start after them), the other three stores once together, at the end of
+`startStores` (no start reads another store's signals: what a store asks of itself, it asks
+plainly). So a tool's `start()` and the first render read those values, and nothing sees the
+start-up as a change. A test that calls `installSite` or a start function itself calls it outside any
 owner too.
 
 **Once the frame is on screen** (its `onSettled`), on a
@@ -599,7 +602,8 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
   - Each case logs what the module answers, what it leaves under `tpg_flags`, and how often a memo over
     `flagEnabled` re-ran, after the load and after every step.
 - **The flags entry:** `flags/flags.entry.test.ts`: its names, a live `FLAGS`, undeclared names off,
-  and `FlagName` widened by declaration merging through `@tpg-kit/shell/flags`.
+  `FlagName` widened by declaration merging through `@tpg-kit/shell/flags`, and two flips made in one
+  tick (both show after the flush, both are stored).
 - **The registry:**
   - `registry.test.ts`: the skeleton's 37 tests. Their exact expectations gained the new fields
     (`requiresAuth` and `standalone` on routes; `label`, `classic` and the beta `badge` on nav
@@ -664,9 +668,17 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
   install passes the site's sheet to the mock. On a Worker site the requests are the recorded ones, byte for
   byte: the stores' equivalence run replays the store's imports against its recorded fetches.
 - **The stores:**
-  - **The tracker's scope tests:** `tracker/tracker-scope.test.ts` (12). It mocks `./tracker-lib`,
+  - **The tracker's scope tests:** `tracker/tracker-scope.test.ts` (17). It mocks `./tracker-lib`,
     `./official-import` and `@tpg-kit/tracker`, and imports `./tracker.tab.test-utils`, which starts the
-    fresh store as the install does.
+    fresh store as the install does. Beside the scoping: what the store asks of itself in the tick of
+    a write. Two selections and two alias changes in one tick both count; two `startImport` calls run
+    one import; `setTrackerSheetUrl` then `loadFacets` asks for the new sheet; `setTrackerSheetUrl`
+    then `startImport` loads the new sheet and selects from its rows.
+  - **The settings' and the alias map's own tests:** `settings/settings.test.ts` (two writes, and two
+    theme changes, in one tick: all show and all are stored) and `aliases/aliases.test.ts`, on the
+    real sign-in over the mock: `ensureAliasMap` signed out asks for nothing; straight after a
+    sign-in, in the same tick, it fetches the map; called again while the loaded map's write is held
+    by a request on screen, it doesn't fetch again.
   - **Against the goldens:** `stores-equiv/stores.equivalence.test.ts` plays the 194 cases of
     `stores-equiv/cases.test-utils.ts` on fresh copies of the stores, started as the install starts them,
     and requires the recordings (`__fixtures__/stores-goldens.json`). After loading and after
@@ -706,7 +718,9 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
     and the tracker, then the tools' `start()`, before the first render; the page's start once the frame
     is on screen: the tracker's load, the idle copy, the auto-update), all inside ShellApp's owner; the
     session restored before any store starts (a memo made in a tool's `start()` runs once, one made before
-    the install sees the restore); a standalone first page skips the page's start for the visit; the 1.5 s
+    the install sees the restore); what the stores loaded read once by a memo made in a tool's
+    `start()` (the stored settings, the cached alias map, the tracker's sheet and selections: never the
+    defaults first); a standalone first page skips the page's start for the visit; the 1.5 s
     fallback without `requestIdleCallback`.
   - `providers.test.ts`: a real widget (ImportModal) and a real map component (InfoPopup) on one page
     read one unit, two probes the same theme, through the two providers; every member is the store's own
@@ -794,7 +808,8 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
     leaves the nav taking clicks (the next page renders, the notice gone); "Try again" keeps the
     notice while the cause stays and brings the page back once it's gone (the same page after an
     effect threw); navigating away clears it, and back on a page that still throws it shows again;
-    the same route at another address is another try; a page whose code fails to load shows it and
+    the same route at another address is another try, and so is the same path at another query; a
+    page whose code fails to load shows it and
     loads on "Try again"; a standalone page has it, and a thrown string shows as it is. No test sees
     `[REACTIVITY_HALTED]` or a Solid diagnostic. "Reload" is a call of `location.reload()`, which
     jsdom can't observe: the golden case holds the button's click, and a browser the reload.

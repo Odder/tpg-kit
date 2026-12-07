@@ -14,7 +14,7 @@
 // @tpg-kit/client), the sign-in is ./auth's, the index is @tpg-kit/tracker's alias-index, and the
 // warm-up from the cache is startAliases(), which the site install runs.
 
-import { createSignal, flush } from 'solid-js';
+import { createSignal } from 'solid-js';
 import { siteApi } from '../api/site-api';
 import { ensureFreshToken, isAuthenticatedNow, currentUser } from '../auth/community-auth';
 import { buildAliasIndex, resolveHandle as resolveInIndex, aliasesForHandle, type AliasIndex, type RedactedAlias } from '@tpg-kit/tracker';
@@ -43,7 +43,8 @@ let loadedVersion: string | null = null;
 let inFlight: Promise<void> | null = null;
 
 // Warm the index synchronously from cache at the site install, so lookups work
-// immediately (and offline) before any network refresh.
+// immediately (and offline) before any network refresh. The signals show it at the next flush, which
+// startStores makes once every store has started.
 export function startAliases(): void {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
@@ -55,8 +56,6 @@ export function startAliases(): void {
       loaded = true;
       loadedAt = c.fetchedAt ?? 0;
       loadedVersion = c.version ?? null;
-      // The cached map is the store's first value, not a change: flushed, so lookups work from here.
-      flush();
     }
   } catch {}
 }

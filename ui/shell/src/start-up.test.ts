@@ -170,6 +170,49 @@ describe('the start-up', () => {
     for (const dispose of disposers) dispose();
   });
 
+  it('what a tool’s start() makes reads what the stores loaded, once: the stored settings, the cached alias map, the tracker’s sheet and selections', async () => {
+    // Each start writes its store's first values, and a signal shows a write only at Solid's next
+    // flush: the stores' start flushes once all three have started (start-stores.ts). Without it, a
+    // memo made straight after (a tool's start() runs next) would compute from a fresh page's
+    // defaults, and again a microtask later: the stores' start, seen as a change.
+    localStorage.setItem('tpg_settings', JSON.stringify({ distanceUnit: 'miles' }));
+    localStorage.setItem(
+      'tpg_alias_map',
+      JSON.stringify({ version: 'v1', fetchedAt: T0, players: [{ canonical_name: 'player-a', aliases: ['player-a-alt'] }] }),
+    );
+    localStorage.setItem('tpg_tracker_sheet_url', 'https://sheets.example.invalid/mine');
+    localStorage.setItem('tpg_tracker_excluded_games', JSON.stringify(['Game X']));
+    localStorage.setItem('tpg_official_excluded_games', JSON.stringify(['Official Y']));
+    const settings = await import('./settings/settings');
+    const aliases = await import('./aliases/aliases');
+    const tracker = await import('./tracker/tracker');
+    const { createMemo, createRoot } = await import('solid-js'); // the shell's copy
+    /** What the stores' signals show. */
+    const read = () => ({
+      unit: settings.settings().distanceUnit,
+      mapReady: aliases.aliasMapReady(),
+      handle: aliases.resolveHandle('player-a-alt'),
+      sheet: tracker.trackerSheetUrl(),
+      gameX: tracker.isGameEnabled('Game X'),
+      officialY: tracker.isOfficialGameEnabled('Official Y'),
+    });
+    const fresh = { unit: 'km', mapReady: false, handle: null, sheet: '', gameX: true, officialY: true };
+    const stored = { unit: 'miles', mapReady: true, handle: 'player-a', sheet: 'https://sheets.example.invalid/mine', gameX: false, officialY: false };
+    expect(read()).toEqual(fresh);
+    // A memo, as a tool's start() would make one: every value it computed, in order.
+    const seen: ReturnType<typeof read>[] = [];
+    const disposers: (() => void)[] = [];
+    const start = () =>
+      createRoot((dispose) => {
+        disposers.push(dispose);
+        createMemo(() => void seen.push(read()));
+      });
+    shell = await renderShell(siteWith({ page: Page }, {}, { start }), '/page', shown('page'));
+    await vi.waitFor(() => expect(rec.order).toContain('autoUpdate'));
+    expect(seen).toEqual([stored]);
+    for (const dispose of disposers) dispose();
+  });
+
   it('skips the page’s start on a standalone first page, and doesn’t run it later', async () => {
     const site = siteWith({ page: Page, board: Board });
     shell = await renderShell(site, '/board', shown('board'));

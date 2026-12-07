@@ -9,7 +9,7 @@
 // the start-up reads (the default sheet, our Worker's origin, the stored sheet and selections) are
 // startTracker(), which the site install runs. The default sheet is the site's config.
 
-import { createSignal, flush, type Setter } from 'solid-js';
+import { createSignal, type Setter } from 'solid-js';
 import { appMemo, cell } from '@tpg-kit/solid';
 import { aliasIndex, ensureAliasMap } from '../aliases/aliases';
 import { combineWithDiscord } from '@tpg-kit/tracker';
@@ -110,6 +110,7 @@ const [excludedGames, setExcludedGames] = createSignal<Set<string>>(new Set());
 /**
  * The store's start-up (the site install runs it, once, with no owner): the site's default sheet and
  * our Worker's origin, then the stored sheet URL (read outside a try) and the three stored selections.
+ * The signals show them at the next flush, which startStores makes once every store has started.
  */
 export function startTracker(start: { defaultSheetUrl: string; apiBaseUrl: string }): void {
   DEFAULT_SHEET_URL = start.defaultSheetUrl;
@@ -118,8 +119,6 @@ export function startTracker(start: { defaultSheetUrl: string; apiBaseUrl: strin
   setExcludedOfficialGames(loadExcluded(EXCLUDED_OFFICIAL_KEY));
   setExcludedServers(loadExcluded(EXCLUDED_SERVERS_KEY));
   setExcludedGames(loadExcluded(EXCLUDED_GAMES_KEY));
-  // What's stored is the store's first values, not a change: flushed, so the first render reads it.
-  flush();
 }
 
 export const trackerIndex = index;

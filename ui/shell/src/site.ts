@@ -17,8 +17,9 @@
 //    thrown, so one tool can't stop the others or the app.
 //
 // ShellApp installs its site, with no owner: the install is the page's (it outlives the component),
-// and each start writes its store's first values, which nothing under an owner may, then flushes
-// them, so the next start and the first render read them. Whoever else calls installSite (a test)
+// and each start writes its store's first values, which nothing under an owner may. They are flushed
+// before what reads them next: the flags and the session by their own start, the other stores once
+// together (startStores), so the next start, the tools' start() and the first render read them. Whoever else calls installSite (a test)
 // calls it outside any owner too. Installing the same site again does nothing, and another one throws. (The tracker's load and the daily background import wait for the
 // frame to be on screen: start-stores.ts, startPage.)
 
