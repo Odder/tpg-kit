@@ -2,6 +2,7 @@
 /// <reference path="./maplibre-worker.d.ts" />
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, flush, For, onSettled, Show } from 'solid-js';
+import { cell } from '@tpg-kit/solid';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type { Coordinate, Point } from '@tpg-kit/geo';
@@ -338,7 +339,8 @@ export function Map(props: MapProps) {
   let containerRef: HTMLDivElement | undefined;
   const [map, setMap] = createSignal<maplibregl.Map | null>(null);
   const [isReady, setIsReady] = createSignal(false);
-  const [contextMenuPos, setContextMenuPos] = createSignal<{ x: number; y: number } | null>(null);
+  // A cell: the signal for the menu, and the same value plainly for MapLibre's movestart handler below.
+  const [contextMenuPos, setContextMenuPos, contextMenuPosNow] = cell<{ x: number; y: number } | null>(null);
   const [contextMenuCoord, setContextMenuCoord] = createSignal<Coordinate | null>(null);
   // Measure / draw-circle tools (shared across every map page).
   const [activeTool, setActiveTool] = createSignal<'measure' | 'circle' | 'lasso' | null>(null);
@@ -650,9 +652,11 @@ export function Map(props: MapProps) {
       true,
     );
 
-    // Close context menu when map starts moving/dragging
+    // Close context menu when map starts moving/dragging. MapLibre fires movestart inside setCenter,
+    // fitBounds and the like, so this also runs inside the effects below that move the camera: it
+    // asks the plain value, which is current there and which Solid doesn't warn about.
     mapInstance.on('movestart', () => {
-      if (contextMenuPos()) {
+      if (contextMenuPosNow()) {
         setContextMenuPos(null);
         setContextMenuCoord(null);
         props.onContextMenuClose?.();
