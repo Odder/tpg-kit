@@ -102,6 +102,8 @@ export function Admin() {
     if (await setStatus(slug, 'final')) setSlugInput('');
   }
 
+  // Every answer brings new objects for the same boards, so both lists keep a row by its board's slug:
+  // a row stays through a reload, and what it shows follows its entry.
   const pending = () => entries().filter(e => e.moderation === 'pending');
   const decided = () => entries().filter(e => e.moderation !== 'pending');
 
@@ -222,7 +224,7 @@ export function Admin() {
                   when={pending().length > 0}
                   fallback={<p class="text-sm text-text-muted">Nothing waiting — all caught up.</p>}
                 >
-                  <For each={pending()}>{e => <Row e={e} />}</For>
+                  <For each={pending()} keyed={e => e.slug}>{e => <Row e={e()} />}</For>
                 </Show>
               </section>
 
@@ -230,7 +232,7 @@ export function Admin() {
               <Show when={decided().length > 0}>
                 <section class="space-y-2">
                   <h2 class="text-sm font-semibold uppercase tracking-wider text-text-secondary">Decided</h2>
-                  <For each={decided()}>{e => <Row e={e} />}</For>
+                  <For each={decided()} keyed={e => e.slug}>{e => <Row e={e()} />}</For>
                 </section>
               </Show>
 

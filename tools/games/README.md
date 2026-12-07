@@ -92,6 +92,14 @@ last directory answer (`tpg_games_directory_cache`, `@tpg-kit/client`'s). The Ga
   frame is the page already loaded. `loading.test.tsx` gives the mock's network a latency and reads each
   page before the answers, between them and after: the skeletons, lines and progress above, what stays
   on screen while a new answer loads, and what a failure leaves.
+- **Solid's attribution engine.** `attribution.test.tsx` plays both sets of cases with the engine on (it
+  switches it on itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)),
+  and no case may draw a Solid diagnostic. It also looks at the rows themselves: /admin's rows stay through
+  a reload of the queue (kept by the board's slug), and the timeline's columns stay, with the focus on
+  one, when the view or the player changes (kept by the round). One diagnostic stays, in the loading
+  test's run with the engine on: the player page's `ASYNC_WATERFALL`. Its three requests each need the
+  answer before (the player, the rounds of the games played, the sheets of the seasons those rounds are
+  in), as `PlayerPage.tsx` says.
 - **D24.** The tests pin the dev sign-in as the cast's admin and the Speed tooltip's "the host".
 - **Links.** `pages.links.test.tsx` plays the board's links on a site without the boards. The flag's
   test opens the Analyse links with `analysisLinks` on.

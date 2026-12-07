@@ -93,6 +93,12 @@ export function PlayerPage() {
 
   // The rounds of the games played, and below them the sheets' results: neither holds the page. The
   // submissions show as soon as the player is in, and their seasons, distances and official points fill in.
+  //
+  // Three requests in a row, and each needs the answer before it: the player (the submissions and the
+  // name); then the rounds of the games those submissions are in; then the sheets of the seasons those
+  // rounds are in, under that name (a submission names its game and its round, and only the round says
+  // which season). With each taking its time, Solid's attribution engine calls the chain an
+  // ASYNC_WATERFALL: it is what the data needs, and none of the three can start sooner.
   const roundsOf = async (subs: RawUserSubmission[]) => {
     const map = new Map<string, Round>();
     const gameIds = [...new Set(subs.map((s) => s.game))];
