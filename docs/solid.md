@@ -231,6 +231,27 @@ nav and what else sits outside the page's area have no boundary above them, and 
 - A test that mounts something to see it throw mounts it under an `<Errored>` and rethrows what that caught
   (`mounting()` in `ui/widgets/src/throws.test-utils.tsx`): an uncaught throw would stop Solid for the rest of the file.
 
+## What Solid tells you while the page runs
+
+Solid 2 says when code is written the old way, in two tiers. Both are part of what "written for Solid 2" means here:
+a page that draws either kind isn't done.
+
+- **The dev build's own diagnostics**, always on in development and in the tests: a reactive read where nothing
+  tracks it (`STRICT_READ_UNTRACKED`), a write from a scope (`REACTIVE_WRITE_IN_OWNED_SCOPE`), an uncaught error
+  (`REACTIVITY_HALTED`), and the rest the sections above lead away from.
+- **The attribution engine's**, which watches the running graph. The dev server switches it on in a browser; the
+  tests switch it on when asked ([tooling/vitest](../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)).
+  - `UNSTABLE_LIST_IDENTITY`: a `<For>` was handed new objects for the same records and rebuilt every row, losing
+    the rows' focus, scroll and state. Key it by a stable field (`keyed={(r) => r.id}`; the callback then gets
+    accessors), or keep the same objects for the same records upstream.
+  - `EFFECT_WRITES_OWN_SOURCE`: an effect writes what its own compute reads, so it runs twice a change. What it
+    writes is derived state (a memo), or a one-shot latch that doesn't belong among the compute's inputs.
+  - `EFFECT_RELAY_TEAR`: an effect copies its input into a signal nothing else writes: state a flush late. A memo.
+  - `ASYNC_WATERFALL`: requests that each wait for the one before. Start together what doesn't need the answer.
+- A page whose tests stand in for the shell's stores with plain values can't show a misplaced read of them, and
+  jsdom shows nothing of the map: the pages are also driven in a real browser before a release of this size
+  (`tools/host/src/diagnostics.test.tsx` runs the Host pages over the shell's real stores for that reason).
+
 ## Tests and goldens
 
 - The ui packages' tests run on Solid's browser build through the shared preset
