@@ -1,5 +1,5 @@
 import { Portal } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show, untrack } from 'solid-js';
 import { Button } from '@tpg-kit/ui';
 import { Map as MapComponent, type TargetLabel, type ContextMenuExtraOption } from '@tpg-kit/map';
 import { MarkerLayer, BatchedArcLayer, BatchedMarkerLayer, type ArcDefinition, type MarkerDefinition } from '@tpg-kit/map';
@@ -69,13 +69,14 @@ export function ReviewModal(props: ReviewModalProps) {
   // act on the submission that's on screen.
   //
   // On open, it jumps to the focused submission (if any) or the first unreviewed. Only opening it
-  // (or being asked for another submission) does: the queue is read from the engine as it is then
-  // (hostNow), not tracked, so reviewing a message (which changes the queue) doesn't yank the cursor.
-  // A derived signal, so the review opens on that submission and draws it once.
+  // does: the queue is read from the engine as it is then (hostNow), not tracked, so reviewing a
+  // message (which changes the queue) doesn't yank the cursor, and which submission was asked for
+  // is read as it opens and not followed (untrack), so an ask that arrives while Review is open
+  // doesn't either. A derived signal, so the review opens on that submission and draws it once.
   let lastIndex = 0;
   const [cursorId, setCursorId] = createSignal<string | null>(prev => {
-    const fid = props.focusId?.() ?? null;
     if (!props.open) return prev ?? null;
+    const fid = untrack(() => props.focusId?.() ?? null);
     const q = hostNow.threadMessages().filter(m => messageHasImage(m) || m.entries.length > 0);
     const focused = fid ? q.findIndex(m => m.id === fid) : -1;
     const firstNew = q.findIndex(m => !m.reviewed);

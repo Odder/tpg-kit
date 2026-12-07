@@ -12,9 +12,23 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { goldenRecorder, recording, withoutMeta } from '../../../tooling/vitest/goldens.test-utils';
 import goldenFile from './__fixtures__/submissions-goldens.json';
-import { expand, type FrameGoldens, type FrameModules } from './frame.cases.test-utils';
+import { button, click, expand, type FrameGoldens, type FrameModules, typeInto, words } from './frame.cases.test-utils';
 import { connectSite } from './site-cases.test-utils';
-import { caseMapsKey, playSubmissions, submissionsCases } from './submissions.cases.test-utils';
+import {
+  caseMapsKey,
+  coordField,
+  cup,
+  keyIn,
+  PART_1,
+  PART_2,
+  paste,
+  playSubmissions,
+  press,
+  recorders,
+  ROSTER as PLAYERS,
+  submissionsCases,
+  withContext,
+} from './submissions.cases.test-utils';
 
 // The mocks, declared again for every tab (load, after vi.resetModules): vitest keeps a mocked module
 // across a reset, so one declared once would stay the first tab's, with the first tab's Solid under the
@@ -237,4 +251,72 @@ describe('the pages give the recorded lines', () => {
     const at = i === -1 && want.length !== got.length ? Math.min(want.length, got.length) : i;
     expect(at === -1 ? null : { line: at + 1, old: want[at], port: got[at], before: want.slice(Math.max(0, at - 3), at) }).toBeNull();
   });
+});
+
+// Cases of their own, off the recording: what each checks, it checks as it goes.
+describe.skipIf(recording())('beyond the recording', () => {
+  it("a coordinate corrected with Enter, the field in focus: the field losing the focus right after doesn't send it a second time", async () => {
+    let corrections = -1;
+    await playSubmissions(load, [
+      {
+        name: 'a coordinate corrected from the keyboard',
+        url: '/host/submissions',
+        before: withContext(() => cup('Enter Cup'), PLAYERS),
+        ...recorders(),
+        run: async ({ step, tab }) => {
+          await step('the thread', () => paste(`${PART_1}\n${PART_2}`));
+          await step('open review', () => click(button('Review · 4 new')));
+          const edits = vi.spyOn(tab.host, 'updateThreadMessage');
+          try {
+            const field = coordField(0);
+            let left = 0;
+            field.addEventListener('blur', () => left++);
+            // As a host does it: into the field, the coordinate typed, Enter. Enter commits and then lets the
+            // field go, and the commit of a field that loses the focus runs before Solid has shown the first one.
+            field.focus();
+            expect(document.activeElement).toBe(field);
+            typeInto(field, '45.15, 10.05');
+            keyIn(field, 'Enter');
+            expect(left).toBe(1);
+            corrections = edits.mock.calls.filter(([, change]) => 'entries' in change).length;
+          } finally {
+            edits.mockRestore();
+          }
+          await step('corrected');
+          expect(tab.host.threadMessages()[0].entries[0]).toMatchObject({ coord: { lat: 45.15, lng: 10.05 }, corrected: true });
+          expect(coordField(0).value).toBe('45.150000, 10.050000');
+        },
+      },
+    ]);
+    expect(corrections).toBe(1);
+  }, 120_000);
+
+  it('Review asked for while it is open stays on the submission it shows; closed and asked for, it opens on the first to review', async () => {
+    /** Review's place in the queue, as its header writes it. */
+    const place = () => [...document.body.querySelectorAll('span, div, p')].map(words).find((w) => /^\d+ \/ \d+ · \d+ reviewed$/.test(w));
+    await playSubmissions(load, [
+      {
+        name: 'review open on a submission, and asked for again',
+        url: '/host/submissions',
+        before: withContext(() => cup('Ask Cup'), PLAYERS),
+        ...recorders(),
+        run: async ({ step, tab }) => {
+          await step('the thread', () => paste(`${PART_1}\n${PART_2}`));
+          // south-owl's is the second of the four, and the first is still to review.
+          await step("open south-owl's submission, from the list", () => {
+            const row = [...document.body.querySelectorAll('div.group')].filter((d) => words(d).startsWith('south-owl'));
+            expect(row).toHaveLength(1);
+            click(row[0].querySelector('button[title="Open in review"]') as HTMLElement);
+          });
+          expect(place()).toBe('2 / 4 · 0 reviewed');
+          await step('the round bar asks for Review', () => tab.askForReview?.());
+          expect(place()).toBe('2 / 4 · 0 reviewed');
+          await step('closed', () => press('Escape'));
+          expect(place()).toBeUndefined();
+          await step('asked for again', () => tab.askForReview?.());
+          expect(place()).toBe('1 / 4 · 0 reviewed');
+        },
+      },
+    ]);
+  }, 120_000);
 });

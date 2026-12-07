@@ -78,7 +78,7 @@ export function caseMapsKey(): string | undefined {
  * toLocaleString in one locale. `observe` writes
  * what each recorded since the step before.
  */
-function recorders(opts: { mapsKey?: string } = {}): Pick<FrameCase, 'prepare' | 'observe' | 'quiet'> & { google: () => FakeGoogle } {
+export function recorders(opts: { mapsKey?: string } = {}): Pick<FrameCase, 'prepare' | 'observe' | 'quiet'> & { google: () => FakeGoogle } {
   const opened: string[] = [];
   const copied: string[] = [];
   const offSite: string[] = [];
@@ -257,7 +257,7 @@ const setClipboard = (text: string) => (globalThis as { __tpgCaseClipboard?: (t:
 // ── Doing things the way a person does ──────────────────────────────────────
 
 /** A paste into the page's paste box (what a Ctrl+V there sends). */
-function paste(text: string, html = ''): void {
+export function paste(text: string, html = ''): void {
   const box = find('div[tabindex="0"]', 'Click here and press Ctrl+V', { prefix: true });
   const e = new Event('paste', { bubbles: true, cancelable: true });
   Object.defineProperty(e, 'clipboardData', { value: { getData: (type: string) => (type === 'text/html' ? html : type === 'text/plain' ? text : '') } });
@@ -265,10 +265,10 @@ function paste(text: string, html = ''): void {
 }
 
 /** A key pressed while nothing in particular has the focus (Review's shortcuts). */
-const press = (key: string) => fire(document.body, new KeyboardEvent('keydown', { key, bubbles: true }));
+export const press = (key: string) => fire(document.body, new KeyboardEvent('keydown', { key, bubbles: true }));
 
 /** A key pressed in a field. */
-const keyIn = (e: HTMLElement, key: string) => fire(e, new KeyboardEvent('keydown', { key, bubbles: true }));
+export const keyIn = (e: HTMLElement, key: string) => fire(e, new KeyboardEvent('keydown', { key, bubbles: true }));
 
 /** A field changed and left (what a change event follows). */
 function change(e: HTMLElement, value: string): void {
@@ -292,7 +292,7 @@ function rowOf(name: string): HTMLElement {
 /** Review's entry cards, in order. */
 const entryCards = () => [...document.body.querySelectorAll('div[title="Focus this location"]')] as HTMLElement[];
 /** The coordinate field of an entry card (the one titled to correct it). */
-const coordField = (n: number) => entryCards()[n].querySelector('input[title="Correct the coordinate — any format works"]') as HTMLInputElement;
+export const coordField = (n: number) => entryCards()[n].querySelector('input[title="Correct the coordinate — any format works"]') as HTMLInputElement;
 /** The player field of an entry card. */
 const playerField = (n: number) => entryCards()[n].querySelector('input[list="review-name-suggestions"]') as HTMLInputElement;
 
@@ -318,9 +318,9 @@ function dragCone(x: number, y: number): void {
 // ── Fixtures ────────────────────────────────────────────────────────────────
 
 /** Part one of a made-up thread, as Discord's plain-text copy has it. */
-const PART_1 = ['north-fox — Today at 6:00 PM', '45.1, 10.1', 'Image', 'south-owl — Today at 6:05 PM', 'here: 44.9, 9.8'].join('\n');
+export const PART_1 = ['north-fox — Today at 6:00 PM', '45.1, 10.1', 'Image', 'south-owl — Today at 6:05 PM', 'here: 44.9, 9.8'].join('\n');
 /** Part two: a post for two (a tag), chat, a newcomer's post at sea. */
-const PART_2 = [
+export const PART_2 = [
   'east-elk — Today at 6:10 PM',
   '@north-fox 45.3, 10.4',
   '46, 11',
@@ -336,7 +336,7 @@ const PART_2 = [
 const TABLE = ['player,coordinates', 'west-ram,47.5 8.5', 'far-yak,43.2 11.3'].join('\n');
 
 /** A context with a target and a formula (distance, and a review mark and amount, when asked). */
-function cup(name: string, change: Partial<HostConfig> = {}, opts: { bonuses?: boolean } = {}): HostConfig {
+export function cup(name: string, change: Partial<HostConfig> = {}, opts: { bonuses?: boolean } = {}): HostConfig {
   const ctx = defaultContext(name);
   const terms = opts.bonuses
     ? [
@@ -366,7 +366,7 @@ const GAME_LINK = {
 };
 
 /** Make the context, open it, then the roster: each name on a team of their own, and `pairs` together. */
-const withContext =
+export const withContext =
   (ctx: () => HostConfig, roster: string[] = [], pairs: [string, string][] = [], more?: (host: HostStore) => void) =>
   async (host: HostStore, t: SiteSteps<FrameModules>) => {
     await t.call('createContextFromConfig', () => host.createContextFromConfig(ctx()).name);
@@ -382,7 +382,7 @@ const withContext =
     await t.step('its roster');
   };
 
-const ROSTER = ['north-fox', 'south-owl', 'east-elk', 'west-ram'];
+export const ROSTER = ['north-fox', 'south-owl', 'east-elk', 'west-ram'];
 
 // ── The cases ───────────────────────────────────────────────────────────────
 
