@@ -352,7 +352,9 @@ export function RoundMode(props: RoundModeProps) {
   createEffect(
     () => {
       const c = committed();
-      if (!(fairOn() && c && drawReady() && !fairResult() && !generating() && !drifted())) return null;
+      // Fired for this commitment already: nothing to build. After a draw that failed this runs at
+      // every tick of the clock (drawReady reads it), and would build the contract again each second.
+      if (!(fairOn() && c && drawReady() && !fairResult() && !generating() && !drifted()) || firedForCode === c.code) return null;
       return { commitment: snapshot(c), contract: contractOrError(), count: working.generation.targetCount };
     },
     (armed) => {

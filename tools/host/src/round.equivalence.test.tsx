@@ -18,6 +18,8 @@ import {
   BAR_MENU_CASE,
   BAR_PASTE_CASE,
   BAR_REVIEW_CASE,
+  committedAt,
+  context,
   expand,
   FAIR_OFF_CASE,
   FAIR_ON_CASE,
@@ -26,14 +28,18 @@ import {
   LAND_CASE,
   LAND_DRAW_CASE,
   LOCK_AHEAD_CASE,
+  open,
   ROSTER_CASE,
+  type RoundCase,
   type RoundGoldens,
   type RoundModules,
   playRound,
   roundCases,
   SWITCH_CASE,
 } from './round.cases.test-utils';
+import { QUICKNET, roundToTime } from '@tpg-kit/fairdraw';
 import { stamps } from './engine-stamps.test-utils';
+import { button, click, fire, one } from './frame.cases.test-utils';
 import { connectSite } from './site-cases.test-utils';
 import { SCORING_ENGINE } from '@tpg-kit/scoring';
 
@@ -422,4 +428,110 @@ describe.skipIf(recording())('the round action is for a local address (D65)', ()
       env.local = true;
     }
   }, 300_000);
+});
+
+// Cases of their own, off the recording. The round's play writes down a step that stops a case rather than
+// throwing, so each case keeps what it saw and the test checks it afterwards, and that the case ran to its end.
+describe.skipIf(recording())('beyond the recording', () => {
+  const until = async (ready: () => boolean) => {
+    for (let i = 0; i < 500 && !ready(); i++) await new Promise((r) => setTimeout(r, 10));
+  };
+  const PREVIEW = 'Preview — example only, not saved';
+  const shows = (text: string) => !!document.body.textContent?.includes(text);
+  const playOwn = async (c: RoundCase) => {
+    const lines = (await playRound(load, [c]))[c.name];
+    expect(lines.filter((line) => line.startsWith('the case stopped'))).toEqual([]);
+  };
+
+  it("a generator's preview is on the map on Generators only: leaving the page drops it", async () => {
+    const seen: Record<string, boolean> = {};
+    await playOwn({
+      name: 'a preview, and the page left',
+      url: '/host/generators',
+      before: open(() => context('Preview Cup')),
+      run: async ({ page }) => {
+        click(button('Sample round'));
+        await until(() => shows(PREVIEW));
+        page.flush();
+        seen.sampled = shows(PREVIEW);
+        page.go('/host/round');
+        seen.onTheRoundPage = shows(PREVIEW);
+        page.go('/host/generators');
+        seen.backOnGenerators = shows(PREVIEW);
+      },
+    });
+    expect(seen).toEqual({ sampled: true, onTheRoundPage: false, backOnGenerators: false });
+  }, 120_000);
+
+  it('a simulation plays itself: it starts playing from its first round, and moves on without a click', async () => {
+    const seen: Record<string, unknown> = {};
+    const titled = (title: string) => document.body.querySelector(`button[title="${title}"]`) as HTMLButtonElement | null;
+    await playOwn({
+      name: 'a simulation of three rounds',
+      url: '/host/generators',
+      before: open(() => context('Season Cup')),
+      run: async ({ page }) => {
+        const rounds = one('label[title="How many consecutive rounds to draw"] input') as HTMLInputElement;
+        rounds.value = '3';
+        fire(rounds, new Event('change', { bubbles: true }));
+        click(button('Simulate'));
+        await until(() => !!titled('First round'));
+        page.flush();
+        seen.atFirst = { playing: !!titled('Pause'), atTheFirstRound: titled('Previous round')?.disabled };
+        // Its timer is the page's own (0.8 s a round, under what the cases hold back): one round on.
+        await until(() => titled('Previous round')?.disabled === false);
+        seen.later = { playing: !!titled('Pause'), atTheFirstRound: titled('Previous round')?.disabled };
+        // A click on the button holds it there.
+        click(titled('Pause') as HTMLElement);
+        seen.paused = !!titled('Play the season');
+      },
+    });
+    expect(seen).toEqual({ atFirst: { playing: true, atTheFirstRound: true }, later: { playing: true, atTheFirstRound: false }, paused: true });
+  }, 120_000);
+
+  it("a draw that failed at its time isn't asked for again, and its contract isn't built again as the clock goes on", async () => {
+    const seen: Record<string, unknown> = {};
+    await playOwn({
+      name: 'a draw whose beacon cannot be reached',
+      url: '/host/round',
+      flags: { fairDraw: true },
+      before: committedAt('Stuck Cup', {}),
+      run: async ({ t, host, tab, page }) => {
+        const built = vi.spyOn(tab.fairdraw as unknown as { buildContract: (...a: unknown[]) => unknown }, 'buildContract');
+        const beacon = () => t.control.requests().filter((r) => r.route?.startsWith('drand '));
+        const tick = () => {
+          t.advance(1_000);
+          for (const timer of t.timers.filter((x) => x.kind === 'interval' && x.ms === 1000)) timer.run();
+          page.flush();
+        };
+        try {
+          t.control.fail('drand *', 'network');
+          const committed = host.fairDrawState().committed;
+          if (!committed) throw new Error('nothing committed');
+          // The draw time comes: the page's 1 Hz clock fires the draw, and no relay answers.
+          t.advance(roundToTime(committed.roundNumber, QUICKNET) * 1000 - Date.now() + 5_000);
+          tick();
+          await until(() => beacon().length > 0 && beacon().every((r) => r.outcome !== 'network') && !shows('Generating'));
+          for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 5));
+          page.flush();
+          seen.drawn = !!host.fairDrawState().result;
+          seen.asked = beacon().length > 0;
+          const asked = beacon().length;
+          const builds = built.mock.calls.length;
+          seen.builtForTheDraw = builds > 0;
+          // Ten more seconds on the page's clock.
+          for (let i = 0; i < 10; i++) {
+            tick();
+            await Promise.resolve();
+          }
+          for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 5));
+          seen.askedAgain = beacon().length - asked;
+          seen.builtAgain = built.mock.calls.length - builds;
+        } finally {
+          built.mockRestore();
+        }
+      },
+    });
+    expect(seen).toEqual({ drawn: false, asked: true, builtForTheDraw: true, askedAgain: 0, builtAgain: 0 });
+  }, 120_000);
 });

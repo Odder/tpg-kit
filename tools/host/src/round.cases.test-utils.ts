@@ -56,7 +56,7 @@ interface RoundSteps {
   step(label: string, act?: () => unknown): Promise<void>;
 }
 
-interface RoundCase {
+export interface RoundCase {
   name: string;
   url: string;
   bench?: Bench;
@@ -279,7 +279,7 @@ const LAND_FORMULA = {
  * A made-up competition: a new context's defaults, one point a round anywhere in the world, the land
  * formula, and `change` on top. Made during the case, so its ids are the case's.
  */
-function context(name: string, change: Partial<HostConfig> & Record<string, unknown> = {}): HostConfig {
+export function context(name: string, change: Partial<HostConfig> & Record<string, unknown> = {}): HostConfig {
   const base = defaultContext(name);
   const generation = { ...base.generation, area: 'world', targetCount: 1 } as HostConfig['generation'];
   return {
@@ -292,7 +292,7 @@ function context(name: string, change: Partial<HostConfig> & Record<string, unkn
 }
 
 /** Create the context and let the tab open it. */
-const open = (make: () => HostConfig) => async (host: HostStore, t: SiteSteps<RoundModules>) => {
+export const open = (make: () => HostConfig) => async (host: HostStore, t: SiteSteps<RoundModules>) => {
   await t.call('createContextFromConfig', () => host.createContextFromConfig(make()).name);
   await host.flushHost();
   await t.step('the context');
@@ -376,7 +376,7 @@ function generatingFrom(base: HostConfig, generation: Partial<HostConfig['genera
  * The round's Fair Draw on, at the draw time, committed to its contract: at the host's own algorithm, or
  * at `algo`. The commitment is the one the store keeps, its fingerprint the host's own contractHash.
  */
-const committedAt =
+export const committedAt =
   (name: string, generation: Partial<HostConfig['generation']>, algo?: string) => async (host: HostStore, t: SiteSteps<RoundModules>, tab: RoundModules) => {
     await open(() => generatingFrom(context(name), generation))(host, t);
     host.setFairDraw({ enabled: true, drawTimeUtc: DRAW_TIME, seed: `${name} — Round 1` });
