@@ -12,7 +12,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { goldenRecorder, recording, withoutMeta } from '../../../tooling/vitest/goldens.test-utils';
 import goldenFile from './__fixtures__/frame-goldens.json';
-import { expand, type FrameGoldens, type FrameModules, frameCases, playFrame } from './frame.cases.test-utils';
+import { button, click, expand, type FrameGoldens, type FrameModules, frameCases, one, playFrame, typeInto } from './frame.cases.test-utils';
 import { connectSite } from './site-cases.test-utils';
 
 // The mocks, declared again for every tab (load, after vi.resetModules): vitest keeps a mocked module
@@ -225,4 +225,81 @@ describe('the pages give the recorded lines', () => {
     const at = i === -1 && want.length !== got.length ? Math.min(want.length, got.length) : i;
     expect(at === -1 ? null : { line: at + 1, old: want[at], port: got[at], before: want.slice(Math.max(0, at - 3), at) }).toBeNull();
   });
+});
+
+describe.skipIf(recording())('beyond the recording', () => {
+  it('the wizard opened again after a run that was left starts clean: nothing of that run is in the next one', async () => {
+    const numbers = () => [...document.body.querySelectorAll('input[type="number"]')].map((e) => (e as HTMLInputElement).value);
+    const on = (label: string) => button(label).className.includes('bg-accent-blue');
+    /** One event, then a turn, as two clicks by hand are apart. */
+    const each = async (...acts: (() => void)[]) => {
+      for (const act of acts) {
+        act();
+        await Promise.resolve();
+      }
+    };
+    const next = () => click(button('Next →'));
+    let made: { name: string; format: unknown; roundDefaults: unknown } | undefined;
+    await playFrame(load, [
+      {
+        name: 'the wizard, left and opened again',
+        url: '/host/round',
+        run: async ({ step, host }) => {
+          // A run as far as the rhythm: a gauntlet that cuts 25%, distance only, three hours from 18:00.
+          await each(
+            () => click(button('Set up my TPG', { prefix: true })),
+            () => typeInto(one('input[placeholder="Euro TPG"]'), 'Left Cup'),
+            next,
+            () => click(button('Gauntlet', { prefix: true })),
+            () => typeInto(one('input[type="number"]'), '25'),
+            () => click(button('%')),
+            next,
+            next,
+            () => click(button('Distance only', { prefix: true })),
+            next,
+            () => typeInto(one('input[type="number"]'), '3'),
+            () => click(button('hours')),
+            () => typeInto(one('input[type="time"]'), '18:00'),
+          );
+          expect(numbers()).toEqual(['3']);
+          // Left: a click on its backdrop.
+          await step('left', () => click(one('[role="dialog"]').previousElementSibling as HTMLElement));
+          expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+
+          // Opened again: the first question, with no name.
+          await each(() => click(button('Set up my TPG', { prefix: true })));
+          expect((one('input[placeholder="Euro TPG"]') as HTMLInputElement).value).toBe('');
+          // A gauntlet again: the cut is the wizard's own, one player, not the 25% of the run that was left.
+          await each(
+            () => typeInto(one('input[placeholder="Euro TPG"]'), 'Clean Cup'),
+            next,
+            () => click(button('Gauntlet', { prefix: true })),
+          );
+          expect(numbers()).toEqual(['1']);
+          expect([on('players'), on('%')]).toEqual([true, false]);
+          // The scoring follows the format again (it stopped once the host had picked one), and the rhythm is the wizard's own.
+          await each(next, next);
+          expect(button('Golf', { prefix: true }).className).toContain('border-accent-blue');
+          await each(next);
+          expect(numbers()).toEqual(['2']);
+          expect([on('hours'), on('days')]).toEqual([false, true]);
+          expect((one('input[type="time"]') as HTMLInputElement).value).toBe('');
+          await each(next, next, next);
+          await step('created', () => click(button('Create & open Setup')));
+          const ctx = host.contexts().find((c) => c.name === 'Clean Cup');
+          made = ctx && {
+            name: ctx.name,
+            format: JSON.parse(JSON.stringify(ctx.format ?? null)),
+            roundDefaults: JSON.parse(JSON.stringify(ctx.roundDefaults ?? null)),
+          };
+        },
+      },
+    ]);
+    // What it made holds none of the run that was left: no start time, and the cut of one.
+    expect(made).toEqual({
+      name: 'Clean Cup',
+      format: { mode: 'gauntlet', eliminateMode: 'count', eliminateCount: 1, basis: 'round' },
+      roundDefaults: { durationHours: 48 },
+    });
+  }, 120_000);
 });
