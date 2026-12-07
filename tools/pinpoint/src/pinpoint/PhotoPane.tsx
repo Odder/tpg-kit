@@ -596,10 +596,10 @@ export function PhotoPane(props: PhotoPaneProps) {
                 On the leveled surface every position is mapped through H, so
                 the align lines stand vertical and the pins follow the photo. */}
             <div class="absolute inset-0 pointer-events-none overflow-hidden">
-              {/* Solution alignment lines: columns of constant bearing */}
-              <For each={props.alignLines}>
+              {/* Solution alignment lines: columns of constant bearing. Every solve makes them anew: a line is kept by its landmark. */}
+              <For each={props.alignLines} keyed={(line) => line.id}>
                 {(line) => (
-                  <Show when={toLocal(line.px, line.py)}>
+                  <Show when={toLocal(line().px, line().py)}>
                     {(p) => {
                       const v = () => view();
                       return (
@@ -607,7 +607,7 @@ export function PhotoPane(props: PhotoPaneProps) {
                           class="absolute w-px inset-y-0"
                           style={{
                             left: `${p().x * v().scale + v().tx}px`,
-                            background: `repeating-linear-gradient(to bottom, ${line.color} 0 7px, transparent 7px 12px)`,
+                            background: `repeating-linear-gradient(to bottom, ${line().color} 0 7px, transparent 7px 12px)`,
                             opacity: 0.75,
                           }}
                         />

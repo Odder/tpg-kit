@@ -53,6 +53,10 @@ end with the installed site's name (`installedSite().name`), "Cellery's TPG Tool
 - `pinpoint.site-name.test.tsx`: the saved session solved, then PNG, on a site with another name: the
   footer ends with that name; and the maths case's report, copied there, signs with it. The equivalence
   test's site is Cellery's by name.
+- `attribution.test.tsx`: the pins case with Solid's attribution engine on (the file switches it on
+  itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and no Solid
+  diagnostic. It looks at the photo's alignment lines too: every solve works them out anew, and a line
+  is kept by its landmark, so a fourth pin leaves the three lines the elements they were.
 
 `apps/cellery`'s `src/site.test.ts` checks the manifest against recorded lists: its routes and
 redirects, route names, nav, flags and Storage tab rules.
