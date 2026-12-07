@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, Show, type StoreSetter } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show, type StoreSetter } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { SmartInput, type SmartInputRow } from '@tpg-kit/ui';
 import { EntityCard } from './EntityCard';
@@ -98,26 +98,28 @@ export function DatasetsTeams(props: DatasetsTeamsProps) {
   // ================= smart input: paste team rows =================
 
   const [raw, setRaw] = createSignal('');
-  const [rowMatches, setRowMatches] = createSignal<MatchedTeamRow[]>([]);
-  const [matching, setMatching] = createSignal(false);
+  // The matching waits on a timer (a debounce) and a request, both outside Solid: an effect starts
+  // them, and only their answer is written. What shows meanwhile is read off the pasted text, in the
+  // flush it changes: the last matches stay listed while the next are worked out, none are once the
+  // field is empty, and the matching is on until the text asked about is the one answered. The
+  // question is a new object for every change of the text, so the same rows pasted again ask again.
+  const rowsQuery = createMemo(() => ({ text: raw() }));
+  const [rowMatches, setRowMatches] = createSignal<MatchedTeamRow[]>((last = []) => (!raw().trim() && last.length > 0 ? [] : last));
+  const [rowsMatched, setRowsMatched] = createSignal<unknown>(null);
+  const matching = () => !!raw().trim() && rowsMatched() !== rowsQuery();
   const [importing, setImporting] = createSignal(false);
   let matchTimer: ReturnType<typeof setTimeout> | undefined;
 
-  createEffect(raw, (text) => {
-    if (!text.trim()) {
-      setRowMatches([]);
-      return;
-    }
-    setMatching(true);
+  createEffect(rowsQuery, (query) => {
+    if (!query.text.trim()) return;
     matchTimer = setTimeout(async () => {
       try {
-        const matches = await matchTeamsToUsers(parseExcelTeams(text), userSource);
-        setRowMatches(matches);
+        setRowMatches(await matchTeamsToUsers(parseExcelTeams(query.text), userSource));
       } catch (e) {
         console.warn('[DatasetsTeams] team matching failed:', e);
         setRowMatches([]);
       } finally {
-        setMatching(false);
+        setRowsMatched(query);
       }
     }, 300);
     return () => clearTimeout(matchTimer);

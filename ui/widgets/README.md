@@ -662,7 +662,10 @@ packages' shared preset (`tooling/vitest/solid.ts`), as in `@tpg-kit/ui` (D44).
   focus on one, when the list is read again (a dataset is kept by its id); UserSearch keeps its rows
   when a query gives the same results again (a row is its place in the list). And at the two effects:
   DataSourcePicker takes each requested user once, and TargetCard tells the page once to forget a
-  cleared card's round, its bar already gone when it does.
+  cleared card's round, its bar already gone when it does. And the roster cards' matching: four lists
+  pasted one after another into DatasetsPlayers, and into DatasetsTeams (the engine speaks of state an
+  effect writes a flush late once it has seen it three times, and no case pastes that often): the
+  "matching" mark is read off the paste, not written by the effect that starts the matching.
 - **`fairdraw/ManualBeacon.test.tsx`** (D62): a one-round draw's paste of the right round is
   read, of another round refused with the round it needs (Verify stays off), and without a round tag
   (a bare signature or randomness, or a JSON block whose round isn't a number) read; in a draw of

@@ -25,6 +25,7 @@ import { setUiPlatform } from '@tpg-kit/ui';
 import { flush } from 'solid-js';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cases as cardCases } from './cards.cases.test-utils';
+import { cases as rosterCases } from './datasets.cases.test-utils';
 import { cases as sourceCases } from './datasources.cases.test-utils';
 import { $, $$, type Case, play } from './equiv.test-utils';
 import { DATA_URL, geodataFetch } from './geodata.test-utils';
@@ -35,6 +36,7 @@ import { cases as targetCases } from './targets.cases.test-utils';
 (await import('solid-js/attribution')).attribution.enable({ log: false, checks: false });
 const all = [
   ...cardCases((await import('./cards.kit.test-utils')).kit),
+  ...rosterCases((await import('./datasets.kit.test-utils')).kit),
   ...sourceCases((await import('./datasources.kit.test-utils')).kit),
   ...targetCases((await import('./targets.kit.test-utils')).kit),
 ];
@@ -153,6 +155,43 @@ describe('the lists, with Solid’s attribution on', () => {
     'PublishFromEditorPicker: the one arriving from the editor, first',
   ])('%s draws none', async (id) => {
     await play(the(id));
+    expect(diagnostics()).toEqual([]);
+  });
+});
+
+describe('the roster cards’ matching, with Solid’s attribution on', () => {
+  // Each of these cases pastes one list into the card's field and waits for its matches. Here their
+  // pastes are played one after another over the first one's card: the engine speaks of state an effect
+  // writes a flush late only once it has seen it three times.
+  const oneAfterAnother = (ids: string[]): Case => {
+    const [first, ...rest] = ids.map(the);
+    const [open, paste, wait] = first.steps ?? [];
+    return { ...first, steps: [open, paste, wait, ...rest.flatMap((c) => (c.steps ?? []).slice(1, 3))] };
+  };
+
+  it('DatasetsPlayers draws no Solid diagnostic when four lists of names are pasted one after another', async () => {
+    const run = await play(
+      oneAfterAnother([
+        'DatasetsPlayers paste: names, one unmatched; while matching, then added',
+        'DatasetsPlayers paste: no name matches',
+        'DatasetsPlayers paste: names over a roster, appended',
+        'DatasetsPlayers paste: five names all matched (an alias too), over a roster, replacing it',
+      ]),
+    );
+    expect(run.frames.filter((f) => f.step.startsWith('paste '))).toHaveLength(4);
+    expect(diagnostics()).toEqual([]);
+  });
+
+  it('DatasetsTeams draws none when four lists of rows are pasted one after another', async () => {
+    const run = await play(
+      oneAfterAnother([
+        'DatasetsTeams paste: two rows matched; while matching, then added',
+        'DatasetsTeams paste: over teams, appended',
+        'DatasetsTeams paste: four rows, one unmatched',
+        'DatasetsTeams paste: four rows, all matched',
+      ]),
+    );
+    expect(run.frames.filter((f) => f.step.startsWith('paste '))).toHaveLength(4);
     expect(diagnostics()).toEqual([]);
   });
 });

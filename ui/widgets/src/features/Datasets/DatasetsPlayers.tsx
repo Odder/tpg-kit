@@ -177,31 +177,30 @@ export function DatasetsPlayers(props: DatasetsPlayersProps) {
     return p.kind === 'names' ? p.lines : [];
   };
 
-  const [nameMatches, setNameMatches] = createSignal<MatchedPlayerRow[]>([]);
-  const [matching, setMatching] = createSignal(false);
+  // The matching waits on a timer (a debounce) and a request, both outside Solid: an effect starts
+  // them, and only their answer is written. What shows meanwhile is read off the pasted names, in the
+  // flush they change: the last matches stay listed while the next are worked out, none are once there
+  // are no names, and the matching is on until the names asked about are the ones answered. The
+  // question is the text with its lines, a new one for every change of the text.
+  const nameQuery = createMemo(() => ({ text: raw(), lines: nameLines() }));
+  const [nameMatches, setNameMatches] = createSignal<MatchedPlayerRow[]>((last = []) => (nameLines().length === 0 && last.length > 0 ? [] : last));
+  const [namesMatched, setNamesMatched] = createSignal<unknown>(null);
+  const matching = () => nameLines().length > 0 && namesMatched() !== nameQuery();
   let matchTimer: ReturnType<typeof setTimeout> | undefined;
-  createEffect(
-    () => ({ text: raw(), lines: nameLines() }),
-    ({ text, lines }) => {
-      if (lines.length === 0) {
+  createEffect(nameQuery, (query) => {
+    if (query.lines.length === 0) return;
+    matchTimer = setTimeout(async () => {
+      try {
+        setNameMatches(await matchPlayersToUsers(parseExcelPlayers(query.text), userSource));
+      } catch (e) {
+        console.warn('[DatasetsPlayers] name matching failed:', e);
         setNameMatches([]);
-        return;
+      } finally {
+        setNamesMatched(query);
       }
-      setMatching(true);
-      matchTimer = setTimeout(async () => {
-        try {
-          const matches = await matchPlayersToUsers(parseExcelPlayers(text), userSource);
-          setNameMatches(matches);
-        } catch (e) {
-          console.warn('[DatasetsPlayers] name matching failed:', e);
-          setNameMatches([]);
-        } finally {
-          setMatching(false);
-        }
-      }, 300);
-      return () => clearTimeout(matchTimer);
-    },
-  );
+    }, 300);
+    return () => clearTimeout(matchTimer);
+  });
 
   // Single-line query → live search across ALL dataset sources, at parity
   // with the DataSourcePicker omnibox: playerbase, community CSVs and your
