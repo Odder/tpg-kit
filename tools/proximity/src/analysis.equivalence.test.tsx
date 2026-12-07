@@ -17,212 +17,35 @@
 //
 // The radius client is the page's one (a module singleton), so the cases run here in the recording's
 // order, all of them, in one module graph.
-import { MapSettingsProvider } from '@tpg-kit/map';
-import { createMockMapSettings } from '@tpg-kit/map/mock';
-import { installedSite, installSite } from '@tpg-kit/shell';
-import { type Services, ServicesProvider } from '@tpg-kit/widgets';
-import { createMockServices } from '@tpg-kit/widgets/mock';
-import { useLocation, useNavigate } from '@solidjs/router';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { JSX } from '@solidjs/web';
-import { type Component, untrack } from 'solid-js';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { COLOR_TOKENS, channels, DEFAULT_THEME, THEMES } from '../../../packages/tokens/src/index';
+import { describe, expect, it, vi } from 'vitest';
 import { firstDifference, fromGoldens, type Goldens, type Run, expectSource, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
 import { RECORDED_VERSIONS_WITH_ROUTER, RECORDED_WITH_ROUTER } from '../../../tooling/vitest/goldens.test-utils';
-import { redirectHref } from '../../../ui/shell/src/redirect';
 import goldenFile from './__fixtures__/analysis-goldens.json';
-import * as setups from './analysis/setups';
 import { cases, type Kit, playCase } from './analysis.cases.test-utils';
+import { CHANNELS, HOME, kit, onTheTestSite, redirects } from './analysis.kit.test-utils';
 import { seen } from './analysis.probes.test-utils';
 import * as w from './analysis.world.test-utils';
-import * as kmlOverlay from './stores/kml-overlay';
 import * as polygonFilter from './stores/polygon-filter';
-import tools from './tool';
 
-vi.mock('@tpg-kit/map', async (original) => {
-  const p = await import('./analysis.probes.test-utils');
-  const { Map, MapDisplayOptions, LayerIcons, useMapContext, getKmlLayerOption, getPolygonFilterLayerOption } = p;
-  const {
-    MarkerLayer,
-    CircleLayer,
-    ArcLayer,
-    BatchedArcLayer,
-    BatchedCircleLayer,
-    BatchedMarkerLayer,
-    PinLayer,
-    VoronoiLayer,
-    PlayerVoronoiLayer,
-    ContourLayer,
-    RadiusLayer,
-    DistanceFieldLayer,
-    KmlOverlayLayer,
-  } = p;
-  return {
-    ...(await original<object>()),
-    Map,
-    MapDisplayOptions,
-    LayerIcons,
-    useMapContext,
-    getKmlLayerOption,
-    getPolygonFilterLayerOption,
-    MarkerLayer,
-    CircleLayer,
-    ArcLayer,
-    BatchedArcLayer,
-    BatchedCircleLayer,
-    BatchedMarkerLayer,
-    PinLayer,
-    VoronoiLayer,
-    PlayerVoronoiLayer,
-    ContourLayer,
-    RadiusLayer,
-    DistanceFieldLayer,
-    KmlOverlayLayer,
-  };
-});
-vi.mock('@tpg-kit/widgets', async (original) => {
-  const { TargetCard, DataSourcePicker, PolygonFilter } = await import('./analysis.probes.test-utils');
-  return { ...(await original<object>()), TargetCard, DataSourcePicker, PolygonFilter };
-});
-vi.mock('@tpg-kit/shell/settings', async () => {
-  const x = await import('./analysis.world.test-utils');
-  const {
-    settings,
-    setSettings,
-    computeBackend,
-    landOnlyDerived,
-    mapTheme,
-    defaultMapTheme,
-    distanceFormat,
-    formatDistance,
-    convertDistance,
-    kmFromDisplay,
-    getDistanceUnitLabel,
-  } = x;
-  return {
-    settings,
-    setSettings,
-    computeBackend,
-    landOnlyDerived,
-    mapTheme,
-    defaultMapTheme,
-    distanceFormat,
-    formatDistance,
-    convertDistance,
-    kmFromDisplay,
-    getDistanceUnitLabel,
-  };
-});
-vi.mock('@tpg-kit/shell/sources', async () => {
-  const { fetchPlayers, findPlayerByName, fetchPlayerData, fetchUserList, fetchUserPoints, loadEditorFilePoints } = await import('./analysis.world.test-utils');
-  return { fetchPlayers, findPlayerByName, fetchPlayerData, fetchUserList, fetchUserPoints, loadEditorFilePoints };
-});
-vi.mock('@tpg-kit/shell/auth', async (original) => ({ ...(await original<object>()), accessToken: (await import('./analysis.world.test-utils')).accessToken }));
-// The site's client, with the world's community CSVs and short links (siteApi()'s two the page reads).
-vi.mock('@tpg-kit/shell/api', async (original) => {
-  const real = await original<typeof import('@tpg-kit/shell/api')>();
-  const x = await import('./analysis.world.test-utils');
-  return {
-    ...real,
-    siteApi: () => {
-      const api = real.siteApi();
-      return { ...api, community: x.community, shortLinks: { ...api.shortLinks, shorten: x.shortenUrl } };
-    },
-  };
-});
-vi.mock('@tpg-kit/browser/datasets', async (original) => ({
-  ...(await original<object>()),
-  loadEditorFiles: (await import('./analysis.world.test-utils')).loadEditorFiles,
-}));
-vi.mock('@tpg-kit/import', async (original) => ({
-  ...(await original<object>()),
-  identifyLocationsBatch: (await import('./analysis.world.test-utils')).identifyLocationsBatch,
-}));
-// WASM isn't ready: the page's initWasm resolves false, as in the recording.
-vi.mock('@tpg-kit/geo-wasm', async (original) => ({
-  ...(await original<object>()),
-  initWasm: () => Promise.resolve(false),
-  isWasmReady: () => false,
-}));
-// maplibre-gl's protocol registry is the world's recording one (the rest of the library as it is).
-vi.mock('maplibre-gl', async (original) => {
-  const real = await original<object>();
-  const { protocolHost } = await import('./analysis.world.test-utils');
-  return { ...real, addProtocol: protocolHost.addProtocol, removeProtocol: protocolHost.removeProtocol };
-});
+// The stand-ins (analysis.mocks.test-utils.ts says what each is).
+vi.mock('@tpg-kit/map', (o) => import('./analysis.mocks.test-utils').then((m) => m.mocks['@tpg-kit/map'](o)));
+vi.mock('@tpg-kit/widgets', (o) => import('./analysis.mocks.test-utils').then((m) => m.mocks['@tpg-kit/widgets'](o)));
+vi.mock('@tpg-kit/shell/settings', (o) => import('./analysis.mocks.test-utils').then((m) => m.mocks['@tpg-kit/shell/settings'](o)));
+vi.mock('@tpg-kit/shell/sources', (o) => import('./analysis.mocks.test-utils').then((m) => m.mocks['@tpg-kit/shell/sources'](o)));
+vi.mock('@tpg-kit/shell/auth', (o) => import('./analysis.mocks.test-utils').then((m) => m.mocks['@tpg-kit/shell/auth'](o)));
+vi.mock('@tpg-kit/shell/api', (o) => import('./analysis.mocks.test-utils').then((m) => m.mocks['@tpg-kit/shell/api'](o)));
+vi.mock('@tpg-kit/browser/datasets', (o) => import('./analysis.mocks.test-utils').then((m) => m.mocks['@tpg-kit/browser/datasets'](o)));
+vi.mock('@tpg-kit/import', (o) => import('./analysis.mocks.test-utils').then((m) => m.mocks['@tpg-kit/import'](o)));
+vi.mock('@tpg-kit/geo-wasm', (o) => import('./analysis.mocks.test-utils').then((m) => m.mocks['@tpg-kit/geo-wasm'](o)));
+vi.mock('maplibre-gl', (o) => import('./analysis.mocks.test-utils').then((m) => m.mocks['maplibre-gl'](o)));
 
 const goldens = goldenFile as unknown as Goldens;
-/** The dark theme's channels: the widgets' colours that became token references (D38) resolve to the recorded literals. */
-const CHANNELS = Object.fromEntries(COLOR_TOKENS.map((t) => [t, channels(THEMES[DEFAULT_THEME][t])]));
 
-/** The test's Frame: the site's services with the world's settings, and the map's settings (the mock's). */
-function portFrame(): (props: { children: JSX.Element }) => JSX.Element {
-  const { services } = createMockServices();
-  const theirs: Services = {
-    ...services,
-    settings: {
-      ...services.settings,
-      mapTheme: w.mapTheme,
-      distanceFormat: w.distanceFormat,
-      formatDistance: w.formatDistance,
-      convertDistance: w.convertDistance,
-      kmFromDisplay: w.kmFromDisplay,
-      getDistanceUnitLabel: w.getDistanceUnitLabel,
-    },
-  };
-  const { settings } = createMockMapSettings();
-  return (props) => (
-    <ServicesProvider services={theirs}>
-      <MapSettingsProvider settings={settings}>{props.children}</MapSettingsProvider>
-    </ServicesProvider>
-  );
-}
+onTheTestSite();
 
-/** The shell's redirect (ShellApp.tsx's redirectTo, which isn't exported: the test below holds it to this). */
-function redirectTo(to: string): Component {
-  return () => {
-    const location = useLocation();
-    const navigate = useNavigate();
-    // Read once, never followed: the redirect leaves from where the visitor is as it's set up.
-    navigate(
-      untrack(() => redirectHref(to, location)),
-      { replace: true },
-    );
-    return null;
-  };
-}
-
-const [proximity] = tools;
-const HOME = '/analysis/proximity';
-
-beforeAll(() => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(() => Promise.resolve(new Response('', { status: 503 }))),
-  );
-  installSite({
-    name: "Cellery's TPG Tools",
-    description: 'For the Analysis tests.',
-    home: HOME,
-    nav: [{ id: 'analysis', label: 'Analysis', color: 'accent-blue', icon: 'M0 0', defaultPath: HOME }],
-    tools,
-    backend: { kind: 'worker', url: 'https://api.example.invalid', discordClientId: 'test-client-id' },
-  });
-});
-afterAll(() => {
-  vi.unstubAllGlobals();
-});
-
-const { default: Analysis } = await import('./Analysis');
-/** The site's home and the manifest's redirects to the page, as the shell routes them. */
-const redirects = (): Record<string, string> => ({
-  '/': installedSite().home,
-  ...Object.fromEntries(Object.entries(proximity.redirects ?? {}).filter(([, to]) => to === HOME)),
-});
-const kit = (): Kit => ({ Analysis, Frame: portFrame(), redirects: redirects(), redirectTo, stores: { polygonFilter, kmlOverlay, setups } });
 const all = cases({ redirects: {} } as unknown as Kit);
 const recorder = goldenRecorder(import.meta.url, './__fixtures__/analysis-goldens.json', {
   ids: all.map((c) => c.id),
@@ -284,7 +107,7 @@ describe.skipIf(recording())('what the page hands over and makes', () => {
 
   it("redirects as the shell does: ShellApp's redirectTo, the site's home at /, the manifest's three to the page", () => {
     const shell = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../ui/shell/src/ShellApp.tsx'), 'utf8');
-    const mine = readFileSync(fileURLToPath(import.meta.url), 'utf8');
+    const mine = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'analysis.kit.test-utils.tsx'), 'utf8');
     const body = (source: string) => /function redirectTo\(to: string\): Component \{\n[\s\S]*?\n\}\n/.exec(source)?.[0];
     expect(body(shell)).toBeDefined();
     expect(body(mine)).toBe(body(shell));
