@@ -64,25 +64,30 @@ function redirectTo(to: string): Component {
 const [proximity] = tools;
 export const HOME = '/analysis/proximity';
 
-/** The test site, installed before the file's tests: Cellery's home, the tool, the Worker backend; no network. */
+/** Installs the test site: Cellery's home, the tool, the Worker backend; no network. What it returns puts the network back. */
+export function installTestSite(): () => void {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response('', { status: 503 }))),
+  );
+  installSite({
+    name: "Cellery's TPG Tools",
+    description: 'For the Analysis tests.',
+    home: HOME,
+    nav: [{ id: 'analysis', label: 'Analysis', color: 'accent-blue', icon: 'M0 0', defaultPath: HOME }],
+    tools,
+    backend: { kind: 'worker', url: 'https://api.example.invalid', discordClientId: 'test-client-id' },
+  });
+  return () => vi.unstubAllGlobals();
+}
+
+/** The test site, installed before the file's tests. */
 export function onTheTestSite(): void {
+  let undo = () => {};
   beforeAll(() => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(new Response('', { status: 503 }))),
-    );
-    installSite({
-      name: "Cellery's TPG Tools",
-      description: 'For the Analysis tests.',
-      home: HOME,
-      nav: [{ id: 'analysis', label: 'Analysis', color: 'accent-blue', icon: 'M0 0', defaultPath: HOME }],
-      tools,
-      backend: { kind: 'worker', url: 'https://api.example.invalid', discordClientId: 'test-client-id' },
-    });
+    undo = installTestSite();
   });
-  afterAll(() => {
-    vi.unstubAllGlobals();
-  });
+  afterAll(() => undo());
 }
 
 /** The site's home and the manifest's redirects to the page, as the shell routes them. */

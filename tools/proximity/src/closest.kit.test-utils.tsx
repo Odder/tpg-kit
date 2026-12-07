@@ -47,23 +47,28 @@ function portFrame(): (props: { children: JSX.Element }) => JSX.Element {
 /** The kit: one Frame for the file's cases, and the page's stores. */
 export const kit: Kit = { Closest, Frame: portFrame(), stores: { closest, targets, polygonFilter, kmlOverlay } };
 
-/** The test site, installed before the file's tests: Cellery's name, the tool, the Worker backend; no network. */
+/** Installs the test site: Cellery's name, the tool, the Worker backend; no network. What it returns puts the network back. */
+export function installTestSite(): () => void {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response('', { status: 503 }))),
+  );
+  installSite({
+    name: "Cellery's TPG Tools",
+    description: 'For the classic Closest tests.',
+    home: '/analysis/proximity',
+    nav: [{ id: 'analysis', label: 'Analysis', color: 'accent-blue', icon: 'M0 0', defaultPath: '/analysis/proximity' }],
+    tools,
+    backend: { kind: 'worker', url: 'https://api.example.invalid', discordClientId: 'test-client-id' },
+  });
+  return () => vi.unstubAllGlobals();
+}
+
+/** The test site, installed before the file's tests. */
 export function onTheTestSite(): void {
+  let undo = () => {};
   beforeAll(() => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(new Response('', { status: 503 }))),
-    );
-    installSite({
-      name: "Cellery's TPG Tools",
-      description: 'For the classic Closest tests.',
-      home: '/analysis/proximity',
-      nav: [{ id: 'analysis', label: 'Analysis', color: 'accent-blue', icon: 'M0 0', defaultPath: '/analysis/proximity' }],
-      tools,
-      backend: { kind: 'worker', url: 'https://api.example.invalid', discordClientId: 'test-client-id' },
-    });
+    undo = installTestSite();
   });
-  afterAll(() => {
-    vi.unstubAllGlobals();
-  });
+  afterAll(() => undo());
 }

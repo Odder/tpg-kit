@@ -218,7 +218,13 @@ export function install(setup: w.Setup, caseLog: (line: string) => void): { rest
     restores.push(() => (had ? Object.defineProperty(obj, key, had) : delete obj[key]));
   };
   clock = 1000;
-  replace(performance, 'now', () => (clock += 0.25));
+  // The clock is the page's: a step for each of its reads. Solid's attribution engine, when a run has
+  // it on, keeps its own time with the same function (from @solidjs/signals, and from @solidjs/web as
+  // it reports an event to the engine). Those reads get the time without a step, so the page reads
+  // the same times, and the recording holds, with the engine on or off. Who asks is the stack's third
+  // line: the error's name, this function, then the caller.
+  const solidAsks = (stack: string | undefined) => /@solidjs[\\/+](signals|web)[\\/@]/.test(stack?.split('\n')[2] ?? '');
+  replace(performance, 'now', () => (solidAsks(new Error().stack) ? clock : (clock += 0.25)));
   intervals.clear();
   replace(globalThis, 'setInterval', (fn: () => void) => {
     const id = { interval: true };

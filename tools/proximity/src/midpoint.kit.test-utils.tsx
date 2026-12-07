@@ -38,34 +38,38 @@ export const kit: Kit = {
   },
 };
 
-/** The test site, installed before the file's tests (the locale pinned, as the recording's was), and the Frame's services. */
+/** Installs the test site (the locale pinned, as the recording's was) and the Frame's services. What it returns unpins the locale. */
+export function installTestSite(): () => void {
+  const unpin = w.pinLocale();
+  installSite({
+    name: "Cellery's TPG Tools",
+    description: 'For the Midpoint tests.',
+    home: '/midpoint/single',
+    nav: [{ id: 'analysis', label: 'Analysis', color: 'accent-blue', icon: 'M0 0', defaultPath: '/analysis/proximity' }],
+    tools,
+    backend: { kind: 'worker', url: 'https://api.example.invalid', discordClientId: 'test-client-id' },
+    platform: { dataUrl: w.SITE_DATA },
+  });
+  const { services } = createMockServices();
+  const theirs = {
+    ...services,
+    settings: {
+      ...services.settings,
+      formatDistance: w.formatDistance,
+      convertDistance: w.convertDistance,
+      kmFromDisplay: w.kmFromDisplay,
+      getDistanceUnitLabel: w.getDistanceUnitLabel,
+    },
+  };
+  ServicesFrame = (p) => <ServicesProvider services={theirs}>{p.children}</ServicesProvider>;
+  return unpin;
+}
+
+/** The test site, installed before the file's tests. */
 export function onTheTestSite(): void {
-  let undo: (() => void)[] = [];
+  let undo = () => {};
   beforeAll(() => {
-    undo = [w.pinLocale()];
-    installSite({
-      name: "Cellery's TPG Tools",
-      description: 'For the Midpoint tests.',
-      home: '/midpoint/single',
-      nav: [{ id: 'analysis', label: 'Analysis', color: 'accent-blue', icon: 'M0 0', defaultPath: '/analysis/proximity' }],
-      tools,
-      backend: { kind: 'worker', url: 'https://api.example.invalid', discordClientId: 'test-client-id' },
-      platform: { dataUrl: w.SITE_DATA },
-    });
-    const { services } = createMockServices();
-    const theirs = {
-      ...services,
-      settings: {
-        ...services.settings,
-        formatDistance: w.formatDistance,
-        convertDistance: w.convertDistance,
-        kmFromDisplay: w.kmFromDisplay,
-        getDistanceUnitLabel: w.getDistanceUnitLabel,
-      },
-    };
-    ServicesFrame = (p) => <ServicesProvider services={theirs}>{p.children}</ServicesProvider>;
+    undo = installTestSite();
   });
-  afterAll(() => {
-    for (const u of undo) u();
-  });
+  afterAll(() => undo());
 }
