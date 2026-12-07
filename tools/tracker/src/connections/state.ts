@@ -97,42 +97,44 @@ export function createConnections(open: Opening = {}) {
     const b = built();
     return b && b.people === people() ? b.graph : null;
   });
-  const [building, setBuilding] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
 
   // The engine is handed the people when they change, then links them for the radius. One effect
-  // for both, so the people are on their way before a build waits for them.
+  // for both, so the people are on their way before a build waits for them. The effect only starts
+  // the build and writes its answer. "linking…" is read off the two: on from the flush a question
+  // is asked (these people, this radius) until that question is the one answered, with a graph or
+  // with a failure; off with nobody to link.
+  const asked = createMemo(() => {
+    const p = people();
+    return p ? { people: p, within: within() } : null;
+  });
+  const [answered, setAnswered] = createSignal<unknown>(null);
+  const building = () => asked() !== null && answered() !== asked();
   let loaded: Promise<unknown> | null = null;
   let buildSeq = 0;
-  createEffect(
-    () => [people(), within()] as const,
-    ([p, m], before) => {
-      if (!p) {
-        // Nobody to link: a build that was waiting for the slider to settle is dropped with its timer.
-        setBuilding(false);
-        return;
+  createEffect(asked, (q, before) => {
+    // Nobody to link: a build that was waiting for the slider to settle is dropped with its timer.
+    if (!q) return;
+    const { people: p, within: m } = q;
+    if (before?.people !== p) loaded = loadPeople(p.latlng, p.ownerStart);
+    const seq = ++buildSeq;
+    // Dragging the slider fires a stream of values; build the one it settles on.
+    const timer = setTimeout(async () => {
+      try {
+        await loaded;
+        const g = await buildGraphAsync(m);
+        if (seq !== buildSeq) return;
+        builtFor = p;
+        setBuilt({ graph: g, people: p });
+        setError(null);
+      } catch (err) {
+        if (seq === buildSeq) setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (seq === buildSeq) setAnswered(q);
       }
-      if (before?.[0] !== p) loaded = loadPeople(p.latlng, p.ownerStart);
-      const seq = ++buildSeq;
-      setBuilding(true);
-      // Dragging the slider fires a stream of values; build the one it settles on.
-      const timer = setTimeout(async () => {
-        try {
-          await loaded;
-          const g = await buildGraphAsync(m);
-          if (seq !== buildSeq) return;
-          builtFor = p;
-          setBuilt({ graph: g, people: p });
-          setError(null);
-        } catch (err) {
-          if (seq === buildSeq) setError(err instanceof Error ? err.message : String(err));
-        } finally {
-          if (seq === buildSeq) setBuilding(false);
-        }
-      }, builtFor === p ? 140 : 0);
-      return () => clearTimeout(timer);
-    },
-  );
+    }, builtFor === p ? 140 : 0);
+    return () => clearTimeout(timer);
+  });
 
   /** The adjacency as the analysis functions take it. */
   const g = createMemo<Graph | null>(() => {
