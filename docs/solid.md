@@ -157,7 +157,9 @@ const board = createMemo(() => client.board(props.id));
 - **A write made in the same tick as a change that sends an on-screen async memo to ask again is held until the answer
   lands**, whatever it writes: the page shows the tick's writes and the new answer together. So a handler that
   finishes something and reloads a list (`setBusy(false); setNotice('Saved'); refresh(list)`) leaves its button busy
-  and its notice unseen until the list answers, and for good if it never does. What must show now is written from
+  and its notice unseen until the list answers, and for good if it never does. While something is held, a later tick
+  that writes it again is held too, with everything else written in that tick: a second row's busy mark and its error
+  wait for the first row's list. What must show now is written from
   `onFlush(() => …)`, which runs right after the pending flush and waits for nothing; a request that should never hold
   anything is a `createDeferred`. (On a deferred request `affects(x); refresh(x)` doesn't read as
   pending: a "Try again" that should show the loading line bumps a signal the request reads, as
@@ -172,6 +174,8 @@ const board = createMemo(() => client.board(props.id));
   memo simply waits, so one that should say something meanwhile reads a deferred view too.
 - Several requests that fill one piece of screen sit under one boundary. There are no `.loading` flags to combine.
   [tools/games](../tools/games) has every shape on its pages.
+- `<Loading on={…}>` only matters for a change within one route (another id in the same page's address). A change
+  of route makes the page anew, with a new boundary.
 - A request that may fail and has no `<Errored>` above it catches its own failure (`.then(ok, failed)`) and answers
   with a value that says so. Left to throw, it would stop Solid.
 - Read async values in JSX or a memo. A read of a pending one in a component's body or in `apply` throws.
