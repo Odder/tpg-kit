@@ -464,15 +464,16 @@ function FinePrint(props: { snapshot: LeaderboardSnapshot; rules: SnapshotScorin
     <section class="lb-panel lb-sc-fineprint">
       <SectionLabel>The fine print</SectionLabel>
       <div class="lb-sc-fine">
-        <For each={items()}>
+        {/* The items are worked out anew for every version of the rules: an item is kept by its key, as its open state is. */}
+        <For each={items()} keyed={it => it.key}>
           {it => (
-            <div class={['lb-sc-fine-item', { 'lb-sc-fine-open': open().has(it.key) }]}>
-              <button class="lb-sc-fine-row" aria-expanded={open().has(it.key) ? 'true' : 'false'} onClick={() => toggle(it.key)}>
-                <span>{it.short}</span>
-                <svg class={['lb-caret', { 'lb-caret-open': open().has(it.key) }]} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            <div class={['lb-sc-fine-item', { 'lb-sc-fine-open': open().has(it().key) }]}>
+              <button class="lb-sc-fine-row" aria-expanded={open().has(it().key) ? 'true' : 'false'} onClick={() => toggle(it().key)}>
+                <span>{it().short}</span>
+                <svg class={['lb-caret', { 'lb-caret-open': open().has(it().key) }]} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </button>
-              <Show when={open().has(it.key)}>
-                <p class="lb-sc-fine-text">{it.text}</p>
+              <Show when={open().has(it().key)}>
+                <p class="lb-sc-fine-text">{it().text}</p>
               </Show>
             </div>
           )}

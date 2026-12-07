@@ -161,15 +161,16 @@ export function PlayersTab(props: { snapshot: LeaderboardSnapshot; field: Access
               <div class="lb-panel p-4">
                 <SectionLabel class="mb-2.5">Round history <span class="lb-label-soft lb-map-jump">· tap to view on map</span></SectionLabel>
                 <div class="space-y-0.5">
-                  <For each={history()}>
+                  {/* The lines are worked out anew for every snapshot and every player: a row is kept by its round. */}
+                  <For each={history()} keyed={h => h.index}>
                     {h => (
-                      <button class="lb-roundrow w-full flex items-center gap-2.5 text-sm py-1.5 px-1.5 -mx-0.5 rounded-lg text-left" onClick={() => props.onRoundClick(h.index)}>
-                        <span class="lb-rank lb-rank-sm">{h.index}</span>
-                        <span class="flex-1 truncate text-text-secondary">{h.name}</span>
-                        <span class="text-[11px] text-text-muted">#{h.rank}/{h.fieldSize}</span>
-                        <Show when={is5K(h.distanceKm, props.snapshot.fiveKMeters)}><FiveKBadge /></Show>
-                        <span class="text-text-muted tabular-nums text-xs w-24 text-right inline-flex items-center justify-end gap-1"><UnverifiedMark row={h} /><ScoreAsMark row={h} />{fmtDist(h.distanceKm)}</span>
-                        <Show when={!isGauntlet(props.snapshot) && !h.distanceOnly}><PointChip value={h.points} breakdown={breakdownFor(props.snapshot, h.index, selected(), BOARD_SCORING)} /></Show>
+                      <button class="lb-roundrow w-full flex items-center gap-2.5 text-sm py-1.5 px-1.5 -mx-0.5 rounded-lg text-left" onClick={() => props.onRoundClick(h().index)}>
+                        <span class="lb-rank lb-rank-sm">{h().index}</span>
+                        <span class="flex-1 truncate text-text-secondary">{h().name}</span>
+                        <span class="text-[11px] text-text-muted">#{h().rank}/{h().fieldSize}</span>
+                        <Show when={is5K(h().distanceKm, props.snapshot.fiveKMeters)}><FiveKBadge /></Show>
+                        <span class="text-text-muted tabular-nums text-xs w-24 text-right inline-flex items-center justify-end gap-1"><UnverifiedMark row={h()} /><ScoreAsMark row={h()} />{fmtDist(h().distanceKm)}</span>
+                        <Show when={!isGauntlet(props.snapshot) && !h().distanceOnly}><PointChip value={h().points} breakdown={breakdownFor(props.snapshot, h().index, selected(), BOARD_SCORING)} /></Show>
                         <svg class="w-3.5 h-3.5 text-text-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
                       </button>
                     )}

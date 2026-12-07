@@ -129,19 +129,20 @@ export function HeadToHeadTab(props: { snapshot: LeaderboardSnapshot; field: Acc
                 </span>
               </span>
             </div>
-            {/* One chip per shared round, colored by who took it */}
+            {/* One chip per shared round, colored by who took it. The record is worked out anew for every
+                snapshot and every pair: a chip is kept by its round. */}
             <div class="flex flex-wrap gap-1.5">
-              <For each={record().rounds}>
+              <For each={record().rounds} keyed={(rr) => rr.index}>
                 {(rr) => (
                   <span
                     class="lb-h2h-round"
                     style={{
-                      'border-color': rr.winner === 'tie' ? COLOR_DRAW : rr.winner === 'a' ? colorA() : colorB(),
-                      color: rr.winner === 'tie' ? COLOR_DRAW : rr.winner === 'a' ? colorA() : colorB(),
+                      'border-color': rr().winner === 'tie' ? COLOR_DRAW : rr().winner === 'a' ? colorA() : colorB(),
+                      color: rr().winner === 'tie' ? COLOR_DRAW : rr().winner === 'a' ? colorA() : colorB(),
                     }}
-                    title={rr.label}
+                    title={rr().label}
                   >
-                    R{rr.index}
+                    R{rr().index}
                   </span>
                 )}
               </For>

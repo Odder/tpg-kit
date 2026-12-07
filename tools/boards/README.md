@@ -147,6 +147,13 @@ strength runs. The field strength's last run is kept per board in IndexedDB by
   can't be read and one that takes the open tab away, and a board that stops being live. It holds the Rules tab's renderer and the 5K
   tracker's place lookup itself: the line or the list without places, then the answer, and a failure
   of each (a warning, and the page stays).
+- **Solid's attribution engine.** `attribution.test.tsx` plays, with the engine on (it switches it on
+  itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), the three
+  cases that drew a diagnostic, and none may draw one. It also looks at the rows themselves, on three
+  lists whose objects are worked out anew for every snapshot or pick: a player's round history keeps
+  its rows when another player is picked, head to head's chips stay when another pair is, and the
+  Scoring tab's fine print keeps its items, open as they were and the focus on one, when another
+  version of the rules is shown.
 - `board.links.test.tsx` plays the draw links on a site without the verifier, and a demo slug off a
   dev build. `scoring-options.test.ts` checks `BOARD_SCORING`. `scoring-tab.geocoder.test.tsx` sets
   the geocoder's readiness, which the cases never load: the sandbox scores again once it's ready.
