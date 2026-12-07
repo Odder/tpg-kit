@@ -49,6 +49,17 @@ slot (below).
   platform and mount: the cloud backup card ("Loading backups…", after "Back up now" and after a delete
   with the list still out, a list that never answers, the list that couldn't be loaded and "Try again"),
   the onboarding's backups, Setup's TPG bot card and the Generators page's countries.
+- `diagnostics.test.tsx`: the pages draw no Solid diagnostic and no error. The other suites can't say, for
+  two reasons. Their flags and settings are plain stand-ins, so a read of one where nothing tracks it (a
+  component's body, an effect's second half) touches no signal. And Solid's attribution engine, which
+  finds a list that builds its rows again for the same records, an effect that writes what it reads and
+  state relayed through an effect, is switched on by the dev server in a browser and never under vitest.
+  So here the pages run over the shell's own flags, settings and platform (`startFlags`, `startSettings`,
+  `installPlatform`), with the engine on as the dev server has it, on the frame cases' mount: Setup with
+  `botHook` on and a game linked, Submissions on the bot's posts, Review asked for twice and stepped
+  through, the Contexts page and the context menu while contexts change under them, then every page.
+  The Round page and the map beside the pages are placeholders here, so for those a browser run is the
+  witness.
 - `frame.storage.test.ts`: the frame's and these pages' keys (`tpg_sidebar_host`, the cards'
   `tpg_collapse_host_*`), each under the same Storage tab rule on the recorded list and the site's.
 - `stores/scoring-options.test.ts` also checks the frame's leaderboard passes `HOST_SCORING`.
