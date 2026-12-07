@@ -223,6 +223,9 @@ function AnalysisSetup(props: { setupId: string }) {
     rosterKvKey(SETUP_ID),
     SETUP_ID === DEFAULT_SETUP_ID ? LEGACY_ROSTER_KEY : undefined
   );
+  // The page has opened: what was stored shows, and an inbound link has put its targets in. The
+  // newest-round check (below, beside applyRoundPayload) waits for this.
+  const [opened, setOpened] = createSignal(false);
   onSettled(() => {
     store.loadTargets();
     store.loadTargetModeSettings();
@@ -240,18 +243,22 @@ function AnalysisSetup(props: { setupId: string }) {
     // reload doesn't re-apply it. Via the ROUTER's location: on an in-app
     // navigation the browser URL only updates after this mount.
     const search = location.search;
-    if (!search) return;
-    navigate(location.pathname, { replace: true });
-    const s = new URLSearchParams(search).get('s');
-    if (s) {
-      const state = decodeLabState(s);
-      if (state) setPendingShare({ state, from: 'share' });
-      return;
+    let link: LinkImport | null = null;
+    if (search) {
+      navigate(location.pathname, { replace: true });
+      const s = new URLSearchParams(search).get('s');
+      if (s) {
+        const state = decodeLabState(s);
+        if (state) setPendingShare({ state, from: 'share' });
+      } else link = readLinkImport(search);
     }
-    const link = readLinkImport(search);
     // A link reads the setup it lands in (its undo keeps the targets as they were), and the targets
-    // loaded above show at Solid's next flush: the microtask runs after it.
-    if (link) queueMicrotask(() => void receiveLink(link));
+    // loaded above show at Solid's next flush: the microtask runs after it. The page has opened once
+    // the link has had its say, so what waits for `opened` sees the targets the link left.
+    queueMicrotask(() => {
+      if (link) void receiveLink(link);
+      setOpened(true);
+    });
   });
 
   /** A setup waiting on "open as new / replace this one". */
@@ -1935,15 +1942,31 @@ function AnalysisSetup(props: { setupId: string }) {
   // round) opens on the game's NEWEST round, not the one last looked at a week
   // ago. Runs on every open: switching setups remounts this page. Targets
   // edited since the import stay as they are.
-  onSettled(() => {
-    const prov = store.provenance();
-    if (!prov) return;
-    void newerFollowedRound(prov, () => sigOfEntries(store.targets), siteApi())
-      .then(payload => {
-        if (payload) applyRoundPayload(payload, isClosest());
-      })
-      .catch(e => console.warn('[analysis] newest-round check failed (targets kept):', e));
-  });
+  //
+  // Once per open, with the round and the targets the open left: the stored ones, which show a
+  // flush after they're read (so the compute waits for `opened` and reads them where they arrive), or
+  // none where a link put its own targets in. The latch is a plain variable: the round this check
+  // puts in is not a reason to check again.
+  let newestChecked = false;
+  createEffect(
+    () => (opened() && !newestChecked ? { prov: store.provenance(), sig: sigOfEntries(store.targets) } : null),
+    open => {
+      if (!open || newestChecked) return;
+      newestChecked = true;
+      const { prov, sig } = open;
+      if (!prov) return;
+      // The check compares the targets' signature twice: as it starts, inside this call (the one in
+      // hand: a store isn't read from an effect's second half), and again once the game has answered.
+      let starting = true;
+      const check = newerFollowedRound(prov, () => (starting ? sig : sigOfEntries(store.targets)), siteApi());
+      starting = false;
+      void check
+        .then(payload => {
+          if (payload) applyRoundPayload(payload, isClosest());
+        })
+        .catch(e => console.warn('[analysis] newest-round check failed (targets kept):', e));
+    }
+  );
 
   function applyShared(state: LabShareState) {
     keepSetupOpen();

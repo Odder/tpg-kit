@@ -162,7 +162,8 @@ interface CaseOpts {
   quietOpen?: boolean;
 }
 
-function pageCase(k: Kit, id: string, url: string, steps: Step[], opts: CaseOpts = {}): Case {
+/** The page at `url`, opened, then the steps: what every case here is, and what a test of its own plays. */
+export function pageCase(k: Kit, id: string, url: string, steps: Step[], opts: CaseOpts = {}): Case {
   return {
     id,
     seed: opts.seed,
@@ -257,7 +258,8 @@ const ROUND_LINK = encodeURLState({
   layers: { voronoi: true },
   filter: { mode: 'o', mid: AREA_MID },
 });
-const TARGET_LINK = encodeURLState({ targets: { type: 'c', entries: [[41.9028, 12.4964, 300]] }, scoring: 'midpoint' });
+/** A classic link with a target and nothing else: a circle around the second target, scored as Midpoint. */
+export const TARGET_LINK = encodeURLState({ targets: { type: 'c', entries: [[41.9028, 12.4964, 300]] }, scoring: 'midpoint' });
 const MISSING_LINK = encodeURLState({ playerNames: ['player-y'], targets: { type: 'p', entries: [[48.8566, 2.3522]] } });
 
 /** A Discord thread: two players' submissions, one posting twice (the last one counts). */
