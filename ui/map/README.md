@@ -124,7 +124,7 @@ control.setUnit('km'); control.setMapTheme({ colorA: '#101010' }); control.maps(
 | `MapProvider`, `useMapContext()` | the map instance and whether its style is ready (`{ map, isReady }`), for every layer. `useMapContext()` throws outside a provider |
 | `ContextMenu` | `<Map>`'s menu for a place, a point, a midpoint, a reflection, an editor point, a Voronoi cell or a page's own clickable: its header (the place's label, coordinates, the closest target, metadata and rounds), copying coordinates, a Google Maps URL or the TPG string, and the page's actions |
 | `InfoPopup` | a fixed popup for a point, a midpoint, a reflection or a target |
-| `MapDisplayOptions`, `LayerIcons` | the Layers panel: layers with sub-settings and members, settings, and a slot of the page's own |
+| `MapDisplayOptions`, `LayerIcons` | the Layers panel: layers with sub-settings and members, settings, and a slot of the page's own. A layer, a member and a setting are kept by their `id` (one each within its list), a sub-setting and a select's option by their place: a page can write its lists anew at every change and the rows stay |
 | `getKmlLayerOption(kml)`, `getPolygonFilterLayerOption(filter)` | the Geo Overlay and Polygon Filter entries for the Layers panel, over the state they're given |
 | `MapTools` (inside `<Map>`) | measuring, radius circles and the lasso |
 | `RoundsByServer` | a point's rounds, grouped per server |
@@ -264,6 +264,13 @@ the Marker.
   step, the frame's map events (`emit`) and the frame cases' clicks, keys and typing flush once
   the event has run, as each is a task of its own in a browser; prop changes (`set`) made in one
   step land together unless the step flushes between them, and the steps that do say why.
+- **`attribution.test.tsx`**: the frame's desktop cases with Solid's attribution engine on (the file
+  switches it on itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)),
+  and none may draw a Solid diagnostic: the context menu's extra lines are kept by their place, and its
+  place lookups are made with the open menu and go with it. It looks at `MapDisplayOptions`' rows too,
+  handed its layers and settings as a new list at every change, as a page may write them: a layer, a
+  member and a setting are kept by their id, a sub-setting and a select's option by their place, so the
+  rows stay the elements they were, the focus where it was and a number being typed still in its box.
 - **`load.test.tsx`**: what `<Map>` does when its map loads, in order: the camera props, the layers,
   then a shared link's view.
 - **`stacking.test.tsx`**: the layers under a `<Map>` stack as they're written (plain ones, under a
