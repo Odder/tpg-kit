@@ -241,7 +241,7 @@ stores nothing reads back what it wrote:
 - a change made from the value before it (a flag's override, the map theme, a tracker selection, an
   alias group) is made in the setter's own updater, which has every write so far, so two changes in one
   tick both count. `setSettings` takes a function for the same reason;
-- what a store's own functions ask about themselves is kept plainly beside the signal (`src/cell.ts`:
+- what a store's own functions ask about themselves is kept plainly beside the signal (`@tpg-kit/solid`'s `cell`:
   the signal for what renders it, the same value for the store): the session's state and servers
   (`ensureGuilds`, the refresh), the tracker's sheet, rows and games (`loadFacets`, `startImport`), and
   whether a load or an import is running. Those functions are called from effects and straight after

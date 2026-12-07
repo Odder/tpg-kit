@@ -36,7 +36,7 @@ the two pickers `@tpg-kit/widgets`:
 - **The tab's title** takes the site's name, as `@tpg-kit/solid`'s `usePageTitle` asks.
 - **The views read signals, the actions plain values.** `csv-editor/editor.ts` holds the open dataset
   and saves it; what its actions ask about (the open dataset, the index, the selection) is kept as a
-  cell (`src/cell.ts`: a signal and the value as it is now), since Solid shows a write at its next
+  cell (`@tpg-kit/solid`'s: a signal and the value as it is now), since Solid shows a write at its next
   flush ([docs/solid.md](../../docs/solid.md#a-write-shows-at-the-next-flush)). A dataset is saved
   only by an edit to it: nothing is written as the editor opens.
 

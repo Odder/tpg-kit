@@ -33,7 +33,7 @@ import { ShareLinkButton } from '@tpg-kit/widgets';
 import { parseCSV } from '@tpg-kit/import';
 import type { Point } from '@tpg-kit/geo';
 import { useNavigate, useSearchParams } from '@solidjs/router';
-import { cell } from './cell';
+import { cell } from '@tpg-kit/solid';
 import { handToEditor } from './handoff';
 import { refreshSavedFromSheet } from '@tpg-kit/browser/datasets';
 import { pointsToPublishCsv } from '@tpg-kit/import';
@@ -116,7 +116,7 @@ export function MyCsv() {
   const [isPickingSource, setIsPickingSource] = createSignal(false);
   const [uploadStatus, setUploadStatus] = createSignal<'idle' | 'working' | 'error'>('idle');
   const [statusMessage, setStatusMessage] = createSignal<string | null>(null);
-  // The live link, the sync's state and the sheet's "reading" mark are cells (./cell.ts): the page
+  // The live link, the sync's state and the sheet's "reading" mark are cells (@tpg-kit/solid's): the page
   // shows them, and the sync's own steps ask how they are now, a line after writing them.
   const [editorLink, setEditorLink, linkNow] = cell<EditorLink | null>(loadLink());
   const [syncState, setSyncState, syncNow] = cell<SyncState>(INITIAL_SYNC_STATE);

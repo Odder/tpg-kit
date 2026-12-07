@@ -32,7 +32,7 @@
 // Discord's side of it is the mock's (./mock-discord.ts).
 
 import { flush } from 'solid-js';
-import { cell } from '../cell';
+import { cell } from '@tpg-kit/solid';
 import { createServerRegistry, type DiscordGuild, type TpgServer } from '@tpg-kit/base';
 import type { ApiClient, CommunitySessionUser } from '@tpg-kit/client';
 import { type MockBackend, mockGuilds, mockSignIn, isMockCast } from './mock-discord';
@@ -138,7 +138,7 @@ function saveSession(session: PersistedSession | null): void {
 // The persisted session is read at the site install (startAuth). Until then the signals below are
 // signed out; startAuth gives them the restored values.
 //
-// Each is a cell (../cell.ts): the signal, for what renders it, and the same value plainly (…Now),
+// Each is a cell (@tpg-kit/solid's): the signal, for what renders it, and the same value plainly (…Now),
 // for this store's own functions, which are called from effects and straight after a write, where
 // the signal would be a flush behind.
 let initial: PersistedSession | null = null;

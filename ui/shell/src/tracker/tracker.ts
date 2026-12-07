@@ -10,8 +10,7 @@
 // startTracker(), which the site install runs. The default sheet is the site's config.
 
 import { createSignal, flush, type Setter } from 'solid-js';
-import { cell } from '../cell';
-import { appMemo } from '@tpg-kit/solid';
+import { appMemo, cell } from '@tpg-kit/solid';
 import { aliasIndex, ensureAliasMap } from '../aliases/aliases';
 import { combineWithDiscord } from '@tpg-kit/tracker';
 import {
@@ -72,7 +71,7 @@ const [aliasMap, setAliasMapInternal] = createSignal<AliasMap>({});
 const [meta, setMeta] = createSignal<ImportMeta | null>(null);
 const [progress, setProgress] = createSignal<ImportProgress | null>(null);
 const [importing, setImporting] = createSignal(false);
-// A cell (../cell.ts): the signal, and the same value plainly (sheetUrlNow) for the store's own
+// A cell (@tpg-kit/solid's): the signal, and the same value plainly (sheetUrlNow) for the store's own
 // fetches, where the signal would be a flush behind a change just made.
 const [sheetUrl, setSheetUrlInternal, sheetUrlNow] = cell<string>(DEFAULT_SHEET_URL);
 

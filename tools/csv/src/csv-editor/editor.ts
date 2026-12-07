@@ -9,7 +9,7 @@
  * The views read the signals; the actions read plain values. Solid shows a write
  * at its next flush, and an action often needs what was written a line before
  * (the dataset just opened, the point just selected), so what the actions ask
- * about is kept as a cell (../cell.ts): the open dataset, the index, the
+ * about is kept as a cell (@tpg-kit/solid's): the open dataset, the index, the
  * selection, the map's zoom, the two "busy" marks and the pasted old files.
  */
 import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
@@ -19,7 +19,7 @@ import { coordinateQuery, parseCoordCell } from '@tpg-kit/import';
 import { nearestIndices } from '@tpg-kit/import';
 import { toCsv } from '@tpg-kit/import';
 import { settleOrder } from '@tpg-kit/import';
-import { cell } from '../cell';
+import { cell } from '@tpg-kit/solid';
 import { parseInBackground } from '../parse-client';
 import { CHUNKY_ROWS } from '@tpg-kit/import';
 import { rowSpotKey, syncWithTracker, trackerKeyColumn } from '@tpg-kit/import';
