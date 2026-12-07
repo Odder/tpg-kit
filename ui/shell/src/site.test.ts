@@ -90,13 +90,13 @@ describe('installSite', () => {
     expect(platform.installPlatform).not.toHaveBeenCalled();
   });
 
-  it("installs the platform, with the settings store's getters, once", async () => {
+  it("installs the platform, with the settings store's plain readers, once", async () => {
     const { installSite, platform, settings } = await fresh();
     const s = site();
     installSite(s);
     installSite(s);
     expect(platform.installPlatform).toHaveBeenCalledTimes(1);
-    expect(platform.installPlatform).toHaveBeenCalledWith(s, { computeBackend: settings.computeBackend, geocodingSource: settings.geocodingSource });
+    expect(platform.installPlatform).toHaveBeenCalledWith(s, { computeBackend: settings.computeBackendNow, geocodingSource: settings.geocodingSourceNow });
   });
 
   it("starts the flags over the shell's and the tools' declarations: the URL wins and is stored", async () => {

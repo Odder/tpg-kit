@@ -22,7 +22,12 @@
 // spawns ES-module Workers, which only the site's bundler config can allow (D35).
 //
 // Two of the slots read user settings (the compute backend, the geocoding source): the site install
-// passes the settings store's getters (./settings), asked on every call.
+// passes the settings store's plain readers (./settings: computeBackendNow, geocodingSourceNow), asked
+// on every call. Plain, because a slot is asked from wherever the kernel or the geocoder was called:
+// an effect's second half (ui/widgets' TargetCard prefetches its targets' places there, and the first
+// of those loads the geocoder, which asks for its source), or a promise. Nothing tracks a read
+// there: a signal's accessor would draw Solid's warning, and has nothing to offer, as each call asks
+// again.
 
 import { clearAggregates, getAggregateStats, perfConfig, printAggregateSummary } from '@tpg-kit/base';
 import { setGoogleMapsKey } from '@tpg-kit/browser';
@@ -39,7 +44,7 @@ import type { SiteConfig } from './types';
 
 export { trackerImporter } from './tracker/importer';
 
-/** The user settings two slots read, asked on every call. */
+/** The user settings two slots read, asked on every call: plain readers, never a signal's accessor (above). */
 export interface PlatformSettings {
   computeBackend(): ComputeBackend;
   geocodingSource(): GeocodingSource;

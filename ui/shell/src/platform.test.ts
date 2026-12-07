@@ -352,11 +352,14 @@ describe('the dev handles', () => {
   });
 });
 
-describe("the settings store's getters", () => {
+describe("the settings store's plain readers", () => {
   it("are what the two settings-backed slots ask, on every call: the user's settings, and the defaults before they're loaded", async () => {
     const { installPlatform } = await freshPlatform();
     const store = await import('./settings/settings');
-    installPlatform(site({ dataUrl: 'https://site.example.invalid/data/' }), { computeBackend: store.computeBackend, geocodingSource: store.geocodingSource });
+    installPlatform(site({ dataUrl: 'https://site.example.invalid/data/' }), {
+      computeBackend: store.computeBackendNow,
+      geocodingSource: store.geocodingSourceNow,
+    });
     const backend = lastArg<GeoBackend>(setGeoBackend);
     const geocoder = lastArg<GeocoderPlatform>(setGeocoderPlatform);
     expect(backend.computeBackend?.()).toBe('wasm');
@@ -366,6 +369,39 @@ describe("the settings store's getters", () => {
     (await import('solid-js')).flush();
     expect(backend.computeBackend?.()).toBe('gpu');
     expect(geocoder.source?.()).toBe('delusional');
+  });
+
+  // The geocoder asks for its source on its first load, wherever that was started: a card's effect,
+  // in its second half (ui/widgets' TargetCard prefetches its targets' places there), or a promise.
+  // Nothing tracks a read there, and Solid warns of a signal read so. The slots read no signal.
+  it('are asked from an effect’s second half without a word from Solid, and answer with the setting as it is', async () => {
+    const { installPlatform } = await freshPlatform();
+    const store = await import('./settings/settings');
+    const { createEffect, createRoot, createSignal, flush } = await import('solid-js');
+    installPlatform(site({ dataUrl: 'https://site.example.invalid/data/' }), {
+      computeBackend: store.computeBackendNow,
+      geocodingSource: store.geocodingSourceNow,
+    });
+    const backend = lastArg<GeoBackend>(setGeoBackend);
+    const geocoder = lastArg<GeocoderPlatform>(setGeocoderPlatform);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const asked: unknown[] = [];
+    const [turn, setTurn] = createSignal(0);
+    const dispose = createRoot((end) => {
+      createEffect(turn, () => void asked.push([backend.computeBackend?.(), geocoder.source?.()]));
+      return end;
+    });
+    flush();
+    store.setSettings({ computeBackend: 'gpu', geocodingSource: 'delusional' });
+    setTurn(1);
+    flush();
+    dispose();
+    expect(asked).toEqual([
+      ['wasm', 'openstreetmap'],
+      ['gpu', 'delusional'],
+    ]);
+    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([]);
+    warn.mockRestore();
   });
 });
 

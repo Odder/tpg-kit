@@ -4,7 +4,7 @@
 // @tpg-kit/geo's formatters, called with the settings' { unit, precision } (distanceFormat, D45); the
 // geocoder's ready flag and the land check's version are Readables, read through fromReadable;
 // MapTheme is @tpg-kit/map's type (D46) and the default theme's colours are the tokens' (D47).
-import { createSignal, flush } from 'solid-js';
+import { flush } from 'solid-js';
 import {
   convertDistance as convertDistanceIn,
   formatDistance as formatDistanceIn,
@@ -16,7 +16,7 @@ import {
 import { geocode, geocoderReady as geocoderReadyReadable, landAt, landVersion } from '@tpg-kit/geocoder';
 import { DEFAULT_TPG_TEMPLATE } from '@tpg-kit/import';
 import type { MapTheme } from '@tpg-kit/map';
-import { fromReadable } from '@tpg-kit/solid';
+import { cell, fromReadable } from '@tpg-kit/solid';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 
 // The geocoder's and the land check's Readables as accessors, made once here (outside any owner, so
@@ -149,12 +149,14 @@ function saveSettings(settings: Settings): void {
   } catch {}
 }
 
-// Create reactive settings store (the defaults until the site install loads the stored ones)
-const [settings, setSettingsInternal] = createSignal<Settings>(defaultSettings);
+// Create reactive settings store (the defaults until the site install loads the stored ones). Kept
+// twice, as the shell's other stores are (cell): the signal for what renders from the settings, and
+// the plain value for what asks from where Solid tracks nothing (settingsNow, below).
+const [settings, writeSettings, settingsNow] = cell<Settings>(defaultSettings);
 
 /** Load the stored settings, running the migrations (the site install, once, with no owner). */
 export function startSettings(): void {
-  setSettingsInternal(loadSettings());
+  writeSettings(loadSettings());
   // The stored settings are the store's first values, not a change: flushed, so what starts next
   // and the first render read them.
   flush();
@@ -165,15 +167,21 @@ export function startSettings(): void {
  * settings() shows a write only at the next flush.
  */
 export function setSettings(update: Partial<Settings> | ((now: Settings) => Partial<Settings>)): void {
-  setSettingsInternal((prev) => {
-    const newSettings = { ...prev, ...(typeof update === 'function' ? update(prev) : update) };
-    saveSettings(newSettings);
-    return newSettings;
-  });
+  const prev = settingsNow();
+  const newSettings = { ...prev, ...(typeof update === 'function' ? update(prev) : update) };
+  saveSettings(newSettings);
+  writeSettings(newSettings);
 }
 
 // Export settings signal
 export { settings };
+
+// The two settings the platform's slots ask (platform.ts), as they are now and read plainly: current
+// as soon as they're set, and no signal is read. The kernels and the geocoder ask on every call, from
+// wherever they were called: an effect's second half or a promise, where a signal's accessor would be
+// a read nothing tracks (Solid warns of one). What renders from the settings reads the getters below.
+export const computeBackendNow = () => settingsNow().computeBackend;
+export const geocodingSourceNow = () => settingsNow().geocodingSource;
 
 // Convenience getters
 export const distanceUnit = () => settings().distanceUnit;

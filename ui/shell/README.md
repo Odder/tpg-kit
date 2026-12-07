@@ -371,9 +371,12 @@ The site supplies:
 - **`platform.googleMapsKey`** and **`platform.twemojiBaseUrl`**.
 
 Two slots read user settings: the compute backend and the geocoding source. The install passes the
-settings store's own getters (`computeBackend`, `geocodingSource`), asked on every call, so they read
-the user's stored settings once those are loaded (the stores' start, after the platform's) and follow
-every change.
+settings store's plain readers (`computeBackendNow`, `geocodingSourceNow`, in `settings/settings.ts`),
+asked on every call, so they read the user's stored settings once those are loaded (the stores'
+start, after the platform's) and follow every change. Plain, not the store's reactive getters: a slot
+is asked from wherever a kernel or the geocoder was called, an effect's second half or a promise,
+where nothing tracks a signal and Solid warns of one read there (`platform.test.ts` asks them from an
+effect and expects no warning).
 
 **The dev handles:**
 

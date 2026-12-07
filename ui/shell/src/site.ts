@@ -4,7 +4,9 @@
 //
 // 1. the flags (the URL's overrides, else the stored ones);
 // 2. the platform: every slot the lower packages hold, and the dev handles (platform.ts). Its two
-//    settings-backed slots take the settings store's getters, asked on every call;
+//    settings-backed slots take the settings store's plain readers, asked on every call (plain: the
+//    kernels and the geocoder ask from an effect's second half or a promise, where nothing tracks a
+//    signal's accessor);
 // 3. the sign-in (auth/start.ts): the site's API client, then the session's restore, its refresh
 //    timer, its storage listener and the background guild check. The stores start before any
 //    tool's, and nothing in the flags' or the platform's start reads the session;
@@ -25,7 +27,7 @@ import { startSiteAuth } from './auth/start';
 import { startFlags } from './flags/state';
 import { installPlatform } from './platform';
 import { createSiteRegistry, type SiteRegistry } from './registry';
-import { computeBackend, geocodingSource } from './settings/settings';
+import { computeBackendNow, geocodingSourceNow } from './settings/settings';
 import { startStores } from './start-stores';
 import { assembleStorageRules } from './storage-rules';
 import type { SiteConfig } from './types';
@@ -42,7 +44,7 @@ export function installSite(site: SiteConfig): SiteRegistry {
   installed = { site, registry };
 
   startFlags(registry.flags.map((f) => f.flag));
-  installPlatform(site, { computeBackend, geocodingSource });
+  installPlatform(site, { computeBackend: computeBackendNow, geocodingSource: geocodingSourceNow });
   startSiteAuth(site);
   startStores(site);
   for (const { toolId, start } of registry.starts) {
