@@ -40,6 +40,9 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     // One copy of Solid: private tools get the app's solid-js, DOM runtime and router, not the
     // copies in private/node_modules. privateTools() fails the build if a second copy gets in anyway.
+    // @solidjs/vite-plugin 3 dedupes solid-js and @solidjs/web by itself (a labs build without this
+    // list still held one copy of each, with private/'s own solid-js installed beside it); the
+    // router is this list's alone, and the list says all three whatever a plugin does.
     dedupe: ['solid-js', '@solidjs/web', '@solidjs/router'],
   },
   build: {
