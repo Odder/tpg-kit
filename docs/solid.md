@@ -30,8 +30,11 @@ database's store) show a write when Solid flushes, a microtask later. There is n
 - **What saves, saves the value in hand.** A save queued behind a write (a microtask, a debounce) that reads the list
   back from a signal or a store reads the old one whenever the tick is held (below, "held"), and nothing queues it
   again: the edit is never saved. Save what was just written, or `snapshot(store)`, which has the tick's writes.
-- `flush()` is for tests, and for the rare place that must hand a settled DOM to code outside Solid (a measurement
-  straight after a write). Each use outside a test says why beside it.
+- `flush()` is for tests, and for two rare places outside them: one that must hand a settled DOM to code outside
+  Solid (a measurement straight after a write), and a store's first values at start-up. A start that loads what was
+  stored, before the first render, flushes before what reads it next (the shell's flags and session, and its other
+  stores once together): a memo made straight after would otherwise compute from the defaults, and again a microtask
+  later, seeing the start-up as a change. Each use outside a test says why beside it.
 - Two events in one tick are one flush. A test case that means "a second change before the first one's answer"
   flushes between the two, or it only ever tests the second.
 - In a test, flush before asserting: `setCount(1); flush(); expect(count()).toBe(1)`. A test that awaits anything has
@@ -91,6 +94,10 @@ MapLibre, the DOM's own events, a worker, a timer: they call back with no owner 
   cleanup. [ui/map](../ui/map/README.md) writes every layer this way.
 - **A write and its opposite in one tick is no write.** `setFly(null); setFly(sameBounds)` used to fly again; now the
   two land together and nothing changed. A "do it again" is its own value: a counter, or a new object each time.
+- **An ask that something be done once is an event, not a value to keep.** "Open Settings on this tab" is a count
+  that goes up, and whoever takes it keeps the count it took beside its own state. Kept as "the last request", it is
+  found again by a component made later, and done again: the shell's nav opened Settings by itself that way, each
+  time it was made anew. `tools/host`'s `review-request.ts` and the nav's `SettingsAsk` are the worked examples.
 - **A callback from outside that needs the effects to have run** (MapLibre's `load`, before a shared view flies in)
   calls `flush()` first, with the reason beside it.
 - **Map layers stack as they're written** under a `<Map>`, whatever `<Show>`, `<For>`, `<Switch>` or component sits
@@ -169,7 +176,10 @@ const board = createMemo(() => client.board(props.id));
   that writes it again is held too, with everything else written in that tick: a second row's busy mark and its error
   wait for the first row's list. What must show now is written from
   `onFlush(() => …)`, which runs right after the pending flush and waits for nothing; a request that should never hold
-  anything is a `createDeferred`. (On a deferred request `affects(x); refresh(x)` doesn't read as
+  anything is a `createDeferred`. What isn't the page's to hold reads the value on its way, `latest(() => x())`: the
+  shell's nav and user chip read who is signed in that way, so a page whose request follows the session can't keep the
+  chip signed in after a sign-out ([ui/shell](../ui/shell/README.md#the-frame-srcframe)). A plain read and an
+  effect wait with the page; a call that must have the value now (a token to send) asks a plain reader. (On a deferred request `affects(x); refresh(x)` doesn't read as
   pending: a "Try again" that should show the loading line bumps a signal the request reads, as
   `tools/host`'s cloud backup card does.)
 - **Where there is no spinner today** (a list that renders empty and fills in), the request is
@@ -182,13 +192,22 @@ const board = createMemo(() => client.board(props.id));
   memo simply waits, so one that should say something meanwhile reads a deferred view too.
 - Several requests that fill one piece of screen sit under one boundary. There are no `.loading` flags to combine.
   [tools/games](../tools/games) has every shape on its pages.
-- `<Loading on={…}>` only matters for a change within one route (another id in the same page's address). A change
-  of route makes the page anew, with a new boundary.
+- `<Loading on={…}>` matters for a change within one route (another id in the same page's address). A change of
+  route makes the page anew, with a new boundary; within one route the page stays, and its boundary with it.
+  - The frame has a say there too. Its own boundary around the page's area is `<Loading on={location.pathname}>`,
+    and that fires for the same route at another path as it does for another route. So a page that asks again for
+    the new path under a `<Loading>` without `on` shows neither its fallback nor what it had: the frame's boundary
+    takes over, and the page's area is empty until the answer.
+  - A page with a request that follows its path gives its own `<Loading>` an `on` that reads the same thing (its
+    fallback shows), or asks through `createDeferred` (what it had stays).
+  - Another query at the same path is no change of path: the frame says nothing, and the page keeps what it shows
+    until the answer.
 - A request that may fail and has no `<Errored>` above it catches its own failure (`.then(ok, failed)`) and answers
   with a value that says so. Left to throw, it would stop Solid.
 - Read async values in JSX or a memo. A read of a pending one in a component's body or in `apply` throws.
 - **Code that loads later is `lazy()` under a `<Loading>`**, which is where its fallback comes from. A lazy component
-  with no boundary above it holds the whole page until it arrives.
+  with no boundary above it holds the whole page until it arrives. And under an `<Errored>`: a load that is rejected
+  with none above it stops Solid ([below](#an-error-nobody-catches-stops-solid)).
 - A request is cancelled from its own run: `onCleanup(() => controller.abort())` before the first `await`.
 
 Saving goes through what already owns it: the host database's edits and commands
@@ -230,8 +249,20 @@ The shell has the last line of defence: one `<Errored>` around the routed page, 
 ([ui/shell](../ui/shell/README.md#the-frame-srcframe)). A page that throws anyway leaves the nav working and
 shows "This page ran into an error and stopped.", with "Try again" (the boundary's reset: what failed runs once more),
 "Reload" and the error's message. It is for what nobody expected, and it says nothing a person can act on: a tool
-still catches what it can explain better, where it happens or under an `<Errored>` of its own with its own words. The
-nav and what else sits outside the page's area have no boundary above them, and neither does a root of its own.
+still catches what it can explain better, where it happens or under an `<Errored>` of its own with its own words.
+
+The nav sits outside the page's area, so that boundary doesn't cover it. Two more do:
+
+- **What a frame shows for someone else sits under an `<Errored>` of its own, each piece.** A tool hands the shell's
+  nav components through its manifest (a section's sub-nav control, the Share button's fallback, a status line in the
+  user menu), some of them `lazy()`. One that throws, or whose code fails to load (a tab left open across a deploy
+  asks for a chunk that is gone), shows nothing, is said once on the console, and leaves the nav, the page and Settings
+  working. A lazy one is asked for again on the next page: `lazy()` forgets a load that was rejected, so a reset of
+  the boundary loads it again. Under a `<Loading>` alone, a rejected `lazy()` stops Solid.
+- **Around the whole frame, one last boundary**, for what the frame itself gets wrong (a stored session of a shape
+  the nav can't read): the site gives way to one notice with "Reload", where the page would be blank or frozen.
+
+A root of its own has no boundary above it.
 
 ## The router
 

@@ -79,7 +79,10 @@ setViewport('desktop');
 // - A test that draws one on purpose says which: allowSolidDiagnostics('ASYNC_WATERFALL') at its top.
 // - TPG_SOLID_ATTRIBUTION=0 leaves the engine off (to see whether a failure is the engine's finding).
 // - A test file that makes a fresh module registry (vi.resetModules) has a Solid of its own there, which
-//   this doesn't hear: tools/host/src/diagnostics.test.tsx shows how such a file listens for itself.
+//   this doesn't hear: tools/host/src/diagnostics.test.tsx shows how such a file listens for itself, and
+//   ui/shell's renderShell (src/shell-app.test-utils.ts) does it for every ShellApp test.
+// - A test file that sets jsdom up for itself (a package without `dom: true`) is under this check once
+//   it imports this file, or the harness (equiv.test-utils.ts), which does.
 if (process.env.TPG_SOLID_ATTRIBUTION !== '0') {
   (await import('solid-js/attribution')).attribution.enable({ log: false, checks: false });
 }

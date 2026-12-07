@@ -4,6 +4,11 @@
 // Solid comes from the module graph ShellApp loads in (dynamic imports), never a static import here:
 // after vi.resetModules a test's static `solid-js` is another copy, under which ShellApp's own
 // computations would have no owner. The pages are plain DOM, so they need no Solid of their own.
+//
+// Solid's diagnostics: the shared setup's check (tooling/vitest, jsdom.test-utils.ts) listens to the
+// copy of Solid it loaded, not to a fresh graph's. So renderShell switches the attribution engine on
+// for the graph it renders in, as that setup does for its own, and what either tier reports arrives
+// on console.warn, where a test's quietWarnings() reads it back and expects none.
 import type { Owner } from 'solid-js';
 import { vi } from 'vitest';
 import type { SiteConfig, ToolManifest } from './types';
@@ -56,6 +61,9 @@ export async function renderShell(site: SiteConfig, path: string, ready: () => b
   );
   window.history.replaceState({}, '', path);
   const solid = await import('solid-js');
+  // This graph's attribution engine, as the dev server's plugin has it in a browser (no log of every
+  // re-run, no cost checks). TPG_SOLID_ATTRIBUTION=0 leaves it off, as for the shared setup.
+  if (process.env.TPG_SOLID_ATTRIBUTION !== '0') (await import('solid-js/attribution')).attribution.enable({ log: false, checks: false });
   const { render } = await import('@solidjs/web');
   const { ShellApp } = await import('./ShellApp');
   const container = document.createElement('div');

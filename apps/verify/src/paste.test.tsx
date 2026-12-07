@@ -4,6 +4,11 @@
 // renders after the handler returns, where a throw with nothing to catch it stops every update for
 // good. So the text is worked out before it is taken (@tpg-kit/fairdraw's workOutContract): the page
 // says what's wrong, keeps the paste box, and goes on working.
+//
+// The first import puts the file under the shared check of Solid's diagnostics (a test during which
+// Solid reports a warning or an error fails: tooling/vitest/README.md), which a file that sets jsdom
+// up for itself is under only once it loads that setup.
+import '../../../tooling/vitest/jsdom.test-utils';
 import { render } from '@solidjs/web';
 import { flush } from 'solid-js';
 import { afterEach, expect, it, vi } from 'vitest';

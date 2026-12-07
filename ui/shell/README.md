@@ -580,7 +580,13 @@ The tests run on the ui packages' shared preset (`vitest.config.ts`; `tooling/vi
 jsdom environment on Solid's browser development build (`src/browser-build.test.ts` checks it's the
 browser's), where Solid's checks are on: a write from a scope throws, and a read nothing tracks warns.
 The tests that silence `console.warn` keep those warnings and expect none (`quietWarnings()`,
-`src/shell-app.test-utils.ts`). `@solidjs/vite-plugin` compiles the frame's components and the ui
+`src/shell-app.test-utils.ts`). The ShellApp tests render in a fresh module graph per test, with a
+Solid of its own that the shared check of Solid's diagnostics doesn't hear
+([tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), so `renderShell`
+switches the attribution engine on in that graph and `quietWarnings()` reads back what either tier
+says; `src/shell-app.diagnostics.test.ts` checks that both are heard (a signal read in a page's body,
+an effect that writes what it reads) and that the frame with a plain page draws neither.
+`@solidjs/vite-plugin` compiles the frame's components and the ui
 packages' under them. A test that needs a page in a router mounts one of its own
 (`createRouter({ routes, history: memoryHistory('/start') })`, as `frame.cases.test-utils.tsx`'s
 `routed` does). Two files run in

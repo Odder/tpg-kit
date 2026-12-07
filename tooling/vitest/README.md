@@ -72,9 +72,18 @@ itself hides nothing, and it fails the test in an `afterEach` with what was repo
 - **`TPG_SOLID_ATTRIBUTION=0`** leaves the engine off, to tell an engine finding from a dev-build one.
 - **To read them all in one run**, the console still has them: `--silent=false` (vitest hides the console output of
   tests that pass), then `grep -E "[[A-Z][A-Z_]{7,}]"`; each names its component path and its file:line.
-- **Not heard:** a test file that makes a fresh module registry (`vi.resetModules`) has a Solid of its own there;
-  `tools/host/src/diagnostics.test.tsx` shows how such a file listens for itself. `ui/solid` (node, the production
-  build) and the apps that set jsdom up per file aren't under this setup.
+- **A test file that sets jsdom up for itself** (`// @vitest-environment jsdom`, in a package without `dom: true`)
+  is under the check once it loads this setup: by importing `tooling/vitest/jsdom.test-utils` (apps/cellery's
+  `routes.test.ts`, apps/verify's `paste.test.tsx`), or the harness, which imports it (`equiv.test-utils.ts`:
+  apps/verify's equivalence and attribution tests). A new one that renders Solid starts with that import.
+  `apps/gallery` is a `dom: true` package.
+- **Not heard:** a test file that makes a fresh module registry (`vi.resetModules`) has a Solid of its own there,
+  and the check listens to the copy it loaded. Such a file listens for itself: it switches the engine on in the fresh
+  graph and reads `console.warn`, where both tiers also arrive. `tools/host/src/diagnostics.test.tsx` shows how.
+  ui/shell's ShellApp tests do it in one place: `renderShell` (`src/shell-app.test-utils.ts`) switches the engine
+  on for the graph it renders in, each test's `quietWarnings()` reads the lines back and expects none, and
+  `src/shell-app.diagnostics.test.ts` checks that both tiers are heard there. `ui/solid` (node, the production
+  build) is under none of it.
 
 ## Re-recording the JSON goldens
 
