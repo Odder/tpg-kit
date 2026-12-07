@@ -140,11 +140,21 @@ function PageFailed(props: { error: () => unknown; reset: () => void }) {
   return <PageError error={props.error()} onRetry={() => props.reset()} onReload={() => window.location.reload()} />;
 }
 
-/** A page for signed-in users only: the sign-in gate until then. */
+/**
+ * A page for signed-in users only: the sign-in gate until then.
+ *
+ * The page has a <Loading> of its own under the gate. Its code starts loading at the sign-in, and
+ * Solid holds a change for what it makes pending unless that sits under a boundary that is new with
+ * it: under the frame's alone, a sign-in on the page (the mock's; a session that comes back) would
+ * itself wait for the code, the gate staying and the nav not yet showing who signed in. With this
+ * one the gate goes at once and the page's area is empty meanwhile, as on any first visit.
+ */
 function guarded(Page: Component): Component {
   return () => (
     <RequireAuth>
-      <Page />
+      <Loading>
+        <Page />
+      </Loading>
     </RequireAuth>
   );
 }

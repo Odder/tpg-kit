@@ -425,7 +425,9 @@ ShellApp's layout and what's on it, built from the installed site (D47).
   with the nav and `<main class="flex-1 overflow-hidden">`. On a standalone page (a route's `standalone`,
   and `/s/:code`) there's no nav and the root takes the status-bar inset (`pt-safe`). A route that
   requires a sign-in (its own `requiresAuth` or its tool's) is wrapped in `RequireAuth`, so its page
-  isn't loaded until signed in. A tool whose `flag` is off keeps its routes (a
+  isn't loaded until signed in. Under the gate the page has a `<Loading>` of its own: its code starts
+  loading at the sign-in, and under the frame's boundary alone Solid would hold the sign-in itself
+  for it (the gate staying, the nav not yet showing who signed in). A tool whose `flag` is off keeps its routes (a
   direct link still works, as for an unlisted tool); only its nav entries go.
 - **The router** (`@solidjs/router` 2): ShellApp builds the routes as config objects from the registry
   and makes the router once, in its body (`createRouter({ routes })`, which only compiles the table;
@@ -721,7 +723,8 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
   - **Where the goldens don't reach:** `frame/frame.test.tsx` renders ShellApp in a fresh module graph per test:
     the site installed before any child (the order install, services, nav, page; the page reads the
     installed site), the layout (the nav and main, a standalone page's inset), `/s/:code` and
-    `/auth/callback`, a route and a tool behind the sign-in gate (the page not loaded until signed in),
+    `/auth/callback`, a route and a tool behind the sign-in gate (the page not loaded until signed in; a
+    sign-in on the page takes the gate away at once, however long the page's code takes),
     the nav's gating fields (a flag-gated tool, reactively; entries and sections that need a sign-in; a
     section left empty; the default colour) and slots (no fallback, a page's own share, a section's
     sub-nav, several tools' user-menu lines and links in order, the logo). `frame/mock-login.test.tsx`

@@ -184,6 +184,32 @@ describe('ShellApp', () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
+  it('a sign-in on a page behind the gate takes the gate away at once, however long the page’s code takes', async () => {
+    // The page's code starts loading at the sign-in. Solid holds a change for what it makes pending,
+    // unless that sits under a boundary that is new with it: without one the sign-in itself would
+    // wait for the code, the gate staying and the nav not yet showing who signed in.
+    const gate = () => document.body.textContent?.includes('You need to be logged in to access this') === true;
+    let arrive: () => void = () => {};
+    const code = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    const load = vi.fn(() => code.then(() => ({ default: page('/mine') as never })));
+    const s = site([section('a')], [tool({ id: 'a', section: 'a', routes: [route('/a', 'A'), { path: '/mine', component: load, requiresAuth: true }] })], {
+      backend: { kind: 'mock' },
+    });
+    shell = await renderShell(s, '/mine', gate);
+    const { mockLogin, isAuthenticated } = await import('../auth/community-auth');
+    mockLogin({ discord_id: '42', username: 'player-a', global_name: 'Player A', avatar: null });
+    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+    // The code hasn't arrived: the gate is gone all the same, the page's area empty, the session in.
+    await vi.waitFor(() => expect(gate()).toBe(false));
+    expect(isAuthenticated()).toBe(true);
+    expect(shown('/mine')()).toBe(false);
+    expect(document.querySelector('main')?.textContent).toBe('');
+    arrive();
+    await vi.waitFor(() => expect(shown('/mine')()).toBe(true));
+  });
+
   it('puts every route of a tool that needs a sign-in behind the gate', async () => {
     const s = site(
       [section('a')],
