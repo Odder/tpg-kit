@@ -27,6 +27,9 @@ database's store) show a write when Solid flushes, a microtask later. There is n
 - The shell's stores are the same: `setSettings`, `setFlagOverride`, `mockLogin` and the rest return before their
   accessors show the change. A change from the previous value goes through the setter's updater (`set((prev) => …)`),
   which sees writes that haven't flushed yet.
+- **What saves, saves the value in hand.** A save queued behind a write (a microtask, a debounce) that reads the list
+  back from a signal or a store reads the old one whenever the tick is held (below, "held"), and nothing queues it
+  again: the edit is never saved. Save what was just written, or `snapshot(store)`, which has the tick's writes.
 - `flush()` is for tests, and for the rare place that must hand a settled DOM to code outside Solid (a measurement
   straight after a write). Each use outside a test says why beside it.
 - Two events in one tick are one flush. A test case that means "a second change before the first one's answer"
@@ -55,7 +58,8 @@ createEffect(
   `apply` warns, and wouldn't be tracked.
 - **Effects run before `onSettled`.** A page that loads its saved state in `onSettled` and saves it from an effect
   saves its defaults over the stored state first, unless the saving effect waits for the load (a `loaded` signal in
-  its `compute`). Check every load-and-save pair.
+  its `compute`). Check every load-and-save pair. The same swap reorders an effect that loads what a prop asks for
+  against an `onSettled` that restores what was stored: say which of the two wins, and make it win in both orders.
 - **State that should move for only some of what it reads** (the old `on([a, b], …)` with other reads untracked in its
   body) is a derived signal that keeps what it was worked out for beside its value, and returns what it holds when
   only the rest changed. `tools/tracker`'s camera (`ConnectionsMap.tsx`, `Explorer.tsx`) is the worked example.
@@ -69,7 +73,11 @@ createEffect(
   `createComputed` become `createMemo(() => f(a()))`, or, when the copy is also written by hand,
   `createSignal(() => props.value)` (a writable derived signal: it can be set by hand, and it takes the prop's value
   again every time the prop changes, also after it was set, and also when it's set in the same tick as the prop
-  changes). A choice that must stick once made (a list the user opened) keeps a "touched" flag beside it.
+  changes). A choice that must stick once made (a list the user opened) keeps a "touched" flag beside it. In the
+  `createSignal((prev) => …)` form `prev` is whatever it holds, a hand-set value included, and a run that returns
+  without reading anything has no source left and never runs again.
+- **State seeded once is read where its owner is made.** Content that is made later than its component (a modal's, at
+  each opening) seeds at the opening: a read hoisted to the component's body is the value at page mount.
 - Writing a signal or a store from `compute`, from a memo or from a component's body throws in development. Write from
   event handlers, from `apply`, from `onSettled`. `{ ownedWrite: true }` (and `runWithOwner(null, …)` for a store) is
   only for an adapter's own state over something outside Solid, as in `ui/solid`, and says so beside it.
