@@ -4,7 +4,7 @@
 // This is the page that "Copy share link" on My CSV produces, so it must
 // stay browseable without login.
 
-import { createDeferred, createMemo, createSignal, For, Loading, onCleanup, onSettled, Show, untrack } from 'solid-js';
+import { createDeferred, createMemo, createSignal, For, Loading, onCleanup, onSettled, Show } from 'solid-js';
 import { useParams } from '@solidjs/router';
 import { siteApi } from '@tpg-kit/shell/api';
 import { ensureAliasMap, allNamesFor } from '@tpg-kit/shell/aliases';
@@ -49,15 +49,15 @@ export function CommunityCsvDetail() {
   const params = useParams<{ id: string }>();
   const [previewOpen, setPreviewOpen] = createSignal(false);
 
-  // The CSV: one request per page, read under the <Loading> below. A request that fails answers
+  // The CSV: one request per page and session, read under the <Loading> below. A request that fails answers
   // like a CSV that isn't there, which the page has its own words for.
   const csv = createMemo((): Promise<Answer> => {
     const id = params.id;
     // Forward the user's token if they're logged in — required for them
     // to view their own private CSVs or any list-restricted CSVs they're
-    // allowed on. The session as it is when the page opens, never followed (untrack): signing in
-    // on this page doesn't ask again, as it never did.
-    const token = untrack(accessToken);
+    // allowed on. The page follows the session: signing in (or out) here asks again, so a CSV
+    // that's only for some people shows as soon as one of them has signed in.
+    const token = accessToken();
     return Promise.all([communityBackend.getMeta(id, token), communityBackend.getCsv(id, token)]).then(
       ([meta, text]): Answer => ({ meta, points: text ? parseCSV(text) : [] }),
       (e): Answer => {
@@ -123,7 +123,7 @@ export function CommunityCsvDetail() {
           />
         </div>
 
-        <Loading on={params.id} fallback={<div class="py-12 text-center text-text-muted text-sm">Loading…</div>}>
+        <Loading on={[params.id, accessToken()]} fallback={<div class="py-12 text-center text-text-muted text-sm">Loading…</div>}>
           <Show when={!csv().meta}>
             <div class="p-6 rounded-lg border border-white/10 bg-bg-secondary text-center">
               <h1 class="text-lg font-semibold text-text-primary">Can't open this CSV</h1>
