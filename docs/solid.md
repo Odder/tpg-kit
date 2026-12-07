@@ -196,6 +196,13 @@ request) is caught where it happens or sits under an `<Errored>`, and a page nev
 A second Solid root on the page (`render()` into a box) doesn't contain an error either: a throw in it stops the whole
 page all the same.
 
+The shell has the last line of defence: one `<Errored>` around the routed page, over the frame's `<Loading>`
+([ui/shell](../ui/shell/README.md#the-frame-srcframe)). A page that throws anyway leaves the nav working and
+shows "This page ran into an error and stopped.", with "Try again" (the boundary's reset: what failed runs once more),
+"Reload" and the error's message. It is for what nobody expected, and it says nothing a person can act on: a tool
+still catches what it can explain better, where it happens or under an `<Errored>` of its own with its own words. The
+nav and what else sits outside the page's area have no boundary above them, and neither does a root of its own.
+
 ## The router
 
 `@solidjs/router` 2 has no `<Router>`, `<Route>`, `<A>` or `<Navigate>`.

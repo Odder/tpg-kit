@@ -61,7 +61,7 @@ describe.skipIf(recording())('the goldens', () => {
 
   it('cover each component', () => {
     const names = new Set(worker.map((c) => c.id.split(':')[0]));
-    expect([...names].sort()).toEqual(['AuthCallback', 'AuthGate', 'Nav', 'RequireAuth', 'ShortRedirect', 'StorageNotice', 'UserChip']);
+    expect([...names].sort()).toEqual(['AuthCallback', 'AuthGate', 'Nav', 'PageError', 'RequireAuth', 'ShortRedirect', 'StorageNotice', 'UserChip']);
   });
 
   it('hold no run of 17 digits or more (D24)', () => {

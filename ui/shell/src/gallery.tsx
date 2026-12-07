@@ -27,6 +27,7 @@ import { defineTool } from './define';
 import { AuthCallback } from './frame/AuthCallback';
 import { MockLoginForm } from './frame/MockLoginForm';
 import { Nav } from './frame/Nav';
+import { PageError } from './frame/PageError';
 import { AuthGate, RequireAuth } from './frame/RequireAuth';
 import { ShortRedirect } from './frame/ShortRedirect';
 import { StorageNotice } from './frame/StorageNotice';
@@ -640,6 +641,41 @@ export const gallery: GalleryEntry[] = [
         title: 'the storage failed',
         golden: 'StorageNotice: Check storage, then Dismiss',
         render: () => <StorageNotice onCheck={() => {}} onDismiss={() => {}} />,
+      },
+    ],
+  },
+  {
+    id: 'shell/page-error',
+    title: 'PageError',
+    covers: ['PageError'],
+    notes:
+      'What the page’s area shows once a page has thrown with nothing of its own to catch it: the frame’s last line of defence, under a nav that goes on working. “Try again” runs what failed once more; the error’s message is under Details.',
+    frame: 'block',
+    states: [
+      {
+        id: 'shown',
+        title: 'the page threw',
+        golden: 'PageError: Details, Try again, then Reload',
+        render: () => <PageError error={new TypeError("Cannot read properties of undefined (reading 'name')")} onRetry={() => {}} onReload={() => {}} />,
+      },
+      {
+        id: 'long',
+        title: 'a long message, opened',
+        render: () => (
+          <PageError
+            error={
+              new Error(
+                'Failed to fetch dynamically imported module: https://site.example.invalid/assets/SeasonExplorerPage-0a1b2c3d.js, after a new version of the site went out while this tab was open',
+              )
+            }
+            onRetry={() => {}}
+            onReload={() => {}}
+          />
+        ),
+        play: (root) => {
+          const details = root.querySelector('details');
+          if (details) details.open = true;
+        },
       },
     ],
   },

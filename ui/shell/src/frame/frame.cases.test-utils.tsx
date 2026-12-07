@@ -49,6 +49,7 @@ export interface Kit {
   AuthCallback: Component;
   ShortRedirect: Component;
   StorageNotice: Component<{ onCheck: () => void; onDismiss: () => void }>;
+  PageError: Component<{ error: unknown; onRetry: () => void; onReload: () => void }>;
   usePageShare(fn: () => void): void;
   auth: {
     authState(): string;
@@ -675,6 +676,28 @@ export function cases(k: Kit): FrameCase[] {
     id: 'StorageNotice: Check storage, then Dismiss',
     view: (log) => <k.StorageNotice onCheck={() => log('check storage')} onDismiss={() => log('dismiss')} />,
     steps: [step('Check storage', () => click(button('Check storage'))), step('Dismiss', () => click($('[aria-label="Dismiss"]')))],
+  });
+
+  // ─── the page's error notice ───
+
+  add({
+    group: 'worker',
+    id: 'PageError: Details, Try again, then Reload',
+    view: (log) => (
+      <k.PageError
+        error={new TypeError("Cannot read properties of undefined (reading 'name')")}
+        onRetry={() => log('try again')}
+        onReload={() => log('reload')}
+      />
+    ),
+    steps: [
+      // jsdom doesn't open a <details> on a click of its summary: the step opens it as the click would.
+      step('Details', () => {
+        ($('details') as HTMLDetailsElement).open = true;
+      }),
+      step('Try again', () => click(button('Try again'))),
+      step('Reload', () => click(button('Reload'))),
+    ],
   });
 
   // ─── on the mock backend ───

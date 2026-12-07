@@ -2,9 +2,10 @@ import { createRouter, type RouteDefinition, type RouteSectionProps, useLocation
 import { MapSettingsProvider } from '@tpg-kit/map';
 import { ServicesProvider } from '@tpg-kit/widgets';
 import type { JSX } from '@solidjs/web';
-import { type Component, createMemo, createSignal, lazy, Loading, onSettled, runWithOwner, Show, untrack } from 'solid-js';
+import { type Component, createEffect, createMemo, createSignal, Errored, lazy, Loading, onSettled, runWithOwner, Show, untrack } from 'solid-js';
 import { AuthCallback } from './frame/AuthCallback';
 import { Nav } from './frame/Nav';
+import { PageError } from './frame/PageError';
 import { RequireAuth } from './frame/RequireAuth';
 import type { SettingsRequest } from './frame/settings-modal';
 import { ShortRedirect } from './frame/ShortRedirect';
@@ -42,6 +43,12 @@ export interface ShellAppProps {
  *
  * A page's code loads when its route is first shown, under the frame's <Loading>: the nav stays, and
  * the page's area is empty until the chunk arrives, on the first page and on every later one.
+ *
+ * Around that, the frame's <Errored>: the last line of defence for a page that throws (as it renders,
+ * in a later update, in an effect, from a request, or as its code fails to load) with nothing of its
+ * own to catch it. Solid stops every update on the page for good after an error nobody caught; here
+ * the page's area shows the notice instead (frame/PageError.tsx) and the nav goes on working. A
+ * standalone page has it too. A tool still catches what it can explain better.
  */
 export function ShellApp(props: ShellAppProps): JSX.Element {
   // The site config is static: read once, and never followed.
@@ -89,10 +96,14 @@ export function ShellApp(props: ShellAppProps): JSX.Element {
           </Show>
         </Show>
         <main class="flex-1 overflow-hidden">
-          {/* A page whose code is still loading leaves this area empty, as it always has, and holds
-              nothing else. `on`: a new path shows the empty area at once, where the page before would
-              be the wrong one to keep under a nav that has moved on. */}
-          <Loading on={location.pathname}>{frame.children}</Loading>
+          {/* Over the <Loading>, as everywhere here: whatever the page throws, its code failing to
+              load included, ends in the notice and not in a page that has stopped for good. */}
+          <Errored fallback={(error, reset) => <PageFailed error={error} reset={reset} />}>
+            {/* A page whose code is still loading leaves this area empty, as it always has, and holds
+                nothing else. `on`: a new path shows the empty area at once, where the page before would
+                be the wrong one to keep under a nav that has moved on. */}
+            <Loading on={location.pathname}>{frame.children}</Loading>
+          </Errored>
         </main>
       </div>
     );
@@ -105,6 +116,28 @@ export function ShellApp(props: ShellAppProps): JSX.Element {
       </MapSettingsProvider>
     </ServicesProvider>
   );
+}
+
+/**
+ * The page's area once the page has thrown: the notice, with the frame's part of it.
+ * - The error goes to the console, each one once: the notice shows its message only.
+ * - "Try again" is the boundary's reset: what failed runs once more.
+ * - Another address is another try. Going to another route clears the boundary by itself (its content
+ *   is another page); the same route at another address (/games/1 to /games/2, another query) keeps
+ *   the page, and with it an error nothing there reads the address for, so the reset is asked for.
+ */
+function PageFailed(props: { error: () => unknown; reset: () => void }) {
+  const location = useLocation();
+  createEffect(
+    () => props.error(),
+    (error) => console.error('[shell] The page threw, and nothing of its own caught it:', error),
+  );
+  createEffect(
+    () => `${location.pathname}${location.search}`,
+    () => props.reset(),
+    { defer: true },
+  );
+  return <PageError error={props.error()} onRetry={() => props.reset()} onReload={() => window.location.reload()} />;
 }
 
 /** A page for signed-in users only: the sign-in gate until then. */

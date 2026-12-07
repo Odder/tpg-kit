@@ -432,7 +432,8 @@ ShellApp's layout and what's on it, built from the installed site (D47).
   the session starts where the instance renders), with the layout as its root. A page has one
   ShellApp, so one router: the router's link handling and link state are the document's. Every page
   is `lazy()` under one `<Loading on={location.pathname}>` around the page's area: while a page's
-  code loads the nav stays and the area is empty, on the first page and on each later one. The
+  code loads the nav stays and the area is empty, on the first page and on each later one. Around
+  it, one `<Errored>` (below: a page's error notice). The
   redirects (`/` to the site's home, the tools') are routes whose component navigates in its setup
   with `replace` and renders nothing, keeping the query string and the hash (`redirect.ts`).
 - **Links** are plain `<a href>`: the router takes same-origin clicks, and marks the anchor for this
@@ -442,6 +443,20 @@ ShellApp's layout and what's on it, built from the installed site (D47).
   (`role="status"`), once the browser's storage has refused a call this session, however many do,
   until it's dismissed (in memory: storage is what's broken). "Check storage" opens the Settings
   modal on its Storage tab. Never on a standalone page.
+- **A page's error notice** (`PageError.tsx`, and `PageFailed` in `ShellApp.tsx`): the frame's last
+  line of defence. Since Solid 2, an error thrown while rendering or in an effect that nothing
+  catches stops every update on the page for good
+  ([docs/solid.md](../../docs/solid.md#an-error-nobody-catches-stops-solid)). So the page's area
+  sits under one `<Errored>`, over its `<Loading>`: a page that throws as it renders, in a later
+  update, in an effect, from a request, or whose code fails to load, leaves the nav working and
+  shows a small row in the storage notice's look (`role="alert"`): "This page ran into an error and
+  stopped.", "Try again, or reload the page if it keeps happening.", **Try again** (the boundary's
+  reset: what failed runs once more, on the same page), **Reload**, and the error's message under
+  a closed **Details**. The error goes to `console.error` too. Going to another page clears it, and
+  so does the same route at another address (the reset is asked for: the page stays mounted there).
+  A standalone page has it as well. It is for what nobody expected: a tool still catches what it
+  can explain better (a request that failed, a file it can't read), where it happens or under an
+  `<Errored>` of its own. The nav itself, the storage notice and the providers are outside it.
 - **The shell's own routes**, which the registry reserves: `/auth/callback` (`AuthCallback`, with the
   nav) and `/s/:code` (`ShortRedirect`, standalone).
 - **`Nav`**: the sections are the registry's (`site.nav` with each
@@ -686,7 +701,7 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
     the CDN avatar template (UserChip; D47) and the mock's three `example.invalid` defaults.
   - `redirect.test.ts`: `redirectHref` keeps the query string and the hash.
 - **The frame**:
-  - **Against the goldens (D44):** `frame/frame.equivalence.test.tsx` plays the 65 Worker cases of
+  - **Against the goldens (D44):** `frame/frame.equivalence.test.tsx` plays the 67 Worker cases of
     `frame/frame.cases.test-utils.tsx` on the recorded nav as a test site
     (`frame/frame.site.test-utils.tsx`, on the Worker), and requires the recordings
     (`__fixtures__/frame-goldens.json`): the same `<body>` after every step, the same body style, the same
@@ -714,6 +729,16 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
     sign-in, the ids running out, a sign-in before the mock has loaded (onLogin only once signed in, no
     unhandled rejection), a Worker site's form; and the drawer's, the user chip's (closing its menu clears
     the mock login a reconnect opened) and the gate's way to it.
+  - **A page that throws:** `frame/page-error.test.ts`, in ShellApp, a fresh module graph per test: a
+    page that throws as it first renders, in a later update, in an effect's second half and from an
+    async memo each shows the notice, word for word, in the page's area, logs the error once, and
+    leaves the nav taking clicks (the next page renders, the notice gone); "Try again" keeps the
+    notice while the cause stays and brings the page back once it's gone (the same page after an
+    effect threw); navigating away clears it, and back on a page that still throws it shows again;
+    the same route at another address is another try; a page whose code fails to load shows it and
+    loads on "Try again"; a standalone page has it, and a thrown string shows as it is. No test sees
+    `[REACTIVITY_HALTED]` or a Solid diagnostic. "Reload" is a call of `location.reload()`, which
+    jsdom can't observe: the golden case holds the button's click, and a browser the reload.
 - **Links:** `link.test.ts`: `link()`'s cases (the parameters filled, the rest in the
   query, null for a tool the site doesn't ship, the throws), optional parameters, splats, encoding, a bare
   tool id, before the install; and `toolPath` against its golden, the flag off and on, on the 10 cases
