@@ -2,7 +2,7 @@
 // with the Games section's routes over a fresh world (games.world.test-utils.ts), and finding things
 // the way a person does, by their words. A case file uses only DOM events, the world and these; the
 // equivalence tests play them on the pages.
-import { createRouter, memoryHistory, useLocation } from '@solidjs/router';
+import { createRouter, type MemoryHistoryAdapter, memoryHistory, useLocation } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
 import { Errored, flush, onCleanup } from 'solid-js';
 import type { Case, Log, Run, Step } from '../../../tooling/vitest/equiv.test-utils';
@@ -34,6 +34,17 @@ let where: () => string = () => '';
 export const logLocation = (name = 'where the page is'): Step => ({ name, act: (log: Log) => log(`location ${where()}`) });
 export const logTitle = (): Step => ({ name: 'the title', act: (log) => log(`document.title ${document.title}`) });
 
+/** The case's history, for a step that moves through it. */
+let memory: MemoryHistoryAdapter | null = null;
+/**
+ * Back or forward through the case's history, by so many entries: the browser's Back button (-1), or an
+ * entry further away picked from its history menu.
+ */
+export function travel(delta: number): void {
+  if (!memory) throw new Error('no case is running');
+  memory.go(delta);
+}
+
 const SEASON = 'mystery-gauntlet-season-1';
 
 /** A page another tool has: the path it was opened at. */
@@ -61,6 +72,8 @@ export function pageCase(k: Kit, id: string, setup: Setup, steps: (world: () => 
         installed.restore();
       });
       const { game, player } = k.params;
+      const history = memoryHistory(setup.url);
+      memory = history;
       const Router = createRouter({
         routes: [
           { path: '/games', component: k.GamesOverview },
@@ -73,7 +86,7 @@ export function pageCase(k: Kit, id: string, setup: Setup, steps: (world: () => 
           { path: '/admin', component: k.Admin },
           { path: '*all', component: Elsewhere },
         ],
-        history: memoryHistory(setup.url),
+        history,
       });
       return (
         <Router>

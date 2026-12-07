@@ -7,7 +7,7 @@
 // Clear forgets the decision. The add-by-slug row force-lists a board that
 // never requested (that's how the pre-directory boards were seeded).
 
-import { createMemo, createSignal, Errored, For, Loading, refresh, Show } from 'solid-js';
+import { createDeferred, createSignal, Errored, For, Loading, Show } from 'solid-js';
 import { Button } from '@tpg-kit/ui';
 import { usePageTitle } from '@tpg-kit/solid';
 import { installedSite, link } from '@tpg-kit/shell';
@@ -38,20 +38,67 @@ const MOD_CHIP: Record<string, string> = {
 export function Admin() {
   usePageTitle('Admin', installedSite().name);
 
-  // The queue, for whoever is signed in. It is read under the <Errored> and the <Loading> below: nothing
-  // shows until it answers, and a failure (the Worker's 403 for anyone who isn't an admin) shows there.
-  const entries = createMemo(async () => {
-    if (!isAuthenticated()) return [];
+  return (
+    <div class="h-full overflow-y-auto">
+      <div class="max-w-3xl mx-auto px-4 py-6 space-y-5">
+        <div>
+          <h1 class="text-lg font-semibold text-text-primary">Games page moderation</h1>
+          <p class="text-sm text-text-muted mt-0.5">
+            Listing requests for the <a href="/games" class="text-accent-blue hover:underline">Games overview</a> — approve, feature or hide. End any game a host left running.
+          </p>
+        </div>
+
+        <Show
+          when={isAuthenticated()}
+          fallback={
+            // Signed out
+            <div class="rounded-2xl border border-dashed border-white/15 bg-bg-secondary/40 p-8 text-center space-y-3">
+              <p class="text-sm text-text-secondary">Sign in with Discord to moderate.</p>
+              <div class="flex justify-center gap-2">
+                <Button variant="primary" onClick={() => login()}>Sign in with Discord</Button>
+                <Show when={siteApi().kind === 'mock'}>
+                  <Button
+                    variant="secondary"
+                    onClick={() => mockLogin({ discord_id: '100000000000000004', username: 'player-d', global_name: null, avatar: null })}
+                  >
+                    Continue as Tester (dev)
+                  </Button>
+                </Show>
+              </div>
+            </div>
+          }
+        >
+          <Queue />
+        </Show>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The queue, for whoever is signed in: the page makes one when someone signs in, so each sign-in starts
+ * with no queue and nothing under the header until its own is in.
+ */
+function Queue() {
+  // The queue is a request that holds nothing (createDeferred). Its first answer waits at the <Loading>
+  // below, and a failure (the Worker's 403 for anyone who isn't an admin) shows at the <Errored>. After
+  // that an action asks again (`asked`) and the list on screen stays until the new one lands. As a plain
+  // async memo asked again with refresh() it held back everything written in the same tick: a row's
+  // buttons stayed off, and the next action's busy mark and failure stayed unseen, until the queue
+  // answered, and for good if it never did.
+  const [asked, setAsked] = createSignal(0);
+  const entries = createDeferred(async () => {
+    asked();
     const token = await ensureFreshToken();
     if (!token) throw new CommunityApiError('Unauthorized', 401);
     return siteApi().leaderboards.adminListing(token);
   });
+  const askAgain = () => setAsked(n => n + 1);
   const forbidden = (error: unknown) => error instanceof CommunityApiError && error.status === 403;
 
   const [busy, setBusy] = createSignal<string | null>(null);
   const [error, setError] = createSignal<string | null>(null);
 
-  // An action that went through asks for the queue again: the list on screen stays until the new one lands.
   async function act(slug: string, action: ListingAction) {
     setBusy(slug);
     setError(null);
@@ -59,7 +106,7 @@ export function Admin() {
       const token = await ensureFreshToken();
       if (!token) throw new Error('Session expired — sign in again.');
       await siteApi().leaderboards.moderate(slug, action, token);
-      void refresh(entries);
+      askAgain();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -77,7 +124,7 @@ export function Admin() {
       const token = await ensureFreshToken();
       if (!token) throw new Error('Session expired — sign in again.');
       await siteApi().leaderboards.adminSetStatus(slug, status, token);
-      void refresh(entries);
+      askAgain();
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -169,104 +216,72 @@ export function Admin() {
   );
 
   return (
-    <div class="h-full overflow-y-auto">
-      <div class="max-w-3xl mx-auto px-4 py-6 space-y-5">
-        <div>
-          <h1 class="text-lg font-semibold text-text-primary">Games page moderation</h1>
-          <p class="text-sm text-text-muted mt-0.5">
-            Listing requests for the <a href="/games" class="text-accent-blue hover:underline">Games overview</a> — approve, feature or hide. End any game a host left running.
-          </p>
-        </div>
-
-        <Show
-          when={isAuthenticated()}
-          fallback={
-            // Signed out
-            <div class="rounded-2xl border border-dashed border-white/15 bg-bg-secondary/40 p-8 text-center space-y-3">
-              <p class="text-sm text-text-secondary">Sign in with Discord to moderate.</p>
-              <div class="flex justify-center gap-2">
-                <Button variant="primary" onClick={() => login()}>Sign in with Discord</Button>
-                <Show when={siteApi().kind === 'mock'}>
-                  <Button
-                    variant="secondary"
-                    onClick={() => mockLogin({ discord_id: '100000000000000004', username: 'player-d', global_name: null, avatar: null })}
-                  >
-                    Continue as Tester (dev)
-                  </Button>
-                </Show>
-              </div>
-            </div>
-          }
-        >
-          <Errored
-            fallback={failure => (
-              <Show when={forbidden(failure())} fallback={<div class="text-sm text-accent-red">{String(failure())}</div>}>
-                {/* Signed in but not on the Worker's admin list */}
-                <div class="rounded-2xl border border-white/10 bg-bg-secondary/40 p-8 text-center">
-                  <p class="text-sm text-text-secondary">
-                    This isn't your button to press — <span class="font-mono text-text-primary">{currentUser()?.username}</span> isn't on the admin list.
-                  </p>
-                </div>
-              </Show>
-            )}
-          >
-            <Loading>
-              <Show when={error()}>
-                <div class="text-xs text-accent-red bg-accent-red/10 border border-accent-red/20 rounded-lg px-3 py-2">{error()}</div>
-              </Show>
-
-              {/* The queue */}
-              <section class="space-y-2">
-                <h2 class="text-sm font-semibold uppercase tracking-wider text-text-secondary">
-                  Pending {pending().length > 0 ? `(${pending().length})` : ''}
-                </h2>
-                <Show
-                  when={pending().length > 0}
-                  fallback={<p class="text-sm text-text-muted">Nothing waiting — all caught up.</p>}
-                >
-                  <For each={pending()} keyed={e => e.slug}>{e => <Row e={e()} />}</For>
-                </Show>
-              </section>
-
-              {/* Decided */}
-              <Show when={decided().length > 0}>
-                <section class="space-y-2">
-                  <h2 class="text-sm font-semibold uppercase tracking-wider text-text-secondary">Decided</h2>
-                  <For each={decided()} keyed={e => e.slug}>{e => <Row e={e()} />}</For>
-                </section>
-              </Show>
-
-              {/* Force-list by slug (seeding boards that never requested) */}
-              <section class="space-y-2 pt-2 border-t border-white/10">
-                <h2 class="text-sm font-semibold uppercase tracking-wider text-text-secondary">Any board, by slug</h2>
-                <div class="flex items-center gap-2">
-                  <div class="flex items-center gap-1.5 flex-1 px-3 py-2 rounded-lg bg-bg-tertiary border border-white/10 focus-within:border-accent-blue/50">
-                    <span class="text-xs text-text-muted shrink-0 font-mono">/leaderboard/</span>
-                    <input
-                      value={slugInput()}
-                      onInput={e => setSlugInput(e.currentTarget.value.toLowerCase())}
-                      onKeyDown={e => { if (e.key === 'Enter' && slugOk()) void addBySlug(); }}
-                      class="flex-1 min-w-0 bg-transparent text-sm text-text-primary font-mono focus:outline-none"
-                      placeholder="board-slug"
-                    />
-                  </div>
-                  <Button size="sm" variant="secondary" disabled={!slugOk() || !!busy()} onClick={() => void addBySlug()}>
-                    Approve
-                  </Button>
-                  <Button size="sm" variant="ghost" disabled={!slugOk() || !!busy()} onClick={() => void endBySlug()}>
-                    End
-                  </Button>
-                </div>
-                <p class="text-[11px] text-text-muted">
-                  Approve lists a board whose host never requested it (approving counts as the request).
-                  End marks any board finished, listed or not — it stays ended through the host's later publishes.
-                </p>
-              </section>
-            </Loading>
-          </Errored>
+    <Errored
+      fallback={failure => (
+        <Show when={forbidden(failure())} fallback={<div class="text-sm text-accent-red">{String(failure())}</div>}>
+          {/* Signed in but not on the Worker's admin list */}
+          <div class="rounded-2xl border border-white/10 bg-bg-secondary/40 p-8 text-center">
+            <p class="text-sm text-text-secondary">
+              This isn't your button to press — <span class="font-mono text-text-primary">{currentUser()?.username}</span> isn't on the admin list.
+            </p>
+          </div>
         </Show>
-      </div>
-    </div>
+      )}
+    >
+      <Loading>
+        <Show when={error()}>
+          <div class="text-xs text-accent-red bg-accent-red/10 border border-accent-red/20 rounded-lg px-3 py-2">{error()}</div>
+        </Show>
+
+        {/* The queue */}
+        <section class="space-y-2">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-text-secondary">
+            Pending {pending().length > 0 ? `(${pending().length})` : ''}
+          </h2>
+          <Show
+            when={pending().length > 0}
+            fallback={<p class="text-sm text-text-muted">Nothing waiting — all caught up.</p>}
+          >
+            <For each={pending()} keyed={e => e.slug}>{e => <Row e={e()} />}</For>
+          </Show>
+        </section>
+
+        {/* Decided */}
+        <Show when={decided().length > 0}>
+          <section class="space-y-2">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-text-secondary">Decided</h2>
+            <For each={decided()} keyed={e => e.slug}>{e => <Row e={e()} />}</For>
+          </section>
+        </Show>
+
+        {/* Force-list by slug (seeding boards that never requested) */}
+        <section class="space-y-2 pt-2 border-t border-white/10">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-text-secondary">Any board, by slug</h2>
+          <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5 flex-1 px-3 py-2 rounded-lg bg-bg-tertiary border border-white/10 focus-within:border-accent-blue/50">
+              <span class="text-xs text-text-muted shrink-0 font-mono">/leaderboard/</span>
+              <input
+                value={slugInput()}
+                onInput={e => setSlugInput(e.currentTarget.value.toLowerCase())}
+                onKeyDown={e => { if (e.key === 'Enter' && slugOk()) void addBySlug(); }}
+                class="flex-1 min-w-0 bg-transparent text-sm text-text-primary font-mono focus:outline-none"
+                placeholder="board-slug"
+              />
+            </div>
+            <Button size="sm" variant="secondary" disabled={!slugOk() || !!busy()} onClick={() => void addBySlug()}>
+              Approve
+            </Button>
+            <Button size="sm" variant="ghost" disabled={!slugOk() || !!busy()} onClick={() => void endBySlug()}>
+              End
+            </Button>
+          </div>
+          <p class="text-[11px] text-text-muted">
+            Approve lists a board whose host never requested it (approving counts as the request).
+            End marks any board finished, listed or not — it stays ended through the host's later publishes.
+          </p>
+        </section>
+      </Loading>
+    </Errored>
   );
 }
 
