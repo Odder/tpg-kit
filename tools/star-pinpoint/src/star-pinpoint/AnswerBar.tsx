@@ -4,7 +4,7 @@
  */
 
 import { createMemo, For, Show } from 'solid-js';
-import type { FixResult, ClueSource } from '@tpg-kit/sky';
+import type { FixResult, ClueSource, FixContribution } from '@tpg-kit/sky';
 import type { AnalyzeResponse } from '@tpg-kit/sky';
 import type { Coordinate } from '@tpg-kit/base';
 import { formatKm, formatLatLng, TO_95 } from './format';
@@ -31,6 +31,10 @@ const CLUE_LABEL: Record<ClueSource, string> = {
   verticals: 'Verticals',
   horizon: 'Sea horizon',
 };
+
+/** What a clue pins down on its own, in words: a radius, a line's width, or nothing. */
+const reach = (c: FixContribution): string =>
+  c.sigmaKm !== null ? `±${formatKm(c.sigmaKm * TO_95)}` : c.lineKm !== null ? `a line ±${formatKm(c.lineKm * TO_95)}` : "can't tell";
 
 function haversineKm(a: Coordinate, b: Coordinate): number {
   const r = Math.PI / 180;
@@ -171,28 +175,28 @@ export function AnswerBar(props: Props) {
           {(f) => (
             <div class="flex flex-wrap items-center gap-1.5 text-xs">
               <span class="text-text-muted mr-1">Each clue on its own:</span>
-              <For each={f().contributions}>
+              {/* Every solve makes these anew: a chip is kept by its clue. */}
+              <For each={f().contributions} keyed={(c) => c.source}>
                 {(c) => (
                   <span
                     class="px-2 py-0.5 rounded-full border border-white/10 bg-bg-tertiary text-text-secondary"
                     title={
-                      c.source === 'refraction'
+                      c().source === 'refraction'
                         ? 'From how the air lifts stars near the horizon'
-                        : c.source === 'level'
+                        : c().source === 'level'
                           ? "Assuming the picture's long edge was level — switch it off in the toolbar if you tilted the phone on purpose"
                           : undefined
                     }
                   >
-                    {CLUE_LABEL[c.source]}{' '}
-                    {c.sigmaKm !== null ? `±${formatKm(c.sigmaKm * TO_95)}` : c.lineKm !== null ? `a line ±${formatKm(c.lineKm * TO_95)}` : "can't tell"}
+                    {CLUE_LABEL[c().source]} {reach(c())}
                   </span>
                 )}
               </For>
               <Show when={disagreements().length}>
-                <For each={disagreements()}>
+                <For each={disagreements()} keyed={(d) => d.source}>
                   {(d) => (
                     <span class="px-2 py-0.5 rounded-full border border-accent-orange/40 bg-accent-orange/10 text-accent-orange">
-                      {CLUE_LABEL[d.source]} is {d.offsetDeg.toFixed(1)}° off the rest
+                      {CLUE_LABEL[d().source]} is {d().offsetDeg.toFixed(1)}° off the rest
                       {
                         {
                           accelerometer: ' — was the phone moving?',
@@ -200,7 +204,7 @@ export function AnswerBar(props: Props) {
                           level: ' — did you tilt the phone on purpose? Switch "Held level" off',
                           verticals: ' — is one of them leaning?',
                           horizon: ' — is that really the sea horizon?',
-                        }[d.source]
+                        }[d().source]
                       }
                     </span>
                   )}

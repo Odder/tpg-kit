@@ -37,7 +37,12 @@ its route, name and status.
   The cases' Worker answers an analysis with a plate and each fix with a made-up result: the answer
   and its rows, the map framed once a photo, the hand tilt's panel coming and going, a line answer
   turning into a place, a vertical drawn over three pointer events, and another photo opened over a
-  solved one.
+  solved one. Its made-up answers and the steps to one are in `star-pinpoint.solved.test-utils.ts`.
+- `attribution.test.tsx`: a sky that solves twice, with Solid's attribution engine on (the file switches
+  it on itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and no
+  Solid diagnostic. It looks at the answer bar's chips too ("Each clue on its own"): every fix brings
+  new objects for the same clues, and a chip is kept by its clue, so the second fix leaves the chips
+  the elements they were.
 - `sky-worker.equivalence.test.ts`: the Worker's message round trip against its golden,
   `src/__fixtures__/sky-worker-goldens.json`. `src/sky.worker.ts`, loaded fresh as a Worker loads it,
   gets the messages of four of `@tpg-kit/browser`'s star-worker stories over their synthetic skies (a

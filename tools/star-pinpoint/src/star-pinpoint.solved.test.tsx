@@ -11,7 +11,8 @@ import type { FixResult } from '@tpg-kit/sky';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { $, $$, type Case, click, play, type Run, type Step } from '../../../tooling/vitest/equiv.test-utils';
 import StarPinpoint from './StarPinpoint';
-import { type Answer, byText, CLOCK, LENS, NIGHT, pageView, photoInput, pick, pressEscape, step, text, until } from './star-pinpoint.cases.test-utils';
+import { type Answer, byText, CLOCK, NIGHT, pageView, photoInput, pick, pressEscape, step, text, until } from './star-pinpoint.cases.test-utils';
+import { fixAt, fixed, lineFix, SOLVES, solved, thenShows as then } from './star-pinpoint.solved.test-utils';
 
 vi.mock('maplibre-gl', () => import('../../../ui/map/src/fake-maplibre.test-utils'));
 vi.mock('@tpg-kit/map', async (importOriginal) => {
@@ -30,91 +31,11 @@ afterAll(() => {
   vi.useRealTimers();
 });
 
-/** A made-up answer: a place with a 20 km error ellipse, the camera held level. */
-const fixAt = (lat: number, lng: number, over: Partial<FixResult> = {}): FixResult => ({
-  lat,
-  lng,
-  covKm: [
-    [400, 0],
-    [0, 400],
-  ],
-  sigmaMajorKm: 20,
-  sigmaMinorKm: 20,
-  majorAzimuthDeg: 0,
-  quality: 'fix',
-  zenith: [0, 0, 1],
-  upCam: [0, -1, 0],
-  R: [1, 0, 0, 0, 1, 0, 0, 0, 1],
-  K: LENS,
-  kappa: 1,
-  dipRad: null,
-  rmsPx: 0.4,
-  systematicPx: 0.1,
-  warpPx: 0.3,
-  usedStars: 9,
-  outliers: [],
-  contributions: [
-    { source: 'refraction', sigmaKm: null, lineKm: null },
-    { source: 'level', sigmaKm: 20, lineKm: null },
-  ],
-  agreement: [{ source: 'level', offsetDeg: 0.2, sigmaDeg: 3.5 }],
-  altitudes: [
-    { star: 0, altDeg: 40, gp: { lat: 10, lng: 20 } },
-    { star: 1, altDeg: 55, gp: { lat: 35, lng: -5 } },
-  ],
-  residualPx: [],
-  alternatives: [],
-  chi2: 9,
-  dof: 9,
-  region: null,
-  line: null,
-  ...over,
-});
-/** A line answer: three points north to south, a band 50 km either side. */
-const lineFix = (): FixResult =>
-  fixAt(45, 10, {
-    quality: 'line',
-    line: {
-      path: [
-        { lat: 50, lng: 10 },
-        { lat: 45, lng: 10 },
-        { lat: 40, lng: 10 },
-      ],
-      left: [
-        { lat: 50, lng: 9.3 },
-        { lat: 45, lng: 9.3 },
-        { lat: 40, lng: 9.3 },
-      ],
-      right: [
-        { lat: 50, lng: 10.7 },
-        { lat: 45, lng: 10.7 },
-        { lat: 40, lng: 10.7 },
-      ],
-      halfWidthKm: [50, 50, 50],
-      lengthKm: 1100,
-    },
-  });
-
-const SOLVES: Answer[] = [{ stars: 12, solved: true }];
 const page = (id: string, fixes: FixResult[], steps: Step[], answers: Answer[] = SOLVES): Case => ({
   id,
   view: pageView({ StarPinpoint }, answers, fixes),
   steps,
 });
-/** A night photo is picked, the sky is recognised and the first fix is in. */
-const solved = step('solved', async () => {
-  pick(photoInput(), [NIGHT()]);
-  await until(() => /stars recognised/.test(text()), 'the sky is recognised');
-  await until(() => /Within|Somewhere along/.test(text()), 'the first fix');
-});
-/** The fix waits 120 ms after the last clue changed: long enough for it to be asked for and answered. */
-const fixed = (name: string) => step(name, () => new Promise<void>((r) => setTimeout(r, 250)));
-/** Does it, then waits for the page to say so. */
-const then = (name: string, act: () => void, shows: RegExp) =>
-  step(name, async () => {
-    act();
-    await until(() => shows.test(text()), `the page shows ${shows}`);
-  });
 
 /** A frame's words, in order. */
 const words = (run: Run, name: string): string => {
