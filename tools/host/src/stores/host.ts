@@ -30,7 +30,7 @@
  *     as soon as `edit` returns, and an action decides from what is there now.
  */
 
-import { createEffect, createMemo, createProjection, createRoot, createSignal, runWithOwner, snapshot } from 'solid-js';
+import { createEffect, createMemo, createProjection, createRoot, createSignal, runWithOwner, snapshot, untrack } from 'solid-js';
 import { appMemo, createHostDbStore, type HostDbStore } from '@tpg-kit/solid';
 import { planBotRound, planIsEmpty } from '../lib/bot/adapter';
 import type { BotSubmission } from '@tpg-kit/client';
@@ -2092,15 +2092,23 @@ export function setManualEliminationReason(key: string, reason: string): void {
 export function liveCurrentRound(): HostRound | null {
   return liveCurrentRoundOf(VIEW);
 }
+// Everything is read through the source: the store for a view, the engine for an action. No
+// snapshot() of the store here: it already has an edit Solid hasn't flushed, where a read of the
+// store hasn't, so straight after an edit the two described different rounds. The round's own data
+// is read without being followed (untrack), as snapshot() read it: a view that has to move with a
+// submission or a target says so itself, as boardHasDrift does.
 function liveCurrentRoundOf(src: Source): HostRound | null {
   const c = src.config();
   const cur = c ? currentRoundOf(c) : null;
   if (!cur || !c || cur.status === 'locked') return null;
-  const frozen = frozenSnapshot(snapshot(c), snapshot(cur));
+  const frozen = untrack(() => frozenSnapshot(c, cur));
   const outcome = computeRoundOutcome(frozen, lockedIn(c), c.format ?? DEFAULT_FORMAT, frozen.teams, src.name, cur.manualEliminations ?? [], HOST_SCORING);
   const hasTarget = frozen.targets.some((t) => parseCoordinate(t.input));
   if (outcome.rows.length === 0 && !hasTarget) return null;
-  return { ...cloneJson(snapshot(cur)), snapshot: frozen, outcome, status: 'locked' as const, scoredBy: { ...SCORING_ENGINE } };
+  // The round's own fields, copied. Its stored snapshot gives way to the frozen one, so it isn't
+  // read for the copy (through the store that's every submission a second time): its key keeps its place.
+  const own = untrack(() => cloneJson({ ...cur, snapshot: null }));
+  return { ...own, snapshot: frozen, outcome, status: 'locked' as const, scoredBy: { ...SCORING_ENGINE } };
 }
 
 // ─── Submissions (the round on screen) ───────────────────────

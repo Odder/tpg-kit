@@ -1006,6 +1006,17 @@ describe('running a game on the bot', () => {
       expect(tab.viewedRound()?.status).toBe('locked');
     });
 
+    it('plans from the round as it is once the bot has answered, not as it was when asked', async () => {
+      const { tab, bot } = await ready();
+      const planning = bot.botFinishPlan();
+      // The plan is out asking the bot whether the round is still open. Meanwhile a post comes in, as the sync brings one.
+      posts = [...posts, sub({ id: 's2', messageId: 'm2', status: 'seen', text: 'Just in time' })];
+      expect(tab.applyBotRound(tab.claimContext(), posts)).toBe('applied');
+      const plan = await planning;
+      expect(plan.waiting).toEqual(['s2']);
+      expect(plan.problems.join(' ')).toContain('1 post is still waiting');
+    });
+
     it('stops before the lock when another post came in as it closed', async () => {
       const { tab, bot } = await ready();
       const plan = await bot.botFinishPlan();
