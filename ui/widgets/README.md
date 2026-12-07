@@ -353,7 +353,7 @@ name). The props take the tool's state too; defaults in brackets.
 |---|---|
 | `DatasetsPlayers` | `roster: PlayersRoster`, `polygonFilter: PlayersPolygonFilter`, `storageKey?` ['datasets'] (the prefix of the card's fold, `tpg_collapse_<prefix>_players`, and of each player's picker, `<prefix>_player_<id>`) |
 | `DatasetsTeams` | `roster: TeamsRoster`, `polygonFilter: PolygonFilterWidgetState` (for its PolygonFilter), `storageKey?` ['datasets'] (`<prefix>_teams`, `<prefix>_team_<id>_a` / `_b`) |
-| `TeamManagementModal` | `isOpen`, `onClose()` (also Escape and the backdrop), `roster: GroupsRoster`. The import's fold is `tpg_collapse_closest_group_import`, a member's picker `closest_group_member_<id>` |
+| `TeamManagementModal` | `isOpen`, `onClose()` (also Escape and the backdrop), `roster: GroupsRoster`. The import's fold is `tpg_collapse_closest_group_import` (until its header is clicked, the card starts folded when there are teams as the modal opens), a member's picker `closest_group_member_<id>` |
 | `EntityCard` | `name`, `color` (the border and the dot), `summary?`, `isCollapsed`, `onToggle()`, `onRemove()` (doesn't toggle), `children` (the body). Needs no services |
 | `PlayersRoster` | the closest store's six player exports, under their old names and signatures: `players` (the store), `setPlayers`, `addPlayer(player?)` (returns the player added), `removePlayer(id)`, `updatePlayer(id, data)`, `savePlayersToStorage()` |
 | `TeamsRoster` | the analysis store's six: `teams`, `setTeams`, `addTeam(team?)` (returns the team), `removeTeam(id)`, `updateTeamPlayer(id, 'A' \| 'B', data)`, `saveTeamsToStorage()` |
@@ -422,7 +422,10 @@ dataset, "Player · <name>" (D24), is pinned on its own: it shows in 8 frames of
 member's current dataset, and in no other frame. `datasets.services.test.tsx`
 pins which components need a provider, that each one reads and changes only the roster it's given
 (two of each side by side, the modal's rows through its context), that the matchers and the inline add
-read `services.sources`, the label, and the entry's exports. `datasets.types.test.ts` pins the
+read `services.sources`, the label, and the entry's exports. `datasets.order.test.tsx` plays what a
+case can't, one mount and every answer in the turn it was asked: the modal opened twice (its import
+card folded by the teams there are at each opening, both ways round, never folding itself while open,
+also when its own import lands, and a clicked header remembered over both). `datasets.types.test.ts` pins the
 rosters to the stores' exports (their `createStore` tuples and function signatures, and a whole store
 module assignable to them), the roster types and the props plus the tool's state (a type-level test).
 

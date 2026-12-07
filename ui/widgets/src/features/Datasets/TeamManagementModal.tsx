@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web';
 import { createContext, createMemo, createSignal, For, Show, type StoreSetter, untrack, useContext } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Card } from '@tpg-kit/ui';
@@ -56,9 +57,6 @@ export function TeamManagementModal(props: TeamManagementModalProps) {
   const [importing, setImporting] = createSignal(false);
   // Default to rows-are-teams: each row is a team, each column a member.
   const [transpose, setTranspose] = createSignal(false);
-  // The import card starts folded when there are teams already. Read once, on purpose: it must
-  // stay open when its own import lands and the first teams appear.
-  const importStartsFolded = untrack(() => groups.length > 0);
 
   const parseAndMatch = async (text: string, isTransposed: boolean) => {
     if (!text.trim()) {
@@ -139,13 +137,7 @@ export function TeamManagementModal(props: TeamManagementModalProps) {
     <Modal isOpen={props.isOpen} onClose={props.onClose} title="Manage Teams" size="lg">
       <div class="p-4 md:p-6 space-y-4 max-h-[calc(95vh-4rem)] overflow-y-auto">
         {/* Excel Import */}
-        <Card
-          title="Import from Excel"
-          collapsible
-          defaultCollapsed={importStartsFolded}
-          storageKey="closest_group_import"
-          keepMounted
-        >
+        <ImportCard>
           <div class="space-y-3">
             <p class="text-xs text-text-muted">
               <Show
@@ -258,7 +250,7 @@ export function TeamManagementModal(props: TeamManagementModalProps) {
                   : 'Import Teams'}
             </button>
           </div>
-        </Card>
+        </ImportCard>
 
         {/* Current Groups */}
         <div class="space-y-2">
@@ -294,6 +286,27 @@ export function TeamManagementModal(props: TeamManagementModalProps) {
       </div>
     </Modal>
     </RosterContext>
+  );
+}
+
+// ============================================================================
+// ImportCard — the "Import from Excel" card, folded when the modal opens over teams
+// ============================================================================
+
+/**
+ * The sheet import's card. Modal makes its content at each opening, so this runs then: the card
+ * starts folded when there are teams as the modal opens, and open when there are none (unless its
+ * header was clicked before: Card remembers that under its storage key).
+ */
+function ImportCard(props: { children: JSX.Element }) {
+  const { groups } = useContext(RosterContext);
+  // Read once, on purpose, and here, where the card is made: Card follows `defaultCollapsed` after
+  // it mounts, and this card must stay open when its own import lands and the first teams appear.
+  const startsFolded = untrack(() => groups.length > 0);
+  return (
+    <Card title="Import from Excel" collapsible defaultCollapsed={startsFolded} storageKey="closest_group_import" keepMounted>
+      {props.children}
+    </Card>
   );
 }
 
