@@ -14,7 +14,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SCORING_ENGINE } from '@tpg-kit/scoring';
 import { goldenRecorder, recording, withoutMeta } from '../../../tooling/vitest/goldens.test-utils';
 import goldenFile from './__fixtures__/publishing-goldens.json';
-import { expand, type FrameGoldens, type FrameModules } from './frame.cases.test-utils';
+import { cup, dialog, ONE_TARGET, POSTS, ROSTER, withContext } from './communications.cases.test-utils';
+import { button, click, expand, type FrameGoldens, type FrameModules, find, playFrame, typeInto, words } from './frame.cases.test-utils';
 import { engines, playPublishing, publishingCases } from './publishing.cases.test-utils';
 import { stamps } from './engine-stamps.test-utils';
 import { connectSite } from './site-cases.test-utils';
@@ -254,4 +255,144 @@ describe.skipIf(recording())('the engine a locked round names (D50), which the g
       expect(s.engine, `${s.in} ${s.round}`).toEqual(SCORING_ENGINE);
     }
   });
+});
+
+// Cases of their own, off the recording: what each checks, it checks as it goes.
+describe.skipIf(recording())('beyond the recording: the Publish dialog', () => {
+  const labelled = (text: string) => find('label', text, { prefix: true }).querySelector('input') as HTMLInputElement;
+  const turns = async (flush: () => void) => {
+    for (let i = 0; i < 12; i++) await new Promise((r) => setTimeout(r, 0));
+    flush();
+  };
+  const until = async (what: string, ready: () => boolean) => {
+    for (let i = 0; i < 1_000 && !ready(); i++) await new Promise((r) => setTimeout(r, 10));
+    if (!ready()) throw new Error(`still waiting for ${what}`);
+  };
+
+  it("what the host has entered stays theirs: a name changed elsewhere, and the board's pointer moving, replace none of it", async () => {
+    await playFrame(load, [
+      {
+        name: 'the publish dialog, the competition changing under it',
+        url: '/host/leaderboard',
+        before: withContext(
+          () => cup('Existing Cup', { targets: ONE_TARGET, threadMessages: POSTS, published: { slug: 'list-cup', lastUpdated: 1, status: 'live' } }),
+          ROSTER,
+        ),
+        run: async ({ host, page }) => {
+          click(button('Publish settings…'));
+          await until("the board's own settings", () => !(button('Update board', { within: dialog() }) as HTMLButtonElement).disabled);
+          page.flush();
+          expect([labelled('Title').value, labelled('Public URL').value]).toEqual(['Existing Cup', 'list-cup']);
+          typeInto(labelled('Title'), 'A title of my own');
+          typeInto(labelled('Public URL'), 'my-own-url');
+
+          // As another tab would: the competition renamed, and the board's pointer rewritten as finished, with photos.
+          host.renameContext(host.activeContextId(), 'Renamed Cup');
+          host.setContextPublished({ slug: 'list-cup', lastUpdated: 2, status: 'final', includeImages: true });
+          await turns(page.flush);
+          expect(host.working.name).toBe('Renamed Cup');
+          expect(host.working.published).toMatchObject({ status: 'final', includeImages: true });
+          expect([labelled('Title').value, labelled('Public URL').value]).toEqual(['A title of my own', 'my-own-url']);
+          expect(labelled('Mark as finished').checked).toBe(false);
+          expect(labelled('Include submission screenshots').checked).toBe(false);
+
+          // The board moved to another URL elsewhere: the dialog reads its settings again, and the URL typed stays.
+          host.updateContextPublished({ slug: 'moved-cup' }, host.activeContextId());
+          await turns(page.flush);
+          expect(host.working.published?.slug).toBe('moved-cup');
+          expect([labelled('Title').value, labelled('Public URL').value]).toEqual(['A title of my own', 'my-own-url']);
+        },
+      },
+    ]);
+  }, 120_000);
+
+  it("the Games row, after a listing change with the board's state still on its way: its button is back at once", async () => {
+    /** A latency the cases keep the timer of (five seconds or more), and no other timer has. */
+    const HELD = 77_000;
+    const META = 'GET /leaderboards/:slug/meta';
+    const LISTING = 'POST /leaderboards/:slug/listing';
+    await playFrame(load, [
+      {
+        name: 'the Games row, its state held',
+        url: '/host/leaderboard',
+        // The mock's own board on the Games page: public, in a server, listed and approved.
+        before: withContext(
+          () => cup('Listed Cup', { targets: ONE_TARGET, threadMessages: POSTS, published: { slug: 'spring-cup', lastUpdated: 1, status: 'live' } }),
+          ROSTER,
+        ),
+        run: async ({ t, page }) => {
+          const asked = (route: string) => t.control.requests().filter((r) => r.route === route);
+          await until('the row', () => !!document.body.textContent?.includes('Remove from Games page'));
+          page.flush();
+          t.control.latency(HELD, META);
+          const before = asked(META).length;
+          click(button('Remove from Games page'));
+          expect((button('Removing…') as HTMLButtonElement).disabled).toBe(true);
+          // The change itself has answered once the row asks for the board's state again.
+          await until('the state asked again', () => asked(META).length > before && asked(META).at(-1)?.outcome === 'network');
+          await turns(page.flush);
+          expect(asked(LISTING).map((r) => r.outcome)).toEqual([200]);
+          // The button is back, over what the row last knew, until the answer is in.
+          expect((button('Remove from Games page') as HTMLButtonElement).disabled).toBe(false);
+          for (const timer of t.timers.filter((x) => x.kind === 'timeout' && x.ms === HELD)) {
+            t.timers.splice(t.timers.indexOf(timer), 1);
+            timer.run();
+          }
+          await until('the row moved on', () => !!document.body.textContent?.includes('Request listing'));
+        },
+      },
+    ]);
+  }, 120_000);
+
+  it('a publish that finishes while the dialog is closed shows its panel when the dialog opens again, and Done clears it', async () => {
+    /** A latency the cases keep the timer of (five seconds or more), and no other timer has. */
+    const HELD = 77_000;
+    const PUBLISH = 'PUT /leaderboards/:slug';
+    const LIVE = 'Live! Your leaderboard is published.';
+    // Drawn anywhere in the world: a board's seed pool is sampled from its own draw, and a draw on land needs the coastline.
+    const worldCup = (name: string) => {
+      const c = cup(name, { targets: ONE_TARGET, threadMessages: POSTS });
+      return {
+        ...c,
+        generation: { ...c.generation, area: 'world' },
+        generators: c.generators?.map((g) => ({ ...g, settings: { ...g.settings, area: 'world' } })),
+      } as typeof c;
+    };
+    await playFrame(load, [
+      {
+        name: 'published while the dialog was closed',
+        url: '/host/leaderboard',
+        before: async (host, t) => {
+          await withContext(() => worldCup('Closed Cup'), ROSTER)(host, t);
+          t.control.latency(HELD, PUBLISH);
+        },
+        run: async ({ t, host, page }) => {
+          click(button('Publish public board…'));
+          click(button('Publish', { within: dialog() }));
+          await until('the board on its way', () => t.control.requests().some((r) => r.route === PUBLISH && r.outcome === 'network'));
+          page.flush();
+          expect(words(dialog())).toContain('Publishing…');
+          // Closed with the board still on its way: a click on the backdrop.
+          click(dialog().previousElementSibling as HTMLElement);
+          expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+          for (const timer of t.timers.filter((x) => x.kind === 'timeout' && x.ms === HELD)) {
+            t.timers.splice(t.timers.indexOf(timer), 1);
+            timer.run();
+          }
+          await until('the board published', () => !!host.hostNow.published()?.slug);
+          await turns(page.flush);
+          expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+
+          click(button('Publish settings…'));
+          expect(words(dialog())).toContain(LIVE);
+          click(button('Done', { within: dialog() }));
+          expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+          // Closed by the host: the next time it's the form again.
+          click(button('Publish settings…'));
+          expect(words(dialog())).not.toContain(LIVE);
+          expect(labelled('Title').value).toBe('Closed Cup');
+        },
+      },
+    ]);
+  }, 120_000);
 });

@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show, untrack } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import { botLink, hostNow, lockedRounds, liveCurrentRound, working, setContextPublished, updateContextPublished, ensureBoardSalt, claimContext, pushHostNotice } from '../stores/host';
@@ -36,15 +36,31 @@ const VISIBILITIES: { id: Visibility; label: string; hint: string }[] = [
 export function PublishModal(props: { isOpen: boolean; onClose: () => void }) {
   const already = () => working.published;
 
-  // The form starts from the competition and its board, and follows them until the host types:
-  // the name as the title, the board's own URL, photos and live/final.
-  const [title, setTitle] = createSignal<string>(() => working.name || 'TPG Leaderboard');
-  const [slug, setSlug] = createSignal<string>(() => already()?.slug ?? slugify(working.name || 'leaderboard'));
-  const [slugTouched, setSlugTouched] = createSignal<boolean>(() => !!already());
+  // The form starts from the competition and its board as they are when the page mounts (the dialog
+  // stays mounted with it): the name as the title, the board's own URL, photos and live/final. From
+  // there it's the host's, so the seeds are read once and never follow their source (untrack). As
+  // derived signals they took the source's value again at every change of it, after the host had
+  // typed too: a name changed in another tab, or a late answer about the board's status, replaced
+  // what was in the form, and publish() reads the form after its awaits.
+  type BoardRead = 'reading' | 'known' | 'failed';
+  const seed = untrack(() => {
+    const pub = already();
+    return {
+      title: working.name || 'TPG Leaderboard',
+      slug: pub?.slug ?? slugify(working.name || 'leaderboard'),
+      slugTouched: !!pub,
+      includeImages: !!pub?.includeImages,
+      status: pub?.status ?? ('live' as const),
+      boardRead: (pub ? 'reading' : 'known') as BoardRead,
+    };
+  });
+  const [title, setTitle] = createSignal(seed.title);
+  const [slug, setSlug] = createSignal(seed.slug);
+  const [slugTouched, setSlugTouched] = createSignal(seed.slugTouched);
   const [visibility, setVisibility] = createSignal<Visibility>('public');
   const [allowList, setAllowList] = createSignal('');
-  const [includeImages, setIncludeImages] = createSignal<boolean>(() => !!already()?.includeImages);
-  const [status, setStatus] = createSignal<'live' | 'final'>(() => already()?.status ?? 'live');
+  const [includeImages, setIncludeImages] = createSignal(seed.includeImages);
+  const [status, setStatus] = createSignal<'live' | 'final'>(seed.status);
   // An admin can end a game from the Admin page. Start from what the server
   // says, so this dialog never offers to quietly reopen it.
   const [adminEnded, setAdminEnded] = createSignal(false);
@@ -57,8 +73,7 @@ export function PublishModal(props: { isOpen: boolean; onClose: () => void }) {
   // The board as the server has it: who can see it, whether it's finished, the
   // community it's listed under. Until that's known, an existing board's button
   // stays off, or it would send the form's defaults over the board's own settings.
-  type BoardRead = 'reading' | 'known' | 'failed';
-  const [boardRead, setBoardRead] = createSignal<BoardRead>(() => (already() ? 'reading' : 'known'));
+  const [boardRead, setBoardRead] = createSignal<BoardRead>(seed.boardRead);
   let existing: Promise<PublishedBoardState> = Promise.resolve({ known: true, meta: null });
 
   function readExisting() {
@@ -97,11 +112,9 @@ export function PublishModal(props: { isOpen: boolean; onClose: () => void }) {
   const [publishing, setPublishing] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
   // The dialog stays mounted, so the success panel has to go when it closes or
-  // the form could never be reached again without reloading the page.
-  const [result, setResult] = createSignal<LeaderboardMeta | null>(() => {
-    props.isOpen;
-    return null;
-  });
+  // the form could never be reached again without reloading the page. Only closing clears it: a
+  // publish that finishes while the dialog is closed shows its panel when it opens again.
+  const [result, setResult] = createSignal<LeaderboardMeta | null>((shown) => (props.isOpen ? (shown ?? null) : null));
   const [liveProblem, setLiveProblem] = createSignal<string | null>(null);
 
   // A game on the TPG bot belongs to its server, and the board with it.
