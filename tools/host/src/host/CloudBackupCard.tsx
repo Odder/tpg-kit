@@ -6,7 +6,7 @@
 // the diff dialog, snapshots the local context to kv for Undo, and only then
 // overwrites via replaceContextFromBackup.
 
-import { affects, createMemo, createSignal, For, isPending, Loading, refresh, Show } from 'solid-js';
+import { createDeferred, createSignal, For, isPending, Loading, refresh, Show } from 'solid-js';
 import { Button } from '@tpg-kit/ui';
 import { MockLoginForm } from '@tpg-kit/shell';
 import { siteApi } from '@tpg-kit/shell/api';
@@ -43,9 +43,13 @@ export function CloudBackupCard() {
   const [candidate, setCandidate] = createSignal<RestoreCandidate | null>(null);
   const [undoCtx, setUndoCtx] = createSignal<HostConfig | null>(null);
   const [listVersion, setListVersion] = createSignal(0);
-  // The cloud list, asked again when the host signs in and after each "Back up now". The <Loading>
-  // below waits for the first answer. A list that can't be fetched is an answer that says so,
-  // never an error: one left in the memo would stop the page.
+  // The cloud list, asked again when the host signs in, after each "Back up now" and by "Try again"
+  // (`listVersion`), and after a delete. The <Loading> below waits for the first answer. From then on
+  // it's a request that holds nothing (createDeferred): the card keeps the list it has until the new
+  // one is in. As a plain async memo it held back everything written in the tick that asked again,
+  // so the button stayed busy and the notice unseen until the list answered, for good if it never
+  // did. A list that can't be fetched is an answer that says so, never an error: one left in the
+  // memo would stop the page.
   async function listBackups(): Promise<CloudList> {
     try {
       return { entries: (await siteApi().withAuth((token) => siteApi().backups.list(token))) ?? [], failed: false };
@@ -54,17 +58,16 @@ export function CloudBackupCard() {
       return { entries: [], failed: true };
     }
   }
-  const cloud = createMemo<CloudList>(() => {
+  const cloud = createDeferred<CloudList>(() => {
     if (!isAuthenticated()) return NO_LIST;
     listVersion();
     return listBackups();
   });
   /** A new list is on its way (after "Back up now", or "Try again"): what's there stays meanwhile. */
   const listLoading = () => isPending(() => cloud());
-  /** Asks again after a failure, and shows it's asking. */
+  /** Asks again after a failure, and shows it's asking: a new question reads as loading, a refresh of the same one wouldn't here. */
   const retryList = () => {
-    affects(cloud);
-    void refresh(cloud);
+    setListVersion((v) => v + 1);
   };
 
   const statusLine = () => {
