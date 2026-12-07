@@ -108,7 +108,7 @@ export function SettingsModal(props: SettingsModalProps) {
             {/* Header */}
             <div class="flex items-center justify-between px-4 md:px-5 py-3 md:py-4 border-b border-white/10">
               <h2 class="text-base md:text-lg font-semibold text-text-primary">Settings</h2>
-              <button class="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/5 transition-colors" onClick={props.onClose}>
+              <button class="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/5 transition-colors" onClick={() => props.onClose()}>
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -572,7 +572,7 @@ function OptionButton(props: OptionButtonProps) {
             ? 'bg-accent-blue text-white'
             : 'bg-bg-tertiary text-text-secondary hover:text-text-primary hover:bg-bg-tertiary/80'
       }`}
-      onClick={props.onClick}
+      onClick={() => props.onClick()}
       disabled={props.disabled}
     >
       {props.children}

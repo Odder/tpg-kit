@@ -115,6 +115,12 @@ read there (`STRICT_READ_UNTRACKED`): it would never update.
 - Local state seeded from a prop is `createSignal(() => props.initial)`. `untrack` is for a value that must never follow
   its source, and says why beside it. It is never how a warning is silenced.
 - An event handler is bound once: `onClick={cond() ? a : b}` never changes. Decide inside the handler.
+  The same goes for a prop bound straight to a native element (`<button onClick={props.onPick}>`): the
+  prop is read where the element is made. It keeps the function it was first given, or, inside something
+  that tracks (a `<Portal>`'s content), makes that content again whenever the prop changes; and Solid
+  warns where the prop is reactive or the props came through a spread. Read it when the event comes:
+  `onClick={() => props.onPick()}` (`props.onPick?.()` where it's optional, the event passed on where the
+  handler takes it). On a component it is an ordinary prop: `<Button onClick={props.onPick}>` is fine.
 
 ## Async is a computation, and loading is a boundary
 

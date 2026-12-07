@@ -20,7 +20,7 @@ export function EntityCard(props: EntityCardProps) {
   return (
     <div class="rounded-lg border-l-4 bg-bg-tertiary/30 overflow-hidden" style={{ 'border-left-color': props.color }}>
       {/* Header */}
-      <div class="flex items-center gap-2 px-3 py-2 cursor-pointer hover:bg-white/5" onClick={props.onToggle}>
+      <div class="flex items-center gap-2 px-3 py-2 cursor-pointer hover:bg-white/5" onClick={() => props.onToggle()}>
         {/* Collapse Toggle */}
         <svg
           class={`w-4 h-4 text-text-muted transition-transform ${props.isCollapsed ? '' : 'rotate-90'}`}

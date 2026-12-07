@@ -84,7 +84,7 @@ export function AddPointModal(props: AddPointModalProps) {
     <Show when={isOpen()}>
       <div class="fixed inset-0 z-50 flex items-center justify-center">
         {/* Backdrop */}
-        <div class="absolute inset-0 bg-black/50" onClick={props.onCancel} />
+        <div class="absolute inset-0 bg-black/50" onClick={() => props.onCancel()} />
 
         {/* Modal */}
         <div class="relative bg-bg-secondary border border-white/10 rounded-xl shadow-2xl w-80 max-w-[90vw]">
@@ -166,7 +166,7 @@ export function AddPointModal(props: AddPointModalProps) {
 
           {/* Footer */}
           <div class="px-4 py-3 border-t border-white/10 flex gap-2 justify-end">
-            <button type="button" class="px-4 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors" onClick={props.onCancel}>
+            <button type="button" class="px-4 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors" onClick={() => props.onCancel()}>
               Cancel
             </button>
             <button

@@ -38,7 +38,7 @@ export function BackendSuggestionModal(props: BackendSuggestionModalProps) {
               Switch to WebGPU
             </Button>
           </Show>
-          <button class="text-sm text-text-muted hover:text-text-secondary transition-colors mt-1" onClick={props.onDismiss}>
+          <button class="text-sm text-text-muted hover:text-text-secondary transition-colors mt-1" onClick={() => props.onDismiss()}>
             Continue with WASM anyway
           </button>
         </div>

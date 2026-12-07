@@ -81,7 +81,7 @@ export function CoordinateInput(props: CoordinateInputProps) {
             class={`flex-shrink-0 p-2 rounded-lg transition-all ${
               props.isPickMode ? colorClass() : 'bg-bg-tertiary text-text-secondary hover:text-text-primary hover:bg-bg-tertiary/80'
             }`}
-            onClick={props.onPickModeToggle}
+            onClick={() => props.onPickModeToggle?.()}
             title={props.isPickMode ? activeText() : inactiveText()}
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

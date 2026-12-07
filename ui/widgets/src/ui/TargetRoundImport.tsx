@@ -466,7 +466,7 @@ export function ProvenanceBar(props: { provenance: RoundProvenance; edited: bool
         type="button"
         class="min-w-0 flex-1 text-left text-[11px] text-text-primary truncate hover:text-accent-purple transition-colors"
         title="Switch round"
-        onClick={props.onOpenSwitch}
+        onClick={() => props.onOpenSwitch()}
       >
         {label()}
         <Show when={props.provenance.live}>

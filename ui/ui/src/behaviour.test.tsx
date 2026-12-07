@@ -4,7 +4,7 @@
 // only then), the keyboard inset, and ExportButtons' 2-second tick.
 import { useIsMobile } from '@tpg-kit/solid';
 import { type JSX, render } from '@solidjs/web';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { $, click, key } from './equiv.test-utils';
 import { CollapsibleSidebar, ExportButtons, MobileSearchOverlay, Modal, SmartInput, VirtualList } from './index';
@@ -108,6 +108,36 @@ describe('Modal', () => {
     setViewport('desktop');
     await tick();
     expect(dialog()).toContain('rounded-xl');
+  });
+
+  // A handler on a native element is bound once, where the element is made. Bound straight to a
+  // prop (onClick={props.onClose}) it keeps the function it was first given, whatever the parent
+  // passes later, and Solid's development build says so where the prop is reactive
+  // ([STRICT_READ_UNTRACKED], "read in an event handler expression"). The modal's backdrop and its ×
+  // read the prop when the click comes.
+  it('closes from its backdrop and its × with the handler it has at the click, and draws no Solid diagnostic', () => {
+    const warn = vi.spyOn(console, 'warn');
+    const closes: string[] = [];
+    const [which, setWhich] = createSignal('first');
+    mount(() => (
+      <Modal isOpen title="Share" onClose={which() === 'first' ? () => closes.push('first') : () => closes.push('second')}>
+        <p>body</p>
+      </Modal>
+    ));
+    flush();
+    const backdrop = $('.absolute.inset-0')!;
+    const cross = $('h2 + button')!;
+    click(backdrop);
+    click(cross);
+    setWhich('second');
+    flush();
+    // the same two elements: nothing was made again for the new handler
+    expect($('.absolute.inset-0')).toBe(backdrop);
+    expect($('h2 + button')).toBe(cross);
+    click(backdrop);
+    click(cross);
+    expect(closes).toEqual(['first', 'first', 'second', 'second']);
+    expect(warn.mock.calls.map((call) => String(call[0])).filter((message) => /^\[[A-Z_]{8,}\]/.test(message))).toEqual([]);
   });
 });
 
