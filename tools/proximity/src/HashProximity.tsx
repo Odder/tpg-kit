@@ -2640,7 +2640,7 @@ export function HashProximity() {
     </div>
   );
 
-  const closestRow = (r: Tagged, i: () => number) => (
+  const closestRow = (r: () => Tagged, i: () => number) => (
     <div class={rowShell(i())} ref={el => rowEls.set(i(), el)}>
       <button
         class="w-full flex items-center gap-2 px-2 py-2.5 md:py-1.5 text-left"
@@ -2653,10 +2653,10 @@ export function HashProximity() {
         </span>
         <span class="flex-1 min-w-0 truncate">
           <Show
-            when={titleOf(r.point)}
+            when={titleOf(r().point)}
             fallback={
               <span class="text-xs font-mono text-text-muted pl-5">
-                {r.point.lat.toFixed(3)}, {r.point.lng.toFixed(3)}
+                {r().point.lat.toFixed(3)}, {r().point.lng.toFixed(3)}
               </span>
             }
           >
@@ -2669,27 +2669,27 @@ export function HashProximity() {
               </>
             )}
           </Show>
-          <Show when={r.member?.name && (soloCompetitor()?.members.length ?? 0) > 1}>
-            <span class="text-[9px] text-text-muted"> · {r.member!.name}</span>
+          <Show when={r().member?.name && (soloCompetitor()?.members.length ?? 0) > 1}>
+            <span class="text-[9px] text-text-muted"> · {r().member?.name}</span>
           </Show>
         </span>
-        <Show when={r.isInAntipodeZone}>
+        <Show when={r().isInAntipodeZone}>
           <span class="text-[9px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-accent-purple/20 text-accent-purple shrink-0">
             zone
           </span>
         </Show>
         <Show when={store.validTargets().length > 1}>
-          <span class="text-[10px] text-text-muted font-mono shrink-0">T{r.matchedTargetIndex! + 1}</span>
+          <span class="text-[10px] text-text-muted font-mono shrink-0">T{r().matchedTargetIndex! + 1}</span>
         </Show>
-        <Show when={isMax(r.distanceToTarget)}>
+        <Show when={isMax(r().distanceToTarget)}>
           <span class="text-[9px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-accent-green/20 text-accent-green shrink-0">
             max
           </span>
         </Show>
-        <span class="text-xs text-text-secondary tabular-nums shrink-0">{formatDistance(r.distanceToTarget)}</span>
+        <span class="text-xs text-text-secondary tabular-nums shrink-0">{formatDistance(r().distanceToTarget)}</span>
       </button>
       <Show when={selectedIdx() === i()}>
-        <div class="px-2 pb-2 pl-9 text-[11px]">{resultDetail(r, mapTheme().colorA, `row-${i()}`)}</div>
+        <div class="px-2 pb-2 pl-9 text-[11px]">{resultDetail(r(), mapTheme().colorA, `row-${i()}`)}</div>
       </Show>
     </div>
   );
@@ -2699,64 +2699,64 @@ export function HashProximity() {
       selComp() === id ? 'bg-accent-green/10 border-accent-green/30' : 'hover:bg-white/5 border-transparent'
     }`;
 
-  const competitorRow = (s: CompetitorStanding, i: () => number) => (
-    <div class={compRowShell(s.competitor.id)} ref={el => compRowEls.set(s.competitor.id, el)}>
+  const competitorRow = (s: () => CompetitorStanding, i: () => number) => (
+    <div class={compRowShell(s().competitor.id)} ref={el => compRowEls.set(s().competitor.id, el)}>
       <button
         class="w-full flex items-center gap-2 px-2 py-2.5 md:py-1.5 text-left"
-        onClick={() => selectCompetitor(s.competitor.id, { fly: true })}
-        onMouseEnter={() => setHoverComp(s.competitor.id)}
+        onClick={() => selectCompetitor(s().competitor.id, { fly: true })}
+        onMouseEnter={() => setHoverComp(s().competitor.id)}
         onMouseLeave={() => setHoverComp(null)}
       >
-        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i() < 3 && s.best ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
-          {s.best ? i() + 1 : '–'}
+        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i() < 3 && s().best ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
+          {s().best ? i() + 1 : '–'}
         </span>
-        <span class="w-2 h-2 rounded-full shrink-0" style={{ background: s.color }} />
-        <span class="flex-1 min-w-0 truncate text-sm text-text-primary">{s.competitor.name || 'Unnamed'}</span>
-        <Show when={s.competitor.members.length > 1}>
+        <span class="w-2 h-2 rounded-full shrink-0" style={{ background: s().color }} />
+        <span class="flex-1 min-w-0 truncate text-sm text-text-primary">{s().competitor.name || 'Unnamed'}</span>
+        <Show when={s().competitor.members.length > 1}>
           <span class="text-[9px] font-semibold px-1 py-0.5 rounded bg-white/10 text-text-muted shrink-0">
-            {enabledMembers(s.competitor).length}/{s.competitor.members.length}
+            {enabledMembers(s().competitor).length}/{s().competitor.members.length}
           </span>
         </Show>
-        <Show when={s.best?.isInAntipodeZone}>
+        <Show when={s().best?.isInAntipodeZone}>
           <span class="text-[9px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-accent-purple/20 text-accent-purple shrink-0">
             zone
           </span>
         </Show>
-        <Show when={isMax(s.best?.distanceToTarget ?? Infinity)}>
+        <Show when={isMax(s().best?.distanceToTarget ?? Infinity)}>
           <span class="text-[9px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-accent-green/20 text-accent-green shrink-0">
             max
           </span>
         </Show>
         <span class="text-xs text-text-secondary tabular-nums shrink-0">
-          {s.best ? formatDistance(s.best.distanceToTarget) : 'no points'}
+          {s().best ? formatDistance(s().best?.distanceToTarget ?? 0) : 'no points'}
         </span>
       </button>
-      <Show when={selComp() === s.competitor.id && s.best}>
+      <Show when={selComp() === s().competitor.id && s().best}>
         <div class="px-2 pb-2 pl-6 space-y-1 text-[11px]">
-          <For each={s.results.slice(0, PLACEMENTS_PER_PLAYER)}>
+          <For each={s().results.slice(0, PLACEMENTS_PER_PLAYER)} keyed={false}>
             {(r, j) => (
               <button
                 class={`w-full flex items-center gap-2 px-1.5 py-2 md:py-1 rounded text-left transition-colors ${
-                  (selPlace() ?? 0) === j() ? 'bg-white/10' : 'hover:bg-white/5'
+                  (selPlace() ?? 0) === j ? 'bg-white/10' : 'hover:bg-white/5'
                 }`}
                 onClick={() => {
-                  setSelPlace(j());
-                  frame(r);
+                  setSelPlace(j);
+                  frame(r());
                 }}
               >
-                <span class="text-[10px] font-mono w-4 text-right shrink-0 text-text-muted">{j() + 1}</span>
+                <span class="text-[10px] font-mono w-4 text-right shrink-0 text-text-muted">{j + 1}</span>
                 <span class="flex-1 min-w-0 truncate">
-                  <FlagText class="text-text-primary" text={titleOf(r.point) ?? `${r.point.lat.toFixed(3)}, ${r.point.lng.toFixed(3)}`} />
-                  <Show when={s.competitor.members.length > 1 && r.member?.name}>
-                    <span class="text-[9px] text-text-muted"> · {r.member!.name}</span>
+                  <FlagText class="text-text-primary" text={titleOf(r().point) ?? `${r().point.lat.toFixed(3)}, ${r().point.lng.toFixed(3)}`} />
+                  <Show when={s().competitor.members.length > 1 && r().member?.name}>
+                    <span class="text-[9px] text-text-muted"> · {r().member?.name}</span>
                   </Show>
                 </span>
-                <span class="text-text-secondary tabular-nums shrink-0">{formatDistance(r.distanceToTarget)}</span>
+                <span class="text-text-secondary tabular-nums shrink-0">{formatDistance(r().distanceToTarget)}</span>
               </button>
             )}
           </For>
           <Show when={selectedPlacement()}>
-            {r => <div class="pl-6 pt-0.5">{resultDetail(r(), s.color, `comp-${s.competitor.id}`)}</div>}
+            {r => <div class="pl-6 pt-0.5">{resultDetail(r(), s().color, `comp-${s().competitor.id}`)}</div>}
           </Show>
         </div>
       </Show>
@@ -2764,8 +2764,20 @@ export function HashProximity() {
   );
 
   const resultRows = () => (
-    <Show when={rosterActive()} fallback={<For each={closestResults()}>{(r, i) => closestRow(r, i)}</For>}>
-      <For each={competitorStandings()}>{(s, i) => competitorRow(s, i)}</For>
+    <Show
+      when={rosterActive()}
+      fallback={
+        // A row of the photos' ranking is a place in it (its number, the selection and the hover go by
+        // position): kept by position, it stays and shows whichever photo holds its place.
+        <For each={closestResults()} keyed={false}>
+          {(r, i) => closestRow(r, () => i)}
+        </For>
+      }
+    >
+      {/* A row of the standings is a player's, kept by its id: the standings are worked out anew at every change. */}
+      <For each={competitorStandings()} keyed={s => s.competitor.id}>
+        {(s, i) => competitorRow(s, i)}
+      </For>
     </Show>
   );
 

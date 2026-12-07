@@ -324,17 +324,20 @@ export function SingleMode(props: SingleModeProps) {
               visibleCount={pagination.visibleCount()}
               onShowMore={pagination.showMore}
             >
-              <For each={pagination.slice(props.results())}>
+              {/* A row is a place in the ranking (its badge, its highlight and the selection go by its
+                  number), and the pairs are worked out anew at every change: kept by position, a row
+                  stays and shows whichever pair holds its place. */}
+              <For each={pagination.slice(props.results())} keyed={false}>
                 {(result, index) => (
                   <LeaderboardItemMidpoint
-                    index={index()}
-                    pointA={result.pointA}
-                    pointB={result.pointB}
-                    midpoint={result.midpoint}
-                    distance={result.distanceToTarget}
-                    distanceAB={result.distanceAB}
+                    index={index}
+                    pointA={result().pointA}
+                    pointB={result().pointB}
+                    midpoint={result().midpoint}
+                    distance={result().distanceToTarget}
+                    distanceAB={result().distanceAB}
                     getCachedLocation={props.getCachedLocation}
-                    matchedTargetIndex={result.matchedTargetIndex}
+                    matchedTargetIndex={result().matchedTargetIndex}
                     isMultiTarget={props.isMultiTarget}
                   />
                 )}

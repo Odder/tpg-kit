@@ -169,25 +169,27 @@ export function AddPointDialog(props: {
               />
             </Show>
             <div class={many() ? 'max-h-[30vh] overflow-y-auto -mx-1 px-1 space-y-0.5' : 'flex flex-wrap gap-1.5'}>
-              <For each={shown()}>
+              {/* A chip is a destination's, kept by its id: the page hands new objects for the same
+                  players whenever its roster changes. */}
+              <For each={shown()} keyed={(d) => d.id}>
                 {(d) => (
                   <button
                     type="button"
                     class={`flex items-center gap-1.5 text-left text-sm transition-colors min-w-0 ${
                       many() ? 'w-full px-2.5 py-1.5 rounded-lg' : 'px-2.5 py-1.5 rounded-full border'
                     } ${
-                      picked() === d.id
+                      picked() === d().id
                         ? `text-text-primary bg-white/10 ${many() ? '' : 'border-white/25'}`
                         : `text-text-secondary hover:text-text-primary hover:bg-white/5 ${many() ? '' : 'border-white/10'}`
                     }`}
-                    onClick={() => setPicked(d.id)}
+                    onClick={() => setPicked(d().id)}
                     onDblClick={() => {
-                      setPicked(d.id);
-                      add(d.id);
+                      setPicked(d().id);
+                      add(d().id);
                     }}
                   >
-                    <span class="w-2 h-2 rounded-full shrink-0" style={{ background: d.color }} />
-                    <span class="truncate">{d.label}</span>
+                    <span class="w-2 h-2 rounded-full shrink-0" style={{ background: d().color }} />
+                    <span class="truncate">{d().label}</span>
                   </button>
                 )}
               </For>

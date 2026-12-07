@@ -151,18 +151,19 @@ export function CompareMode(props: CompareModeProps) {
             visibleCount={pagination.visibleCount()}
             onShowMore={pagination.showMore}
           >
-            <For each={pagination.slice(props.leaderboard())}>
+            {/* A row is a team's, kept by the team's id: the comparison is worked out anew at every change. */}
+            <For each={pagination.slice(props.leaderboard())} keyed={(result) => result.team.id}>
               {(result, index) => (
                 <LeaderboardItemMidpoint
                   index={index()}
-                  pointA={result.pointA}
-                  pointB={result.pointB}
-                  midpoint={result.midpoint}
-                  distance={result.distanceToTarget}
-                  distanceAB={result.distanceAB}
+                  pointA={result().pointA}
+                  pointB={result().pointB}
+                  midpoint={result().midpoint}
+                  distance={result().distanceToTarget}
+                  distanceAB={result().distanceAB}
                   getCachedLocation={props.getCachedLocation}
-                  entity={{ name: result.team.name, color: result.team.color }}
-                  matchedTargetIndex={result.matchedTargetIndex}
+                  entity={{ name: result().team.name, color: result().team.color }}
+                  matchedTargetIndex={result().matchedTargetIndex}
                   isMultiTarget={props.isMultiTarget}
                 />
               )}

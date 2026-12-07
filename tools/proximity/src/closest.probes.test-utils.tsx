@@ -109,20 +109,25 @@ export function MapDisplayOptions(props: Props) {
       </button>
     );
   };
+  // As Analysis' stand-in for the menu (analysis.probes.test-utils.tsx): the page hands new option objects
+  // for the same layers and settings at every change, and a row is kept by its option's id, a layer's
+  // settings by their place.
   return (
     <div data-probe="MapDisplayOptions" data-props={json(rest)}>
-      <For each={own.layers as Props[]}>
+      <For each={own.layers as Props[]} keyed={(l) => l.id}>
         {(l) => (
-          <div data-probe-layer={l.id} data-props={json(l, ['subSettings'])}>
-            <button type="button" onClick={() => l.onChange(!l.checked)}>{`layer ${l.id}`}</button>
-            <For each={(l.subSettings ?? []) as Props[]}>{(s) => <span data-props={json(s, ['options'])}>{sub(l, s)}</span>}</For>
+          <div data-probe-layer={l().id} data-props={json(l(), ['subSettings'])}>
+            <button type="button" onClick={() => l().onChange(!l().checked)}>{`layer ${l().id}`}</button>
+            <For each={(l().subSettings ?? []) as Props[]} keyed={false}>
+              {(s) => <span data-props={json(s(), ['options'])}>{sub(l(), s())}</span>}
+            </For>
           </div>
         )}
       </For>
-      <For each={(own.settings ?? []) as Props[]}>
+      <For each={(own.settings ?? []) as Props[]} keyed={(s) => s.id}>
         {(s) => (
-          <button type="button" data-probe-setting={s.id} data-props={json(s)} onClick={() => s.onChange(!s.checked)}>
-            {`setting ${s.id}`}
+          <button type="button" data-probe-setting={s().id} data-props={json(s())} onClick={() => s().onChange(!s().checked)}>
+            {`setting ${s().id}`}
           </button>
         )}
       </For>

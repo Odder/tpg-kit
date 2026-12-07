@@ -253,39 +253,40 @@ export function GroupMode(props: GroupModeProps) {
                 visibleCount={pagination.visibleCount()}
                 onShowMore={pagination.showMore}
               >
+                {/* The three rankings are worked out anew at every change. A row is a team's (the best
+                    of each) or a member's (the two lists of everyone), kept by that id. */}
                 <Show when={props.viewMode() === 'best'}>
-                  <For each={pagination.slice(props.leaderboard())}>
+                  <For each={pagination.slice(props.leaderboard())} keyed={(result) => result.group.id}>
                     {(result, index) => (
-                      <Show
-                        when={result.closestPoint && result.bestMember}
-                        fallback={<EmptyGroupRow rank={index() + 1} group={result.group} />}
-                      >
-                        <LeaderboardItemGroup
-                          index={index()}
-                          group={result.group}
-                          member={result.bestMember!}
-                          point={result.closestPoint!}
-                          distance={result.distanceToTarget}
-                          getCachedLocation={props.getCachedLocation}
-                          matchedTargetIndex={result.matchedTargetIndex}
-                          isMultiTarget={props.isMultiTarget}
-                        />
+                      <Show when={best(result())} fallback={<EmptyGroupRow rank={index() + 1} group={result().group} />}>
+                        {(found) => (
+                          <LeaderboardItemGroup
+                            index={index()}
+                            group={result().group}
+                            member={found().member}
+                            point={found().point}
+                            distance={result().distanceToTarget}
+                            getCachedLocation={props.getCachedLocation}
+                            matchedTargetIndex={result().matchedTargetIndex}
+                            isMultiTarget={props.isMultiTarget}
+                          />
+                        )}
                       </Show>
                     )}
                   </For>
                 </Show>
 
                 <Show when={props.viewMode() === 'all'}>
-                  <For each={pagination.slice(props.allPlayersLeaderboard())}>
+                  <For each={pagination.slice(props.allPlayersLeaderboard())} keyed={(result) => result.member.id}>
                     {(result, index) => (
                       <LeaderboardItemGroup
                         index={index()}
-                        group={result.group}
-                        member={result.member}
-                        point={result.closestPoint}
-                        distance={result.distanceToTarget}
+                        group={result().group}
+                        member={result().member}
+                        point={result().closestPoint}
+                        distance={result().distanceToTarget}
                         getCachedLocation={props.getCachedLocation}
-                        matchedTargetIndex={result.matchedTargetIndex}
+                        matchedTargetIndex={result().matchedTargetIndex}
                         isMultiTarget={props.isMultiTarget}
                       />
                     )}
@@ -293,16 +294,16 @@ export function GroupMode(props: GroupModeProps) {
                 </Show>
 
                 <Show when={props.viewMode() === 'grouped'}>
-                  <For each={pagination.slice(props.groupedLeaderboard())}>
+                  <For each={pagination.slice(props.groupedLeaderboard())} keyed={(result) => result.member.id}>
                     {(result, index) => (
                       <LeaderboardItemGroup
                         index={index()}
-                        group={result.group}
-                        member={result.member}
-                        point={result.closestPoint}
-                        distance={result.distanceToTarget}
+                        group={result().group}
+                        member={result().member}
+                        point={result().closestPoint}
+                        distance={result().distanceToTarget}
                         getCachedLocation={props.getCachedLocation}
-                        matchedTargetIndex={result.matchedTargetIndex}
+                        matchedTargetIndex={result().matchedTargetIndex}
                         isMultiTarget={props.isMultiTarget}
                       />
                     )}
@@ -674,34 +675,35 @@ function StrategyCard(props: {
 
           {/* Full ranked list */}
           <div class="space-y-0.5">
-            <For each={props.recommendations()}>
+            {/* A row is a member's, kept by the member's id: every run of the strategy answers with new rows. */}
+            <For each={props.recommendations()} keyed={rec => rec.memberId}>
               {rec => (
                 <div
                   class={`flex items-center gap-2 px-2 py-1 rounded text-[11px] ${
-                    rec.rank === 1 ? 'bg-accent-green/10' : 'hover:bg-white/5'
+                    rec().rank === 1 ? 'bg-accent-green/10' : 'hover:bg-white/5'
                   }`}
-                  title={`Submit ${rec.memberName}: ${fmtPts(rec.currentPoints)} pts this round + ${fmtPts(rec.expectedFuturePointsPerRound)} pts/round on average across ${futureRounds()} future round${futureRounds() === 1 ? '' : 's'} = ${fmtPts(rec.totalExpectedPoints)} total expected pts`}
+                  title={`Submit ${rec().memberName}: ${fmtPts(rec().currentPoints)} pts this round + ${fmtPts(rec().expectedFuturePointsPerRound)} pts/round on average across ${futureRounds()} future round${futureRounds() === 1 ? '' : 's'} = ${fmtPts(rec().totalExpectedPoints)} total expected pts`}
                 >
                   <span
                     class={`w-4 text-center font-semibold flex-shrink-0 ${
-                      rec.rank === 1 ? 'text-accent-green' : 'text-text-muted'
+                      rec().rank === 1 ? 'text-accent-green' : 'text-text-muted'
                     }`}
                   >
-                    {rec.rank}
+                    {rec().rank}
                   </span>
                   <span class="flex-1 truncate text-text-primary">
-                    {rec.memberName || <span class="italic text-text-muted">(unnamed)</span>}
+                    {rec().memberName || <span class="italic text-text-muted">(unnamed)</span>}
                   </span>
                   <span class="text-[10px] text-text-secondary font-mono tabular-nums text-right w-12">
-                    {fmtPts(rec.currentPoints)}
+                    {fmtPts(rec().currentPoints)}
                   </span>
                   <span class="text-[10px] text-text-muted font-mono tabular-nums text-right w-12">
                     <Show when={futureRounds() > 0} fallback={<span class="text-text-muted/40">—</span>}>
-                      {fmtPts(rec.expectedFuturePointsPerRound)}
+                      {fmtPts(rec().expectedFuturePointsPerRound)}
                     </Show>
                   </span>
-                  <span class={`text-[11px] font-mono tabular-nums text-right w-12 font-semibold ${rec.rank === 1 ? 'text-accent-green' : 'text-text-secondary'}`}>
-                    {fmtPts(rec.totalExpectedPoints)}
+                  <span class={`text-[11px] font-mono tabular-nums text-right w-12 font-semibold ${rec().rank === 1 ? 'text-accent-green' : 'text-text-secondary'}`}>
+                    {fmtPts(rec().totalExpectedPoints)}
                   </span>
                 </div>
               )}
@@ -799,6 +801,10 @@ function StrategyCard(props: {
     </Card>
   );
 }
+
+/** A team's best point and whose it is, or null for a team with no point to rank. */
+const best = (result: GroupLeaderboardResult) =>
+  result.closestPoint && result.bestMember ? { member: result.bestMember, point: result.closestPoint } : null;
 
 function EmptyGroupRow(props: { rank: number; group: { name: string; color: string } }) {
   return (

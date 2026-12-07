@@ -3355,7 +3355,7 @@ function AnalysisSetup(props: { setupId: string }) {
     </div>
   );
 
-  const closestRow = (r: RankedResult & { member?: LabMember }, i: () => number) => (
+  const closestRow = (r: () => RankedResult & { member?: LabMember }, i: () => number) => (
     <div class={rowShell(i())} ref={el => rowEls.set(i(), el)}>
       <button
         class="w-full flex items-center gap-2 px-2 py-2.5 md:py-1.5 text-left"
@@ -3368,10 +3368,10 @@ function AnalysisSetup(props: { setupId: string }) {
         </span>
         <span class="flex-1 min-w-0 truncate">
           <Show
-            when={titleOf(r.point)}
+            when={titleOf(r().point)}
             fallback={
               <span class="text-xs font-mono text-text-muted pl-5">
-                {r.point.lat.toFixed(3)}, {r.point.lng.toFixed(3)}
+                {r().point.lat.toFixed(3)}, {r().point.lng.toFixed(3)}
               </span>
             }
           >
@@ -3387,51 +3387,51 @@ function AnalysisSetup(props: { setupId: string }) {
           </Show>
           {/* Member tag rides WITH the title — next to the km column it reads
               as part of the number ("Max 882 km"). */}
-          <Show when={r.member?.name && (soloCompetitor()?.members.length ?? 0) > 1}>
-            <span class="text-[9px] text-text-muted"> · {r.member!.name}</span>
+          <Show when={r().member?.name && (soloCompetitor()?.members.length ?? 0) > 1}>
+            <span class="text-[9px] text-text-muted"> · {r().member?.name}</span>
           </Show>
         </span>
-        <Show when={r.isInAntipodeZone}>
+        <Show when={r().isInAntipodeZone}>
           <span class="text-[9px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-accent-purple/20 text-accent-purple shrink-0">
             zone
           </span>
         </Show>
         <Show when={store.validTargets().length > 1}>
-          <span class="text-[10px] text-text-muted font-mono shrink-0">T{r.matchedTargetIndex! + 1}</span>
+          <span class="text-[10px] text-text-muted font-mono shrink-0">T{r().matchedTargetIndex! + 1}</span>
         </Show>
-        <span class="text-xs text-text-secondary tabular-nums shrink-0">{formatDistance(r.distanceToTarget)}</span>
+        <span class="text-xs text-text-secondary tabular-nums shrink-0">{formatDistance(r().distanceToTarget)}</span>
       </button>
       {/* Selected → enrich in place: the pin's own story (picture, place,
           exact coords, zone status) + one-click actions. */}
       <Show when={selectedIdx() === i()}>
         <div class="px-2 pb-2 pl-9 text-[11px] space-y-1">
           <PointDetailRow
-            description={r.point.description}
-            location={getLocation(r.point)}
-            lat={r.point.lat}
-            lng={r.point.lng}
+            description={r().point.description}
+            location={getLocation(r().point)}
+            lat={r().point.lat}
+            lng={r().point.lng}
             dotColor={mapTheme().colorA}
           />
           <Show when={datasetLabelA()}>
             <div class="text-text-muted">
               from <span class="text-text-secondary">{datasetLabelA()}</span>
-              <Show when={r.member?.name && (soloCompetitor()?.members.length ?? 0) > 1}>
-                {' '}· by <span class="text-text-secondary">{r.member!.name}</span>
+              <Show when={r().member?.name && (soloCompetitor()?.members.length ?? 0) > 1}>
+                {' '}· by <span class="text-text-secondary">{r().member?.name}</span>
               </Show>
             </div>
           </Show>
-          <Show when={r.isInAntipodeZone}>
+          <Show when={r().isInAntipodeZone}>
             <div class="text-accent-purple">
-              antipode zone · {formatDistance(r.distanceToAntipode)} from the antipode
+              antipode zone · {formatDistance(r().distanceToAntipode)} from the antipode
             </div>
           </Show>
-          {rowActions(r.point)}
+          {rowActions(r().point)}
         </div>
       </Show>
     </div>
   );
 
-  const midpointRow = (r: CombinationResult, i: () => number) => (
+  const midpointRow = (r: () => CombinationResult, i: () => number) => (
     <div class={rowShell(i())} ref={el => rowEls.set(i(), el)}>
       <button
         class="w-full px-2 py-2.5 md:py-1.5 text-left"
@@ -3445,10 +3445,10 @@ function AnalysisSetup(props: { setupId: string }) {
           </span>
           <span class="flex-1 min-w-0 truncate">
             <Show
-              when={getLocation(r.midpoint)}
+              when={getLocation(r().midpoint)}
               fallback={
                 <span class="text-xs font-mono text-text-muted pl-5">
-                  {r.midpoint.lat.toFixed(3)}, {r.midpoint.lng.toFixed(3)}
+                  {r().midpoint.lat.toFixed(3)}, {r().midpoint.lng.toFixed(3)}
                 </span>
               }
             >
@@ -3462,21 +3462,21 @@ function AnalysisSetup(props: { setupId: string }) {
               )}
             </Show>
           </span>
-          <Show when={store.validTargets().length > 1 && r.matchedTargetIndex !== undefined}>
-            <span class="text-[10px] text-text-muted font-mono shrink-0">T{r.matchedTargetIndex! + 1}</span>
+          <Show when={store.validTargets().length > 1 && r().matchedTargetIndex !== undefined}>
+            <span class="text-[10px] text-text-muted font-mono shrink-0">T{r().matchedTargetIndex! + 1}</span>
           </Show>
           <span class="text-xs text-text-secondary tabular-nums shrink-0">
-            {formatDistance(r.distanceToTarget ?? 0)}
+            {formatDistance(r().distanceToTarget ?? 0)}
           </span>
         </div>
         {/* The pair behind the midpoint — photo names first, at a glance. */}
         <div class="flex items-center gap-1 pl-9 text-[10px] text-text-muted min-w-0">
           <span class="truncate">
-            <FlagText text={titleOf(r.pointA as Point) ?? `${r.pointA.lat.toFixed(2)}, ${r.pointA.lng.toFixed(2)}`} />
+            <FlagText text={titleOf(r().pointA as Point) ?? `${r().pointA.lat.toFixed(2)}, ${r().pointA.lng.toFixed(2)}`} />
           </span>
           <span class="shrink-0 text-text-muted/60">×</span>
           <span class="truncate">
-            <FlagText text={titleOf(r.pointB as Point) ?? `${r.pointB.lat.toFixed(2)}, ${r.pointB.lng.toFixed(2)}`} />
+            <FlagText text={titleOf(r().pointB as Point) ?? `${r().pointB.lat.toFixed(2)}, ${r().pointB.lng.toFixed(2)}`} />
           </span>
         </div>
       </button>
@@ -3485,25 +3485,25 @@ function AnalysisSetup(props: { setupId: string }) {
         <div class="px-2 pb-2 pl-9 text-[11px] space-y-1.5">
           <PointDetailRow
             label={datasetLabelA() ? `A · ${datasetLabelA()}` : 'A'}
-            description={(r.pointA as Point).description}
-            location={getLocation(r.pointA)}
-            lat={r.pointA.lat}
-            lng={r.pointA.lng}
+            description={(r().pointA as Point).description}
+            location={getLocation(r().pointA)}
+            lat={r().pointA.lat}
+            lng={r().pointA.lng}
             dotColor={mapTheme().colorA}
           />
           <PointDetailRow
             label={datasetLabelB() ? `B · ${datasetLabelB()}` : 'B'}
-            description={(r.pointB as Point).description}
-            location={getLocation(r.pointB)}
-            lat={r.pointB.lat}
-            lng={r.pointB.lng}
+            description={(r().pointB as Point).description}
+            location={getLocation(r().pointB)}
+            lat={r().pointB.lat}
+            lng={r().pointB.lng}
             dotColor={mapTheme().colorB}
           />
           <div class="text-text-muted">
-            midpoint <span class="font-mono text-text-muted/70">{r.midpoint.lat.toFixed(6)}, {r.midpoint.lng.toFixed(6)}</span>
-            {' · '}pair span {formatDistance(r.distanceAB)}
+            midpoint <span class="font-mono text-text-muted/70">{r().midpoint.lat.toFixed(6)}, {r().midpoint.lng.toFixed(6)}</span>
+            {' · '}pair span {formatDistance(r().distanceAB)}
           </div>
-          {rowActions({ lat: r.midpoint.lat, lng: r.midpoint.lng })}
+          {rowActions({ lat: r().midpoint.lat, lng: r().midpoint.lng })}
         </div>
       </Show>
     </div>
@@ -3515,60 +3515,60 @@ function AnalysisSetup(props: { setupId: string }) {
       selComp() === id ? 'bg-accent-green/10 border-accent-green/30' : 'hover:bg-white/5 border-transparent'
     }`;
 
-  const competitorRow = (s: CompetitorStanding, i: () => number) => (
-    <div class={compRowShell(s.competitor.id)} ref={el => compRowEls.set(s.competitor.id, el)}>
+  const competitorRow = (s: () => CompetitorStanding, i: () => number) => (
+    <div class={compRowShell(s().competitor.id)} ref={el => compRowEls.set(s().competitor.id, el)}>
       <button
         class="w-full flex items-center gap-2 px-2 py-2.5 md:py-1.5 text-left"
-        onClick={() => selectCompetitor(s.competitor.id, { fly: true })}
-        onMouseEnter={() => setHoverComp(s.competitor.id)}
+        onClick={() => selectCompetitor(s().competitor.id, { fly: true })}
+        onMouseEnter={() => setHoverComp(s().competitor.id)}
         onMouseLeave={() => setHoverComp(null)}
       >
-        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i() < 3 && s.best ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
-          {s.best ? i() + 1 : '–'}
+        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i() < 3 && s().best ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
+          {s().best ? i() + 1 : '–'}
         </span>
-        <span class="w-2 h-2 rounded-full shrink-0" style={{ background: s.color }} />
-        <span class="flex-1 min-w-0 truncate text-sm text-text-primary">{s.competitor.name || 'Unnamed'}</span>
-        <Show when={s.competitor.members.length > 1}>
+        <span class="w-2 h-2 rounded-full shrink-0" style={{ background: s().color }} />
+        <span class="flex-1 min-w-0 truncate text-sm text-text-primary">{s().competitor.name || 'Unnamed'}</span>
+        <Show when={s().competitor.members.length > 1}>
           <span
             class="text-[9px] font-semibold px-1 py-0.5 rounded bg-white/10 text-text-muted shrink-0"
-            title={`${enabledMembers(s.competitor).length} of ${s.competitor.members.length} members playing`}
+            title={`${enabledMembers(s().competitor).length} of ${s().competitor.members.length} members playing`}
           >
-            {enabledMembers(s.competitor).length}/{s.competitor.members.length}
+            {enabledMembers(s().competitor).length}/{s().competitor.members.length}
           </span>
         </Show>
-        <Show when={s.best?.isInAntipodeZone}>
+        <Show when={s().best?.isInAntipodeZone}>
           <span class="text-[9px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-accent-purple/20 text-accent-purple shrink-0">
             zone
           </span>
         </Show>
-        <Show when={s.best && store.validTargets().length > 1}>
-          <span class="text-[10px] text-text-muted font-mono shrink-0">T{s.best!.matchedTargetIndex! + 1}</span>
+        <Show when={s().best && store.validTargets().length > 1}>
+          <span class="text-[10px] text-text-muted font-mono shrink-0">T{(s().best?.matchedTargetIndex ?? 0) + 1}</span>
         </Show>
         <span class="text-xs text-text-secondary tabular-nums shrink-0">
-          {s.best ? formatDistance(s.best.distanceToTarget) : 'no points'}
+          {s().best ? formatDistance(s().best?.distanceToTarget ?? 0) : 'no points'}
         </span>
       </button>
       {/* Selected → this player's own top placements, each clickable */}
-      <Show when={selComp() === s.competitor.id && s.best}>
+      <Show when={selComp() === s().competitor.id && s().best}>
         <div class="px-2 pb-2 pl-6 space-y-1 text-[11px]">
-          <For each={s.results.slice(0, PLACEMENTS_PER_PLAYER)}>
+          <For each={s().results.slice(0, PLACEMENTS_PER_PLAYER)} keyed={false}>
             {(r, j) => (
               <button
                 class={`w-full flex items-center gap-2 px-1.5 py-2 md:py-1 rounded text-left transition-colors ${
-                  (selPlace() ?? 0) === j() ? 'bg-white/10' : 'hover:bg-white/5'
+                  (selPlace() ?? 0) === j ? 'bg-white/10' : 'hover:bg-white/5'
                 }`}
                 onClick={() => {
-                  setSelPlace(j());
-                  setFlyTo({ center: r.point, zoom: 6 });
+                  setSelPlace(j);
+                  setFlyTo({ center: r().point, zoom: 6 });
                 }}
               >
-                <span class="text-[10px] font-mono w-4 text-right shrink-0 text-text-muted">{j() + 1}</span>
+                <span class="text-[10px] font-mono w-4 text-right shrink-0 text-text-muted">{j + 1}</span>
                 <span class="flex-1 min-w-0 truncate">
                   <Show
-                    when={titleOf(r.point)}
+                    when={titleOf(r().point)}
                     fallback={
                       <span class="font-mono text-text-muted">
-                        {r.point.lat.toFixed(3)}, {r.point.lng.toFixed(3)}
+                        {r().point.lat.toFixed(3)}, {r().point.lng.toFixed(3)}
                       </span>
                     }
                   >
@@ -3581,14 +3581,14 @@ function AnalysisSetup(props: { setupId: string }) {
                       </>
                     )}
                   </Show>
-                  <Show when={s.competitor.members.length > 1 && r.member?.name}>
-                    <span class="text-[9px] text-text-muted"> · {r.member!.name}</span>
+                  <Show when={s().competitor.members.length > 1 && r().member?.name}>
+                    <span class="text-[9px] text-text-muted"> · {r().member?.name}</span>
                   </Show>
                 </span>
                 <Show when={store.validTargets().length > 1}>
-                  <span class="text-[9px] text-text-muted font-mono shrink-0">T{r.matchedTargetIndex! + 1}</span>
+                  <span class="text-[9px] text-text-muted font-mono shrink-0">T{r().matchedTargetIndex! + 1}</span>
                 </Show>
-                <span class="text-text-secondary tabular-nums shrink-0">{formatDistance(r.distanceToTarget)}</span>
+                <span class="text-text-secondary tabular-nums shrink-0">{formatDistance(r().distanceToTarget)}</span>
               </button>
             )}
           </For>
@@ -3600,11 +3600,11 @@ function AnalysisSetup(props: { setupId: string }) {
                   location={getLocation(r().point)}
                   lat={r().point.lat}
                   lng={r().point.lng}
-                  dotColor={s.color}
+                  dotColor={s().color}
                 />
-                <Show when={s.competitor.members.length > 1 && (r() as { member?: LabMember }).member?.name}>
+                <Show when={s().competitor.members.length > 1 && (r() as { member?: LabMember }).member?.name}>
                   <div class="text-text-muted">
-                    by <span class="text-text-secondary">{(r() as { member?: LabMember }).member!.name}</span>
+                    by <span class="text-text-secondary">{(r() as { member?: LabMember }).member?.name}</span>
                   </div>
                 </Show>
                 {rowActions(r().point)}
@@ -3617,81 +3617,81 @@ function AnalysisSetup(props: { setupId: string }) {
   );
 
   // Midpoint team rows — the pair grammar inside the competitor-row shell.
-  const midTeamRow = (s: MidTeamStanding, i: () => number) => (
-    <div class={compRowShell(s.competitor.id)} ref={el => compRowEls.set(s.competitor.id, el)}>
+  const midTeamRow = (s: () => MidTeamStanding, i: () => number) => (
+    <div class={compRowShell(s().competitor.id)} ref={el => compRowEls.set(s().competitor.id, el)}>
       <button
         class="w-full flex items-center gap-2 px-2 py-2.5 md:py-1.5 text-left"
         onClick={() =>
           // Unrankable teams route to their fix instead of a dead tap.
-          s.membersAB ? selectCompetitor(s.competitor.id, { fly: true }) : setEditingPlayerId(s.competitor.id)
+          s().membersAB ? selectCompetitor(s().competitor.id, { fly: true }) : setEditingPlayerId(s().competitor.id)
         }
-        onMouseEnter={() => setHoverComp(s.competitor.id)}
+        onMouseEnter={() => setHoverComp(s().competitor.id)}
         onMouseLeave={() => setHoverComp(null)}
       >
-        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i() < 3 && s.best ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
-          {s.best ? i() + 1 : '–'}
+        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i() < 3 && s().best ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
+          {s().best ? i() + 1 : '–'}
         </span>
-        <span class="w-2 h-2 rounded-full shrink-0" style={{ background: s.color }} />
-        <span class="flex-1 min-w-0 truncate text-sm text-text-primary">{s.competitor.name || 'Unnamed'}</span>
-        <Show when={s.competitor.members.length > 1}>
+        <span class="w-2 h-2 rounded-full shrink-0" style={{ background: s().color }} />
+        <span class="flex-1 min-w-0 truncate text-sm text-text-primary">{s().competitor.name || 'Unnamed'}</span>
+        <Show when={s().competitor.members.length > 1}>
           <span
             class="text-[9px] font-semibold px-1 py-0.5 rounded bg-white/10 text-text-muted shrink-0"
-            title={`${enabledMembers(s.competitor).length} of ${s.competitor.members.length} members playing`}
+            title={`${enabledMembers(s().competitor).length} of ${s().competitor.members.length} members playing`}
           >
-            {enabledMembers(s.competitor).length}/{s.competitor.members.length}
+            {enabledMembers(s().competitor).length}/{s().competitor.members.length}
           </span>
         </Show>
-        <Show when={!s.membersAB}>
+        <Show when={!s().membersAB}>
           <span
             class="text-[9px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-accent-orange/20 text-accent-orange shrink-0"
             title="Midpoint needs exactly two enabled members — tap to edit"
           >
-            {s.competitor.members.length === 1 ? 'needs a partner' : 'pick 2'}
+            {s().competitor.members.length === 1 ? 'needs a partner' : 'pick 2'}
           </span>
         </Show>
-        <Show when={s.best && store.validTargets().length > 1}>
-          <span class="text-[10px] text-text-muted font-mono shrink-0">T{s.best!.matchedTargetIndex! + 1}</span>
+        <Show when={s().best && store.validTargets().length > 1}>
+          <span class="text-[10px] text-text-muted font-mono shrink-0">T{(s().best?.matchedTargetIndex ?? 0) + 1}</span>
         </Show>
         <span class="text-xs text-text-secondary tabular-nums shrink-0">
-          {s.best ? formatDistance(s.best.distanceToTarget ?? 0) : s.membersAB ? 'no pairs' : '—'}
+          {s().best ? formatDistance(s().best?.distanceToTarget ?? 0) : s().membersAB ? 'no pairs' : '—'}
         </span>
       </button>
-      <Show when={selComp() === s.competitor.id && s.best}>
+      <Show when={selComp() === s().competitor.id && s().best}>
         <div class="px-2 pb-2 pl-6 space-y-1 text-[11px]">
-          <For each={s.results.slice(0, PLACEMENTS_PER_PLAYER)}>
+          <For each={s().results.slice(0, PLACEMENTS_PER_PLAYER)} keyed={false}>
             {(r, j) => (
               <button
                 class={`w-full flex items-center gap-2 px-1.5 py-2 md:py-1 rounded text-left transition-colors ${
-                  (selPlace() ?? 0) === j() ? 'bg-white/10' : 'hover:bg-white/5'
+                  (selPlace() ?? 0) === j ? 'bg-white/10' : 'hover:bg-white/5'
                 }`}
                 onClick={() => {
-                  setSelPlace(j());
+                  setSelPlace(j);
                   setFlyTo(null);
                   setFlyBounds(
                     boundsOf([
-                      { lat: r.pointA.lat, lng: r.pointA.lng },
-                      { lat: r.pointB.lat, lng: r.pointB.lng },
-                      { lat: r.midpoint.lat, lng: r.midpoint.lng },
+                      { lat: r().pointA.lat, lng: r().pointA.lng },
+                      { lat: r().pointB.lat, lng: r().pointB.lng },
+                      { lat: r().midpoint.lat, lng: r().midpoint.lng },
                     ])
                   );
                 }}
               >
-                <span class="text-[10px] font-mono w-4 text-right shrink-0 text-text-muted">{j() + 1}</span>
+                <span class="text-[10px] font-mono w-4 text-right shrink-0 text-text-muted">{j + 1}</span>
                 <span class="flex-1 min-w-0 truncate">
                   <FlagText
                     class="text-text-primary"
-                    text={`${titleOf(r.pointA as Point) ?? `${r.pointA.lat.toFixed(2)}, ${r.pointA.lng.toFixed(2)}`}`}
+                    text={`${titleOf(r().pointA as Point) ?? `${r().pointA.lat.toFixed(2)}, ${r().pointA.lng.toFixed(2)}`}`}
                   />
                   <span class="text-text-muted/60"> × </span>
                   <FlagText
                     class="text-text-primary"
-                    text={`${titleOf(r.pointB as Point) ?? `${r.pointB.lat.toFixed(2)}, ${r.pointB.lng.toFixed(2)}`}`}
+                    text={`${titleOf(r().pointB as Point) ?? `${r().pointB.lat.toFixed(2)}, ${r().pointB.lng.toFixed(2)}`}`}
                   />
                 </span>
                 <Show when={store.validTargets().length > 1}>
-                  <span class="text-[9px] text-text-muted font-mono shrink-0">T{r.matchedTargetIndex! + 1}</span>
+                  <span class="text-[9px] text-text-muted font-mono shrink-0">T{r().matchedTargetIndex! + 1}</span>
                 </Show>
-                <span class="text-text-secondary tabular-nums shrink-0">{formatDistance(r.distanceToTarget ?? 0)}</span>
+                <span class="text-text-secondary tabular-nums shrink-0">{formatDistance(r().distanceToTarget ?? 0)}</span>
               </button>
             )}
           </For>
@@ -3699,20 +3699,20 @@ function AnalysisSetup(props: { setupId: string }) {
             {r => (
               <div class="pl-6 pt-0.5 space-y-1">
                 <PointDetailRow
-                  label={s.membersAB ? `A · ${s.membersAB[0].name}` : 'A'}
+                  label={s().membersAB ? `A · ${s().membersAB?.[0].name}` : 'A'}
                   description={(r().pointA as Point).description}
                   location={getLocation(r().pointA)}
                   lat={r().pointA.lat}
                   lng={r().pointA.lng}
-                  dotColor={s.color}
+                  dotColor={s().color}
                 />
                 <PointDetailRow
-                  label={s.membersAB ? `B · ${s.membersAB[1].name}` : 'B'}
+                  label={s().membersAB ? `B · ${s().membersAB?.[1].name}` : 'B'}
                   description={(r().pointB as Point).description}
                   location={getLocation(r().pointB)}
                   lat={r().pointB.lat}
                   lng={r().pointB.lng}
-                  dotColor={s.color}
+                  dotColor={s().color}
                 />
                 <div class="text-text-muted">
                   midpoint <span class="font-mono text-text-muted/70">{r().midpoint.lat.toFixed(6)}, {r().midpoint.lng.toFixed(6)}</span>
@@ -3733,14 +3733,34 @@ function AnalysisSetup(props: { setupId: string }) {
       fallback={
         <Show
           when={rosterActive()}
-          fallback={<For each={midTeamStandings()}>{(s, i) => midTeamRow(s, i)}</For>}
+          fallback={
+            <For each={midTeamStandings()} keyed={s => s.competitor.id}>
+              {(s, i) => midTeamRow(s, i)}
+            </For>
+          }
         >
-          <For each={competitorStandings()}>{(s, i) => competitorRow(s, i)}</For>
+          {/* A row of the standings is a player's or a team's, kept by its id: the standings are worked
+              out anew at every change, and the row (the one under the pointer, the one open) stays. */}
+          <For each={competitorStandings()} keyed={s => s.competitor.id}>
+            {(s, i) => competitorRow(s, i)}
+          </For>
         </Show>
       }
     >
-      <Show when={isClosest()} fallback={<For each={midResults()}>{(r, i) => midpointRow(r, i)}</For>}>
-        <For each={closestResults()}>{(r, i) => closestRow(r, i)}</For>
+      {/* A row of these two rankings is a place in it (its number, the selection and the hover go by
+          position), and the results are worked out anew at every change: kept by position, a row
+          stays and shows whichever point or pair holds its place. */}
+      <Show
+        when={isClosest()}
+        fallback={
+          <For each={midResults()} keyed={false}>
+            {(r, i) => midpointRow(r, () => i)}
+          </For>
+        }
+      >
+        <For each={closestResults()} keyed={false}>
+          {(r, i) => closestRow(r, () => i)}
+        </For>
       </Show>
     </Show>
   );
@@ -4420,9 +4440,11 @@ function AnalysisSetup(props: { setupId: string }) {
         <BatchedArcLayer id="lab-all-arcs" arcs={allArcs()} width={1.2} opacity={0.35} />
         {/* Target lines are SOLID — the segment is the target itself, not a
             connection between things (those are the dashed arcs above). */}
-        <For each={showTargets() ? targetLines() : []}>
+        {/* A line is the nth target's (its layer is named by its place): kept by position, it stays on
+            the map and moves when a target is edited, where a line kept by its object left and came back. */}
+        <For each={showTargets() ? targetLines() : []} keyed={false}>
           {(line, i) => (
-            <ArcLayer id={`lab-target-line-${i()}`} start={line.start} end={line.end} color={mapTheme().targetColor} width={3} />
+            <ArcLayer id={`lab-target-line-${i}`} start={line().start} end={line().end} color={mapTheme().targetColor} width={3} />
           )}
         </For>
         <Show when={showZone() && antipode()}>

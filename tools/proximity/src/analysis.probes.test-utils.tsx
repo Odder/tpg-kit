@@ -184,20 +184,26 @@ export function MapDisplayOptions(props: Props) {
       </button>
     );
   };
+  // The pages hand the menu new option objects for the same layers at every change. A layer option is a
+  // record with an id, so a row is kept by it (a row kept by its object would be built again each time),
+  // its settings by their place and its children by their id: as ui/map's own menu keeps them
+  // (MapDisplayOptions.tsx).
   return (
     <div data-probe="MapDisplayOptions" data-props={json(rest)}>
-      <For each={own.layers as Props[]}>
+      <For each={own.layers as Props[]} keyed={(l) => l.id}>
         {(l) => (
-          <div data-probe-layer={l.id} data-props={json(l, ['subSettings', 'children'])}>
-            <button type="button" onClick={() => l.onChange(!l.checked)}>{`layer ${l.id}`}</button>
-            <For each={(l.subSettings ?? []) as Props[]}>{(s) => <span data-props={json(s, ['options'])}>{sub(l, s)}</span>}</For>
-            <For each={(l.children ?? []) as Props[]}>
+          <div data-probe-layer={l().id} data-props={json(l(), ['subSettings', 'children'])}>
+            <button type="button" onClick={() => l().onChange(!l().checked)}>{`layer ${l().id}`}</button>
+            <For each={(l().subSettings ?? []) as Props[]} keyed={false}>
+              {(s) => <span data-props={json(s(), ['options'])}>{sub(l(), s())}</span>}
+            </For>
+            <For each={(l().children ?? []) as Props[]} keyed={(c) => c.id}>
               {(c, i) => (
                 <button
                   type="button"
-                  data-props={json(c)}
-                  onClick={() => l.onChildrenChange?.((l.children as Props[]).filter((x) => (x.id === c.id ? !x.checked : x.checked)).map((x) => x.id))}
-                >{`layer ${l.id} child ${i() + 1}`}</button>
+                  data-props={json(c())}
+                  onClick={() => l().onChildrenChange?.((l().children as Props[]).filter((x) => (x.id === c().id ? !x.checked : x.checked)).map((x) => x.id))}
+                >{`layer ${l().id} child ${i() + 1}`}</button>
               )}
             </For>
           </div>
