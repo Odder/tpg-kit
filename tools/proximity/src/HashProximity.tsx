@@ -2099,7 +2099,8 @@ export function HashProximity() {
    */
   const fudgeControl = () => {
     const small = () => getSmallDistanceUnit();
-    const shown = () => Math.round(fudgeKm() * small().perKm * 10) / 10;
+    const shownOf = (km: number) => Math.round(km * small().perKm * 10) / 10;
+    const shown = () => shownOf(fudgeKm());
     return (
       <div title="The rules let a submission sit this far from where the photo was taken. Each input cell in reach is another hash to try.">
         <div class="text-[10px] text-text-muted mb-1">Fudge a submission up to</div>
@@ -2122,8 +2123,11 @@ export function HashProximity() {
               onChange={e => {
                 const n = Number(e.currentTarget.value);
                 // more than ~50 m would be thousands of cells a photo: not a fudge any more
-                if (Number.isFinite(n) && n >= 0) setFudgeKm(Math.min(0.05, n / small().perKm));
-                e.currentTarget.value = String(shown());
+                const km = Number.isFinite(n) && n >= 0 ? Math.min(0.05, n / small().perKm) : fudgeKm();
+                setFudgeKm(km);
+                // The box says what was taken (capped, or what stood before something that isn't a
+                // fudge), from the value in hand: the signal shows it at the next flush.
+                e.currentTarget.value = String(shownOf(km));
               }}
             />
             <span class="text-[11px] text-text-muted">{small().label}</span>

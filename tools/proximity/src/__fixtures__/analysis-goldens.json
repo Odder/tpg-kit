@@ -1,5 +1,5 @@
 {
- "source": "tpg-kit tools/proximity/src/analysis.equivalence.test.tsx @ b96d9588f1 + uncommitted changes",
+ "source": "tpg-kit tools/proximity/src/analysis.equivalence.test.tsx @ 09bd9713ab + uncommitted changes",
  "recordedWith": {
   "solid-js": "2.0.4",
   "jsdom": "31.0.1",
@@ -1600,10 +1600,9 @@
     "map.removeLayer dz-pin",
     "map.removeLayer dz-pin-label",
     "map.addLayer dz-marker 28873b8ef6feff08",
-    "map.setData dz-geo {\"features\":7,\"digest\":\"9943acfcdf6fe524\"}",
+    "map.setData dz-geo {\"features\":0,\"digest\":\"ed778c73ea51338d\"}",
     "radius → 8:field {\"tileset\":\"f7\",\"sites\":25}",
     "map.setData dz-pts {\"features\":0,\"digest\":\"ed778c73ea51338d\"}",
-    "map.setData dz-geo {\"features\":0,\"digest\":\"ed778c73ea51338d\"}",
     "radius ← 9:deadzones 25 points 337f21da722de538 limit 20000",
     "radius → 9:deadzones 11 4e13482b1c0d3b7c",
     "map.setData dz-pts {\"features\":1,\"digest\":\"99e48b097308edb0\"}",

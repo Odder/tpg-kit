@@ -122,8 +122,11 @@ export function DeadzonesLayer(props: Props) {
   const [places, setPlaces] = createSignal<Map<string, LocationInfo | null>>(new Map());
   const [hovered, setHovered] = createSignal<number | null>(null);
   const [view, setView] = createSignal<{ west: number; east: number; south: number; north: number } | null>(null);
-  // Open on a wide screen, folded on a phone, until the header is pressed.
-  const [listOpen, setListOpen] = createSignal(() => !isMobile());
+  // The ranked list: open on a wide screen and folded on a phone, until its header is pressed. From then
+  // on it is what the press made it, whatever the screen does: `pressed` holds that choice, and null
+  // while there is none.
+  const [pressed, setPressed] = createSignal<boolean | null>(null);
+  const listOpen = () => pressed() ?? !isMobile();
   const gradient = () => props.style() === 'gradient';
   /** The map once it's ready, else null. */
   const readyMap = () => {
@@ -174,9 +177,13 @@ export function DeadzonesLayer(props: Props) {
   const raw = () => model().zones;
   const loading = () => model().points !== modelPoints();
   const failed = () => !loading() && model().failed;
-  /** Faces — a deadzone's identity survives re-ranking. Let go whenever the points change. */
+  /**
+   * Faces — a deadzone's identity survives re-ranking. Let go whenever the points change, and whenever
+   * the deadzones are drawn another way (a pick made among the pins doesn't follow to the circles).
+   */
   const [selected, setSelected] = createSignal<number | null>(() => {
     modelPoints();
+    props.style();
     return null;
   });
 
@@ -572,7 +579,7 @@ export function DeadzonesLayer(props: Props) {
           <button
             type="button"
             class="flex items-center gap-2 px-3 py-2 md:py-1.5 text-left border-b border-white/5 hover:bg-white/5"
-            onClick={() => setListOpen((o) => !o)}
+            onClick={() => setPressed((was) => !(was ?? !isMobile()))}
             title={listOpen() ? 'Fold the list' : 'Show the list'}
           >
             <span class="flex-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted">

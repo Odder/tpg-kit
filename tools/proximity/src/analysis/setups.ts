@@ -273,8 +273,9 @@ export function renameSetup(id: string, name: string) {
 export function deleteSetup(id: string) {
   const list = readIndex();
   if (list.length <= 1 || !list.some((s) => s.id === id)) return;
-  // Leave first: the mounted page is torn down before its slots vanish, so
-  // nothing it still runs can write them back.
+  // Leave first: from here the active setup is the next one. The page mounted on this one is taken
+  // down at Solid's next flush, after the slots below are gone, and nothing of it runs before then
+  // (this function doesn't yield), so nothing it still holds is written back.
   if (active === id) {
     const next = [...list].filter((s) => s.id !== id).sort((a, b) => b.usedAt - a.usedAt)[0];
     activate(next.id, 'switch');

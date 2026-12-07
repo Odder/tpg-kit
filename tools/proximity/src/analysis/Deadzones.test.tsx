@@ -9,16 +9,26 @@
 // On the real layers of @tpg-kit/map and its recording MapLibre, laid out as Analysis lays its map
 // out (the equivalence cases draw the map as probes, which have no stacking to show). The radius
 // client is stood in for: no deadzone is worked out, the marks' layers are there all the same.
+//
+// Then the layer by itself, with the Worker's answer in the test's hands (`radius.deadzones`): the
+// ranked list's fold, which follows the screen until its header is pressed and the press from then on;
+// a picked deadzone, let go when the deadzones are drawn another way; and the line the layer's row
+// shows while the deadzones are worked out.
 import { BatchedArcLayer, CircleLayer, ContourLayer, createLayerPlace, MapProvider, MarkerLayer, PinLayer, RadiusLayer } from '@tpg-kit/map';
 import { render } from '@solidjs/web';
+import type { Point } from '@tpg-kit/geo';
 import { createSignal, flush, Show } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakeMap, resetTrace } from '../../../../ui/map/src/fake-maplibre.test-utils';
+import { setViewport } from '../../../../tooling/vitest/jsdom.test-utils';
+import { FakeMap, resetTrace, trace } from '../../../../ui/map/src/fake-maplibre.test-utils';
 import { type DeadzoneStyle, DeadzonesLayer } from './Deadzones';
+import type { Deadzone } from './radius-client';
 
 vi.mock('maplibre-gl', () => import('../../../../ui/map/src/fake-maplibre.test-utils'));
+/** What the radius Worker answers when asked for deadzones: none, unless a test says otherwise. */
+const radius = vi.hoisted(() => ({ deadzones: (): Promise<unknown[]> => Promise.resolve([]) }));
 vi.mock('./radius-client', () => ({
-  computeDeadzones: async () => [],
+  computeDeadzones: () => radius.deadzones(),
   computeDistanceField: async () => ({ tileset: 'gradient' }),
   computeDeadzoneRegions: async () => null,
 }));
@@ -34,6 +44,8 @@ let clock = Date.UTC(2030, 2, 14, 12);
 beforeEach(() => {
   said = [];
   resetTrace();
+  radius.deadzones = () => Promise.resolve([]);
+  setViewport('desktop');
   clock += 100_000;
   vi.useFakeTimers({ now: clock, toFake: ['Date'] });
   vi.spyOn(console, 'warn').mockImplementation((...args: unknown[]) => void said.push(args.map(String).join(' ')));
@@ -71,11 +83,12 @@ const rings: GeoJSON.FeatureCollection = {
   features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [0, 0] } }],
 };
 
-/** The recording map, with the view the deadzones read. */
+/** The recording map, with the view the deadzones read (and the flight to a picked one, which goes nowhere). */
 class AnalysisMap extends FakeMap {
   getBounds() {
     return { getWest: () => -30, getEast: () => 50, getSouth: () => 25, getNorth: () => 72 };
   }
+  fitBounds() {}
 }
 
 /** The map's layers as Analysis writes them: a radius, the deadzones, the contours, the points, a pick, the arcs, the target pins, a layer after those, and last the mark of the deadzones' marks. */
@@ -229,6 +242,185 @@ describe('the deadzones among the page’s layers', () => {
     expect(order.indexOf('dz-field-relief')).toBeGreaterThan(order.indexOf('lab-radius-a-line'));
     expect(order.indexOf('dz-field-relief')).toBeLessThan(order.indexOf('lab-rings-fill'));
     expect(order.slice(-4)).toEqual([...GEO, 'dz-marker']);
+    p.unmount();
+  });
+});
+
+/** A deadzone standing by itself (no deeper one it merges into), touching three points. */
+const zone = (face: number, lat: number, lng: number, depthKm: number): Deadzone => ({
+  face,
+  lat,
+  lng,
+  depthKm,
+  saddleKm: 0,
+  persistenceKm: depthKm,
+  parent: -1,
+  touching: [
+    [lat + 1, lng],
+    [lat - 1, lng],
+    [lat, lng + 1],
+  ],
+});
+const ZONES = [zone(11, 40, 10, 300), zone(12, 50, 0, 500), zone(13, 60, 20, 100)];
+
+/** The deadzones by themselves on a loaded map: three points, drawn as `style`, and what the row was told. */
+function layer(start: DeadzoneStyle = 'ranked') {
+  const map = new AnalysisMap();
+  const marks = createLayerPlace();
+  const [points, setPoints] = createSignal<Point[] | null>(pts);
+  const [style, setStyle] = createSignal<DeadzoneStyle>(start);
+  /** Every line the layer gave its row, in order. */
+  const told: (string | null)[] = [];
+  const root = document.createElement('div');
+  document.body.append(root);
+  // biome-ignore lint/suspicious/noExplicitAny: the recording fake stands in for MapLibre's map.
+  const value = { map: () => map as any, isReady: () => true };
+  const dispose = render(
+    () => (
+      <MapProvider value={value}>
+        <DeadzonesLayer
+          points={points}
+          style={style}
+          count={() => 5}
+          scope={() => 'world'}
+          landOnly={() => false}
+          fromKm={() => 0}
+          toKm={() => 100}
+          toWorst={() => false}
+          opacity={() => 0.5}
+          onStatus={(text) => told.push(text)}
+          marks={marks}
+        />
+        {marks.mark}
+      </MapProvider>
+    ),
+    root,
+  );
+  flush();
+  const header = () => root.querySelector<HTMLButtonElement>('button[title="Fold the list"], button[title="Show the list"]');
+  const rows = () => [...root.querySelectorAll<HTMLButtonElement>('div.overflow-y-auto > button')];
+  return {
+    told,
+    /** The row's line as it stands. */
+    line: () => told[told.length - 1] ?? null,
+    /** Waits for what the Worker was asked, and for the page to show it. */
+    answered: async () => {
+      await vi.waitFor(() => {
+        flush();
+        expect(header()).not.toBeNull();
+      });
+    },
+    setStyle: (s: DeadzoneStyle) => {
+      setStyle(s);
+      flush();
+    },
+    setPoints: (p: Point[] | null) => {
+      setPoints(p);
+      flush();
+    },
+    screen: (kind: 'desktop' | 'phone') => {
+      setViewport(kind);
+      flush();
+    },
+    /** The ranked list: 'open' with its rows, 'folded' to its header, or null when there's no list. */
+    list: () => (header() ? (rows().length > 0 ? 'open' : 'folded') : null),
+    press: () => {
+      header()?.click();
+      flush();
+    },
+    rows,
+    pick: (n: number) => {
+      rows()[n - 1].click();
+      flush();
+    },
+    /** The rows marked as the picked one, by their rank. */
+    picked: () =>
+      rows()
+        .filter((r) => r.classList.contains('bg-white/5'))
+        .map((r) => r.querySelector('span.font-mono')?.textContent),
+    /** Whether the map draws a picked deadzone's circle: the last data its circles' source was given. */
+    focused: () => /"focused":true/.test(trace.filter((l) => l.startsWith('source dz-geo.setData ')).pop() ?? ''),
+    unmount: () => {
+      dispose();
+      flush();
+    },
+  };
+}
+
+describe('the ranked list', () => {
+  it('is open on a wide screen and folded on a phone, and follows the screen while its header has not been pressed', async () => {
+    radius.deadzones = () => Promise.resolve(ZONES);
+    const p = layer();
+    await p.answered();
+    expect(p.rows().map((r) => r.querySelector('span.font-mono')?.textContent)).toEqual(['1', '2', '3']);
+    expect(p.list()).toBe('open');
+    p.screen('phone');
+    expect(p.list()).toBe('folded');
+    p.screen('desktop');
+    expect(p.list()).toBe('open');
+    p.unmount();
+  });
+
+  it('keeps what a press of its header made it, whatever the screen does afterwards', async () => {
+    radius.deadzones = () => Promise.resolve(ZONES);
+    const p = layer();
+    await p.answered();
+    p.press();
+    expect(p.list()).toBe('folded');
+    // across the breakpoint and back: a list that took the screen's word again would be open here
+    p.screen('phone');
+    p.screen('desktop');
+    expect(p.list()).toBe('folded');
+    p.press();
+    expect(p.list()).toBe('open');
+    p.screen('phone');
+    expect(p.list()).toBe('open');
+    p.unmount();
+  });
+
+  it('opened by a press on a phone, stays open on a wide screen and back', async () => {
+    setViewport('phone');
+    radius.deadzones = () => Promise.resolve(ZONES);
+    const p = layer();
+    await p.answered();
+    expect(p.list()).toBe('folded');
+    p.press();
+    expect(p.list()).toBe('open');
+    p.screen('desktop');
+    p.screen('phone');
+    expect(p.list()).toBe('open');
+    p.unmount();
+  });
+});
+
+describe('a picked deadzone', () => {
+  it('is let go when the deadzones are drawn another way, the points being the same', async () => {
+    radius.deadzones = () => Promise.resolve(ZONES);
+    const p = layer();
+    await p.answered();
+    expect(p.focused()).toBe(false);
+    p.pick(1);
+    expect(p.picked()).toEqual(['1']);
+    expect(p.focused()).toBe(true);
+    // the circles of the same three deadzones: none of them the picked one's
+    p.setStyle('circles');
+    expect(p.focused()).toBe(false);
+    p.setStyle('ranked');
+    expect(p.picked()).toEqual([]);
+    expect(p.focused()).toBe(false);
+    p.unmount();
+  });
+
+  it('is let go when the points change', async () => {
+    radius.deadzones = () => Promise.resolve(ZONES);
+    const p = layer();
+    await p.answered();
+    p.pick(2);
+    expect(p.picked()).toEqual(['2']);
+    p.setPoints([...pts]);
+    await p.answered();
+    expect(p.picked()).toEqual([]);
+    expect(p.focused()).toBe(false);
     p.unmount();
   });
 });

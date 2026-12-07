@@ -661,8 +661,9 @@ function AnalysisSetup(props: { setupId: string }) {
     if (!rec.url && polygonFilterActive()) clearPolygonFilter();
     setPolygonTracked(true);
   }
-  // Follow the live filter once this setup's own is in place. The store
-  // writes its URL AFTER its signals fire, so read it a microtask later.
+  // Follow the live filter once this setup's own is in place. The store sets its signals and writes
+  // its URL in one tick, and this half runs at the flush after, so the URL is already the new one.
+  // The record is then written a microtask later, in a flush of its own.
   createEffect(
     () => {
       if (!polygonTracked()) return null;
