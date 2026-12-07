@@ -17,8 +17,8 @@
 // - On the mock backend the drawer's "Sign in" opens the mock login there.
 // - The colour classes come from navColorClasses (./../tailwind.ts), which the site's Tailwind
 //   config safelists.
-// - The Settings button opens the Settings modal, and so does the frame's request for one of its
-//   tabs (the storage notice's "Check storage").
+// - The Settings button opens the Settings modal, and so does the frame's ask for one of its tabs
+//   (the storage notice's "Check storage"). An ask is an event: each one opens the modal once.
 // - The links are plain anchors: the router takes their clicks, and marks the one for this page
 //   (`aria-current="page"`) and those for this page or one above it (`data-active`). Nothing here
 //   is styled by either: the nav's own classes say what's active, from the registry's entries.
@@ -38,7 +38,7 @@ import type { NavEntry, SiteNavSection } from '../registry';
 import { installedRegistry, installedSite } from '../site';
 import { navColorClasses } from '../tailwind';
 import { MockLoginForm } from './MockLoginForm';
-import { SettingsModal, type SettingsRequest } from './settings-modal';
+import { SettingsModal, type SettingsRequest, type SettingsTab } from './settings-modal';
 import { ToolSlot } from './ToolSlot';
 import { UserChip } from './UserChip';
 
@@ -76,9 +76,19 @@ function pageMatches(pagePath: string, pathname: string): boolean {
   return pathname === pagePath || pathname.startsWith(pagePath + '/');
 }
 
+/**
+ * The frame's asks for the Settings modal on a tab: the last one's tab, and how many there have been.
+ * An ask is an event, not a value to keep, so it is counted (docs/solid.md, "Things outside Solid").
+ */
+export interface SettingsAsk {
+  tab: SettingsTab;
+  /** A count that only goes up: 1 for the first ask. */
+  asks: number;
+}
+
 export interface NavProps {
-  /** The frame's last request for the Settings modal on a tab, if any: each new one opens it. */
-  settingsRequest?: SettingsRequest | null;
+  /** The frame's asks for the Settings modal, if it has made any: each new count opens it, once. */
+  settingsAsk?: SettingsAsk | null;
 }
 
 export function Nav(props: NavProps) {
@@ -91,8 +101,17 @@ export function Nav(props: NavProps) {
 
   const location = useLocation();
   const isMobile = useIsMobile();
-  // Open on each request from the frame, and by the nav's own Settings buttons.
-  const [settingsOpen, setSettingsOpen] = createSignal<boolean>(() => props.settingsRequest != null);
+  // The Settings modal: open or not, and the tab the frame last asked for while this nav was up. It
+  // opens on each ask from the frame and by the nav's own Settings buttons. An ask is taken once: the
+  // count it was taken at is kept beside the rest, and a nav made anew (back from a standalone page)
+  // starts at the count it finds, so an ask from before it opens nothing and sets no tab.
+  const [settingsModal, setSettingsModal] = createSignal<{ open: boolean; request: SettingsRequest | null; asks: number }>((prev) => {
+    const ask = props.settingsAsk;
+    const asks = ask?.asks ?? 0;
+    if (!prev) return { open: false, request: null, asks };
+    return ask && asks !== prev.asks ? { open: true, request: { tab: ask.tab }, asks } : prev;
+  });
+  const setSettingsOpen = (open: boolean) => setSettingsModal((modal) => ({ ...modal, open }));
   const [shareOpen, setShareOpen] = createSignal(false);
   // The Share fallback threw, or its code didn't load: until it is back, Share is the page's own or nothing.
   const [shareFailed, setShareFailed] = createSignal(false);
@@ -477,7 +496,7 @@ export function Nav(props: NavProps) {
         </div>
       </Show>
 
-      {SettingsModal ? <SettingsModal isOpen={settingsOpen()} onClose={() => setSettingsOpen(false)} request={props.settingsRequest} /> : null}
+      {SettingsModal ? <SettingsModal isOpen={settingsModal().open} onClose={() => setSettingsOpen(false)} request={settingsModal().request} /> : null}
       {ShareFallback ? (
         <ToolSlot
           toolId={slots.shareFallback?.toolId ?? ''}

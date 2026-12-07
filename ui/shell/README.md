@@ -390,7 +390,11 @@ effect and expects no warning).
 `SettingsModal` and `StorageTab`, exported from the root entry. The Nav's Settings buttons open the
 modal (`frame/settings-modal.ts` points at it), and so does a request for one of its tabs: the
 modal's `request` prop (`{ tab }`, a new object each time) shows that tab until the person picks
-another, which is how the storage notice's "Check storage" lands on Storage. What they read:
+another, which is how the storage notice's "Check storage" lands on Storage. The frame's ask for
+that is an event, not a value the nav keeps finding: the frame counts its asks (`SettingsAsk`, the
+tab and a count that only goes up), and the nav opens the modal once per count, keeping the count it
+took beside the modal's state. A nav made anew (back from a standalone page) starts at the count it
+finds, so an ask from before it opens nothing. What they read:
 
 - **`SettingsModal`**: the settings store, the players facade's `clearAllUserCache` and the tracker's
   `trackerMeta` are the shell's stores'; `isGpuAvailable` is `@tpg-kit/geo-gpu`'s, `Tabs` `@tpg-kit/ui`'s,
@@ -447,7 +451,7 @@ ShellApp's layout and what's on it, built from the installed site (D47).
 - **The storage notice** (`StorageNotice.tsx`, `src/storage-notice.ts`): one small row under the nav
   (`role="status"`), once the browser's storage has refused a call this session, however many do,
   until it's dismissed (in memory: storage is what's broken). "Check storage" opens the Settings
-  modal on its Storage tab. Never on a standalone page.
+  modal on its Storage tab, once per press. Never on a standalone page.
 - **A page's error notice** (`PageError.tsx`, and `PageFailed` in `ShellApp.tsx`): the frame's last
   line of defence. Since Solid 2, an error thrown while rendering or in an effect that nothing
   catches stops every update on the page for good
@@ -741,10 +745,11 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
     and sign-out, the host's sub-nav and backup line; the user chip in each state of the servers
     (in one, in none, unreadable, no scope, refreshing) and the backup line's; RequireAuth and AuthGate
     signed out, signed in, servers needed, authenticating, in error; every branch of the callback; the
-    short links; the storage notice, the page's error notice and the frame's own. Each case signs out first and gets its state the way a person does: signed in through
-    the sign-in's return over a fake Discord (the platform's fetch), authenticating while the fake holds
-    its answers back. `location` is a fake that logs `assign` and `replace`. Date is frozen at the mock's
-    epoch. No Worker case shows the mock login form (D52).
+    short links; the storage notice, the page's error notice and the frame's own. Each case signs out
+    first and gets its state the way a person does: signed in through the sign-in's return over a
+    fake Discord (the platform's fetch), authenticating while the fake holds its answers back.
+    `location` is a fake that logs `assign` and `replace`. Date is frozen at the mock's epoch. No
+    Worker case shows the mock login form (D52).
   - **On the mock:** `frame/frame.mock.equivalence.test.tsx` plays the 6 mock cases on a mock site against
     their recordings, the mock login form and the drawer's way to it among them.
   - **Where the goldens don't reach:** `frame/frame.test.tsx` renders ShellApp in a fresh module graph per test:
@@ -769,6 +774,13 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
     loads on "Try again"; a standalone page has it, and a thrown string shows as it is. No test sees
     `[REACTIVITY_HALTED]` or a Solid diagnostic. "Reload" is a call of `location.reload()`, which
     jsdom can't observe: the golden case holds the button's click, and a browser the reload.
+  - **The storage notice:** `frame/storage-notice.test.ts`, in ShellApp the same way: not there while
+    the storage works; shown once a write fails, under the nav, word for word, once for many
+    failures; put away by Dismiss for the session; never on a standalone page; shown where the
+    browser hands no storage over at all. "Check storage" opens the Settings modal on Storage each
+    time it's pressed, and only then: closed, the modal stays closed when the nav is made again after
+    a standalone page (the ask was an event, taken once), the new nav's Settings button opens a modal
+    on General, and the notice asks again.
   - **A slot that fails:** `frame/slots.test.ts`, in ShellApp the same way: a sub-nav control and a
     Share fallback whose code fails to load, that throw as they render, in a later update and in an
     effect's second half, and a status line that throws the last three ways. Each shows nothing, is

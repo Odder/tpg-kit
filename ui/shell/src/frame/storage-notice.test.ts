@@ -1,8 +1,9 @@
 // The frame's storage notice, in ShellApp (a fresh module graph per test, as frame.test.tsx renders
 // it): a storage that refuses a call, through @tpg-kit/ui's own Card and the platform the shell
 // installed, shows one notice under the nav, once a session however many calls fail; it can be put
-// away; its "Check storage" opens the Settings modal on the Storage tab; and a standalone page
-// never has it.
+// away; its "Check storage" opens the Settings modal on the Storage tab, once per press (an ask is
+// an event: a nav made again later doesn't find an old one and open the modal by itself); and a
+// standalone page never has it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, quietWarnings, renderShell, shown, siteWith } from '../shell-app.test-utils';
 import { STORAGE_NOTICE } from './StorageNotice';
@@ -121,6 +122,47 @@ describe('the storage notice', () => {
     (document.querySelector('nav button[title="Settings"]') as HTMLElement).click();
     flush();
     expect(modalOpen()).toBe(true);
+    expect(storageTab()).toBe(true);
+  });
+
+  it('“Check storage” opens the modal once: closed, it stays closed when the nav is made again, back from a standalone page', async () => {
+    const { flush, setCardCollapsed } = await open();
+    fillStorage();
+    setCardCollapsed('card-a', true);
+    flush();
+    button('Check storage')?.click();
+    await vi.waitFor(() => expect(modalOpen()).toBe(true));
+    expect(document.body.style.overflow).toBe('hidden');
+    (document.querySelector('h2 + button') as HTMLElement).click();
+    await vi.waitFor(() => expect(modalOpen()).toBe(false));
+    expect(document.body.style.overflow).toBe('');
+    // A standalone page has no nav; Back makes the nav anew.
+    window.history.pushState({}, '', '/board');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await vi.waitFor(() => expect(shown('board')()).toBe(true));
+    expect(document.querySelector('nav')).toBeNull();
+    window.history.back();
+    await vi.waitFor(() => expect(shown('home')()).toBe(true));
+    flush();
+    expect(document.querySelector('nav')).not.toBeNull();
+    expect(modalOpen()).toBe(false);
+    expect(document.body.style.overflow).toBe('');
+    // The ask was taken, not kept: the new nav's Settings button opens the modal where a new one starts.
+    (document.querySelector('nav button[title="Settings"]') as HTMLElement).click();
+    await vi.waitFor(() => expect(modalOpen()).toBe(true));
+    expect(generalTab()).toBe(true);
+    expect(storageTab()).toBe(false);
+    (document.querySelector('h2 + button') as HTMLElement).click();
+    await vi.waitFor(() => expect(modalOpen()).toBe(false));
+    // And the notice, still there, asks again: Storage, once more.
+    expect(notices()).toHaveLength(1);
+    button('Check storage')?.click();
+    await vi.waitFor(() => expect(modalOpen()).toBe(true));
+    expect(storageTab()).toBe(true);
+    (document.querySelector('h2 + button') as HTMLElement).click();
+    await vi.waitFor(() => expect(modalOpen()).toBe(false));
+    button('Check storage')?.click();
+    await vi.waitFor(() => expect(modalOpen()).toBe(true));
     expect(storageTab()).toBe(true);
   });
 

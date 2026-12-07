@@ -4,10 +4,9 @@ import { ServicesProvider } from '@tpg-kit/widgets';
 import type { JSX } from '@solidjs/web';
 import { type Component, createEffect, createMemo, createSignal, Errored, lazy, Loading, onSettled, runWithOwner, Show, untrack } from 'solid-js';
 import { AuthCallback } from './frame/AuthCallback';
-import { Nav } from './frame/Nav';
+import { Nav, type SettingsAsk } from './frame/Nav';
 import { FrameError, PageError } from './frame/PageError';
 import { RequireAuth } from './frame/RequireAuth';
-import type { SettingsRequest } from './frame/settings-modal';
 import { ShortRedirect } from './frame/ShortRedirect';
 import { StorageNotice } from './frame/StorageNotice';
 import { redirectHref } from './redirect';
@@ -84,8 +83,9 @@ export function ShellApp(props: ShellAppProps): JSX.Element {
     const matches = useRouteMatches();
     // The public board, /verify and the short links are standalone, full-bleed surfaces: no app nav.
     const standalone = createMemo(() => matches().some((m) => m.route.info?.standalone === true));
-    // "Check storage" asks the nav for the Settings modal on its Storage tab: a new object each time.
-    const [settingsRequest, setSettingsRequest] = createSignal<SettingsRequest | null>(null);
+    // "Check storage" asks the nav for the Settings modal on its Storage tab. An ask is an event, not
+    // a value the nav may find again later: it is counted, and the nav takes each count once.
+    const [settingsAsk, setSettingsAsk] = createSignal<SettingsAsk | null>(null);
     // Once the layout is on screen: skipped on the standalone pages.
     onSettled(() => {
       if (!standalone()) startPage();
@@ -96,9 +96,9 @@ export function ShellApp(props: ShellAppProps): JSX.Element {
       // under the notch when the installed app opens them. No-op in browsers.
       <div class={`h-full flex flex-col ${standalone() ? 'pt-safe' : ''}`}>
         <Show when={!standalone()}>
-          <Nav settingsRequest={settingsRequest()} />
+          <Nav settingsAsk={settingsAsk()} />
           <Show when={storageNoticeShown()}>
-            <StorageNotice onCheck={() => setSettingsRequest({ tab: 'storage' })} onDismiss={dismissStorageNotice} />
+            <StorageNotice onCheck={() => setSettingsAsk((last) => ({ tab: 'storage', asks: (last?.asks ?? 0) + 1 }))} onDismiss={dismissStorageNotice} />
           </Show>
         </Show>
         <main class="flex-1 overflow-hidden">
