@@ -8,7 +8,9 @@
 // was, and each link where "My CSV" was, above "Sign out". On the mock backend, "Reconnect Discord"
 // opens the mock login instead of calling login(), which has no Discord to go to there. The mock
 // login form shows only on the mock (D52): on the Worker, a reconnect leaves the menu empty while the
-// browser leaves for Discord. An open menu closes when the session ends (D53).
+// browser leaves for Discord. An open menu closes when the session ends (D53). A tool's status line
+// sits under a boundary of its own (./ToolSlot.tsx): one that throws shows nothing, and the rest of the
+// menu and the nav go on working.
 
 import { createEffect, createSignal, For, Show } from 'solid-js';
 import { siteApi } from '../api/site-api';
@@ -28,12 +30,13 @@ import {
 } from '../auth/community-auth';
 import { installedRegistry } from '../site';
 import { MockLoginForm } from './MockLoginForm';
+import { ToolSlot } from './ToolSlot';
 
 export function UserChip() {
   const isMock = siteApi().kind === 'mock';
-  const menus = installedRegistry().slots.userMenu.map((m) => m.slot);
-  const statuses = menus.flatMap((m) => (m.status ? [m.status] : []));
-  const links = menus.flatMap((m) => m.links ?? []);
+  const menus = installedRegistry().slots.userMenu;
+  const statuses = menus.flatMap((m) => (m.slot.status ? [{ toolId: m.toolId, Status: m.slot.status }] : []));
+  const links = menus.flatMap((m) => m.slot.links ?? []);
   const [open, setOpen] = createSignal(false);
   // The mock login a reconnect opened goes when the menu closes: it starts over with every change
   // of the menu, until Reconnect sets it.
@@ -147,7 +150,13 @@ export function UserChip() {
               </div>
             </div>
             {/* The tools' status lines (the host's cloud backup). */}
-            <For each={statuses}>{(Status) => <Status />}</For>
+            <For each={statuses}>
+              {(s) => (
+                <ToolSlot toolId={s.toolId} slot="userMenu.status">
+                  <s.Status />
+                </ToolSlot>
+              )}
+            </For>
             <ServerList onReconnect={isMock ? () => setMockReconnect(true) : () => void login()} />
             <Show when={mockReconnect()}>
               <div class="pt-2">

@@ -5,7 +5,7 @@ import type { JSX } from '@solidjs/web';
 import { type Component, createEffect, createMemo, createSignal, Errored, lazy, Loading, onSettled, runWithOwner, Show, untrack } from 'solid-js';
 import { AuthCallback } from './frame/AuthCallback';
 import { Nav } from './frame/Nav';
-import { PageError } from './frame/PageError';
+import { FrameError, PageError } from './frame/PageError';
 import { RequireAuth } from './frame/RequireAuth';
 import type { SettingsRequest } from './frame/settings-modal';
 import { ShortRedirect } from './frame/ShortRedirect';
@@ -49,6 +49,12 @@ export interface ShellAppProps {
  * own to catch it. Solid stops every update on the page for good after an error nobody caught; here
  * the page's area shows the notice instead (frame/PageError.tsx) and the nav goes on working. A
  * standalone page has it too. A tool still catches what it can explain better.
+ *
+ * Around everything, the last boundary. The nav, the user menu, the storage notice and the Settings
+ * modal sit outside the page's area, so the page's <Errored> can't catch what they throw. What a tool
+ * hands the nav has a boundary of its own (frame/ToolSlot.tsx); for the rest (a stored session of a
+ * shape the nav can't read is one way), the whole frame gives way to one notice with "Reload"
+ * (PageError.tsx's FrameError), where the page would otherwise be blank or frozen with nothing said.
  */
 export function ShellApp(props: ShellAppProps): JSX.Element {
   // The site config is static: read once, and never followed.
@@ -110,11 +116,31 @@ export function ShellApp(props: ShellAppProps): JSX.Element {
   };
 
   return (
-    <ServicesProvider services={services}>
-      <MapSettingsProvider settings={mapSettings}>
-        <Router>{Frame}</Router>
-      </MapSettingsProvider>
-    </ServicesProvider>
+    <Errored fallback={(error) => <FrameFailed error={error} />}>
+      <ServicesProvider services={services}>
+        <MapSettingsProvider settings={mapSettings}>
+          <Router>{Frame}</Router>
+        </MapSettingsProvider>
+      </ServicesProvider>
+    </Errored>
+  );
+}
+
+/**
+ * The whole frame once something outside the page's area has thrown and nothing caught it: the notice,
+ * alone, with the status-bar inset the nav would have carried. The error goes to the console, each one
+ * once. There is no "Try again": the nav, the router and the page would all be made anew over the state
+ * that threw, which is what a reload does properly.
+ */
+function FrameFailed(props: { error: () => unknown }) {
+  createEffect(
+    () => props.error(),
+    (error) => console.error('[shell] The frame threw, and nothing caught it:', error),
+  );
+  return (
+    <div class="h-full pt-safe">
+      <FrameError error={props.error()} onReload={() => window.location.reload()} />
+    </div>
   );
 }
 

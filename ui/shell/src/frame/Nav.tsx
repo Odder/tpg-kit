@@ -22,13 +22,15 @@
 // - The links are plain anchors: the router takes their clicks, and marks the one for this page
 //   (`aria-current="page"`) and those for this page or one above it (`data-active`). Nothing here
 //   is styled by either: the nav's own classes say what's active, from the registry's entries.
-// - What loads later (a section's sub-nav control, the Share fallback) sits under its own <Loading>,
-//   so the nav never waits for it.
+// - What a tool gives (a section's sub-nav control, the Share fallback) sits under a boundary of its
+//   own (./ToolSlot.tsx), so the nav never waits for it and never stops with it: one that fails shows
+//   nothing, and is asked for again on the next page. While the Share fallback has failed, the Share
+//   button is there only for a page with its own share, as on a site without a fallback.
 
 import { useLocation } from '@solidjs/router';
 import { pageShareHandler, useIsMobile } from '@tpg-kit/solid';
 import { dynamic, Portal } from '@solidjs/web';
-import { type Component, createEffect, createMemo, createSignal, For, lazy, Loading, Show } from 'solid-js';
+import { type Component, createEffect, createMemo, createSignal, For, lazy, Show } from 'solid-js';
 import { siteApi } from '../api/site-api';
 import { currentUser, isAuthenticated, login, logout } from '../auth/community-auth';
 import { flagEnabled } from '../flags/state';
@@ -37,6 +39,7 @@ import { installedRegistry, installedSite } from '../site';
 import { navColorClasses } from '../tailwind';
 import { MockLoginForm } from './MockLoginForm';
 import { SettingsModal, type SettingsRequest } from './settings-modal';
+import { ToolSlot } from './ToolSlot';
 import { UserChip } from './UserChip';
 
 interface Section {
@@ -83,7 +86,7 @@ export function Nav(props: NavProps) {
   const { nav, slots } = installedRegistry();
   const sections = nav.map(section);
   const isMock = siteApi().kind === 'mock';
-  const subNavs = new Map<string, Component>(slots.subNav.map((s) => [s.section, lazy(s.load) as Component]));
+  const subNavs = new Map(slots.subNav.map((s) => [s.section, { toolId: s.toolId, Control: lazy(s.load) as Component }]));
   const ShareFallback = slots.shareFallback ? lazy(slots.shareFallback.load) : null;
 
   const location = useLocation();
@@ -91,6 +94,8 @@ export function Nav(props: NavProps) {
   // Open on each request from the frame, and by the nav's own Settings buttons.
   const [settingsOpen, setSettingsOpen] = createSignal<boolean>(() => props.settingsRequest != null);
   const [shareOpen, setShareOpen] = createSignal(false);
+  // The Share fallback threw, or its code didn't load: until it is back, Share is the page's own or nothing.
+  const [shareFailed, setShareFailed] = createSignal(false);
   // Closed again on every route change.
   const [mobileMenuOpen, setMobileMenuOpen] = createSignal<boolean>(() => {
     location.pathname;
@@ -142,7 +147,7 @@ export function Nav(props: NavProps) {
   // The active section's own control, if it has one.
   const SubNav = dynamic(() => {
     const active = activeSection();
-    return active ? subNavs.get(active.id) : undefined;
+    return active ? subNavs.get(active.id)?.Control : undefined;
   });
 
   return (
@@ -225,7 +230,7 @@ export function Nav(props: NavProps) {
           <div class="flex items-center gap-0.5 md:gap-1">
             <UserChip />
 
-            <Show when={ShareFallback || pageShareHandler()}>
+            <Show when={(ShareFallback && !shareFailed()) || pageShareHandler()}>
               <button
                 class="flex items-center gap-2 px-2 md:px-3 py-2 rounded-lg text-sm font-medium
                        text-text-secondary hover:text-text-primary hover:bg-white/5 transition-all"
@@ -294,12 +299,14 @@ export function Nav(props: NavProps) {
                 <ClassicMenu pages={classicPages(section())} color={section().color} title={section().classicTitle} isActive={isPageActive} />
               </Show>
               {/* The section's own control (the host's context switcher), right-aligned so the tabs stay centered */}
-              <Show when={subNavs.has(section().id)}>
-                <div class="absolute right-3 top-1/2 -translate-y-1/2">
-                  <Loading>
-                    <SubNav />
-                  </Loading>
-                </div>
+              <Show when={subNavs.get(section().id)}>
+                {(slot) => (
+                  <div class="absolute right-3 top-1/2 -translate-y-1/2">
+                    <ToolSlot toolId={slot().toolId} slot="subNav" retryOn={location.pathname}>
+                      <SubNav />
+                    </ToolSlot>
+                  </div>
+                )}
               </Show>
             </div>
           )}
@@ -472,9 +479,18 @@ export function Nav(props: NavProps) {
 
       {SettingsModal ? <SettingsModal isOpen={settingsOpen()} onClose={() => setSettingsOpen(false)} request={props.settingsRequest} /> : null}
       {ShareFallback ? (
-        <Loading>
+        <ToolSlot
+          toolId={slots.shareFallback?.toolId ?? ''}
+          slot="shareFallback"
+          retryOn={location.pathname}
+          onFailed={(failed) => {
+            setShareFailed(failed);
+            // Closed with it: back on a later page, it doesn't open by itself.
+            if (failed) setShareOpen(false);
+          }}
+        >
           <ShareFallback isOpen={shareOpen()} onClose={() => setShareOpen(false)} />
-        </Loading>
+        </ToolSlot>
       ) : null}
     </>
   );

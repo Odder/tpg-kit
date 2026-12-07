@@ -461,7 +461,30 @@ ShellApp's layout and what's on it, built from the installed site (D47).
   so does the same route at another address (the reset is asked for: the page stays mounted there).
   A standalone page has it as well. It is for what nobody expected: a tool still catches what it
   can explain better (a request that failed, a file it can't read), where it happens or under an
-  `<Errored>` of its own. The nav itself, the storage notice and the providers are outside it.
+  `<Errored>` of its own. The nav itself, the storage notice and the providers are outside it: the
+  next two are for those.
+- **A tool's slot** (`ToolSlot.tsx`): what a manifest hands the nav is another package's component,
+  shown outside the page's area, so each one sits under an `<Errored>` and a `<Loading>` of its
+  own: a section's `subNav`, the `shareFallback`, each `userMenu.status`. One that throws (as it
+  renders, in a later update, in an effect) or whose code fails to load shows nothing, is said once
+  on `console.error` with the tool's id and the slot's name, and leaves the nav, the page and
+  Settings working. One that is still loading shows nothing and holds nothing.
+  - The two lazy ones are asked for again on the next page: the boundary resets when the path
+    changes, and `lazy()` forgets a load that was rejected, so the reset asks for the code again. A
+    status line is made again each time the menu opens.
+  - While the Share fallback has failed, the Share button shows only for a page with its own share,
+    as on a site with no fallback, and a fallback that failed while open comes back closed.
+  - `userMenu.links` are data the registry has checked. `roundAction` isn't the frame's to show:
+    the Host's Round page renders it, under the page's boundary.
+- **The frame's own error notice** (`FrameError` in `PageError.tsx`, `FrameFailed` in
+  `ShellApp.tsx`): the last boundary, one `<Errored>` around the providers, the router and the
+  layout. What throws outside the page's area with nothing to catch it (the nav reading a stored
+  session of a shape it can't read is one way) would leave a blank page, or one that looks alive and
+  answers nothing. The whole frame gives way to the page notice's row instead: "The site ran into an
+  error and stopped.", "Reload the page to get it going again.", **Reload**, and the error's message
+  under **Details**. No "Try again": the nav, the router and the page would all be made anew over the
+  state that threw, which a reload does properly. The error goes to `console.error` too. A manifest
+  the registry refuses still stops the app at start-up, before any of this.
 - **The shell's own routes**, which the registry reserves: `/auth/callback` (`AuthCallback`, with the
   nav) and `/s/:code` (`ShortRedirect`, standalone).
 - **`Nav`**: the sections are the registry's (`site.nav` with each
@@ -469,9 +492,10 @@ ShellApp's layout and what's on it, built from the installed site (D47).
   page is a route's nav entry, its badge the route's or "Beta" for a beta tool. The gating fields: an
   entry whose tool's flag is off isn't listed (reactively), one that requires a sign-in is hidden while
   signed out, and so is a section that requires one; a section with nothing left
-  to show isn't shown. The slots: the active section's `subNav` at the right of the sub-nav row (loaded
-  lazily), the `shareFallback` the Share button opens where the page hasn't taken it over (without a
-  fallback the button shows only while a page has its own share), the user chip's `userMenu`. The logo
+  to show isn't shown. The slots, each under a boundary of its own (above): the active section's `subNav` at the right of
+  the sub-nav row (loaded lazily), the `shareFallback` the Share button opens where the page hasn't
+  taken it over (without a fallback the button shows only while a page has its own share), the user
+  chip's `userMenu`. The logo
   and the names are the site's (`logo`, `name`; the drawer's alt text `shortName`). The Settings
   buttons open `frame/settings-modal.ts`'s `SettingsModal`.
 - **`UserChip`**: each tool's `userMenu.status` under the user's name and its `links` above "Sign out",
@@ -706,7 +730,7 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
     the CDN avatar template (UserChip; D47) and the mock's three `example.invalid` defaults.
   - `redirect.test.ts`: `redirectHref` keeps the query string and the hash.
 - **The frame**:
-  - **Against the goldens (D44):** `frame/frame.equivalence.test.tsx` plays the 67 Worker cases of
+  - **Against the goldens (D44):** `frame/frame.equivalence.test.tsx` plays the 68 Worker cases of
     `frame/frame.cases.test-utils.tsx` on the recorded nav as a test site
     (`frame/frame.site.test-utils.tsx`, on the Worker), and requires the recordings
     (`__fixtures__/frame-goldens.json`): the same `<body>` after every step, the same body style, the same
@@ -717,7 +741,7 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
     and sign-out, the host's sub-nav and backup line; the user chip in each state of the servers
     (in one, in none, unreadable, no scope, refreshing) and the backup line's; RequireAuth and AuthGate
     signed out, signed in, servers needed, authenticating, in error; every branch of the callback; the
-    short links. Each case signs out first and gets its state the way a person does: signed in through
+    short links; the storage notice, the page's error notice and the frame's own. Each case signs out first and gets its state the way a person does: signed in through
     the sign-in's return over a fake Discord (the platform's fetch), authenticating while the fake holds
     its answers back. `location` is a fake that logs `assign` and `replace`. Date is frozen at the mock's
     epoch. No Worker case shows the mock login form (D52).
@@ -745,6 +769,21 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
     loads on "Try again"; a standalone page has it, and a thrown string shows as it is. No test sees
     `[REACTIVITY_HALTED]` or a Solid diagnostic. "Reload" is a call of `location.reload()`, which
     jsdom can't observe: the golden case holds the button's click, and a browser the reload.
+  - **A slot that fails:** `frame/slots.test.ts`, in ShellApp the same way: a sub-nav control and a
+    Share fallback whose code fails to load, that throw as they render, in a later update and in an
+    effect's second half, and a status line that throws the last three ways. Each shows nothing, is
+    said once on the console with the tool's id and the slot's name, and leaves the nav taking
+    clicks, the page on screen and Settings opening. A lazy slot that failed is asked for again on
+    the next page and shows once its code arrives (and isn't asked for again after that); a control
+    that failed in one section doesn't take the next section's with it; a failed fallback leaves the
+    Share button to a page's own share, comes back closed if it failed while open, and is asked for
+    again by a nav made anew after a standalone page; a status line is made again at the menu's next
+    opening. The control case: with nothing failing, all three show.
+  - **The frame's last boundary:** `frame/frame-error.test.ts`: a stored session whose name isn't
+    text (the nav throws as it first renders) and one whose server list isn't a list (the user menu
+    throws as it opens) each end in the frame's notice, word for word, with "Reload" alone, the error
+    under Details and on the console once, and no `[REACTIVITY_HALTED]`; "Reload" calls
+    `location.reload()`; a page that throws still gets the page's notice under a working nav.
 - **Links:** `link.test.ts`: `link()`'s cases (the parameters filled, the rest in the
   query, null for a tool the site doesn't ship, the throws), optional parameters, splats, encoding, a bare
   tool id, before the install; and `toolPath` against its golden, the flag off and on, on the 10 cases

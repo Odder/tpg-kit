@@ -7,7 +7,7 @@ import { AuthCallback } from './AuthCallback';
 import type { Kit } from './frame.cases.test-utils';
 import { setBackupStatus, setLastBackupAt } from './frame.site.test-utils';
 import { Nav } from './Nav';
-import { PageError } from './PageError';
+import { FrameError, PageError } from './PageError';
 import { AuthGate, RequireAuth } from './RequireAuth';
 import { ShortRedirect } from './ShortRedirect';
 import { StorageNotice } from './StorageNotice';
@@ -22,6 +22,7 @@ export const kit: Kit = {
   ShortRedirect,
   StorageNotice,
   PageError,
+  FrameError,
   usePageShare,
   auth: { authState, handleCallback, logout },
   backup: { setStatus: setBackupStatus, setAt: setLastBackupAt },

@@ -27,7 +27,7 @@ import { defineTool } from './define';
 import { AuthCallback } from './frame/AuthCallback';
 import { MockLoginForm } from './frame/MockLoginForm';
 import { Nav } from './frame/Nav';
-import { PageError } from './frame/PageError';
+import { FrameError, PageError } from './frame/PageError';
 import { AuthGate, RequireAuth } from './frame/RequireAuth';
 import { ShortRedirect } from './frame/ShortRedirect';
 import { StorageNotice } from './frame/StorageNotice';
@@ -676,6 +676,22 @@ export const gallery: GalleryEntry[] = [
           const details = root.querySelector('details');
           if (details) details.open = true;
         },
+      },
+    ],
+  },
+  {
+    id: 'shell/frame-error',
+    title: 'FrameError',
+    covers: ['FrameError'],
+    notes:
+      'What the whole site shows once something outside the page’s area has thrown with nothing to catch it (the nav, the user menu, the Settings modal): the frame’s last boundary, in place of the nav and the page. There is nothing to try again, so it has “Reload” only; the error’s message is under Details.',
+    frame: 'block',
+    states: [
+      {
+        id: 'shown',
+        title: 'the frame threw',
+        golden: 'FrameError: Details, then Reload',
+        render: () => <FrameError error={new TypeError('currentUser(...).username.charAt is not a function')} onReload={() => {}} />,
       },
     ],
   },

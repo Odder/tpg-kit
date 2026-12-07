@@ -50,6 +50,7 @@ export interface Kit {
   ShortRedirect: Component;
   StorageNotice: Component<{ onCheck: () => void; onDismiss: () => void }>;
   PageError: Component<{ error: unknown; onRetry: () => void; onReload: () => void }>;
+  FrameError: Component<{ error: unknown; onReload: () => void }>;
   usePageShare(fn: () => void): void;
   auth: {
     authState(): string;
@@ -696,6 +697,20 @@ export function cases(k: Kit): FrameCase[] {
         ($('details') as HTMLDetailsElement).open = true;
       }),
       step('Try again', () => click(button('Try again'))),
+      step('Reload', () => click(button('Reload'))),
+    ],
+  });
+
+  // ─── the frame's own error notice ───
+
+  add({
+    group: 'worker',
+    id: 'FrameError: Details, then Reload',
+    view: (log) => <k.FrameError error={new TypeError('currentUser(...).username.charAt is not a function')} onReload={() => log('reload')} />,
+    steps: [
+      step('Details', () => {
+        ($('details') as HTMLDetailsElement).open = true;
+      }),
       step('Reload', () => click(button('Reload'))),
     ],
   });
