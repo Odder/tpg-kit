@@ -25,6 +25,9 @@ import {
   COLOR_B,
 } from './shared';
 
+/** A match's key in a list: its round and its two players (the sheet gives a match no id, and a pair meets once a round). */
+const matchKey = (m: WCMatch) => `${m.round}|${m.p1}|${m.p2}`;
+
 /** Big-picture view: favorites, group power, bubble battles, upsets, coin flips. */
 export function OverviewTab(props: WCViewProps) {
   const favorites = createMemo(() => {
@@ -378,29 +381,31 @@ export function OverviewTab(props: WCViewProps) {
                 </tr>
               </thead>
               <tbody class="divide-y divide-white/5">
-                <For each={latestResults()!.items}>
+                {/* Every pass of the forecast, and every read of the results, makes these anew: a row is kept by its match. */}
+                <For each={latestResults()!.items} keyed={(r) => matchKey(r.match)}>
                   {(r, i) => (
                     <tr class="hover:bg-white/[0.03] transition-colors">
                       <td class="py-1.5 pr-1 text-right font-mono text-text-muted">{i() + 1}</td>
                       <td class="py-1.5 px-2 truncate max-w-[120px]">
-                        <PlayerLink name={r.winner} nav={props.nav} class="text-accent-green font-semibold" />
-                        <SeedTag name={r.winner} analytics={props.analytics} />
+                        <PlayerLink name={r().winner} nav={props.nav} class="text-accent-green font-semibold" />
+                        <SeedTag name={r().winner} analytics={props.analytics} />
                       </td>
                       <td class="py-1.5 px-2 truncate max-w-[120px]">
-                        <PlayerLink name={r.loser} nav={props.nav} class="text-text-secondary" />
-                        <SeedTag name={r.loser} analytics={props.analytics} />
+                        <PlayerLink name={r().loser} nav={props.nav} class="text-text-secondary" />
+                        <SeedTag name={r().loser} analytics={props.analytics} />
                       </td>
                       <td class="py-1.5 px-2 text-right font-mono tabular-nums text-text-secondary whitespace-nowrap">
-                        {formatDistance(Math.min(r.match.s1!, r.match.s2!))} ·{' '}
-                        {formatDistance(Math.max(r.match.s1!, r.match.s2!))}
+                        {formatDistance(Math.min(r().match.s1!, r().match.s2!))} ·{' '}
+                        {formatDistance(Math.max(r().match.s1!, r().match.s2!))}
                       </td>
                       <td class="py-1.5 pl-2">
                         <Show
-                          when={r.winnerProb !== null && r.winnerProb! < 0.5 && !r.tie}
-                          fallback={<span class="text-[10px] text-text-muted">{r.tie ? 'tie' : 'as expected'}</span>}
+                          when={r().winnerProb !== null && r().winnerProb! < 0.5 && !r().tie}
+                          fallback={<span class="text-[10px] text-text-muted">{r().tie ? 'tie' : 'as expected'}</span>}
                         >
-                          <Badge color={r.winnerProb! < 0.2 ? 'red' : 'yellow'}>
-                            upset · {fmtPct(r.winnerProb!)}
+                          {/* Read through ?? 0: the row stays, and what is under a <Show> may be asked once more as it closes. */}
+                          <Badge color={(r().winnerProb ?? 0) < 0.2 ? 'red' : 'yellow'}>
+                            upset · {fmtPct(r().winnerProb ?? 0)}
                           </Badge>
                         </Show>
                       </td>
@@ -690,36 +695,36 @@ function MatchTable(props: {
         </tr>
       </thead>
       <tbody class="divide-y divide-white/5">
-        <For each={props.items}>
+        <For each={props.items} keyed={(x) => matchKey(x.match)}>
           {(x, i) => (
             <tr
               class="hover:bg-white/[0.03] cursor-pointer transition-colors"
-              onClick={() => props.nav.toMatchup(x.match.p1, x.match.p2)}
+              onClick={() => props.nav.toMatchup(x().match.p1, x().match.p2)}
               title="Open in Head to Head"
             >
               <td class="py-1.5 pr-1 text-right font-mono text-text-muted">{i() + 1}</td>
               <td class="py-1.5 px-2 truncate max-w-[100px]">
                 <span style={{ color: COLOR_A }}>
-                  <PlayerLink name={x.match.p1} nav={props.nav} class="font-medium" />
+                  <PlayerLink name={x().match.p1} nav={props.nav} class="font-medium" />
                 </span>
-                <SeedTag name={x.match.p1} analytics={props.analytics} />
+                <SeedTag name={x().match.p1} analytics={props.analytics} />
               </td>
               <td class="py-1.5 px-1 text-right font-mono tabular-nums" style={{ color: COLOR_A }}>
-                {fmtPct(x.stats.win, 0)}
+                {fmtPct(x().stats.win, 0)}
               </td>
               <td class="py-1.5 px-1">
-                <TriBar win={x.stats.win} draw={x.stats.draw} loss={x.stats.loss} />
+                <TriBar win={x().stats.win} draw={x().stats.draw} loss={x().stats.loss} />
               </td>
               <td class="py-1.5 px-1 font-mono tabular-nums" style={{ color: COLOR_B }}>
-                {fmtPct(x.stats.loss, 0)}
+                {fmtPct(x().stats.loss, 0)}
               </td>
               <td class="py-1.5 px-2 truncate max-w-[100px]">
                 <span style={{ color: COLOR_B }}>
-                  <PlayerLink name={x.match.p2} nav={props.nav} class="font-medium" />
+                  <PlayerLink name={x().match.p2} nav={props.nav} class="font-medium" />
                 </span>
-                <SeedTag name={x.match.p2} analytics={props.analytics} />
+                <SeedTag name={x().match.p2} analytics={props.analytics} />
               </td>
-              <td class="py-1.5 pl-2 whitespace-nowrap">{props.tag(x.match)}</td>
+              <td class="py-1.5 pl-2 whitespace-nowrap">{props.tag(x().match)}</td>
             </tr>
           )}
         </For>
@@ -762,29 +767,29 @@ function FormTable(props: {
           </tr>
         </thead>
         <tbody class="divide-y divide-white/5">
-          <For each={props.entries}>
+          <For each={props.entries} keyed={(p) => p.name}>
             {(p, i) => (
               <tr class="hover:bg-white/[0.03] transition-colors">
                 <td class="py-1.5 pr-1 text-right font-mono text-text-muted">{i() + 1}</td>
                 <td class="py-1.5 px-2 truncate max-w-[140px]">
-                  <PlayerLink name={p.name} nav={props.nav} class="text-text-primary font-medium" />
-                  <SeedTag name={p.name} analytics={props.analytics} />
+                  <PlayerLink name={p().name} nav={props.nav} class="text-text-primary font-medium" />
+                  <SeedTag name={p().name} analytics={props.analytics} />
                 </td>
                 <td class="py-1.5 px-2 text-right font-mono tabular-nums text-text-muted">
-                  {p.wins}-{p.draws}-{p.losses}
+                  {p().wins}-{p().draws}-{p().losses}
                 </td>
                 <td class="py-1.5 px-2 text-right font-mono tabular-nums text-text-primary">
-                  {p.points}
+                  {p().points}
                 </td>
                 <td class="py-1.5 px-2 text-right font-mono tabular-nums text-text-secondary">
-                  {p.expPoints.toFixed(1)}
+                  {p().expPoints.toFixed(1)}
                 </td>
                 <td
                   class={`py-1.5 pl-2 text-right font-mono tabular-nums font-semibold ${
                     props.tone === 'green' ? 'text-accent-green' : 'text-accent-red'
                   }`}
                 >
-                  {fmtDelta(p.delta)}
+                  {fmtDelta(p().delta)}
                 </td>
               </tr>
             )}
@@ -822,26 +827,26 @@ function LuckTable(props: {
         </tr>
       </thead>
       <tbody class="divide-y divide-white/5">
-        <For each={props.entries}>
+        <For each={props.entries} keyed={(e) => e.name}>
           {(e, i) => (
             <tr class="hover:bg-white/[0.03] transition-colors">
               <td class="py-1.5 pr-1 text-right font-mono text-text-muted">{i() + 1}</td>
               <td class="py-1.5 px-2 truncate max-w-[140px]">
-                <PlayerLink name={e.name} nav={props.nav} class="text-text-primary font-medium" />
-                <SeedTag name={e.name} analytics={props.analytics} />
+                <PlayerLink name={e().name} nav={props.nav} class="text-text-primary font-medium" />
+                <SeedTag name={e().name} analytics={props.analytics} />
               </td>
               <td class="py-1.5 px-2 text-right font-mono tabular-nums text-text-primary">
-                {e.actualEquity.toFixed(1)}
+                {e().actualEquity.toFixed(1)}
               </td>
               <td class="py-1.5 px-2 text-right font-mono tabular-nums text-text-secondary">
-                {e.nullEquity.toFixed(1)}
+                {e().nullEquity.toFixed(1)}
               </td>
               <td
                 class={`py-1.5 pl-2 text-right font-mono tabular-nums font-semibold ${
                   props.tone === 'green' ? 'text-accent-green' : 'text-accent-red'
                 }`}
               >
-                {luckChip(e.pct)}
+                {luckChip(e().pct)}
               </td>
             </tr>
           )}

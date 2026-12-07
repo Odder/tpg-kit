@@ -303,7 +303,11 @@ export function PlayersTab(props: PlayersTabProps) {
                       Road to the title
                     </div>
                     <div class="space-y-1">
+                      {/* Six stages, written anew at every pass of the forecast. A line is kept by its stage and
+                          the player shown: through a pass its bar follows the odds, and for another player
+                          the lines are new, so their bars come in from nothing again. */}
                       <For
+                        keyed={stage => `${po().name}|${stage.label}`}
                         each={[
                           { label: 'Round of 32', p: po().pAdvance },
                           { label: 'Round of 16', p: po().pR16 },
@@ -315,21 +319,21 @@ export function PlayersTab(props: PlayersTabProps) {
                       >
                         {stage => (
                           <div class="flex items-center gap-2 text-[10px]">
-                            <span class="w-20 shrink-0 text-text-muted">{stage.label}</span>
+                            <span class="w-20 shrink-0 text-text-muted">{stage().label}</span>
                             <div class="flex-1 h-1.5 rounded-full bg-bg-tertiary overflow-hidden">
                               <div
                                 class="h-full rounded-full wc-grow"
                                 style={{
-                                  width: `${stage.p * 100}%`,
+                                  width: `${stage().p * 100}%`,
                                   background:
-                                    stage.label === 'Champion'
+                                    stage().label === 'Champion'
                                       ? 'linear-gradient(to right, #eab308, #f97316)'
                                       : COLOR_A,
                                 }}
                               />
                             </div>
                             <span class="w-11 shrink-0 text-right font-mono tabular-nums text-text-secondary">
-                              {fmtPct(stage.p)}
+                              {fmtPct(stage().p)}
                             </span>
                           </div>
                         )}
@@ -644,17 +648,17 @@ function LadderTable(props: {
         </tr>
       </thead>
       <tbody class="divide-y divide-white/5">
-        <For each={props.entries}>
+        <For each={props.entries} keyed={(e) => e.name}>
           {(e, i) => (
             <tr class="hover:bg-white/[0.03] transition-colors">
               <td class="py-1.5 pr-1 text-right font-mono text-text-muted">{i() + 1}</td>
               <td class="py-1.5 px-2 truncate max-w-[120px]">
                 <span
                   class="wc-link text-text-primary font-medium"
-                  onClick={() => props.nav.toMatchup(props.selected, e.name)}
+                  onClick={() => props.nav.toMatchup(props.selected, e().name)}
                   title="Open in Head to Head"
                 >
-                  {e.name}
+                  {e().name}
                 </span>
               </td>
               <td
@@ -666,19 +670,19 @@ function LadderTable(props: {
                     : 'text-text-secondary'
                 }`}
               >
-                {fmtPct(e.q)}
+                {fmtPct(e().q)}
               </td>
               <td class="py-1.5 px-2 text-right font-mono tabular-nums text-text-muted">
-                {fmtPct(e.expected)}
+                {fmtPct(e().expected)}
               </td>
               <td
                 class={`py-1.5 px-2 text-right font-mono tabular-nums ${
-                  props.mode === 'relative' ? `font-semibold ${edgeColor(e.edge)}` : edgeColor(e.edge)
+                  props.mode === 'relative' ? `font-semibold ${edgeColor(e().edge)}` : edgeColor(e().edge)
                 }`}
               >
-                {fmtEdge(e.edge)}
+                {fmtEdge(e().edge)}
               </td>
-              <td class="py-1.5 pl-2 text-[10px] text-text-muted truncate">{e.meet}</td>
+              <td class="py-1.5 pl-2 text-[10px] text-text-muted truncate">{e().meet}</td>
             </tr>
           )}
         </For>

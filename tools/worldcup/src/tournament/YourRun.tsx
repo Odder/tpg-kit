@@ -66,8 +66,9 @@ function FindYourself(props: TTViewProps) {
         }}
       >
         <option value="">Pick a player to follow…</option>
-        <For each={props.bracket()?.participants ?? []}>
-          {p => <option value={p.name}>{p.seed}. {p.name}</option>}
+        {/* An option is kept by its player: the bracket read again is new objects for the same players. */}
+        <For each={props.bracket()?.participants ?? []} keyed={p => p.id}>
+          {p => <option value={p().name}>{p().seed}. {p().name}</option>}
         </For>
       </select>
     </div>
@@ -216,8 +217,9 @@ function YourRun(props: TTViewProps & { who: MeGuess }) {
               setPicking(false);
             }}
           >
-            <For each={props.bracket()?.participants ?? []}>
-              {p => <option value={p.name}>{p.seed}. {p.name}</option>}
+            {/* An option is kept by its player: the bracket read again is new objects for the same players. */}
+            <For each={props.bracket()?.participants ?? []} keyed={p => p.id}>
+              {p => <option value={p().name}>{p().seed}. {p().name}</option>}
             </For>
           </select>
           <button

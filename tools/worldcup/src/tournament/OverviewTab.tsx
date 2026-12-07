@@ -248,27 +248,28 @@ export function OverviewTab(props: TTViewProps) {
                 </tr>
               </thead>
               <tbody class="divide-y divide-white/5">
-                <For each={contenders().slice(0, 10)}>
+                {/* Every pass of the simulation makes these anew: a row is kept by its player. */}
+                <For each={contenders().slice(0, 10)} keyed={c => c.index}>
                   {(c, i) => (
                     <tr
-                      class={['hover:bg-white/[0.03] transition-colors', { 'bg-accent-blue/10': props.me()?.index === c.index }]}
+                      class={['hover:bg-white/[0.03] transition-colors', { 'bg-accent-blue/10': props.me()?.index === c().index }]}
                     >
                       <td class="py-1.5 px-2 text-right font-mono text-text-muted">{i() + 1}</td>
                       <td class="py-1.5 px-2">
-                        <PlayerName bracket={props.bracket()} index={c.index} nav={props.nav} />
+                        <PlayerName bracket={props.bracket()} index={c().index} nav={props.nav} />
                       </td>
                       <td class="py-1.5 px-2 text-right font-mono tabular-nums text-text-secondary">
-                        {props.strength() ? fmtStrength(props.strength()![c.index]) : '—'}
+                        {props.strength() ? fmtStrength(props.strength()![c().index]) : '—'}
                       </td>
                       <td class="py-1.5 px-2 text-right font-mono tabular-nums text-text-secondary">
-                        {c.exp.toFixed(2)}
+                        {c().exp.toFixed(2)}
                       </td>
                       <td class="py-1.5 px-2">
                         <div
                           class="tt-oddsbar px-1.5 py-0.5 rounded text-right font-mono tabular-nums text-text-primary"
-                          style={{ '--tt-p': `${Math.min(100, (c.p / contenders()[0].p) * 100)}%` }}
+                          style={{ '--tt-p': `${Math.min(100, (c().p / contenders()[0].p) * 100)}%` }}
                         >
-                          {fmtPct(c.p)}
+                          {fmtPct(c().p)}
                         </div>
                       </td>
                     </tr>
@@ -369,12 +370,12 @@ export function OverviewTab(props: TTViewProps) {
                 <div class="text-[10px] text-accent-green uppercase tracking-wider mb-1.5">
                   Running hot
                 </div>
-                <For each={formTable().hot}>
+                <For each={formTable().hot} keyed={f => f.index}>
                   {f => (
                     <div class="flex justify-between gap-2 text-[11px] py-0.5">
-                      <PlayerName bracket={props.bracket()} index={f.index} nav={props.nav} seed={false} />
+                      <PlayerName bracket={props.bracket()} index={f().index} nav={props.nav} seed={false} />
                       <span class="font-mono tabular-nums text-text-muted shrink-0">
-                        {f.wins}/{f.played} {fmtSigned(f.delta, 1)}
+                        {f().wins}/{f().played} {fmtSigned(f().delta, 1)}
                       </span>
                     </div>
                   )}
@@ -384,12 +385,12 @@ export function OverviewTab(props: TTViewProps) {
                 <div class="text-[10px] text-accent-red uppercase tracking-wider mb-1.5">
                   Running cold
                 </div>
-                <For each={formTable().cold}>
+                <For each={formTable().cold} keyed={f => f.index}>
                   {f => (
                     <div class="flex justify-between gap-2 text-[11px] py-0.5">
-                      <PlayerName bracket={props.bracket()} index={f.index} nav={props.nav} seed={false} />
+                      <PlayerName bracket={props.bracket()} index={f().index} nav={props.nav} seed={false} />
                       <span class="font-mono tabular-nums text-text-muted shrink-0">
-                        {f.wins}/{f.played} {fmtSigned(f.delta, 1)}
+                        {f().wins}/{f().played} {fmtSigned(f().delta, 1)}
                       </span>
                     </div>
                   )}
@@ -531,14 +532,14 @@ function SeedList(props: {
       >
         {props.label}
       </div>
-      <For each={props.entries}>
+      <For each={props.entries} keyed={e => e.index}>
         {e => (
           <div class="flex justify-between gap-2 text-[11px] py-0.5">
-            <PlayerName bracket={props.bracket} index={e.index} nav={props.nav} seed={false} />
+            <PlayerName bracket={props.bracket} index={e().index} nav={props.nav} seed={false} />
             <span class="font-mono tabular-nums text-text-muted shrink-0" title="Official seed → power rank">
-              {e.officialSeed}→{e.powerRank}{' '}
+              {e().officialSeed}→{e().powerRank}{' '}
               <span class={props.tone === 'green' ? 'text-accent-green' : 'text-accent-red'}>
-                {fmtSigned(e.delta)}
+                {fmtSigned(e().delta)}
               </span>
             </span>
           </div>
@@ -556,16 +557,16 @@ function LuckList(props: {
 }) {
   return (
     <div class="space-y-1">
-      <For each={props.entries}>
+      <For each={props.entries} keyed={e => e.index}>
         {e => (
           <div class="flex items-center justify-between gap-2 text-xs">
-            <PlayerName bracket={props.bracket} index={e.index} nav={props.nav} />
+            <PlayerName bracket={props.bracket} index={e().index} nav={props.nav} />
             <span class="flex items-center gap-2 shrink-0 font-mono tabular-nums text-[10px]">
               <span class="text-text-muted" title="Expected wins with this draw vs a neutral one">
-                {e.actual.toFixed(2)} vs {e.neutral.toFixed(2)}
+                {e().actual.toFixed(2)} vs {e().neutral.toFixed(2)}
               </span>
               <span class={props.tone === 'green' ? 'text-accent-green' : 'text-accent-red'}>
-                {luckChip(e.pct)}
+                {luckChip(e().pct)}
               </span>
             </span>
           </div>
@@ -583,23 +584,23 @@ function MatchList(
 ) {
   return (
     <div class="space-y-1">
-      <For each={props.entries}>
+      <For each={props.entries} keyed={m => m.matchId}>
         {m => (
           <button
             class="w-full flex items-center justify-between gap-2 text-xs text-left hover:bg-white/[0.03] rounded px-1 py-0.5 transition-colors"
-            onClick={() => props.nav.toMatch(m.matchId)}
+            onClick={() => props.nav.toMatch(m().matchId)}
             title="Open the matchup"
           >
             <span class="flex items-center gap-1.5 min-w-0">
-              <span class="text-[9px] text-text-muted font-mono shrink-0 w-8">{m.label}</span>
-              <PlayerName bracket={props.bracket()} index={m.a} nav={props.nav} seed={false} />
+              <span class="text-[9px] text-text-muted font-mono shrink-0 w-8">{m().label}</span>
+              <PlayerName bracket={props.bracket()} index={m().a} nav={props.nav} seed={false} />
               <span class="text-text-muted shrink-0">v</span>
-              <PlayerName bracket={props.bracket()} index={m.z} nav={props.nav} seed={false} />
+              <PlayerName bracket={props.bracket()} index={m().z} nav={props.nav} seed={false} />
             </span>
             <span class="font-mono tabular-nums text-text-secondary shrink-0">
               {props.showSwing
-                ? fmtPP(m.swing)
-                : `${(m.p * 100).toFixed(0)}–${(100 - m.p * 100).toFixed(0)}`}
+                ? fmtPP(m().swing)
+                : `${(m().p * 100).toFixed(0)}–${(100 - m().p * 100).toFixed(0)}`}
             </span>
           </button>
         )}

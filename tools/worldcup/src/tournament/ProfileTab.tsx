@@ -142,8 +142,9 @@ export function ProfileTab(props: ProfileTabProps) {
                     value={index()}
                     onChange={e => props.onSelect(Number(e.currentTarget.value))}
                   >
-                    <For each={props.bracket()!.participants}>
-                      {(entry, i) => <option value={i()}>{entry.seed}. {entry.name}</option>}
+                    {/* An option is kept by its player: the bracket read again is new objects for the same players. */}
+                    <For each={props.bracket()!.participants} keyed={entry => entry.id}>
+                      {(entry, i) => <option value={i()}>{entry().seed}. {entry().name}</option>}
                     </For>
                   </select>
                   <Show when={props.me() && !isMe()}>
@@ -248,27 +249,28 @@ export function ProfileTab(props: ProfileTabProps) {
                   Where {isMe() ? 'your' : 'their'} tournament ends
                 </div>
                 <div class="tt-exit wc-grow">
-                  <For each={exits()}>
+                  {/* The exits are worked out anew for every pass: a stage keeps its piece of the bar, and its line below. */}
+                  <For each={exits()} keyed={e => e.full}>
                     {(e, i) => (
                       <div
                         style={{
-                          width: `${e.p * 100}%`,
+                          width: `${e().p * 100}%`,
                           background: EXIT_COLORS[i() % EXIT_COLORS.length],
                         }}
-                        title={`${e.full}: ${fmtPct(e.p)}`}
+                        title={`${e().full}: ${fmtPct(e().p)}`}
                       />
                     )}
                   </For>
                 </div>
                 <div class="flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5 text-[10px] text-text-muted">
-                  <For each={exits()}>
+                  <For each={exits()} keyed={e => e.full}>
                     {(e, i) => (
                       <span class="flex items-center gap-1">
                         <span
                           class="w-2 h-2 rounded-sm inline-block"
                           style={{ background: EXIT_COLORS[i() % EXIT_COLORS.length] }}
                         />
-                        {e.full} {fmtPct(e.p)}
+                        {e().full} {fmtPct(e().p)}
                       </span>
                     )}
                   </For>
@@ -382,12 +384,12 @@ export function ProfileTab(props: ProfileTabProps) {
                     <div class="text-[10px] text-accent-green uppercase tracking-wider mb-1">
                       Best against
                     </div>
-                    <For each={matchups().best}>
+                    <For each={matchups().best} keyed={m => m.index}>
                       {m => (
                         <div class="flex justify-between gap-2 text-[11px] py-0.5">
-                          <PlayerName bracket={props.bracket()} index={m.index} nav={props.nav} seed={false} />
+                          <PlayerName bracket={props.bracket()} index={m().index} nav={props.nav} seed={false} />
                           <span class="font-mono tabular-nums text-text-muted shrink-0">
-                            {fmtPct(m.p)}
+                            {fmtPct(m().p)}
                           </span>
                         </div>
                       )}
@@ -397,12 +399,12 @@ export function ProfileTab(props: ProfileTabProps) {
                     <div class="text-[10px] text-accent-red uppercase tracking-wider mb-1">
                       Worst against
                     </div>
-                    <For each={matchups().worst}>
+                    <For each={matchups().worst} keyed={m => m.index}>
                       {m => (
                         <div class="flex justify-between gap-2 text-[11px] py-0.5">
-                          <PlayerName bracket={props.bracket()} index={m.index} nav={props.nav} seed={false} />
+                          <PlayerName bracket={props.bracket()} index={m().index} nav={props.nav} seed={false} />
                           <span class="font-mono tabular-nums text-text-muted shrink-0">
-                            {fmtPct(m.p)}
+                            {fmtPct(m().p)}
                           </span>
                         </div>
                       )}
@@ -463,12 +465,12 @@ export function ProfileTab(props: ProfileTabProps) {
                     <div class="text-[10px] text-accent-red uppercase tracking-wider mb-1">
                       Ends their run
                     </div>
-                    <For each={threats()}>
+                    <For each={threats()} keyed={t => t.index}>
                       {t => (
                         <div class="flex justify-between gap-2 text-[11px] py-0.5">
-                          <PlayerName bracket={props.bracket()} index={t.index} nav={props.nav} seed={false} />
+                          <PlayerName bracket={props.bracket()} index={t().index} nav={props.nav} seed={false} />
                           <span class="font-mono tabular-nums text-text-muted shrink-0">
-                            {fmtPct(t.p)}
+                            {fmtPct(t().p)}
                           </span>
                         </div>
                       )}
