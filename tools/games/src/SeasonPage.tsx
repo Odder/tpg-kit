@@ -264,7 +264,9 @@ export function SeasonPage() {
               </Loading>
             }
           >
-            {/* `on`: another game or season shows the progress again, in place of the season before. */}
+            {/* `on`: another game or season shows the progress again, in place of the season before. No link
+                leads from a season to another, but the history does (an entry more than one step back), and
+                the router hands this same page the new params. */}
             <Loading on={[gameId(), season()]} fallback={<StandingsLoading progress={progress()} />}>
               <Show
                 when={standings().standings.length > 0}

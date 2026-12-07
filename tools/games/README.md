@@ -51,13 +51,20 @@ and where a page shows something while it waits, a `<Loading>` covers exactly th
   around its whole list (the official group with its skeletons) for everything it filters by.
 - **A game, a player.** One boundary a page, "Loading game…" and "Loading player…", shown again for another
   game or player. The live map's field, the names, a player's rounds and the sheets' points fill in.
+  (No link leads from a game to another game, or from a season or a player to another. The history
+  does, with an entry more than one step away, and the router then hands the same page its new params:
+  that is what each `<Loading on={…}>` on these pages is for. /games and /games/mine are two routes,
+  and the overview is made anew from one to the other, so its boundaries name nothing.)
 - **A season.** The page opens at once with what it has, and its names, rounds and live strip fill in. Two
   boundaries in the list: the standings behind their progress, a round behind "Loading round…", each shown
   again when its input changes. The map keeps the last round's field until the next lands.
 - **The explorer and the stat book.** "Loading the season…" around the page, "Loading the file list…"
   under the Downloads' head.
-- **/admin.** Nothing under the header until the queue is in. After an action the list stays while the
-  queue is asked again.
+- **/admin.** Nothing under the header until the queue is in. The queue is a request that holds nothing
+  (`createDeferred`): after an action it is asked again and the list stays meanwhile, and what the action
+  itself did shows when its own request answers. A row's buttons are back, the next row's busy mark and
+  its failure show, whether the queue is slow or never answers. (Asked again as a plain async memo, it
+  held all of that back until it answered.)
 
 A request that fails never breaks its page. Where a line is written for it, the line shows: "Couldn't load
 games right now. Try again in a moment.", "This season could not be loaded.", "The file list didn't load.",
@@ -91,7 +98,11 @@ last directory answer (`tpg_games_directory_cache`, `@tpg-kit/client`'s). The Ga
 - **Loading.** Over the mock every request answers within the page's first turn, so a golden's first
   frame is the page already loaded. `loading.test.tsx` gives the mock's network a latency and reads each
   page before the answers, between them and after: the skeletons, lines and progress above, what stays
-  on screen while a new answer loads, and what a failure leaves.
+  on screen while a new answer loads, and what a failure leaves. It also holds what a handler writes to
+  its own answer: on /admin with the queue slow or never answering again, a row's buttons, the next row's
+  busy mark and its failure show when the action answers. And what only a path through the pages shows:
+  the history leading back to another game, season or player on the same page, Back after the
+  single-season redirect, the explorer's play stopped on leaving, the tab's title while a request is out.
 - **Solid's attribution engine.** `attribution.test.tsx` plays both sets of cases with the engine on (it
   switches it on itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)),
   and no case may draw a Solid diagnostic. It also looks at the rows themselves: /admin's rows stay through

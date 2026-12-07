@@ -448,9 +448,10 @@ export function GamesOverview() {
           {/* My games waits here, behind the official section's skeletons, for everything it narrows by: the
               games, the user's submissions and the boards' snapshots. All games reads none of those at this
               level (each condition below asks the mode first), so its sections show at once: the official
-              cards behind their own skeletons, each community card behind its own. */}
+              cards behind their own skeletons, each community card behind its own. Neither boundary names
+              the mode as a reason to show its skeletons again: /games and /games/mine are two routes, and
+              the page is made anew from one to the other. */}
           <Loading
-            on={mineMode()}
             fallback={
               <OfficialGroup>
                 <CardSkeletons />
@@ -465,7 +466,7 @@ export function GamesOverview() {
             <Show when={!mineMode() || officialShown().length > 0}>
               <OfficialGroup>
                 {/* The cards wait together: for the games, and each card's summary, player count and (in mine-mode) submission. */}
-                <Loading on={mineMode()} fallback={<CardSkeletons />}>
+                <Loading fallback={<CardSkeletons />}>
                   <Show
                     when={games().length > 0}
                     fallback={

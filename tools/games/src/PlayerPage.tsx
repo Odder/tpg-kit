@@ -239,7 +239,9 @@ export function PlayerPage() {
 
   return (
     <div class="h-full overflow-y-auto bg-bg-primary">
-      {/* `on`: another player shows the line again, where the player before would be the wrong one to keep. */}
+      {/* `on`: another player shows the line again, where the player before would be the wrong one to keep.
+          No link leads from a player to another, but the history does (an entry more than one step back),
+          and the router hands this same page the new id. */}
       <Loading on={discordId()} fallback={<div class="p-10 text-text-muted">Loading player…</div>}>
         <Show when={profile()}>
           {(player) => (

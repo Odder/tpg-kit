@@ -113,7 +113,9 @@ export function GamePage() {
 
   return (
     <div class="h-full overflow-y-auto bg-bg-primary">
-      {/* `on`: another game shows the line again, where the game before would be the wrong one to keep. */}
+      {/* `on`: another game shows the line again, where the game before would be the wrong one to keep. No
+          link leads from a game to another, but the history does (an entry more than one step back), and
+          the router hands this same page the new id. */}
       <Loading on={gameId()} fallback={<div class="p-10 text-text-muted">Loading game…</div>}>
         <Show when={summary()}>
           {s => (
