@@ -29,6 +29,8 @@ database's store) show a write when Solid flushes, a microtask later. There is n
   which sees writes that haven't flushed yet.
 - `flush()` is for tests, and for the rare place that must hand a settled DOM to code outside Solid (a measurement
   straight after a write). Each use outside a test says why beside it.
+- Two events in one tick are one flush. A test case that means "a second change before the first one's answer"
+  flushes between the two, or it only ever tests the second.
 - In a test, flush before asserting: `setCount(1); flush(); expect(count()).toBe(1)`. A test that awaits anything has
   flushed already.
 
@@ -63,7 +65,8 @@ createEffect(
 - **An effect that only copies state into other state is a memo.** `createEffect(() => setB(f(a())))` and every
   `createComputed` become `createMemo(() => f(a()))`, or, when the copy is also written by hand,
   `createSignal(() => props.value)` (a writable derived signal: it can be set by hand, and it takes the prop's value
-  again every time the prop changes, also after it was set).
+  again every time the prop changes, also after it was set, and also when it's set in the same tick as the prop
+  changes). A choice that must stick once made (a list the user opened) keeps a "touched" flag beside it.
 - Writing a signal or a store from `compute`, from a memo or from a component's body throws in development. Write from
   event handlers, from `apply`, from `onSettled`. `{ ownedWrite: true }` (and `runWithOwner(null, …)` for a store) is
   only for an adapter's own state over something outside Solid, as in `ui/solid`, and says so beside it.
@@ -93,6 +96,10 @@ MapLibre, the DOM's own events, a worker, a timer: they call back with no owner 
 
 - `onMount` is `onSettled`, and it returns its cleanup: `onSettled(() => { subscribe(); return unsubscribe; })`.
   `onCleanup` inside `onSettled` throws.
+- **One `onSettled` doesn't see what another just wrote.** Every `onSettled` of a pass runs before the next flush, a
+  child's and a hook's included, so a second one that reads state the first loaded reads the defaults (two
+  `onMount`s, the second using what the first loaded, became this). What must follow the load takes the loaded
+  values in hand, or is an effect whose `compute` reads them.
 - A component's setup-and-teardown goes in `onSettled`. `onCleanup` stays where a cleanup belongs to a reactive run: in
   a hook or a primitive, in a memo, in a directive's setup. An `onCleanup` never writes a signal (it throws when the
   row or the branch goes away): a cleanup that writes is returned from `onSettled` or from `apply`.
