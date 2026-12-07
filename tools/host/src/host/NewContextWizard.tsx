@@ -60,7 +60,7 @@ function OptionCard(props: { icon: WizardIcon; label: string; blurb: string; sel
             ? 'border-accent-blue/60 bg-accent-blue/10 shadow-[0_0_0_1px_rgba(59,130,246,0.35)]'
             : 'border-white/10 bg-bg-tertiary/60 hover:border-white/25 hover:bg-bg-tertiary'
         }`}
-      onClick={props.onClick}
+      onClick={() => props.onClick()}
     >
       <div class="flex items-start gap-3">
         <div
@@ -286,7 +286,11 @@ export function NewContextWizard(props: NewContextWizardProps) {
               )}
             </For>
           </div>
-          <button class="p-1 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors" onClick={props.onClose} title="Close">
+          <button
+            class="p-1 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors"
+            onClick={() => props.onClose()}
+            title="Close"
+          >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>

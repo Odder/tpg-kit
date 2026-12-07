@@ -37,7 +37,7 @@ function PathCard(props: { icon: WizardIcon; label: string; blurb: string; prima
             ? 'border-accent-blue/50 bg-accent-blue/10 hover:bg-accent-blue/15 hover:border-accent-blue/70'
             : 'border-white/10 bg-bg-secondary hover:border-white/25 hover:bg-bg-tertiary/60'
         }`}
-      onClick={props.onClick}
+      onClick={() => props.onClick()}
     >
       <div class="flex items-start gap-3">
         <div

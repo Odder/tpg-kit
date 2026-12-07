@@ -702,7 +702,7 @@ function SimTransport(props: {
         <button
           class="p-1.5 rounded-lg bg-accent-blue/15 text-accent-blue hover:bg-accent-blue/25 transition-colors"
           title={props.playing ? 'Pause' : 'Play the season'}
-          onClick={props.onTogglePlay}
+          onClick={() => props.onTogglePlay()}
         >
           <Show
             when={props.playing}

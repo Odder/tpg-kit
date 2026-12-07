@@ -167,7 +167,7 @@ function IconButton(props: { title: string; onClick: () => void; children: any; 
     <button
       class={`p-1 rounded transition-colors flex-shrink-0 ${props.danger ? 'text-text-muted hover:text-accent-red hover:bg-accent-red/10' : 'text-text-muted hover:text-text-primary hover:bg-white/5'}`}
       title={props.title}
-      onClick={props.onClick}
+      onClick={() => props.onClick()}
     >
       {props.children}
     </button>
@@ -229,7 +229,7 @@ function SoloCard(props: { team: HostTeam; selected: boolean; onToggleSelect: ()
       <button
         class={`flex-shrink-0 transition-opacity ${props.selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
         title={props.selected ? 'Deselect' : 'Select to group into a team'}
-        onClick={props.onToggleSelect}
+        onClick={() => props.onToggleSelect()}
       >
         <span
           class={`block w-4 h-4 rounded border ${props.selected ? 'bg-accent-blue border-accent-blue' : 'border-white/30'} flex items-center justify-center`}
