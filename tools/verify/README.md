@@ -54,6 +54,12 @@ and the page goes on working. The page works a contract out before it takes it
 end in the shell's error notice. The test mounts the page under a boundary standing in for the
 shell's, and nothing reaches it.
 
+`attribution.test.tsx` plays the equivalence cases with Solid's attribution engine on (it switches it
+on itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and no
+case may draw a Solid diagnostic. Two things it keeps: the automatic run's effect doesn't follow what
+the run writes (`verifying`, the targets), and the checklist's rows stay as their steps change, which
+one more test checks on the rows themselves.
+
 ## Known limits
 
 - **On a mock site only the mock's own draw fetches its randomness.** The mock's fake relays serve

@@ -249,11 +249,17 @@ export function OfflineVerify() {
     } finally { setVerifying(false); setFetchProgress(null); }
   }
 
-  // Auto-verify only when we're online and not in manual mode. The memo holds the contract while a
-  // run is due (and null otherwise), so the clock's ticks don't reach the effect.
+  // Automatic mode: the draw time has passed, there's a connection, and the randomness isn't being
+  // entered by hand. The memo holds the contract while it's on (and null otherwise), so the clock's
+  // ticks don't reach the effect.
+  const automatic = createMemo(() => (ready() && online() && !manualMode() ? contract() : null));
+  // The first time automatic mode is on, the file runs the verification itself, once for the page's
+  // life: autoRan is the latch, a plain variable. What a run writes (verifying, the targets) is not
+  // asked here: the effect would run again for its own run's writes. And it has nothing to say at that
+  // moment: before the first automatic run only a run by hand can be going or done, a run by hand
+  // needs manual mode, and "back to automatic" is offered only while nothing runs and nothing is drawn.
   let autoRan = false;
-  const dueContract = createMemo(() => (ready() && online() && !manualMode() && !verifying() && !targets() ? contract() : null));
-  createEffect(dueContract, (c) => {
+  createEffect(automatic, (c) => {
     if (c && !autoRan) {
       autoRan = true; void verify(c);
     }
@@ -507,13 +513,14 @@ export function OfflineVerify() {
                     <div class="space-y-1">
                       <div class="text-text-secondary font-medium">Verification steps</div>
                       <ul class="space-y-1">
-                        <For each={steps()}>
+                        {/* A step is its place in the list: a row stays, and its mark and its words follow the step. */}
+                        <For each={steps()} keyed={false}>
                           {s => (
                             <li class="flex items-start gap-2">
-                              <span class={s.status === 'ok' ? 'text-accent-green' : s.status === 'fail' ? 'text-accent-red' : 'text-text-muted'}>
-                                {s.status === 'ok' ? '✓' : s.status === 'fail' ? '✗' : '○'}
+                              <span class={s().status === 'ok' ? 'text-accent-green' : s().status === 'fail' ? 'text-accent-red' : 'text-text-muted'}>
+                                {s().status === 'ok' ? '✓' : s().status === 'fail' ? '✗' : '○'}
                               </span>
-                              <span class="text-text-secondary">{s.label}</span>
+                              <span class="text-text-secondary">{s().label}</span>
                             </li>
                           )}
                         </For>

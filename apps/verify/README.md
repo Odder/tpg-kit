@@ -69,6 +69,11 @@ config says: `vite-plugin-singlefile` sets it, so the file's dataset URL is rela
   with the reason, and the page goes on working (the paste is worked out before it's taken,
   `@tpg-kit/fairdraw`'s `workOutContract`: thrown while the page renders, the same error would stop
   Solid for good). A stored draw that isn't a contract says it couldn't be loaded, the same way.
+- `attribution.test.tsx` plays the same cases with Solid's attribution engine on (it switches it on
+  itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and no
+  case may draw a Solid diagnostic. Two things it keeps: the automatic run's effect doesn't follow what
+  the run writes (`verifying`, the targets), and the checklist's rows stay as their steps change, which
+  one more test checks on the rows themselves.
 - `boundaries.test.ts`, `stored-draws.test.ts`, `world-outline.test.ts`.
 - `apps/cellery/vite/offline-verifier.test.ts`: each build's Worker, the dev server's `/verify.html`
   (built once; 500 and a retry on a failed build) and the build's copy.
