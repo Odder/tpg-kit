@@ -179,9 +179,9 @@ const board = createMemo(() => client.board(props.id));
   anything is a `createDeferred`. What isn't the page's to hold reads the value on its way, `latest(() => x())`: the
   shell's nav and user chip read who is signed in that way, so a page whose request follows the session can't keep the
   chip signed in after a sign-out ([ui/shell](../ui/shell/README.md#the-frame-srcframe)). A plain read and an
-  effect wait with the page; a call that must have the value now (a token to send) asks a plain reader. (On a deferred request `affects(x); refresh(x)` doesn't read as
-  pending: a "Try again" that should show the loading line bumps a signal the request reads, as
-  `tools/host`'s cloud backup card does.)
+  effect wait with the page; a call that must have the value now (a token to send) asks a plain reader. (On a
+  deferred request `affects(x); refresh(x)` doesn't read as pending: a "Try again" that should show the loading
+  line bumps a signal the request reads, as `tools/host`'s cloud backup card does.)
 - **Where there is no spinner today** (a list that renders empty and fills in), the request is
   `createDeferred(() => fetch(), { loadingValue: EMPTY })`: it never waits at a boundary, and a new question keeps
   the last answer on screen while the new one loads. `isPending` is false during that first flight, so "still loading"
