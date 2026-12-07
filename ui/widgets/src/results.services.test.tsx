@@ -4,7 +4,7 @@
 // useShowMore and the rest of the Simulator don't. And what no case reaches: the entry's exports.
 import { render } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ImportModal,
   Leaderboard,
@@ -23,6 +23,7 @@ import { createMockServices } from './mock';
 
 afterEach(() => {
   document.body.innerHTML = '';
+  vi.restoreAllMocks();
 });
 
 const mount = (view: () => unknown) => {
@@ -125,6 +126,39 @@ describe('what needs the services', () => {
     const results = [{ participant, avgDistance: 345.6, avgLandDistance: 12.345 }];
     expect(mounting(simulator(results))).toThrow(NO_PROVIDER);
     expect(mounting(simulator(results, true))).toThrow(NO_PROVIDER);
+  });
+
+  // A page hands the Simulator its state in a spread, with the card's own options in another, and the
+  // card hands all of it on in a third (<SimulatorContent {...props} />): SimulatorContent's props are
+  // then a merged view, which Solid tracks. A handler bound to a bare read of one
+  // (onClick={props.runSimulation}) is bound once and would never follow it, and Solid's development
+  // build says so: [STRICT_READ_UNTRACKED].
+  it('the Simulator in its card, its props spread in as a page spreads them, runs from its button and draws no Solid diagnostic', () => {
+    const warn = vi.spyOn(console, 'warn');
+    const runs = vi.fn();
+    const state = {
+      simulationTypes: [SIMULATION_CONFIGS.tpg, SIMULATION_CONFIGS.distance],
+      simulationType: () => 'tpg',
+      setSimulationType: () => {},
+      isSimulating: () => false,
+      simulationProgress: () => 0,
+      runSimulation: runs,
+      inputValue: () => 100,
+      setInputValue: () => {},
+      tpgResults: () => [],
+      coverageResults: () => [],
+      distanceResults: () => [],
+      gauntletResults: () => [],
+      totalLandSamples: () => 0,
+    };
+    const page = { card: { title: 'What if', storageKey: 'results-services-test' } };
+    mount(() => <SimulatorCard {...state} {...page.card} />);
+    flush();
+    const run = [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Run Simulation'));
+    expect(run).toBeDefined();
+    run?.click();
+    expect(runs).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls.map((call) => String(call[0])).filter((message) => /^\[[A-Z_]{8,}\]/.test(message))).toEqual([]);
   });
 
   it('the Simulator’s distance results read the nearest provider', () => {

@@ -164,7 +164,7 @@ export function SimulatorContent(props: SimulatorContentProps) {
           ${props.isSimulating()
             ? 'bg-bg-tertiary text-text-muted cursor-not-allowed'
             : accentClasses().button}`}
-        onClick={props.runSimulation}
+        onClick={() => props.runSimulation()}
         disabled={props.isSimulating()}
       >
         <Show when={props.isSimulating()} fallback={
