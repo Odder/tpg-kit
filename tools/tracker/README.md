@@ -147,6 +147,15 @@ value out of range falls back to the default. The manifest's Storage tab rule `c
   (`map-probe.test-utils.tsx`, `picker-probe.test-utils.tsx`): what the page hands them goes into the
   frames, the map layers' calls into the log; the network's canvas draws go into the log as digests
   with the labels drawn. The engine runs on the page's thread (jsdom has no Worker).
+- `attribution.test.tsx`: the Connections and Aliases pages with Solid's attribution engine on (the
+  file switches it on itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)),
+  on the cases that drew a diagnostic, and none may draw one: five of Connections' (one that opens
+  without a link, the two that open on one, the path's and the connectors') and Aliases' removals. A
+  link's view and players are still what the page opens on and what its URL keeps. It looks at the rows
+  themselves too: a pin leaves the chain explorer's chips the elements they were, the focus on the
+  one pinned (a chip is kept by its person, a chain's row by its rank); an alias removed leaves every
+  group's card, and a scan that finds the same suggestions again their cards and handles (kept by
+  their primary handle, a handle by itself).
 - `connections.worker.test.ts`: the Worker entry and the client against the recorded worker and
   client, by the digests `packages/connections`' golden tests pin, over the same
   synthetic people: people loaded, graphs built, meetings, distance statistics and the connector

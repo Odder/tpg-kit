@@ -100,36 +100,37 @@ export function TrackerAliases() {
 
           <Show when={suggestions().length > 0}>
             <div class="mt-3 space-y-2">
-              <For each={suggestions()}>
+              {/* A suggestion is kept by its primary handle, and a handle in it by itself: another scan finds the same ones as new objects. */}
+              <For each={suggestions()} keyed={(s) => s.canonical}>
                 {(s) => (
                   <div class="rounded-lg border border-white/10 bg-bg-tertiary/40 p-3">
                     <div class="flex items-center justify-between gap-2 mb-2">
                       <div class="text-sm font-medium text-text-primary truncate min-w-0">
-                        {s.members[0].d}
+                        {s().members[0].d}
                         <span class="text-[11px] text-text-muted font-normal">
                           {' '}
-                          · {s.members.length} handles · {s.totalPoints.toLocaleString()} guesses
+                          · {s().members.length} handles · {s().totalPoints.toLocaleString()} guesses
                         </span>
                       </div>
                       <div class="flex items-center gap-2 shrink-0">
-                        <button class="text-xs text-accent-purple hover:underline" onClick={() => applySuggestion(s)}>
+                        <button class="text-xs text-accent-purple hover:underline" onClick={() => applySuggestion(s())}>
                           Merge
                         </button>
-                        <button class="text-xs text-text-muted hover:text-text-primary" onClick={() => dismissSuggestion(s)}>
+                        <button class="text-xs text-text-muted hover:text-text-primary" onClick={() => dismissSuggestion(s())}>
                           Dismiss
                         </button>
                       </div>
                     </div>
                     <div class="flex flex-wrap gap-1.5">
-                      <For each={s.members}>
+                      <For each={s().members} keyed={(m) => m.h}>
                         {(m, i) => (
                           <span
                             class={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs ${
                               i() === 0 ? 'bg-accent-purple/20 border-accent-purple/40 text-text-primary' : 'bg-bg-tertiary border-white/10 text-text-secondary'
                             }`}
                           >
-                            {m.d}
-                            <span class="text-[10px] text-text-muted">{m.n.toLocaleString()}</span>
+                            {m().d}
+                            <span class="text-[10px] text-text-muted">{m().n.toLocaleString()}</span>
                           </span>
                         )}
                       </For>
@@ -157,32 +158,34 @@ export function TrackerAliases() {
             }
           >
             <div class="space-y-3">
-              <For each={groups()}>
+              {/* The groups are listed anew at every change to the aliases: a group is kept by its primary handle,
+                  so removing one alias leaves every group's card, and the buttons in it, where they were. */}
+              <For each={groups()} keyed={(g) => g.canonical}>
                 {(g) => (
                   <div class="rounded-lg border border-white/10 bg-bg-tertiary/40 p-3">
                     <div class="flex items-center justify-between gap-2">
                       <div class="min-w-0">
-                        <div class="text-sm font-medium text-text-primary truncate">{nameOf(g.canonical)}</div>
-                        <Show when={trackerReady() && countOf(g.canonical) > 0}>
-                          <div class="text-[11px] text-text-muted">{countOf(g.canonical).toLocaleString()} guesses</div>
+                        <div class="text-sm font-medium text-text-primary truncate">{nameOf(g().canonical)}</div>
+                        <Show when={trackerReady() && countOf(g().canonical) > 0}>
+                          <div class="text-[11px] text-text-muted">{countOf(g().canonical).toLocaleString()} guesses</div>
                         </Show>
                       </div>
                       <button
                         class="text-xs text-text-muted hover:text-accent-red transition-colors shrink-0"
-                        onClick={() => removeTrackerGroup(g.canonical)}
+                        onClick={() => removeTrackerGroup(g().canonical)}
                         title="Remove the whole group"
                       >
                         Remove group
                       </button>
                     </div>
                     <div class="mt-2 flex flex-wrap gap-1.5">
-                      <For each={g.members}>
+                      <For each={g().members}>
                         {(member) => (
                           <span class="inline-flex items-center gap-1 rounded-full bg-accent-purple/15 border border-accent-purple/30 pl-2.5 pr-1 py-0.5 text-xs text-text-secondary">
                             {nameOf(member)}
                             <button
                               class="w-4 h-4 inline-flex items-center justify-center rounded-full hover:bg-white/10 text-text-muted hover:text-text-primary"
-                              onClick={() => removeTrackerAlias(g.canonical, member)}
+                              onClick={() => removeTrackerAlias(g().canonical, member)}
                               title="Remove this alias"
                             >
                               ×

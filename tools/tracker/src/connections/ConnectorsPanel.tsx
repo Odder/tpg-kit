@@ -49,27 +49,29 @@ export function ConnectorsPanel() {
       <Show when={ranked().length}>
         <Card title="Key connectors">
           <div class="space-y-0.5 -mx-1">
-            <For each={ranked()}>
+            {/* The ranking arrives anew as it settles, several times a second: a row is kept by its person, so
+                the one under the pointer stays the element it was. */}
+            <For each={ranked()} keyed={(r) => r.person}>
               {(r, i) => {
-                const delta = () => r.after - r.before;
-                const active = () => c.connector() === r.person;
+                const delta = () => r().after - r().before;
+                const active = () => c.connector() === r().person;
                 return (
                   <button
                     class={`w-full text-left px-2 py-1.5 rounded-md transition-colors ${active() ? 'bg-white/10' : 'hover:bg-white/5'}`}
-                    onClick={() => c.setConnector(active() ? null : r.person)}
-                    onMouseEnter={() => c.setHovered(r.person)}
+                    onClick={() => c.setConnector(active() ? null : r().person)}
+                    onMouseEnter={() => c.setHovered(r().person)}
                     onMouseLeave={() => c.setHovered(null)}
                   >
                     <div class="flex items-center gap-2">
                       <span class="w-4 text-[11px] text-text-muted tabular-nums shrink-0">{i() + 1}</span>
-                      <span class="text-sm text-text-primary truncate flex-1">{c.nameOf(r.person)}</span>
-                      <Show when={r.cutOff > 0}>
+                      <span class="text-sm text-text-primary truncate flex-1">{c.nameOf(r().person)}</span>
+                      <Show when={r().cutOff > 0}>
                         <span
                           class="px-1.5 py-px rounded text-[10px] shrink-0"
                           style={{ color: STRANDED_COLOR, 'background-color': `${STRANDED_COLOR}22` }}
                           title="Players who'd lose touch with the rest of the island"
                         >
-                          cuts off {r.cutOff}
+                          cuts off {r().cutOff}
                         </span>
                       </Show>
                       <span class="text-xs text-text-secondary tabular-nums shrink-0 w-12 text-right">{fmtDelta(delta())}</span>

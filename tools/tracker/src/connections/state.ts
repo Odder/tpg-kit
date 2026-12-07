@@ -324,6 +324,11 @@ export function createConnections(open: Opening = {}) {
     },
   );
 
+  // The ranking as it settles: null until the job's first ranking, which is what the page reads as
+  // "still counting". The engine's first word is that it has started (phase 'betweenness', nobody
+  // ranked yet), which says nothing the page doesn't know from having asked, so it isn't kept: on
+  // this thread (no Worker) that word comes back inside the call, and writing it there would have the
+  // tab drawn twice for one new island, the same both times.
   const connectorsJob = islandJob(() => view() === 'connectors');
   const [connectors, setConnectors] = createSignal<ConnectorUpdate | null>(() => {
     connectorsJob();
@@ -334,7 +339,7 @@ export function createConnections(open: Opening = {}) {
     job => {
       if (!job) return;
       let live = true;
-      const stream = streamConnectors(job.island, CONNECTOR_TOP, p => { if (live) setConnectors(p); });
+      const stream = streamConnectors(job.island, CONNECTOR_TOP, p => { if (live && p.phase === 'ranking') setConnectors(p); });
       stream.done.catch(err => console.warn('[connections] connectors failed', err));
       return () => {
         live = false;

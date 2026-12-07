@@ -61,11 +61,17 @@ export function TrackerConnections() {
   // The link's view and its two players are taken up once, with the first people there are to look
   // them up in. The URL is written only from then on (`opened`, read where the effect below
   // tracks it): written sooner, the page's empty start would go over the link's players.
+  //
+  // `taken` is that once, for the effect that takes the link up: a plain variable, as that effect is
+  // also the one that sets `opened`, and an effect that followed what it writes would run a second
+  // time for its own write. Once taken, it stops following the people too.
+  let taken = false;
   const [opened, setOpened] = createSignal(false);
   createEffect(
-    () => (opened() ? null : c.people()),
+    () => (taken ? null : c.people()),
     people => {
-      if (!people) return;
+      if (!people || taken) return;
+      taken = true;
       if (link.view && VIEWS.has(link.view)) c.setView(link.view as View);
       const from = people.byHandle.get(link.from ?? '');
       const to = people.byHandle.get(link.to ?? '');
