@@ -1,5 +1,5 @@
 import { Portal } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Match, onSettled, Show, Switch } from 'solid-js';
 import { InternalLink } from '../InternalLink';
 import { fuzzySearchPlayers, type User } from '@tpg-kit/import';
 import { LocalFolderError } from '@tpg-kit/browser/players';
@@ -32,6 +32,9 @@ export interface UserSearchProps {
 
 /** Internal result row — either a player or a community CSV. */
 type SearchResult = { kind: 'user'; user: User; hasCommunityBelow: boolean } | { kind: 'community'; entry: CommunityCsvListEntry; linkedToUser: boolean };
+/** A result's player, or null when it's a community CSV; and the community CSV's result, or null when it's a player. */
+const userOf = (r: SearchResult) => (r.kind === 'user' ? r.user : null);
+const communityOf = (r: SearchResult) => (r.kind === 'community' ? r : null);
 
 export function UserSearch(props: UserSearchProps) {
   const {
@@ -274,53 +277,55 @@ export function UserSearch(props: UserSearchProps) {
             </Show>
 
             <Show when={!loading() && results().length > 0}>
-              <For each={results()}>
-                {(result, index) => {
-                  // Use plain `if` so TypeScript narrows the union — cleaner
-                  // than juggling <Show fallback> with a discriminator.
-                  if (result.kind === 'user') {
-                    const user = result.user;
-                    return (
-                      <div
-                        class={`px-3 py-2 cursor-pointer flex items-center justify-between transition-colors ${
-                          highlightIndex() === index() ? 'bg-accent-blue/20' : 'hover:bg-white/5'
-                        }`}
-                        onClick={() => selectUser(user)}
-                        onMouseEnter={() => setHighlightIndex(index())}
-                      >
-                        <div>
-                          <span class="text-sm text-text-primary">{user.name || user.username}</span>
-                          <Show when={user.username && user.name}>
-                            <span class="text-xs text-text-muted ml-2">@{user.username}</span>
-                          </Show>
+              {/* The results are worked out anew at every keystroke, and when the players or the community
+                  CSVs arrive. A row is its place in the list, as the highlight is: it stays, and shows the
+                  result at its place. */}
+              <For each={results()} keyed={false}>
+                {(result, index) => (
+                  <Switch>
+                    <Match when={userOf(result())}>
+                      {(user) => (
+                        <div
+                          class={`px-3 py-2 cursor-pointer flex items-center justify-between transition-colors ${
+                            highlightIndex() === index ? 'bg-accent-blue/20' : 'hover:bg-white/5'
+                          }`}
+                          onClick={() => selectUser(user())}
+                          onMouseEnter={() => setHighlightIndex(index)}
+                        >
+                          <div>
+                            <span class="text-sm text-text-primary">{user().name || user().username}</span>
+                            <Show when={user().username && user().name}>
+                              <span class="text-xs text-text-muted ml-2">@{user().username}</span>
+                            </Show>
+                          </div>
                         </div>
-                      </div>
-                    );
-                  }
-                  // Community CSV row — green accent. Indented when it sits
-                  // under a player row, flush-left when it's standalone.
-                  const entry = result.entry;
-                  const indent = result.linkedToUser ? 'pl-6' : 'pl-3';
-                  return (
-                    <div
-                      class={`${indent} pr-3 py-2 cursor-pointer flex items-center justify-between transition-colors border-l-2 border-accent-green/40 ${
-                        highlightIndex() === index() ? 'bg-accent-green/15' : 'bg-accent-green/[0.04] hover:bg-accent-green/10'
-                      }`}
-                      onClick={() => selectCommunity(entry)}
-                      onMouseEnter={() => setHighlightIndex(index())}
-                    >
-                      <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-2">
-                          <span class="text-sm text-text-primary truncate">{entry.display_name}</span>
-                          <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-accent-green/20 text-accent-green border border-accent-green/30 flex-shrink-0">
-                            CSV
-                          </span>
+                      )}
+                    </Match>
+                    {/* Community CSV row — green accent. Indented when it sits
+                        under a player row, flush-left when it's standalone. */}
+                    <Match when={communityOf(result())}>
+                      {(row) => (
+                        <div
+                          class={`${row().linkedToUser ? 'pl-6' : 'pl-3'} pr-3 py-2 cursor-pointer flex items-center justify-between transition-colors border-l-2 border-accent-green/40 ${
+                            highlightIndex() === index ? 'bg-accent-green/15' : 'bg-accent-green/[0.04] hover:bg-accent-green/10'
+                          }`}
+                          onClick={() => selectCommunity(row().entry)}
+                          onMouseEnter={() => setHighlightIndex(index)}
+                        >
+                          <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                              <span class="text-sm text-text-primary truncate">{row().entry.display_name}</span>
+                              <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-accent-green/20 text-accent-green border border-accent-green/30 flex-shrink-0">
+                                CSV
+                              </span>
+                            </div>
+                            <div class="text-[11px] text-text-muted">{row().entry.point_count.toLocaleString()} pts · community-uploaded</div>
+                          </div>
                         </div>
-                        <div class="text-[11px] text-text-muted">{entry.point_count.toLocaleString()} pts · community-uploaded</div>
-                      </div>
-                    </div>
-                  );
-                }}
+                      )}
+                    </Match>
+                  </Switch>
+                )}
               </For>
               <Show when={!searchQuery().trim() && users().length > 50}>
                 <div class="px-3 py-2 text-xs text-text-muted text-center border-t border-white/5">Type to search {users().length - 50} more...</div>

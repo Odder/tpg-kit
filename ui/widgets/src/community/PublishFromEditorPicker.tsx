@@ -98,22 +98,24 @@ export function PublishFromEditorPicker(props: PublishFromEditorPickerProps) {
         >
           <p class="text-[11px] text-text-muted mb-2">Stays live: edits to the dataset re-publish on their own while this page is open.</p>
           <div class="space-y-1.5">
-            <For each={orderedDatasets()}>
+            {/* The list is read anew from the index (after the old files are copied in, and at every change the
+                poll sees): a dataset is kept by its id, so its button stays, with the focus on it. */}
+            <For each={orderedDatasets()} keyed={(d) => d.id}>
               {(meta) => (
                 <button
                   class={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-md border transition-colors text-left disabled:opacity-50 ${
-                    meta.id === props.highlightDatasetId
+                    meta().id === props.highlightDatasetId
                       ? 'border-accent-green/50 bg-accent-green/5 hover:bg-accent-green/10'
                       : 'border-white/10 bg-bg-primary/50 hover:bg-white/5 hover:border-white/20'
                   }`}
                   disabled={loadingDataset() !== null}
-                  onClick={() => void handlePickDataset(meta)}
+                  onClick={() => void handlePickDataset(meta())}
                 >
                   <div class="min-w-0">
-                    <div class="text-sm text-text-primary truncate">{meta.name}</div>
-                    <div class="text-[11px] text-text-muted">{meta.placed.toLocaleString()} points</div>
+                    <div class="text-sm text-text-primary truncate">{meta().name}</div>
+                    <div class="text-[11px] text-text-muted">{meta().placed.toLocaleString()} points</div>
                   </div>
-                  <span class="text-xs text-accent-green flex-shrink-0">{loadingDataset() === meta.id ? 'Loading…' : 'Pick →'}</span>
+                  <span class="text-xs text-accent-green flex-shrink-0">{loadingDataset() === meta().id ? 'Loading…' : 'Pick →'}</span>
                 </button>
               )}
             </For>

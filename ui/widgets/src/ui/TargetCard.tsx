@@ -376,7 +376,11 @@ export function TargetCard(props: TargetCardProps) {
 
   const roundEnabled = () => !isLegacyMode() && !!props.enableRoundImport && !!props.onBulkImport && !!props.provenance && !!props.onProvenanceChange;
 
-  const provenance = () => (roundEnabled() ? (props.provenance!() ?? null) : null);
+  /** The round the page holds for these targets. */
+  const heldProvenance = () => (roundEnabled() ? (props.provenance!() ?? null) : null);
+  // A cleared card is no longer "the imported round": with no valid target left the card shows no round,
+  // in the same flush as the target goes (the page is told to forget its round below, a flush later).
+  const provenance = () => (validCount() === 0 ? null : heldProvenance());
   const provEdited = () => {
     const p = provenance();
     return !!p && currentSig() !== p.sig;
@@ -413,16 +417,16 @@ export function TargetCard(props: TargetCardProps) {
     openDropdown();
   }
 
-  // A cleared card is no longer "the imported round".
-  createEffect(
-    () => roundEnabled() && validCount() === 0 && !!provenance(),
-    (cleared) => {
-      if (cleared) props.onProvenanceChange!(null);
-    },
-  );
+  // And the page forgets the round a cleared card was left with. The memo is that round: it keeps it
+  // once the page has dropped it, so the effect runs once for a round, and not a second time for the
+  // clearing it asked for itself; a card with a target again lets go of it.
+  const leftover = createMemo<RoundProvenance | null>((last) => (roundEnabled() && validCount() === 0 ? (heldProvenance() ?? last ?? null) : null));
+  createEffect(leftover, (round) => {
+    if (round) props.onProvenanceChange!(null);
+  });
 
   function clearProvenance() {
-    if (roundEnabled() && provenance()) props.onProvenanceChange!(null);
+    if (heldProvenance()) props.onProvenanceChange!(null);
   }
 
   // ================= recents (full states) =================

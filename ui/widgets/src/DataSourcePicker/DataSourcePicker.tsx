@@ -438,14 +438,16 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
 
   // Load an externally-requested user (e.g. an imported deep link) and reflect
   // it in the control. Runs after mount, so it overrides any restored selection.
-  createEffect(
-    () => props.userRequest,
-    (req) => {
-      if (!req) return;
-      void loadPlayer(req.id, req.name, { recent: true });
-      props.onUserRequestConsumed?.();
-    },
-  );
+  //
+  // A request is one object, and the page makes a new one for each. The memo keeps the last one while
+  // the page takes it away again (what onUserRequestConsumed asks of it), so the effect runs once a
+  // request, and not a second time for the clearing it asked for itself.
+  const userRequest = createMemo<{ id: string; name: string } | null>((last) => props.userRequest ?? last ?? null);
+  createEffect(userRequest, (req) => {
+    if (!req) return;
+    void loadPlayer(req.id, req.name, { recent: true });
+    props.onUserRequestConsumed?.();
+  });
 
   // ------------------------------------------------ editor files live-sync
 
