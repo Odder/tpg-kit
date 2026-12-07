@@ -252,11 +252,11 @@ async function reportGoneFromLockedRounds(claim: ContextClaim, link: BotLink): P
   }
 }
 
-async function syncOnce(): Promise<void> {
+async function syncOnce(hookOn: boolean): Promise<void> {
   // As the engine has them now: a sync starts from an effect, a timer, or straight after an edit.
   const link = hostNow.botLink();
   const viewed = hostNow.viewedRound();
-  if (!flagEnabled('botHook') || !link || !viewed) {
+  if (!hookOn || !link || !viewed) {
     setSyncState({ kind: 'off' });
     return;
   }
@@ -313,7 +313,16 @@ async function syncOnce(): Promise<void> {
 const postsIn = (subs: readonly BotSubmission[]) => subs.filter((sub) => sub.status !== 'withdrawn').length;
 
 /** Runs one sync now, or one straight after whichever is running. */
-export async function syncBotNow(): Promise<void> {
+export function syncBotNow(): Promise<void> {
+  return syncWith(flagEnabled('botHook'));
+}
+
+/**
+ * The same, with the botHook flag handed in. The sync's own effect starts it from its second half,
+ * which reads nothing reactive: the flag comes from its first half. Everyone else (a timer, a
+ * handler, the tail of another action) goes through syncBotNow, which reads it.
+ */
+async function syncWith(hookOn: boolean): Promise<void> {
   if (running) {
     again = true;
     return;
@@ -322,7 +331,7 @@ export async function syncBotNow(): Promise<void> {
   running = true;
   setSyncing(true);
   try {
-    await syncOnce();
+    await syncOnce(hookOn);
   } catch (error) {
     if (error instanceof BotApiError && error.retryAfterSeconds) pausedUntil = Date.now() + error.retryAfterSeconds * 1000;
     setSyncState({ kind: 'problem', message: describe(error) });
@@ -355,9 +364,13 @@ export function startBotSync(): void {
   runWithOwner(null, () =>
     createRoot(() => {
       createEffect(
+        // The flag, which the second half is handed, and what else a sync follows.
         () =>
-          `${flagEnabled('botHook')}␟${botLink()?.seasonId ?? ''}␟${viewedRound()?.id ?? ''}␟${viewedRound()?.botRoundId ?? ''}␟${viewedRound()?.status ?? ''}`,
-        () => void syncBotNow(),
+          [
+            flagEnabled('botHook'),
+            `${botLink()?.seasonId ?? ''}␟${viewedRound()?.id ?? ''}␟${viewedRound()?.botRoundId ?? ''}␟${viewedRound()?.status ?? ''}`,
+          ] as const,
+        ([hookOn]) => void syncWith(hookOn),
       );
     }),
   );
