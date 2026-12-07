@@ -5,7 +5,7 @@
 // The store takes the storage it keeps them in (`storage`, the services' WidgetStorage; the shell
 // passes localStorage). toGeneratedTargets is @tpg-kit/targets', and the page instances are the
 // tools' own.
-import { createMemo, createSignal, createStore } from 'solid-js';
+import { createMemo, createSignal, createStore, type StoreSetter } from 'solid-js';
 import { parseCoordinate, formatCoordinate } from '@tpg-kit/geo';
 import type { Coordinate, TargetMode } from '@tpg-kit/geo';
 import type { WidgetStorage } from '../services';
@@ -34,6 +34,9 @@ interface StoredTargetMode {
   circleRadius: number;
 }
 
+/** The targets in the form they are saved in. */
+const toStored = (list: readonly TargetEntry[]): StoredTarget[] => list.map((t) => ({ id: t.id, input: t.input, lineEndInput: t.lineEndInput }));
+
 /**
  * Create an independent target store scoped to a localStorage key prefix.
  * Each page group (closest, midpoint) gets its own instance.
@@ -45,7 +48,23 @@ export function createTargetStore(storagePrefix: string, storage: WidgetStorage)
   const TARGET_MODE_KEY = `${storagePrefix}_target_mode`;
   const PROVENANCE_KEY = `${storagePrefix}_target_prov`;
 
-  const [targets, setTargets] = createStore<TargetEntry[]>([createEmptyTarget()]);
+  const first = [createEmptyTarget()];
+  const [targets, writeTargets] = createStore<TargetEntry[]>(first);
+
+  // The list as the newest write left it, in the form it is saved in: what a save stores, and what
+  // removeTarget counts. Neither reads the store. The store shows a write at Solid's flush, and while
+  // Solid holds a tick (an on-screen async memo that reads the targets is asking again: docs/solid.md,
+  // "held") only when the answer lands: a save that read the list back would store the one from
+  // before the edit, and nothing would save again. Only a setter's draft has every write made so
+  // far, a held one too, so every write to the store goes through setTargets, which keeps what its
+  // draft holds.
+  let latest = toStored(first);
+  const setTargets: StoreSetter<TargetEntry[]> = (change) =>
+    writeTargets((draft) => {
+      const replaced = change(draft);
+      latest = toStored(Array.isArray(replaced) ? replaced : draft);
+      return replaced;
+    });
 
   // The mode and the radius, each twice: in a signal for what renders from it, and in `now` for
   // saveTargetModeSettings, which a page calls straight after setting one, before the signal shows it.
@@ -84,8 +103,9 @@ export function createTargetStore(storagePrefix: string, storage: WidgetStorage)
 
   // ========== CRUD ==========
   //
-  // Each change queues its save: the write shows at Solid's flush, a microtask that was queued
-  // before the save's, so saveTargets reads the list with the change in it.
+  // Each change queues its save, a microtask behind the write as it always was (the pages'
+  // recordings hold the order their storage is written in). What the save stores is `latest`, which
+  // has the change whatever the flush does.
 
   /** Adds an empty target and returns it: the list shows it at the next flush. */
   function addTarget(): TargetEntry {
@@ -97,8 +117,9 @@ export function createTargetStore(storagePrefix: string, storage: WidgetStorage)
     return added;
   }
 
+  /** Removes the target with this id, never the last one left (by `latest`: two removes in one tick leave one). */
   function removeTarget(id: string) {
-    if (targets.length <= 1) return;
+    if (latest.length <= 1) return;
     setTargets((list) => {
       const i = list.findIndex((t) => t.id === id);
       if (i >= 0) list.splice(i, 1);
@@ -158,14 +179,10 @@ export function createTargetStore(storagePrefix: string, storage: WidgetStorage)
 
   // ========== Persistence ==========
 
+  /** Saves the targets as the newest write left them (`latest`), shown yet or not. */
   function saveTargets() {
     try {
-      const data: StoredTarget[] = targets.map((t) => ({
-        id: t.id,
-        input: t.input,
-        lineEndInput: t.lineEndInput,
-      }));
-      storage.setItem(TARGETS_KEY, JSON.stringify(data));
+      storage.setItem(TARGETS_KEY, JSON.stringify(latest));
     } catch (e) {
       console.warn('Failed to save targets:', e);
     }

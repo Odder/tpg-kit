@@ -14,6 +14,7 @@ import { fuzzySearchUsers } from '@tpg-kit/import';
 import { useServices } from '../../services';
 import { getColor } from '@tpg-kit/base';
 import type { ClosestGroup, ClosestGroupMember, PlayerData } from '@tpg-kit/geo';
+import { saveWhenLanded } from './saveWhenLanded';
 
 /**
  * The page's groups, as the closest store exports them (the same names and signatures):
@@ -121,7 +122,7 @@ export function TeamManagementModal(props: TeamManagementModalProps) {
 
       setGroups(() => newGroups);
       reassignGroupColors();
-      queueMicrotask(() => saveGroupsToStorage());
+      saveWhenLanded(saveGroupsToStorage);
 
       setExcelText('');
       setExcelMatches([]);

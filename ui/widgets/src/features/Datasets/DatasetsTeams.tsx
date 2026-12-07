@@ -9,6 +9,7 @@ import { getColor } from '@tpg-kit/base';
 import type { PolygonFilterWidgetState } from '../../PolygonFilter/PolygonFilter';
 import { useServices } from '../../services';
 import type { PlayerData, Team } from '@tpg-kit/geo';
+import { saveWhenLanded } from './saveWhenLanded';
 
 /**
  * The page's teams, as the analysis store exports them (the same names and signatures):
@@ -164,7 +165,7 @@ export function DatasetsTeams(props: DatasetsTeamsProps) {
         setTeams((list) => {
           list.push(...newTeams);
         });
-      queueMicrotask(() => saveTeamsToStorage());
+      saveWhenLanded(saveTeamsToStorage);
     } catch (e) {
       console.error('[DatasetsTeams] failed to import teams:', e);
     } finally {

@@ -16,6 +16,7 @@ import type { EditorFile, DatasetRecentEntry } from '@tpg-kit/browser/datasets';
 import { getColor } from '@tpg-kit/base';
 import type { ClosestPlayer, PlayerData, Point } from '@tpg-kit/geo';
 import { useServices } from '../../services';
+import { saveWhenLanded } from './saveWhenLanded';
 
 /**
  * The page's players, as the closest store exports them (the same names and signatures):
@@ -282,14 +283,14 @@ export function DatasetsPlayers(props: DatasetsPlayersProps) {
 
   function replaceRoster(newPlayers: ClosestPlayer[]) {
     setPlayers(() => newPlayers);
-    queueMicrotask(() => savePlayersToStorage());
+    saveWhenLanded(savePlayersToStorage);
   }
 
   function appendRoster(newPlayers: ClosestPlayer[]) {
     setPlayers((list) => {
       list.push(...newPlayers);
     });
-    queueMicrotask(() => savePlayersToStorage());
+    saveWhenLanded(savePlayersToStorage);
   }
 
   /** New player entity with its dataset loading in the background. */

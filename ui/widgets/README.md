@@ -381,7 +381,10 @@ or one object built once): a prop written as a call (`roster={makeRoster()}`) is
 and every read would build another. TeamManagementModal hands its roster to its rows (GroupRow,
 MemberRow, AddMemberInline) through a context of its own, so it stays off their props. The
 components call the store's functions and leave saving to them (the roster's `save…ToStorage` after
-replacing or appending a list).
+replacing or appending a list). That save is asked for once the write has landed
+(`features/Datasets/saveWhenLanded.ts`): a roster's save reads its store, which shows a write at
+Solid's flush, or only when the answer lands while Solid holds the tick
+([docs/solid.md](../../docs/solid.md#async-is-a-computation-and-loading-is-a-boundary)).
 
 **What they read of the services**, at their setup (D45): DatasetsPlayers `settings.playerSource`,
 `auth.accessToken`, `api.community`, and `sources` (`fetchPlayers`,
@@ -432,7 +435,10 @@ card folded by the teams there are at each opening, both ways round, never foldi
 also when its own import lands, and a clicked header remembered over both), and a match overtaken in
 each roster card (a first paste whose player list answers after a second paste's: the second paste's
 matches stay listed, the "Loading…" or "Matching names…" hint is gone, and adding takes the second
-paste's). `datasets.types.test.ts` pins the
+paste's). `held-saves.test.tsx` holds the tick over each roster (a pasted thread appended or replacing,
+pasted team rows, an imported sheet) with a roster that saves by reading its store, as a page's store
+module does: nothing is saved while the store shows the old list, and the new one is once it lands.
+`datasets.types.test.ts` pins the
 rosters to the stores' exports (their `createStore` tuples and function signatures, and a whole store
 module assignable to them), the roster types and the props plus the tool's state (a type-level test).
 
@@ -593,7 +599,9 @@ reads the services: they render, and `createTargetStore` runs, without a `<Servi
 | `fmtPct(p, decimals = 1)`, `fmtStrength(s)` | A probability as "12.3%" ("—" at or under 0, "<0.1%", "100%" from 0.9995), and a 0..1 strength as a 0–100 rating ("61.2") |
 
 **The keys `createTargetStore` keeps** (so people keep their targets):
-`<prefix>_targets` (JSON `[{ id, input, lineEndInput }]`, saved a microtask after each change),
+`<prefix>_targets` (JSON `[{ id, input, lineEndInput }]`, saved a microtask after each change: the
+list as the newest write left it, kept beside the store, so an edit made while Solid holds the tick
+is saved although the store doesn't show it yet),
 `<prefix>_target_mode` (`{ mode, circleRadius }`, saved by `saveTargetModeSettings`) and
 `<prefix>_target_prov` (the `RoundProvenance`, removed with null and by `clearTargets`). With no
 readable list under `<prefix>_targets`, `tpg_closest` migrates `tpg_target_coords` and
@@ -611,7 +619,10 @@ is warned about, the provenance's silently.
   every key, the stored format, each legacy migration (and the prefixes that read none), unreadable and
   non-list saves, the mode settings it takes and refuses, the provenance, and a storage that refuses
   writes; ids are counted (`uuid-1` …). The test also reads the goldens as a statement of the format.
-  `target-store.test.ts` checks it reads and writes only the storage it's given, legacy keys too.
+  `target-store.test.ts` checks it reads and writes only the storage it's given, legacy keys too, and
+  that two removes in one tick leave one target. `held-saves.test.tsx` holds the tick the way a page
+  with a `<Loading>` over its targets would (an on-screen async memo that asks again for each change)
+  and edits, adds, removes and saves meanwhile: each edit is in the storage before the answer lands.
 - `board.equivalence.test.tsx` plays `board.cases.test-utils.tsx`: 8 PlayerCombobox cases (the
   trigger, typing by name, alias and Latin spelling, the keyboard with the keys it takes and passes
   on, outside and inside mousedowns, hover, options and a value that change, no options) against

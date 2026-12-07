@@ -77,3 +77,22 @@ describe('createTargetStore', () => {
     expect(localStorage.getItem('tpg_midpoint_targets')).toBeNull();
   });
 });
+
+// Two calls in one tick: the store shows the first one's write only at the flush, so the second
+// must not go by what the store shows (held-saves.test.tsx has the same with a tick Solid holds).
+describe('createTargetStore, two calls in one tick', () => {
+  it('never removes the last target: of two, two removes leave one, and that one is what is saved', async () => {
+    const { storage, map } = memory({});
+    const [s, dispose] = createRoot((d) => [createTargetStore('tpg_closest', storage), d] as const);
+    const first = s.targets[0].id;
+    const second = s.addTarget().id;
+    flush();
+    expect(s.targets.map((t) => t.id)).toEqual([first, second]);
+    s.removeTarget(first);
+    s.removeTarget(second);
+    await settle();
+    expect(s.targets.map((t) => t.id)).toEqual([second]);
+    expect(JSON.parse(map.get('tpg_closest_targets')!)).toEqual([{ id: second, input: '', lineEndInput: '' }]);
+    dispose();
+  });
+});
