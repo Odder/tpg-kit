@@ -146,6 +146,30 @@ describe('a field being typed in', () => {
     }
   });
 
+  it("a half-typed name stays when the same point's position is saved anew: each box starts over only with what it shows", async () => {
+    const run = await playing(
+      editorCase(kit, 'a half-typed name, the point moved', { url: '/csv/editor', seed: 38 }, [
+        ...onePoint,
+        step('named', () => typeAndLeave(input(NAME), 'Spot A')),
+        step('half another name', () => type(input(NAME), 'Spot A, by the riv')),
+        // moved from the map's menu: the point's saved position changes, and the focus stays where it is
+        step('moved from the map', () => menuAction('Move selected point here', { lat: 40.6892, lng: -74.0445 })),
+        holds('the name after the move', NAME),
+        holds('the coordinates after the move', COORDS),
+        // then the name is finished, and saved as typed
+        step('the name finished', () => typeAndLeave(input(NAME), 'Spot A, by the river')),
+        holds('the name once saved', NAME),
+      ]),
+    );
+    expect(said(run)).toEqual([
+      'the name after the move: "Spot A, by the riv"',
+      'the coordinates after the move: "40.689200, -74.044500"',
+      'the name once saved: "Spot A, by the river"',
+    ]);
+    // the move was saved while the name was half typed, under the name as it was
+    expect(run.log.some((l) => l.startsWith('saved: idb ') && l.includes('"cols":["Spot A","40.6892","-74.0445"]'))).toBe(true);
+  });
+
   it("the dataset's name being typed stays through a change to the dataset, and is the name once entered", async () => {
     const run = await playing(
       editorCase(kit, 'a half-typed dataset name', { url: '/csv/editor', seed: 37 }, [

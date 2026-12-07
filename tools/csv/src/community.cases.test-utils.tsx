@@ -185,7 +185,7 @@ function updateHostsCsv(state: MockState): void {
 const linkTo = (datasetId: string, lastSyncedModTime: number) => ({ tpg_community_link: JSON.stringify({ datasetId, lastSyncedModTime }) });
 
 /** What the editor picker hands over for a saved dataset: its points as the picker reads them, checked as it checks them. */
-async function pickOf(datasetId: string, label: string) {
+export async function pickOf(datasetId: string, label: string) {
   const { loadDatasetPoints } = await import('@tpg-kit/shell/sources');
   const { pointsToPublishCsv, validateCommunityCsv } = await import('@tpg-kit/import');
   const points = await loadDatasetPoints(datasetId);

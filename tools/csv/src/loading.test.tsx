@@ -5,14 +5,20 @@
 // after it: the "Loading…" line where the cards or the page go, what stays outside it (the search,
 // the share button, the tab's title), a preview that opens empty and fills in, and the line a failure
 // leaves.
+//
+// And My CSV's actions with their request held (a publish, a save of who can see it, a delete): what
+// an action writes shows when it writes it, "Uploading…" at once and its notice the moment the
+// Worker answers, also while the page's own read of the CSV, asked again by a renewed token, is still
+// on its way. Solid holds a write made in the tick that sends an on-screen async memo to ask again
+// until that answer lands (docs/solid.md); My CSV has no such memo, and these cases keep it so.
 import 'fake-indexeddb/auto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { pinDefaultLocale } from '../../../packages/explorer/src/golden.test-utils';
 import { type Case, type Log, play, type Run, type Step } from '../../../tooling/vitest/equiv.test-utils';
-import { grouped, logTitle, step } from './cases.test-utils';
-import { type CommunityKit, communityCase, ID } from './community.cases.test-utils';
+import { button, grouped, logTitle, step } from './cases.test-utils';
+import { type CommunityKit, communityCase, ID, pickOf } from './community.cases.test-utils';
 import { COMMUNITY_CLOCK, CONTACT, type CommunitySetup, community } from './community.install.test-utils';
-import { closePreview, viewCard } from './community.probes.test-utils';
+import { closePreview, pickDataset, saveVisibility, viewCard } from './community.probes.test-utils';
 import { installTestSite, TRACKER } from './editor.site.test-utils';
 import { clearSaved, quiet, release } from './editor.world.test-utils';
 
@@ -230,5 +236,117 @@ describe("a community CSV's page", () => {
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+describe('My CSV with a request held', () => {
+  const card = (run: Run, name: string) => props(run, name, 'CommunityCsvCard') as { meta: { visibility: string; point_count: number } };
+  const panel = (run: Run, name: string) => props(run, name, 'VisibilityPanel') as { isSaving: boolean; saveError: string | null };
+  /** The log's requests to the Worker, each with its answer's status if it has come ("…" while it's held). */
+  const requests = (run: Run) => {
+    const out: string[] = [];
+    run.log.forEach((line, i) => {
+      const m = /^fetch https:\/\/api\.example\.invalid(\/.*?) (\{.*\})$/.exec(line);
+      if (!m) return;
+      const method = (JSON.parse(m[2]) as { method?: string }).method ?? 'GET';
+      const answer = /^ {2}answered (\d+)$/.exec(run.log[i + 1] ?? '');
+      out.push(`${method} ${m[1].replace(/\/[\d ]+/, '/:id')} ${answer ? answer[1] : '…'}`);
+    });
+    return out;
+  };
+
+  it('a publish says "Uploading…" at once, and "Published" when the Worker answers', async () => {
+    const run = await playing(
+      communityCase(
+        k,
+        'My CSV, a publish held',
+        {
+          url: '/csv/mine?dataset=spots-5',
+          seed: 91,
+          signedIn: 'admin',
+          datasets: [
+            {
+              id: 'spots-5',
+              name: 'Spots',
+              points: [
+                { lat: 48.8584, lng: 2.2945 },
+                { lat: -33.8568, lng: 151.2153 },
+              ],
+            },
+          ],
+        },
+        [
+          now('picked, the Worker slow', async () => {
+            community().control.latency(SLOW);
+            pickDataset(await pickOf('spots-5', 'Spots'));
+          }),
+          answers('the answer'),
+        ],
+      ),
+    );
+    expect(dom(run, 'picked, the Worker slow')).toContain('"Uploading…"');
+    expect(dom(run, 'picked, the Worker slow')).not.toContain('data-probe="CommunityCsvCard"');
+    expect(dom(run, 'the answer')).toContain('"Published — 2 points."');
+    expect(dom(run, 'the answer')).not.toContain('"Uploading…"');
+    expect(card(run, 'the answer').meta.point_count).toBe(2);
+  });
+
+  it('a save of who can see it is busy until the Worker answers, and done the moment it does', async () => {
+    const run = await playing(
+      communityCase(k, 'My CSV, a save held', { url: '/csv/mine', seed: 92, signedIn: 'owner' }, [
+        now('private, the Worker slow', () => {
+          community().control.latency(SLOW);
+          saveVisibility('private', []);
+        }),
+        answers('the answer'),
+      ]),
+    );
+    expect(panel(run, 'open').isSaving).toBe(false);
+    expect(card(run, 'open').meta.visibility).toBe('public');
+    expect(panel(run, 'private, the Worker slow').isSaving).toBe(true);
+    expect(card(run, 'private, the Worker slow').meta.visibility).toBe('public');
+    expect(panel(run, 'the answer')).toMatchObject({ isSaving: false, saveError: null });
+    expect(card(run, 'the answer').meta.visibility).toBe('private');
+  });
+
+  it("a save that renewed its token is done when its own answer comes, while the page's read of the CSV, asked again by the new token, is still held; that read changes nothing after", async () => {
+    const run = await playing(
+      communityCase(k, 'My CSV, a save while the read is held', { url: '/csv/mine', seed: 93, signedIn: 'owner' }, [
+        now('the token ran out: private, the read slow', () => {
+          community().control.expireSession();
+          community().control.latency(SLOW, 'GET /csvs/:id/meta');
+          saveVisibility('private', []);
+        }),
+        { name: 'held', act: (log) => log('--- held') },
+        answers('the read answers'),
+      ]),
+    );
+    // refused, renewed and sent again; the renewal asked for the CSV again, and that request is still out
+    const held = run.log.slice(0, run.log.indexOf('--- held'));
+    expect(held.length).toBeGreaterThan(0);
+    expect(requests({ ...run, log: held }).slice(-3)).toEqual(['PATCH /csvs/me 401', 'GET /csvs/:id/meta …', 'PATCH /csvs/me 200']);
+    // the save's own writes are on the page: not busy, the card private
+    expect(panel(run, 'the token ran out: private, the read slow')).toMatchObject({ isSaving: false, saveError: null });
+    expect(card(run, 'the token ran out: private, the read slow').meta.visibility).toBe('private');
+    // the read comes back: nothing moves
+    expect(panel(run, 'the read answers')).toMatchObject({ isSaving: false, saveError: null });
+    expect(card(run, 'the read answers').meta.visibility).toBe('private');
+  });
+
+  it('a delete says so when the Worker answers, and the page is the empty one', async () => {
+    const run = await playing(
+      communityCase(k, 'My CSV, a delete held', { url: '/csv/mine', seed: 94, signedIn: 'owner' }, [
+        now('delete, the Worker slow', () => {
+          community().control.latency(SLOW);
+          button('delete your CSV').click();
+        }),
+        answers('the answer'),
+      ]),
+    );
+    expect(dom(run, 'delete, the Worker slow')).toContain('data-probe="CommunityCsvCard"');
+    expect(dom(run, 'delete, the Worker slow')).not.toContain('"CSV deleted."');
+    expect(dom(run, 'the answer')).toContain('"CSV deleted."');
+    expect(dom(run, 'the answer')).toContain('"You haven\'t published a CSV yet"');
+    expect(dom(run, 'the answer')).not.toContain('data-probe="CommunityCsvCard"');
   });
 });
