@@ -143,7 +143,9 @@ const board = createMemo(() => client.board(props.id));
   finishes something and reloads a list (`setBusy(false); setNotice('Saved'); refresh(list)`) leaves its button busy
   and its notice unseen until the list answers, and for good if it never does. What must show now is written from
   `onFlush(() => …)`, which runs right after the pending flush and waits for nothing; a request that should never hold
-  anything is a `createDeferred`.
+  anything is a `createDeferred`. (On a deferred request `affects(x); refresh(x)` doesn't read as
+  pending: a "Try again" that should show the loading line bumps a signal the request reads, as
+  `tools/host`'s cloud backup card does.)
 - **Where there is no spinner today** (a list that renders empty and fills in), the request is
   `createDeferred(() => fetch(), { loadingValue: EMPTY })`: it never waits at a boundary, and a new question keeps
   the last answer on screen while the new one loads. `isPending` is false during that first flight, so "still loading"
