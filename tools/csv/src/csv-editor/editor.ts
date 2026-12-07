@@ -862,10 +862,12 @@ export function createDatasetEditor() {
     if (!w) return;
     const from = moveRow(w, id, to);
     if (from === -1 || indexOfId(w, id) === from) return;
-    afterEdit(w);
+    // A move changes which row every point between the two places is: what's kept by row (the
+    // duplicates) is worked out again.
+    afterEdit(w, undefined, { positions: true });
     pushUndo('Moved a point', () => {
       moveRow(w, id, from);
-      afterEdit(w);
+      afterEdit(w, undefined, { positions: true });
     });
   }
 
