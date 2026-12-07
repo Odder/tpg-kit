@@ -212,12 +212,12 @@ function TreeRow(props: { depth: number; open: boolean; onToggle: () => void; on
       <button
         type="button"
         class="p-1.5 text-text-muted hover:text-text-primary shrink-0"
-        onClick={props.onToggle}
+        onClick={() => props.onToggle()}
         aria-label={props.open ? 'Collapse' : 'Expand'}
       >
         <Icon d={props.open ? ICONS.chevronDown : ICONS.chevronRight} class="w-3 h-3" />
       </button>
-      <button type="button" class="flex-1 min-w-0 flex items-center gap-2 py-1.5 pr-2.5 text-left" onClick={props.onPick} title={`Only ${props.label}`}>
+      <button type="button" class="flex-1 min-w-0 flex items-center gap-2 py-1.5 pr-2.5 text-left" onClick={() => props.onPick()} title={`Only ${props.label}`}>
         <span class={`truncate text-xs ${props.depth ? 'text-text-secondary' : 'text-text-primary'}`}>{props.label}</span>
         <span class={`${NUM} ml-auto`}>{props.meta}</span>
       </button>

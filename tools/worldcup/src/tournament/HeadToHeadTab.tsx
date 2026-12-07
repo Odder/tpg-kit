@@ -258,7 +258,7 @@ export function HeadToHeadTab(props: HeadToHeadProps) {
             </div>
             <button
               class="text-[11px] text-text-muted hover:text-text-primary underline shrink-0"
-              onClick={props.clearFocusMatch}
+              onClick={() => props.clearFocusMatch()}
             >
               compare anyone instead
             </button>

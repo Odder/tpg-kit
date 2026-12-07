@@ -201,7 +201,7 @@ function RoundCard(props: {
           <Show when={fiveKs() > 0}>
             <span class="lb-chip lb-chip-gold">{fiveKs()}× 5K</span>
           </Show>
-          <button class="lb-chip lb-chip-btn ml-auto inline-flex items-center gap-1" onClick={props.onToggle}>
+          <button class="lb-chip lb-chip-btn ml-auto inline-flex items-center gap-1" onClick={() => props.onToggle()}>
             {props.expanded ? 'hide' : r().rows.length > EXPAND_LIMIT ? `top ${EXPAND_LIMIT}` : 'results'}
             <svg class={['lb-caret w-3 h-3', { 'lb-caret-open': props.expanded }]} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />

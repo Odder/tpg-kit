@@ -87,7 +87,7 @@ export function Section(props: { label: string; right?: JSX.Element; children: J
 export function MoreButton(props: { left: number; onClick: () => void }) {
   return (
     <Show when={props.left > 0}>
-      <button type="button" class="w-full text-[11px] text-text-muted hover:text-text-primary py-2" onClick={props.onClick}>
+      <button type="button" class="w-full text-[11px] text-text-muted hover:text-text-primary py-2" onClick={() => props.onClick()}>
         Show more ({props.left.toLocaleString()} left)
       </button>
     </Show>

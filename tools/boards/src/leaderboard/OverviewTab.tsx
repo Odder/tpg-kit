@@ -461,7 +461,7 @@ function RowHistory(props: {
           Round by round <span class="normal-case tracking-normal lb-map-jump">· tap a round to see it on the map</span>
           <Show when={props.eliminatedRound}>{(er) => <span class="text-accent-red normal-case tracking-normal">· out in round {er()}</span>}</Show>
         </SectionLabel>
-        <button class="lb-link lb-player-jump" onClick={props.onProfile}>
+        <button class="lb-link lb-player-jump" onClick={() => props.onProfile()}>
           full profile →
         </button>
       </div>
