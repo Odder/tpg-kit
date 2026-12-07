@@ -20,6 +20,12 @@
  *
  * Picking a deadzone (marker or list) draws its empty circle and the three
  * points it touches. "On screen" re-picks the top N as the map moves.
+ *
+ * Two halves. `createDeadzones` is the model: what the Worker found, which of it is in scope and
+ * shown, the gradient's limits, and the line for the layer's row. The page makes it, beside the row
+ * that reads that line, so the row shows it in the flush the model moves. `DeadzonesLayer` draws the
+ * model on the map (under the page's <Map>), tells it what the map shows, and keeps what belongs to
+ * the drawing: the pick, the hover, the list's fold.
  */
 
 import type * as maplibregl from 'maplibre-gl';
@@ -84,7 +90,7 @@ interface Zone extends Deadzone {
   minzoom: number;
 }
 
-interface Props {
+export interface DeadzonesOptions {
   /** Null turns it off. */
   points: Accessor<Point[] | null>;
   style: Accessor<DeadzoneStyle>;
@@ -98,10 +104,13 @@ interface Props {
   toKm: Accessor<number>;
   /** …or beyond the worst deadzone (the deepest in scope, as Ranked's #1). */
   toWorst: Accessor<boolean>;
+}
+
+interface Props {
+  /** The page's model of them (createDeadzones). */
+  deadzones: Deadzones;
   /** 0–1: how much of the map the gradient covers up. */
   opacity: Accessor<number>;
-  /** Progress / empty-state line for the layer row; null when there's nothing to say. */
-  onStatus?: (text: string | null) => void;
   /** Lets the page ask whether a click (client px) landed on a deadzone, so
    *  its background click stands down. Called with null on unmount. */
   registerHitTest?: (test: ((clientX: number, clientY: number) => boolean) | null) => void;
@@ -116,35 +125,23 @@ interface Props {
   marks: LayerPlace;
 }
 
-export function DeadzonesLayer(props: Props) {
-  const { map, isReady } = useMapContext();
-  const isMobile = useIsMobile();
-  const [places, setPlaces] = createSignal<Map<string, LocationInfo | null>>(new Map());
-  const [hovered, setHovered] = createSignal<number | null>(null);
-  const [view, setView] = createSignal<{ west: number; east: number; south: number; north: number } | null>(null);
-  // The ranked list: open on a wide screen and folded on a phone, until its header is pressed. From then
-  // on it is what the press made it, whatever the screen does: `pressed` holds that choice, and null
-  // while there is none.
-  const [pressed, setPressed] = createSignal<boolean | null>(null);
-  const listOpen = () => pressed() ?? !isMobile();
-  const gradient = () => props.style() === 'gradient';
-  /** The map once it's ready, else null. */
-  const readyMap = () => {
-    const m = map();
-    return m && isReady() ? m : null;
-  };
+/** The part of the world the map shows. */
+interface MapView {
+  west: number;
+  east: number;
+  south: number;
+  north: number;
+}
 
-  // The viewport, settled after each move (scope 'view')
-  createEffect(readyMap, (m) => {
-    if (!m) return;
-    const read = () => {
-      const b = m.getBounds();
-      setView({ west: b.getWest(), east: b.getEast(), south: b.getSouth(), north: b.getNorth() });
-    };
-    read();
-    m.on('moveend', read);
-    return () => m.off('moveend', read);
-  });
+/**
+ * The deadzones of a set of points, as the page's layer row and the map's layer both read them. Made
+ * once by the page; it asks the Worker only while it has points (null turns it off).
+ */
+export function createDeadzones(opts: DeadzonesOptions) {
+  const [places, setPlaces] = createSignal<Map<string, LocationInfo | null>>(new Map());
+  // The viewport, settled after each move (scope 'view'): the layer reads it off the map and says so here.
+  const [view, setView] = createSignal<MapView | null>(null);
+  const gradient = () => opts.style() === 'gradient';
   const inView = (z: Deadzone) => {
     const v = view();
     if (!v) return true;
@@ -159,7 +156,7 @@ export function DeadzonesLayer(props: Props) {
   //    at a boundary, the last answer stays drawn while the next is worked out, and a late answer to
   //    an old question never lands. Each answer carries the points it is for, which is how "still
   //    working" is read; one that failed says so (an error left in a memo would stop Solid).
-  const modelPoints = createMemo(() => (gradient() && !props.toWorst() ? null : props.points()));
+  const modelPoints = createMemo(() => (gradient() && !opts.toWorst() ? null : opts.points()));
   const model = createDeferred<{ points: Point[] | null | undefined; zones: Deadzone[]; failed: boolean }>(
     () => {
       const points = modelPoints();
@@ -177,18 +174,9 @@ export function DeadzonesLayer(props: Props) {
   const raw = () => model().zones;
   const loading = () => model().points !== modelPoints();
   const failed = () => !loading() && model().failed;
-  /**
-   * Faces — a deadzone's identity survives re-ranking. Let go whenever the points change, and whenever
-   * the deadzones are drawn another way (a pick made among the pins doesn't follow to the circles).
-   */
-  const [selected, setSelected] = createSignal<number | null>(() => {
-    modelPoints();
-    props.style();
-    return null;
-  });
 
   // ── gradient: the distance field itself; the worker draws its tiles ──
-  const fieldPoints = createMemo(() => (gradient() ? props.points() : null));
+  const fieldPoints = createMemo(() => (gradient() ? opts.points() : null));
   const fieldModel = createDeferred<{ points: Point[] | null | undefined; field: FieldInfo | null; failed: boolean }>(
     () => {
       const points = fieldPoints();
@@ -214,7 +202,7 @@ export function DeadzonesLayer(props: Props) {
   // Land or sea, which country — looked up lazily for the candidates in scope
   const inScope = createMemo(() =>
     raw()
-      .filter((z) => props.scope() === 'world' || inView(z))
+      .filter((z) => opts.scope() === 'world' || inView(z))
       .slice(0, LOCATE),
   );
   createEffect(
@@ -236,11 +224,11 @@ export function DeadzonesLayer(props: Props) {
 
   /** Every candidate in scope (on screen, on land, inside the polygon), most persistent first. */
   const pool = createMemo(() => {
-    const scoped = props.scope() === 'view';
+    const scoped = opts.scope() === 'view';
     const known = places();
     let out = raw()
       .map((z, i) => ({ z, i }))
-      .filter(({ z }) => (!scoped || inView(z)) && (!props.landOnly() || (z.lat >= ANTARCTIC_LAT && known.has(keyOf(z)) && placeOf(z) !== null)));
+      .filter(({ z }) => (!scoped || inView(z)) && (!opts.landOnly() || (z.lat >= ANTARCTIC_LAT && known.has(keyOf(z)) && placeOf(z) !== null)));
     if (polygonFilterActive()) {
       const pts = out.map(({ z }) => ({ lat: z.lat, lng: z.lng }) as Point);
       const kept = new Set(applyPolygonFilter(pts));
@@ -251,7 +239,7 @@ export function DeadzonesLayer(props: Props) {
 
   const shown = createMemo<Zone[]>(() => {
     const all = raw();
-    const top = pool().slice(0, props.count());
+    const top = pool().slice(0, opts.count());
     const shownIndex = new Map<number, number>();
     top.forEach(({ i }, k) => shownIndex.set(i, k));
     const zones: Zone[] = top.map(({ z }) => ({ ...z, rank: 0, place: placeOf(z), twinOf: -1, twins: 0, minzoom: 0 }));
@@ -283,15 +271,15 @@ export function DeadzonesLayer(props: Props) {
   // ── gradient colours ──
   /** The deepest deadzone in scope — where "Worst spot" puts black. */
   const worst = createMemo<Zone | null>(() => {
-    if (!gradient() || !props.toWorst()) return null;
+    if (!gradient() || !opts.toWorst()) return null;
     let best: Deadzone | null = null;
     for (const { z } of pool()) if (!best || z.depthKm > best.depthKm) best = z;
     return best && { ...best, rank: 1, place: placeOf(best), twinOf: -1, twins: 0, minzoom: 0 };
   });
   const limits = createMemo(() => {
-    const from = Math.max(0, props.fromKm());
+    const from = Math.max(0, opts.fromKm());
     // until the deadzones are in, the set distance stands in
-    const to = worst()?.depthKm ?? props.toKm();
+    const to = worst()?.depthKm ?? opts.toKm();
     const lo = Math.min(from, to);
     return { lo, hi: Math.max(lo + 0.01, from, to) };
   });
@@ -307,7 +295,7 @@ export function DeadzonesLayer(props: Props) {
   const legendCss = () => `linear-gradient(to right, ${GRADIENT.map(([at, c]) => `${rgb(c)} ${at * 100}%`).join(', ')})`;
 
   const status = createMemo<string | null>(() => {
-    const n = props.points()?.length ?? 0;
+    const n = opts.points()?.length ?? 0;
     if (gradient()) {
       return fieldLoading()
         ? `Measuring the gaps between ${n.toLocaleString()} points…`
@@ -319,22 +307,18 @@ export function DeadzonesLayer(props: Props) {
     }
     if (loading()) return `Finding deadzones in ${n.toLocaleString()} points…`;
     if (failed()) return 'Couldn’t work out the deadzones';
-    if (raw().length > 0 && shown().length === 0) return props.scope() === 'view' ? 'None on screen — zoom out' : 'None found';
+    if (raw().length > 0 && shown().length === 0) return opts.scope() === 'view' ? 'None on screen — zoom out' : 'None found';
     return null;
   });
-  createEffect(status, (text) => {
-    props.onStatus?.(text);
-  });
-  onSettled(() => () => props.onStatus?.(null));
 
   // ── regions: each deadzone's own part of its gap. Above its saddle by
   //    construction, so it never spills into a neighbour (or the ocean).
   //    The last answer stays drawn while the next is worked out, and when one fails. ──
   const region = createDeferred<OutlineInfo | null>(
     (last) => {
-      const pts = props.points();
+      const pts = opts.points();
       const hs = heads();
-      if (props.style() !== 'regions' || !pts || hs.length === 0) return null;
+      if (opts.style() !== 'regions' || !pts || hs.length === 0) return null;
       return computeDeadzoneRegions(
         pts,
         hs.map((zone) => ({ zone, levelKm: zone.saddleKm + CORE * zone.persistenceKm })),
@@ -346,12 +330,78 @@ export function DeadzonesLayer(props: Props) {
     { loadingValue: null },
   );
 
+  return {
+    style: opts.style,
+    scope: opts.scope,
+    gradient,
+    /** The points the deadzones are worked out for (null: none are). */
+    modelPoints,
+    /** The map's view, as the layer reads it after each move. */
+    setView,
+    byFace,
+    shown,
+    heads,
+    worst,
+    limits,
+    gradientStops,
+    legendCss,
+    field,
+    region,
+    /** Progress / empty-state line for the layer's row; null when there's nothing to say. */
+    status,
+  };
+}
+export type Deadzones = ReturnType<typeof createDeadzones>;
+
+export function DeadzonesLayer(props: Props) {
+  const { map, isReady } = useMapContext();
+  const isMobile = useIsMobile();
+  /** The page's model: the same one for the layer's life. */
+  const dz = () => props.deadzones;
+  const [hovered, setHovered] = createSignal<number | null>(null);
+  // The ranked list: open on a wide screen and folded on a phone, until its header is pressed. From then
+  // on it is what the press made it, whatever the screen does: `pressed` holds that choice, and null
+  // while there is none.
+  const [pressed, setPressed] = createSignal<boolean | null>(null);
+  const listOpen = () => pressed() ?? !isMobile();
+  /** The map once it's ready, else null. */
+  const readyMap = () => {
+    const m = map();
+    return m && isReady() ? m : null;
+  };
+
+  // The viewport, settled after each move (scope 'view'): read off the map, which is outside Solid.
+  createEffect(readyMap, (m) => {
+    if (!m) return;
+    const read = () => {
+      const b = m.getBounds();
+      props.deadzones.setView({ west: b.getWest(), east: b.getEast(), south: b.getSouth(), north: b.getNorth() });
+    };
+    read();
+    m.on('moveend', read);
+    return () => m.off('moveend', read);
+  });
+
+  /**
+   * Faces — a deadzone's identity survives re-ranking. Let go whenever the points change, and whenever
+   * the deadzones are drawn another way (a pick made among the pins doesn't follow to the circles).
+   */
+  const [selected, setSelected] = createSignal<number | null>(() => {
+    dz().modelPoints();
+    dz().style();
+    return null;
+  });
+
   // ── map sources ──
-  const ranked = () => props.style() === 'ranked';
+  const gradient = () => dz().gradient();
+  const shown = () => dz().shown();
+  const heads = () => dz().heads();
+  const worst = () => dz().worst();
+  const ranked = () => dz().style() === 'ranked';
   /** The deadzone whose circle and nearest points are drawn. */
   const focus = createMemo(() => {
     const f = hovered() ?? selected();
-    return f === null ? null : (byFace().get(f) ?? null);
+    return f === null ? null : (dz().byFace().get(f) ?? null);
   });
 
   const pointsData = createMemo<GeoJSON.FeatureCollection>(() => {
@@ -385,7 +435,7 @@ export function DeadzonesLayer(props: Props) {
         geometry: { type: 'LineString', coordinates: circle(z.lat, z.lng, z.depthKm) },
         properties: { kind: 'circle', twin, focused, minzoom },
       });
-    if (props.style() === 'circles') {
+    if (dz().style() === 'circles') {
       for (const z of shown()) if (z.face !== f?.face) circleOf(z, z.twinOf >= 0, z.minzoom, false);
     }
     if (f) {
@@ -398,8 +448,8 @@ export function DeadzonesLayer(props: Props) {
     return { type: 'FeatureCollection', features };
   });
 
-  const marks = () => props.marks;
-  useGeoJson('dz-geo', geoData, marks, () => [
+  /** The picked deadzone's circle, spokes and touched points, and every circle in the Circles style. */
+  const geoLayers = (): MarkLayer[] => [
     {
       id: 'dz-circle',
       type: 'line',
@@ -423,9 +473,10 @@ export function DeadzonesLayer(props: Props) {
       filter: ['==', ['get', 'kind'], 'touch'],
       paint: { 'circle-radius': 4, 'circle-color': '#ffffff', 'circle-stroke-color': COLOR, 'circle-stroke-width': 2 },
     },
-  ]);
+  ];
 
-  useGeoJson('dz-pts', pointsData, marks, () =>
+  /** The deadzones themselves: numbered pins when ranked, else a marker each. */
+  const pointLayers = (): MarkLayer[] =>
     ranked()
       ? [
           // every deadzone gets its numbered pin; twins are small dots that collide away
@@ -462,7 +513,7 @@ export function DeadzonesLayer(props: Props) {
             type: 'symbol',
             layout: {
               'icon-image': 'dz-dot',
-              'icon-size': ['case', ['get', 'twin'], 0.3, props.style() === 'peaks' ? ['get', 'size'] : 0.35],
+              'icon-size': ['case', ['get', 'twin'], 0.3, dz().style() === 'peaks' ? ['get', 'size'] : 0.35],
               'text-field': ['case', ['get', 'twin'], '', ['get', 'label']],
               'text-size': 11,
               'text-offset': [0, 1.1],
@@ -478,7 +529,15 @@ export function DeadzonesLayer(props: Props) {
               'text-halo-width': 1.5,
             },
           },
-        ],
+        ];
+
+  // The circles under the markers and pins, which are what one picks.
+  useGeoJson(
+    () => props.marks,
+    [
+      { id: 'dz-geo', data: geoData, layers: geoLayers },
+      { id: 'dz-pts', data: pointsData, layers: pointLayers },
+    ],
   );
 
   // ── clicks: a marker picks its deadzone, empty map lets go. The page's own
@@ -537,20 +596,20 @@ export function DeadzonesLayer(props: Props) {
 
   return (
     <>
-      <Show when={gradient() && field()}>
-        {(f) => <DistanceFieldLayer id="dz-field" tileset={f().tileset} stops={gradientStops()} opacity={props.opacity()} />}
+      <Show when={gradient() && dz().field()}>
+        {(f) => <DistanceFieldLayer id="dz-field" tileset={f().tileset} stops={dz().gradientStops()} opacity={props.opacity()} />}
       </Show>
-      <Show when={gradient() && field() && isReady()}>
+      <Show when={gradient() && dz().field() && isReady()}>
         <div
           class={`absolute left-2 z-10 rounded-xl border border-white/10 bg-bg-secondary/90 backdrop-blur-xl shadow-2xl px-3 py-2 ${
             isMobile() ? 'top-28 w-[min(15rem,calc(100%-1rem))]' : 'top-14 w-60'
           }`}
         >
           <div class="text-[10px] font-semibold uppercase tracking-wider text-text-muted">Nearest point</div>
-          <div class="mt-1.5 h-2 rounded-full" style={{ background: legendCss() }} />
+          <div class="mt-1.5 h-2 rounded-full" style={{ background: dz().legendCss() }} />
           <div class="mt-1 flex justify-between gap-2 text-[10px] text-text-muted">
-            <span>{formatDistance(limits().lo)}</span>
-            <Show when={worst()} fallback={<span>{formatDistance(limits().hi)}+</span>}>
+            <span>{formatDistance(dz().limits().lo)}</span>
+            <Show when={worst()} fallback={<span>{formatDistance(dz().limits().hi)}+</span>}>
               {(w) => (
                 <button
                   type="button"
@@ -561,14 +620,16 @@ export function DeadzonesLayer(props: Props) {
                     flyTo(w());
                   }}
                 >
-                  {formatDistance(w().depthKm)} · worst{props.scope() === 'view' ? ' on screen' : ''}
+                  {formatDistance(w().depthKm)} · worst{dz().scope() === 'view' ? ' on screen' : ''}
                 </button>
               )}
             </Show>
           </div>
         </div>
       </Show>
-      <Show when={props.style() === 'regions' && region()}>{(r) => <RadiusLayer id="dz-region" tileset={r().tileset} color={COLOR} fillOpacity={0.25} />}</Show>
+      <Show when={dz().style() === 'regions' && dz().region()}>
+        {(r) => <RadiusLayer id="dz-region" tileset={r().tileset} color={COLOR} fillOpacity={0.25} />}
+      </Show>
       <Show when={ranked() && isReady() && heads().length > 0}>
         <div
           class={`absolute left-2 z-10 flex flex-col rounded-xl border border-white/10 bg-bg-secondary/90 backdrop-blur-xl shadow-2xl overflow-hidden ${
@@ -592,29 +653,31 @@ export function DeadzonesLayer(props: Props) {
           </button>
           <Show when={listOpen()}>
             <div class="overflow-y-auto">
-              <For each={heads()}>
+              {/* A row is a deadzone, kept by its face: the zones are made anew whenever a place comes
+                  in or the map moves, and a row (the one under the pointer among them) stays. */}
+              <For each={heads()} keyed={(z) => z.face}>
                 {(z) => (
                   <button
                     type="button"
-                    class={`w-full text-left px-3 py-2.5 md:py-1.5 flex items-start gap-2 hover:bg-white/5 ${selected() === z.face ? 'bg-white/5' : ''}`}
-                    onMouseEnter={() => setHovered(z.face)}
+                    class={`w-full text-left px-3 py-2.5 md:py-1.5 flex items-start gap-2 hover:bg-white/5 ${selected() === z().face ? 'bg-white/5' : ''}`}
+                    onMouseEnter={() => setHovered(z().face)}
                     onMouseLeave={() => setHovered(null)}
                     onClick={() => {
                       setHovered(null);
-                      setSelected(z.face);
-                      flyTo(z);
+                      setSelected(z().face);
+                      flyTo(z());
                     }}
                   >
-                    <span class="font-mono text-xs text-accent-orange w-5 text-right shrink-0">{z.rank}</span>
+                    <span class="font-mono text-xs text-accent-orange w-5 text-right shrink-0">{z().rank}</span>
                     <span class="flex-1 min-w-0">
                       <span class="block text-xs text-text-primary truncate">
-                        <Show when={z.place} fallback={`${z.lat.toFixed(2)}, ${z.lng.toFixed(2)}`}>
-                          <FlagText text={z.place!.formatted} />
+                        <Show when={z().place} fallback={`${z().lat.toFixed(2)}, ${z().lng.toFixed(2)}`}>
+                          {(place) => <FlagText text={place().formatted} />}
                         </Show>
                       </span>
                       <span class="block text-[10px] text-text-muted">
-                        nearest point {formatDistance(z.depthKm)} away
-                        <Show when={z.twins > 0}> · +{z.twins} nearby</Show>
+                        nearest point {formatDistance(z().depthKm)} away
+                        <Show when={z().twins > 0}> · +{z().twins} nearby</Show>
                       </span>
                     </span>
                   </button>
@@ -645,52 +708,76 @@ function ensureDotImage(m: maplibregl.Map) {
   m.addImage('dz-dot', g.getImageData(0, 0, size, size), { pixelRatio: 2 });
 }
 
-/** A GeoJSON source whose layers rebuild when `layers()` changes, each added in `place` (@tpg-kit/map's createLayerPlace). */
-function useGeoJson(
-  id: string,
-  data: Accessor<GeoJSON.FeatureCollection>,
-  place: Accessor<LayerPlace>,
-  layers: () => Omit<maplibregl.LayerSpecification, 'source'>[],
-) {
+/** A MapLibre layer of one of the sources below, without the source's name (each kind of layer keeps its own fields). */
+type WithoutSource<L> = L extends unknown ? Omit<L, 'source'> : never;
+type MarkLayer = WithoutSource<maplibregl.LayerSpecification>;
+
+/**
+ * GeoJSON sources drawn in one `place` (@tpg-kit/map's createLayerPlace), each with its layers,
+ * stacked in the order given: a source's layers rebuild when its `layers()` changes.
+ *
+ * One effect draws them all. A place keeps its layers in the order they're added, and Solid runs
+ * effects in an order of its own (after a style reload, not the order they were made in): with an
+ * effect per source the second one's layers could land under the first's.
+ */
+function useGeoJson(place: Accessor<LayerPlace>, sources: { id: string; data: Accessor<GeoJSON.FeatureCollection>; layers: () => MarkLayer[] }[]) {
   const { map, isReady } = useMapContext();
-  let layerIds: string[] = [];
-  const removeLayers = (m: maplibregl.Map) => {
-    for (const l of layerIds) if (m.getLayer(l)) m.removeLayer(l);
-    layerIds = [];
+  const parts = sources.map((source) => ({
+    id: source.id,
+    data: source.data,
+    specs: createMemo(source.layers),
+    layerIds: [] as string[],
+    drawn: null as MarkLayer[] | null,
+    /** What this source was last drawn from: it is drawn again only when one of these has changed. */
+    last: null as { m: maplibregl.Map; place: LayerPlace; d: GeoJSON.FeatureCollection; specs: MarkLayer[] } | null,
+  }));
+  const removeLayers = (m: maplibregl.Map, part: (typeof parts)[number]) => {
+    for (const l of part.layerIds) if (m.getLayer(l)) m.removeLayer(l);
+    part.layerIds = [];
   };
 
-  // One effect in two halves, as @tpg-kit/map's layers are written: the data goes to the source on
-  // every change, and the layers are made when their specs change, and again after a style swap
-  // (projection, basemap), which drops them with the source.
-  const specsNow = createMemo(layers);
-  let drawn: ReturnType<typeof layers> | null = null;
+  // In two halves, as @tpg-kit/map's layers are written: a source's data goes to it on every change of
+  // its own, and its layers are made when their specs change, and again after a style swap (projection,
+  // basemap), which drops them with the source.
   createEffect(
     () => {
       const m = map();
       if (!m || !isReady()) return null;
-      return { m, d: data(), specs: specsNow(), place: place() };
+      return { m, place: place(), now: parts.map((part) => ({ d: part.data(), specs: part.specs() })) };
     },
     (next) => {
-      if (!next) return;
-      const { m, d, specs } = next;
-      const src = m.getSource(id) as maplibregl.GeoJSONSource | undefined;
-      if (src) src.setData(d);
-      else m.addSource(id, { type: 'geojson', data: d });
-      if (src && specs === drawn) return;
-      ensureDotImage(m);
-      removeLayers(m);
-      for (const spec of specs) {
-        next.place.add(m, { ...spec, source: id } as maplibregl.LayerSpecification);
-        layerIds.push(spec.id);
+      if (!next) {
+        // the map isn't ready (its style is being swapped): every source is drawn afresh when it is
+        for (const part of parts) part.last = null;
+        return;
       }
-      drawn = specs;
+      const { m } = next;
+      parts.forEach((part, i) => {
+        const { d, specs } = next.now[i];
+        const last = part.last;
+        part.last = { m, place: next.place, d, specs };
+        if (last && last.m === m && last.place === next.place && last.d === d && last.specs === specs) return;
+        const src = m.getSource(part.id) as maplibregl.GeoJSONSource | undefined;
+        if (src) src.setData(d);
+        else m.addSource(part.id, { type: 'geojson', data: d });
+        if (src && specs === part.drawn) return;
+        ensureDotImage(m);
+        removeLayers(m, part);
+        for (const spec of specs) {
+          next.place.add(m, { ...spec, source: part.id } as maplibregl.LayerSpecification);
+          part.layerIds.push(spec.id);
+        }
+        part.drawn = specs;
+      });
     },
   );
   onSettled(() => () => {
     const m = map();
     if (!m) return;
-    removeLayers(m);
-    if (m.getSource(id)) m.removeSource(id);
+    for (const part of parts) {
+      removeLayers(m, part);
+      if (m.getSource(part.id)) m.removeSource(part.id);
+    }
   });
 }
 

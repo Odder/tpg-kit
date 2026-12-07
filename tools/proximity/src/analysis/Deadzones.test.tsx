@@ -13,7 +13,7 @@
 // Then the layer by itself, with the Worker's answer in the test's hands (`radius.deadzones`): the
 // ranked list's fold, which follows the screen until its header is pressed and the press from then on;
 // a picked deadzone, let go when the deadzones are drawn another way; and the line the layer's row
-// shows while the deadzones are worked out.
+// shows while the deadzones are worked out (the model's, which the page reads where the row is).
 import { BatchedArcLayer, CircleLayer, ContourLayer, createLayerPlace, MapProvider, MarkerLayer, PinLayer, RadiusLayer } from '@tpg-kit/map';
 import { render } from '@solidjs/web';
 import type { Point } from '@tpg-kit/geo';
@@ -21,7 +21,7 @@ import { createSignal, flush, Show } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setViewport } from '../../../../tooling/vitest/jsdom.test-utils';
 import { FakeMap, resetTrace, trace } from '../../../../ui/map/src/fake-maplibre.test-utils';
-import { type DeadzoneStyle, DeadzonesLayer } from './Deadzones';
+import { createDeadzones, type Deadzones, type DeadzoneStyle, DeadzonesLayer } from './Deadzones';
 import type { Deadzone } from './radius-client';
 
 vi.mock('maplibre-gl', () => import('../../../../ui/map/src/fake-maplibre.test-utils'));
@@ -104,25 +104,25 @@ function page() {
   document.body.append(root);
   // biome-ignore lint/suspicious/noExplicitAny: the recording fake stands in for MapLibre's map.
   const value = { map: () => map as any, isReady: ready };
-  const dispose = render(
-    () => (
+  const dispose = render(() => {
+    // the model is the page's, made beside its layer row; the layer comes and goes with the switch
+    const model = createDeadzones({
+      points: () => (deadzones() ? pts : null),
+      style,
+      count: () => 5,
+      scope: () => 'world',
+      landOnly: () => false,
+      fromKm: () => 0,
+      toKm: () => 100,
+      toWorst: () => false,
+    });
+    return (
       <MapProvider value={value}>
         <Show when={true}>
           <RadiusLayer id="lab-radius-a" tileset="radius" color="#101010" />
         </Show>
         <Show when={deadzones()}>
-          <DeadzonesLayer
-            points={() => pts}
-            style={style}
-            count={() => 5}
-            scope={() => 'world'}
-            landOnly={() => false}
-            fromKm={() => 0}
-            toKm={() => 100}
-            toWorst={() => false}
-            opacity={() => 0.5}
-            marks={marks}
-          />
+          <DeadzonesLayer deadzones={model} opacity={() => 0.5} marks={marks} />
         </Show>
         <Show when={true}>
           <ContourLayer id="lab-rings" data={rings} />
@@ -140,9 +140,8 @@ function page() {
         </Show>
         {marks.mark}
       </MapProvider>
-    ),
-    root,
-  );
+    );
+  }, root);
   flush();
   const now = <T,>(set: (v: T) => unknown, v: T) => {
     set(v);
@@ -263,46 +262,41 @@ const zone = (face: number, lat: number, lng: number, depthKm: number): Deadzone
 });
 const ZONES = [zone(11, 40, 10, 300), zone(12, 50, 0, 500), zone(13, 60, 20, 100)];
 
-/** The deadzones by themselves on a loaded map: three points, drawn as `style`, and what the row was told. */
+/** The deadzones by themselves on a loaded map: three points, drawn as `style`, and the model the page would read its row's line from. */
 function layer(start: DeadzoneStyle = 'ranked') {
   const map = new AnalysisMap();
   const marks = createLayerPlace();
   const [points, setPoints] = createSignal<Point[] | null>(pts);
   const [style, setStyle] = createSignal<DeadzoneStyle>(start);
-  /** Every line the layer gave its row, in order. */
-  const told: (string | null)[] = [];
+  let model!: Deadzones;
   const root = document.createElement('div');
   document.body.append(root);
   // biome-ignore lint/suspicious/noExplicitAny: the recording fake stands in for MapLibre's map.
   const value = { map: () => map as any, isReady: () => true };
-  const dispose = render(
-    () => (
+  const dispose = render(() => {
+    model = createDeadzones({
+      points,
+      style,
+      count: () => 5,
+      scope: () => 'world',
+      landOnly: () => false,
+      fromKm: () => 0,
+      toKm: () => 100,
+      toWorst: () => false,
+    });
+    return (
       <MapProvider value={value}>
-        <DeadzonesLayer
-          points={points}
-          style={style}
-          count={() => 5}
-          scope={() => 'world'}
-          landOnly={() => false}
-          fromKm={() => 0}
-          toKm={() => 100}
-          toWorst={() => false}
-          opacity={() => 0.5}
-          onStatus={(text) => told.push(text)}
-          marks={marks}
-        />
+        <DeadzonesLayer deadzones={model} opacity={() => 0.5} marks={marks} />
         {marks.mark}
       </MapProvider>
-    ),
-    root,
-  );
+    );
+  }, root);
   flush();
   const header = () => root.querySelector<HTMLButtonElement>('button[title="Fold the list"], button[title="Show the list"]');
   const rows = () => [...root.querySelectorAll<HTMLButtonElement>('div.overflow-y-auto > button')];
   return {
-    told,
     /** The row's line as it stands. */
-    line: () => told[told.length - 1] ?? null,
+    line: () => model.status(),
     /** Waits for what the Worker was asked, and for the page to show it. */
     answered: async () => {
       await vi.waitFor(() => {
@@ -425,7 +419,7 @@ describe('a picked deadzone', () => {
   });
 });
 
-describe('the line the layer gives its row', () => {
+describe('the line for the layer’s row', () => {
   it('says the deadzones are being found, from the change of points until the Worker answers', async () => {
     let answer: (zones: Deadzone[]) => void = () => {};
     radius.deadzones = () =>

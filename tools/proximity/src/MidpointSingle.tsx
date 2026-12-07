@@ -593,8 +593,10 @@ export function MidpointSingle() {
   );
 
   // Debounced midpoint computation
-  const [allMidpointsData, setAllMidpointsData] = createSignal<MidpointDataView | null>(null);
-  const [resultsData, setResultsData] = createSignal<CombinationResult[]>([]);
+  // What the debounced computation below last worked out, and nothing while the page isn't ready: read
+  // off that in the flush it changes, so the effect that starts the computation writes nothing itself.
+  const [allMidpointsData, setAllMidpointsData] = createSignal<MidpointDataView | null>((last = null) => (isPageReady() ? last : null));
+  const [resultsData, setResultsData] = createSignal<CombinationResult[]>((last = []) => (!isPageReady() && last.length > 0 ? [] : last));
   let currentComputeVersion = 0;
 
   // Helper: compute min distance to any target for a midpoint
@@ -658,11 +660,7 @@ export function MidpointSingle() {
     ({ ready, listA, listB, t, targetCoords, filter, limit, minDist, backend, delusionalReady, blocked }) => {
       detectExcessiveCalls('MidpointSingle:computeEffect', 10);
 
-      if (!ready) {
-        setAllMidpointsData(null);
-        setResultsData([]);
-        return;
-      }
+      if (!ready) return;
 
       const midpointsDebounceTimer = setTimeout(() => {
         const computeTimer = startTimer('COMPUTE', 'MidpointSingle:computeMidpoints');

@@ -239,7 +239,12 @@ export function MidpointMulti() {
 
   // The leaderboard, filled in by the debounced computation further down. Declared here: an effect's
   // compute runs as the effect is made, and the one below reads it.
-  const [leaderboardResults, setLeaderboardResults] = createSignal<TeamLeaderboardResult[]>([]);
+  // The leaderboard is what the debounced computation below last worked out, and empty as soon as
+  // there's nothing to rank (the page isn't ready, or no target is set): read off those two in the
+  // flush they change, so the effect that starts the computation writes nothing itself.
+  const [leaderboardResults, setLeaderboardResults] = createSignal<TeamLeaderboardResult[]>((last = []) =>
+    (!isPageReady() || allTargetCoords().length === 0) && last.length > 0 ? [] : last,
+  );
   const leaderboard = () => leaderboardResults();
 
   // Batch load locations for leaderboard when it changes
@@ -355,10 +360,7 @@ export function MidpointMulti() {
       return { ready, targetCoords, minDist, insideSet, totalPoints };
     },
     ({ ready, targetCoords, minDist, insideSet, totalPoints }) => {
-      if (!ready || targetCoords.length === 0) {
-        setLeaderboardResults([]);
-        return;
-      }
+      if (!ready || targetCoords.length === 0) return;
 
       // The timer reads the teams as they are when it fires.
       const timer = setTimeout(() => {

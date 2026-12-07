@@ -1,4 +1,4 @@
-import { type Accessor, createEffect, createSignal, onCleanup } from 'solid-js';
+import { type Accessor, createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
 import { computeRadiusOutline, type OutlineInfo } from './radius-client';
 import type { Coordinate } from '@tpg-kit/geo';
 
@@ -15,6 +15,12 @@ interface Options {
   radiusKm: Accessor<number>;
 }
 
+/** What the Worker is asked: these points, this far around each. */
+interface Question {
+  points: readonly Coordinate[];
+  radiusKm: number;
+}
+
 /**
  * Keeps a radius outline ("everywhere within N of these points") in step
  * with its inputs. The work runs in a worker, latest-wins: while one outline
@@ -22,53 +28,61 @@ interface Options {
  * radius never queues up a backlog.
  */
 export function useRadiusContours(opts: Options): RadiusContours {
-  const [outline, setOutline] = createSignal<OutlineInfo | null>(null);
-  const [busy, setBusy] = createSignal(false);
+  // The question as it stands, a new one for every change of the points or the radius, or null when
+  // there's nothing to draw. Plain copies: the points may be a store's, and the Worker call must not read a store.
+  const question = createMemo<Question | null>(() => {
+    const points = opts.points()?.map((p): Coordinate => ({ lat: p.lat, lng: p.lng })) ?? null;
+    const radiusKm = opts.radiusKm();
+    return points && points.length > 0 && radiusKm > 0 ? { points, radiusKm } : null;
+  });
+  // The outline is the last answer's, kept while the next is worked out, and none as soon as there's
+  // nothing to draw. Only the Worker's answers write it.
+  const [outline, setOutline] = createSignal<OutlineInfo | null>((last) => (question() ? (last ?? null) : null));
+  // The question the Worker last answered (or failed on): the layer is busy until that is the one asked.
+  const [answered, setAnswered] = createSignal<Question | null>(null);
+  const busy = () => {
+    const q = question();
+    return q !== null && answered() !== q;
+  };
+
   let seq = 0; // bumped on every input change; only the newest result lands
   let running = false;
-  let queued: { points: readonly Coordinate[]; radiusKm: number; seq: number } | null = null;
+  let queued: { question: Question; seq: number } | null = null;
 
-  const run = (points: readonly Coordinate[], radiusKm: number, mine: number) => {
+  const run = (q: Question, mine: number) => {
     running = true;
-    computeRadiusOutline(points, radiusKm)
+    computeRadiusOutline(q.points, q.radiusKm)
       .then(
         (o) => {
           if (mine !== seq) return;
           setOutline(o);
-          setBusy(false);
+          setAnswered(q);
         },
         (err) => {
           if (mine !== seq) return;
-          setBusy(false);
+          setAnswered(q);
           console.warn('[radius] outline failed', err);
         },
       )
       .finally(() => {
         running = false;
-        const q = queued;
+        const next = queued;
         queued = null;
-        if (q && q.seq === seq) run(q.points, q.radiusKm, q.seq);
+        if (next && next.seq === seq) run(next.question, next.seq);
       });
   };
 
-  // The worker is outside Solid: the effect hands it the newest request, and its answer writes the
-  // result, which keeps the last one drawn (and `busy` on) while the next is worked out.
-  createEffect(
-    // plain copies: the points may be a store's, and the apply half (and the worker call it makes) must not read a store
-    () => ({ points: opts.points()?.map((p): Coordinate => ({ lat: p.lat, lng: p.lng })) ?? null, radiusKm: opts.radiusKm() }),
-    ({ points, radiusKm }) => {
-      const mine = ++seq;
-      if (!points || points.length === 0 || !(radiusKm > 0)) {
-        queued = null;
-        setOutline(null);
-        setBusy(false);
-        return;
-      }
-      setBusy(true);
-      if (running) queued = { points, radiusKm, seq: mine };
-      else run(points, radiusKm, mine);
-    },
-  );
+  // The worker is outside Solid: the effect hands it the newest question and writes nothing itself.
+  // What shows meanwhile (the last outline, `busy`) is read off the question and the answers above.
+  createEffect(question, (q) => {
+    const mine = ++seq;
+    if (!q) {
+      queued = null;
+      return;
+    }
+    if (running) queued = { question: q, seq: mine };
+    else run(q, mine);
+  });
   onCleanup(() => {
     seq++;
     queued = null;

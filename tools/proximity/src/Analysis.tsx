@@ -45,7 +45,7 @@ import { AntipodeZoneCircle } from './closest/ClosestMap';
 import { VoronoiWarningModal } from '@tpg-kit/widgets';
 import { useVoronoiGate } from '@tpg-kit/widgets';
 import { useRadiusContours } from './analysis/useRadiusContours';
-import { DeadzonesLayer, DEADZONE_STYLES, type DeadzoneStyle } from './analysis/Deadzones';
+import { createDeadzones, DeadzonesLayer, DEADZONE_STYLES, type DeadzoneStyle } from './analysis/Deadzones';
 import { generateClosestContours } from '@tpg-kit/geo';
 import { generateMergedContours } from './midpoint/tools';
 import { mapTheme, defaultMapTheme } from '@tpg-kit/shell/settings';
@@ -83,6 +83,7 @@ import {
 import { downloadTSV } from '@tpg-kit/browser';
 import { SmartInput, type SmartInputRow } from '@tpg-kit/ui';
 import { Modal } from '@tpg-kit/ui';
+import { createPanels } from './analysis/panels';
 import { createLabRoster, singleCompetitor, nextColor, enabledMembers, memberTargets, type LabCompetitor, type LabMember } from './analysis/roster';
 import { decodeLabState, labShareUrl, type LabShareState, type ShareCompetitor, type ShareMemberRef, type ShareProvenance } from './analysis/share';
 import { readLinkImport, isFieldLink, linkRoster, linkToShareState, classicPath, missingPlayersNotice, type LinkImport, type LinkPlayer, type ClassicInput, type ClassicMember } from './analysis/link-import';
@@ -586,7 +587,6 @@ function AnalysisSetup(props: { setupId: string }) {
   // …or black from the worst deadzone in scope (Of / Land only)
   const [deadzoneToWorst, setDeadzoneToWorst] = createSignal<boolean>(storedDisplay.deadzoneToWorst ?? true);
   const [deadzoneOpacity, setDeadzoneOpacity] = createSignal<number>(storedDisplay.deadzoneOpacity ?? 45);
-  const [deadzoneStatus, setDeadzoneStatus] = createSignal<string | null>(null);
   const [midTopN, setMidTopN] = createSignal(storedDisplay.midTopN ?? MID_TOP_N);
   const [midMinPairKm, setMidMinPairKm] = createSignal(storedRules.midMinPairKm ?? 0);
   createEffect(
@@ -994,7 +994,18 @@ function AnalysisSetup(props: { setupId: string }) {
   // ── selection: hover previews, click pins; list clicks fly, map clicks don't ──
   const [hoverIdx, setHoverIdx] = perRanking<number>();
   const [selectedIdx, setSelectedIdx] = perRanking<number>();
-  const [flyTo, setFlyTo] = createSignal<{ center: Coordinate; zoom: number } | null>(null);
+  // Where the map is told to fly. A row or a spot picked sets it, and a change of the target (set)
+  // frames the story: the flight is kept with the targets it was last worked out for, so it moves
+  // when they do, in the flush they do, and is what a click made it in between.
+  const [flight, setFlight] = createSignal<{ to: { center: Coordinate; zoom: number } | null; targets: string }>(held => {
+    const was = held ?? { to: null, targets: '' };
+    const coords = store.validTargets().map(t => plain(t.coord));
+    if (coords.length === 0) return was;
+    const targets = coords.map(c => `${c.lat.toFixed(3)},${c.lng.toFixed(3)}`).join('|');
+    return targets === was.targets ? was : { to: { center: coords[0], zoom: 4 }, targets };
+  });
+  const flyTo = () => flight().to;
+  const setFlyTo = (to: { center: Coordinate; zoom: number } | null) => setFlight(f => ({ to, targets: f.targets }));
   const [flyBounds, setFlyBounds] = createSignal<[Coordinate, Coordinate] | null>(null);
   /** The lat/lng box around a set of coordinates — for pair-arc framing. */
   const boundsOf = (coords: Coordinate[]): [Coordinate, Coordinate] => {
@@ -1153,19 +1164,6 @@ function AnalysisSetup(props: { setupId: string }) {
     prefetchLocations([point]);
   };
 
-  // Frame the story: when the target (set) changes, fly there.
-  let lastTargetSig = '';
-  createEffect(
-    () => store.validTargets().map(t => plain(t.coord)),
-    coords => {
-      if (coords.length === 0) return;
-      const sig = coords.map(c => `${c.lat.toFixed(3)},${c.lng.toFixed(3)}`).join('|');
-      if (sig === lastTargetSig) return;
-      lastTargetSig = sig;
-      setFlyTo({ center: coords[0], zoom: 4 });
-    }
-  );
-
   // When a pick completes, every other click handler fired by the same map
   // event must stand down (MapLibre runs them all synchronously; the microtask
   // resets the flag once the event is fully dispatched).
@@ -1321,6 +1319,18 @@ function AnalysisSetup(props: { setupId: string }) {
     }
     return pointsA();
   });
+  // The deadzones' model lives here, beside the layer row that shows its progress line (deadzoneRow):
+  // the row reads the line itself, in the flush it changes. The layer on the map draws the same model.
+  const deadzones = createDeadzones({
+    points: deadzonePoints,
+    style: deadzoneStyle,
+    count: deadzoneCount,
+    scope: deadzoneScope,
+    landOnly: deadzoneLand,
+    fromKm: deadzoneFromKm,
+    toKm: deadzoneToKm,
+    toWorst: deadzoneToWorst,
+  });
 
   // ── ideal positions (midpoint): where a partner must stand for the pair's
   //    midpoint to land EXACTLY on the target — each source reflected through
@@ -1391,16 +1401,15 @@ function AnalysisSetup(props: { setupId: string }) {
       return [];
     }
   });
-  const [teamMatches, setTeamMatches] = createSignal<MatchedTeamRow[]>([]);
-  const [teamMatching, setTeamMatching] = createSignal(false);
-  // The matching waits on a timer (a debounce) and a request: both outside Solid, so an effect starts
-  // them, and the last matches stay listed while the next are worked out.
+  // The matching waits on a timer (a debounce) and a request, both outside Solid: an effect starts
+  // them, and only their answer is written. What shows meanwhile is read off the rows themselves, in
+  // the flush they change: the last matches stay listed while the next are worked out, none are once
+  // there are no rows, and the matching is on until the rows asked about are the ones answered.
+  const [teamMatches, setTeamMatches] = createSignal<MatchedTeamRow[]>((last = []) => (teamRows().length === 0 && last.length > 0 ? [] : last));
+  const [teamsMatched, setTeamsMatched] = createSignal<unknown>(null);
+  const teamMatching = () => teamRows().length > 0 && teamsMatched() !== teamRows();
   createEffect(teamRows, rows => {
-    if (rows.length === 0) {
-      setTeamMatches([]);
-      return;
-    }
-    setTeamMatching(true);
+    if (rows.length === 0) return;
     const teamMatchTimer = setTimeout(async () => {
       try {
         setTeamMatches(await matchTeamsToUsers(rows, { fetchUserList, fetchUserPoints }));
@@ -1408,7 +1417,7 @@ function AnalysisSetup(props: { setupId: string }) {
         console.warn('[analysis] team matching failed:', e);
         setTeamMatches([]);
       } finally {
-        setTeamMatching(false);
+        setTeamsMatched(rows);
       }
     }, 300);
     return () => clearTimeout(teamMatchTimer);
@@ -1420,36 +1429,31 @@ function AnalysisSetup(props: { setupId: string }) {
     const p = paste();
     return p.kind === 'names' ? p.lines : [];
   });
-  const [nameMatches, setNameMatches] = createSignal<MatchedPlayerRow[]>([]);
-  const [nameMatching, setNameMatching] = createSignal(false);
-  createEffect(
-    () => ({ text: rosterRaw(), lines: nameLines() }),
-    ({ text, lines }) => {
-      if (lines.length === 0) {
+  // The names are matched as the team rows are: the question is the pasted text with its lines, a new
+  // one for every change of the text.
+  const nameQuery = createMemo(() => ({ text: rosterRaw(), lines: nameLines() }));
+  const [nameMatches, setNameMatches] = createSignal<MatchedPlayerRow[]>((last = []) => (nameLines().length === 0 && last.length > 0 ? [] : last));
+  const [namesMatched, setNamesMatched] = createSignal<unknown>(null);
+  const nameMatching = () => nameLines().length > 0 && namesMatched() !== nameQuery();
+  createEffect(nameQuery, query => {
+    if (query.lines.length === 0) return;
+    const matchTimer = setTimeout(async () => {
+      try {
+        setNameMatches(await matchPlayersToUsers(parseExcelPlayers(query.text), { fetchUserList, fetchUserPoints }));
+      } catch (e) {
+        console.warn('[analysis] name matching failed:', e);
         setNameMatches([]);
-        return;
+      } finally {
+        setNamesMatched(query);
       }
-      setNameMatching(true);
-      const matchTimer = setTimeout(async () => {
-        try {
-          setNameMatches(await matchPlayersToUsers(parseExcelPlayers(text), { fetchUserList, fetchUserPoints }));
-        } catch (e) {
-          console.warn('[analysis] name matching failed:', e);
-          setNameMatches([]);
-        } finally {
-          setNameMatching(false);
-        }
-      }, 300);
-      return () => clearTimeout(matchTimer);
-    }
-  );
+    }, 300);
+    return () => clearTimeout(matchTimer);
+  });
 
   // Any roster mutation from the smart input consumes the setup capsule's
   // one-shot auto-fold — slamming the panel shut mid-roster-building rips the
   // input out from under the cursor.
-  const keepSetupOpen = () => {
-    autoFolded = true;
-  };
+  const keepSetupOpen = () => panels.keepSetupOpen();
 
   // The loaded solo dataset joins the roster as player #1 when players are
   // ADDED — going multi keeps what's already on the map. Replace-all doesn't.
@@ -2478,32 +2482,24 @@ function AnalysisSetup(props: { setupId: string }) {
   // Entry choreography: a page load or a NEW setup opens the panel and folds
   // it once when the setup completes; a switch lands folded (the pill says
   // where you are); a duplicate stays open — you're about to change it.
-  const [setupCollapsed, setSetupCollapsed] = createSignal(entryHow === 'switch');
-  const [resultsCollapsed, setResultsCollapsed] = createSignal(false);
-  let autoFolded = entryHow === 'switch' || entryHow === 'duplicate';
+  // The standings surface the moment they become computable (the panel on a wide screen, the sheet on
+  // a phone), and on a phone the sheet gives way to the setup panel and to a pick on the map
+  // (analysis/panels.ts has the rules).
+  const isMobile = useIsMobile();
+  const panels = createPanels({
+    setupComplete,
+    hasResults,
+    isMobile,
+    picking: pickingTargetId,
+    start: { setupCollapsed: entryHow === 'switch', autoFolded: entryHow === 'switch' || entryHow === 'duplicate' },
+  });
+  const { setupCollapsed, setSetupCollapsed, resultsCollapsed, setResultsCollapsed, sheetOpen, setSheetOpen } = panels;
   // A brief glow on the setup chrome after a switch — the "you moved" cue.
   const [arrived, setArrived] = createSignal(entryHow !== 'load');
   onSettled(() => {
     if (entryHow === 'load') return;
     const t = setTimeout(() => setArrived(false), 1400);
     return () => clearTimeout(t);
-  });
-  createEffect(setupComplete, complete => {
-    if (!autoFolded && complete) {
-      autoFolded = true;
-      setSetupCollapsed(true);
-    }
-  });
-
-  // The moment the standings become computable, surface them — un-collapse
-  // the panel (desktop) and open the sheet (mobile).
-  let hadResults = false;
-  createEffect(hasResults, has => {
-    if (has && !hadResults) {
-      setResultsCollapsed(false);
-      setSheetOpen(true);
-    }
-    hadResults = has;
   });
 
   const [copied, setCopied] = createSignal(false);
@@ -2668,31 +2664,11 @@ function AnalysisSetup(props: { setupId: string }) {
   });
 
   // ── mobile: setup becomes a top bar, standings a bottom sheet ──
-  const isMobile = useIsMobile();
-  const [sheetOpen, setSheetOpen] = createSignal(false);
   const [pairsOpen, setPairsOpen] = createSignal(false);
   // The add-players input folds behind a link until the roster goes multi —
   // the TargetCard "+ add more targets" grammar.
   const [expandAddPlayers, setExpandAddPlayers] = createSignal(false);
 
-  // Mobile: the expanded setup panel and the bottom sheet fight for the same
-  // vertical space — editing setup tucks the sheet away.
-  createEffect(
-    () => isMobile() && !setupCollapsed(),
-    editing => {
-      if (editing) setSheetOpen(false);
-    }
-  );
-  // Mobile: arming pick mode needs the MAP — fold everything out of the way.
-  createEffect(
-    () => isMobile() && !!pickingTargetId(),
-    picking => {
-      if (picking) {
-        setSetupCollapsed(true);
-        setSheetOpen(false);
-      }
-    }
-  );
 
   // ── layer pill pieces (shared between the two mode branches) ──
   const targetsLayer = (): LayerOption[] =>
@@ -2860,7 +2836,7 @@ function AnalysisSetup(props: { setupId: string }) {
     id: 'deadzones',
     label: 'Deadzones',
     description:
-      deadzoneStatus() ??
+      deadzones.status() ??
       (rosterActive() && !selectedStanding()
         ? 'Select a player to find their deadzones'
         : 'The places farthest from every point'),
@@ -4190,16 +4166,8 @@ function AnalysisSetup(props: { setupId: string }) {
         {/* Deadzones — the places farthest from every point */}
         <Show when={showDeadzones() && isClosest()}>
           <DeadzonesLayer
-            points={deadzonePoints}
-            style={deadzoneStyle}
-            count={deadzoneCount}
-            scope={deadzoneScope}
-            landOnly={deadzoneLand}
-            fromKm={deadzoneFromKm}
-            toKm={deadzoneToKm}
-            toWorst={deadzoneToWorst}
+            deadzones={deadzones}
             opacity={() => deadzoneOpacity() / 100}
-            onStatus={setDeadzoneStatus}
             registerHitTest={test => (deadzoneHit = test)}
             clicksDisabled={() => pickingTargetId() !== null || pickJustCompleted}
             marks={deadzoneMarks}

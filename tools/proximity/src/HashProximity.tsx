@@ -56,6 +56,7 @@ import { formatDistance, convertDistance, getDistanceUnitLabel, distanceFormat }
 import { downloadTSV } from '@tpg-kit/browser';
 import { SmartInput, type SmartInputRow } from '@tpg-kit/ui';
 import { Modal } from '@tpg-kit/ui';
+import { createPanels } from './analysis/panels';
 import { createLabRoster, singleCompetitor, nextColor, enabledMembers, memberTargets, type LabCompetitor, type LabMember } from './analysis/roster';
 import { parseCoordinate } from '@tpg-kit/geo';
 import { classifyRosterPaste, searchDatasetSources } from '@tpg-kit/import';
@@ -709,7 +710,18 @@ export function HashProximity() {
   // ── selection: hover previews, click pins; list clicks fly, map clicks don't ──
   const [hoverIdx, setHoverIdx] = perRanking<number>();
   const [selectedIdx, setSelectedIdx] = perRanking<number>();
-  const [flyTo, setFlyTo] = createSignal<{ center: Coordinate; zoom: number } | null>(null);
+  // Where the map is told to fly. A row or a spot picked sets it, and a change of the target (set)
+  // frames the story: the flight is kept with the targets it was last worked out for, so it moves
+  // when they do, in the flush they do, and is what a click made it in between.
+  const [flight, setFlight] = createSignal<{ to: { center: Coordinate; zoom: number } | null; targets: string }>(held => {
+    const was = held ?? { to: null, targets: '' };
+    const coords = store.validTargets().map(t => plain(t.coord));
+    if (coords.length === 0) return was;
+    const targets = coords.map(c => `${c.lat.toFixed(3)},${c.lng.toFixed(3)}`).join('|');
+    return targets === was.targets ? was : { to: { center: coords[0], zoom: 3 }, targets };
+  });
+  const flyTo = () => flight().to;
+  const setFlyTo = (to: { center: Coordinate; zoom: number } | null) => setFlight(f => ({ to, targets: f.targets }));
   const [flyBounds, setFlyBounds] = createSignal<[Coordinate, Coordinate] | null>(null);
   const boundsOf = (coords: Coordinate[]): [Coordinate, Coordinate] => {
     const lats = coords.map(c => c.lat);
@@ -794,19 +806,6 @@ export function HashProximity() {
     }
     queueMicrotask(() => compRowEls.get(id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   }
-
-  // Frame the story: when the target (set) changes, fly there.
-  let lastTargetSig = '';
-  createEffect(
-    () => store.validTargets().map(t => plain(t.coord)),
-    coords => {
-      if (coords.length === 0) return;
-      const sig = coords.map(c => `${c.lat.toFixed(3)},${c.lng.toFixed(3)}`).join('|');
-      if (sig === lastTargetSig) return;
-      lastTargetSig = sig;
-      setFlyTo({ center: coords[0], zoom: 3 });
-    }
-  );
 
   let pickJustCompleted = false;
 
@@ -936,44 +935,47 @@ export function HashProximity() {
     return pointsA().map(point => ({ point }));
   });
   const NEAR_COUNT = 10;
-  const [nearSpots, setNearSpots] = createSignal<(NearSpot & { photoPoint: Point; owner?: string })[]>([]);
-  const [nearBusy, setNearBusy] = createSignal(false);
-  const [nearNote, setNearNote] = createSignal<string | null>(null);
-  // The search waits on a timer (a debounce) and a worker: both outside Solid, so an effect starts
-  // them, and the last spots stay listed (with the busy mark) while the next are searched for.
-  let nearRun = 0;
-  createEffect(
-    () => ({ targets: fieldTargets(), photos: photoSources(), win: maxKm(), fudge: fudgeKm() }),
-    ({ targets, photos, win, fudge }) => {
-      const run = ++nearRun;
-      setNearNote(null);
-      if (targets.length === 0 || photos.length === 0) {
-        setNearSpots([]);
-        setNearBusy(false);
-        return;
-      }
-      setNearBusy(true);
-      const nearTimer = setTimeout(() => {
-        findNearSpots(targets, win, photos.map(p => p.point), NEAR_COUNT, fudge)
-          .then(res => {
-            if (run !== nearRun) return;
-            const spots = res.spots.map(s => ({ ...s, photoPoint: photos[s.photo].point, owner: photos[s.photo].owner }));
-            setNearSpots(spots);
-            if (res.exhausted) setNearNote('Stopped searching early — these are the nearest found so far.');
-            prefetchLocations(spots.slice(0, 5).flatMap(s => [s.cell, s.photoPoint]));
-          })
-          .catch(e => {
-            if (run !== nearRun) return;
-            console.warn('[hash] near-photo search failed:', e);
-            setNearNote('The search failed — see the console.');
-          })
-          .finally(() => {
-            if (run === nearRun) setNearBusy(false);
-          });
-      }, 250);
-      return () => clearTimeout(nearTimer);
-    }
+  // The search waits on a timer (a debounce) and a worker, both outside Solid: an effect starts them,
+  // and only their answer is written. What shows meanwhile is read off the question itself, in the
+  // flush it changes: the last spots stay listed (with the busy mark) while the next are searched for,
+  // none are once there's no target or no photo, and a new search starts without the last one's note.
+  const nearQuery = createMemo(() => ({ targets: fieldTargets(), photos: photoSources(), win: maxKm(), fudge: fudgeKm() }));
+  const nearIdle = () => nearQuery().targets.length === 0 || nearQuery().photos.length === 0;
+  const [nearSpots, setNearSpots] = createSignal<(NearSpot & { photoPoint: Point; owner?: string })[]>((last = []) =>
+    nearIdle() && last.length > 0 ? [] : last
   );
+  const [nearNote, setNearNote] = createSignal<string | null>(() => {
+    nearQuery();
+    return null;
+  });
+  // The question the search last answered (or failed on): busy until that is the one asked.
+  const [nearAnswered, setNearAnswered] = createSignal<unknown>(null);
+  const nearBusy = () => !nearIdle() && nearAnswered() !== nearQuery();
+  let nearRun = 0;
+  createEffect(nearQuery, query => {
+    const run = ++nearRun;
+    const { targets, photos, win, fudge } = query;
+    if (targets.length === 0 || photos.length === 0) return;
+    const nearTimer = setTimeout(() => {
+      findNearSpots(targets, win, photos.map(p => p.point), NEAR_COUNT, fudge)
+        .then(res => {
+          if (run !== nearRun) return;
+          const spots = res.spots.map(s => ({ ...s, photoPoint: photos[s.photo].point, owner: photos[s.photo].owner }));
+          setNearSpots(spots);
+          if (res.exhausted) setNearNote('Stopped searching early — these are the nearest found so far.');
+          prefetchLocations(spots.slice(0, 5).flatMap(s => [s.cell, s.photoPoint]));
+        })
+        .catch(e => {
+          if (run !== nearRun) return;
+          console.warn('[hash] near-photo search failed:', e);
+          setNearNote('The search failed — see the console.');
+        })
+        .finally(() => {
+          if (run === nearRun) setNearAnswered(query);
+        });
+    }, 250);
+    return () => clearTimeout(nearTimer);
+  });
   const focusNear = (s: NearSpot & { photoPoint: Point }) =>
     focusSpot({ ...s, where: 'photo', from: s.photoPoint, fromKm: s.fromKm });
 
@@ -1073,16 +1075,15 @@ export function HashProximity() {
       return [];
     }
   });
-  const [teamMatches, setTeamMatches] = createSignal<MatchedTeamRow[]>([]);
-  const [teamMatching, setTeamMatching] = createSignal(false);
-  // The matching waits on a timer (a debounce) and a request: both outside Solid, so an effect starts
-  // them, and the last matches stay listed while the next are worked out.
+  // The matching waits on a timer (a debounce) and a request, both outside Solid: an effect starts
+  // them, and only their answer is written. What shows meanwhile is read off the rows themselves, in
+  // the flush they change: the last matches stay listed while the next are worked out, none are once
+  // there are no rows, and the matching is on until the rows asked about are the ones answered.
+  const [teamMatches, setTeamMatches] = createSignal<MatchedTeamRow[]>((last = []) => (teamRows().length === 0 && last.length > 0 ? [] : last));
+  const [teamsMatched, setTeamsMatched] = createSignal<unknown>(null);
+  const teamMatching = () => teamRows().length > 0 && teamsMatched() !== teamRows();
   createEffect(teamRows, rows => {
-    if (rows.length === 0) {
-      setTeamMatches([]);
-      return;
-    }
-    setTeamMatching(true);
+    if (rows.length === 0) return;
     const teamMatchTimer = setTimeout(async () => {
       try {
         setTeamMatches(await matchTeamsToUsers(rows, { fetchUserList, fetchUserPoints }));
@@ -1090,7 +1091,7 @@ export function HashProximity() {
         console.warn('[hash] team matching failed:', e);
         setTeamMatches([]);
       } finally {
-        setTeamMatching(false);
+        setTeamsMatched(rows);
       }
     }, 300);
     return () => clearTimeout(teamMatchTimer);
@@ -1101,29 +1102,26 @@ export function HashProximity() {
     const p = paste();
     return p.kind === 'names' ? p.lines : [];
   });
-  const [nameMatches, setNameMatches] = createSignal<MatchedPlayerRow[]>([]);
-  const [nameMatching, setNameMatching] = createSignal(false);
-  createEffect(
-    () => ({ text: rosterRaw(), lines: nameLines() }),
-    ({ text, lines }) => {
-      if (lines.length === 0) {
+  // The names are matched as the team rows are: the question is the pasted text with its lines, a new
+  // one for every change of the text.
+  const nameQuery = createMemo(() => ({ text: rosterRaw(), lines: nameLines() }));
+  const [nameMatches, setNameMatches] = createSignal<MatchedPlayerRow[]>((last = []) => (nameLines().length === 0 && last.length > 0 ? [] : last));
+  const [namesMatched, setNamesMatched] = createSignal<unknown>(null);
+  const nameMatching = () => nameLines().length > 0 && namesMatched() !== nameQuery();
+  createEffect(nameQuery, query => {
+    if (query.lines.length === 0) return;
+    const matchTimer = setTimeout(async () => {
+      try {
+        setNameMatches(await matchPlayersToUsers(parseExcelPlayers(query.text), { fetchUserList, fetchUserPoints }));
+      } catch (e) {
+        console.warn('[hash] name matching failed:', e);
         setNameMatches([]);
-        return;
+      } finally {
+        setNamesMatched(query);
       }
-      setNameMatching(true);
-      const matchTimer = setTimeout(async () => {
-        try {
-          setNameMatches(await matchPlayersToUsers(parseExcelPlayers(text), { fetchUserList, fetchUserPoints }));
-        } catch (e) {
-          console.warn('[hash] name matching failed:', e);
-          setNameMatches([]);
-        } finally {
-          setNameMatching(false);
-        }
-      }, 300);
-      return () => clearTimeout(matchTimer);
-    }
-  );
+    }, 300);
+    return () => clearTimeout(matchTimer);
+  });
 
   // The loaded solo dataset joins the roster as player #1 when players are added.
   // Returns the colours taken once it has joined: the roster shows the new player only at
@@ -1650,24 +1648,17 @@ export function HashProximity() {
   const setupComplete = () =>
     store.validTargets().length > 0 &&
     (rosterActive() ? roster.competitors.some(c => competitorPoints(c).length > 0) : pointsA().length > 0);
-  const [setupCollapsed, setSetupCollapsed] = createSignal(false);
-  const [resultsCollapsed, setResultsCollapsed] = createSignal(false);
+  // The setup panel folds once when the setup completes, the standings surface the moment they can be
+  // worked out, and on a phone the sheet gives way to the setup panel and to a pick on the map
+  // (analysis/panels.ts has the rules).
+  const isMobile = useIsMobile();
+  const { setupCollapsed, setSetupCollapsed, resultsCollapsed, setResultsCollapsed, sheetOpen, setSheetOpen } = createPanels({
+    setupComplete,
+    hasResults,
+    isMobile,
+    picking: pickingTargetId,
+  });
   const [reverseOpen, setReverseOpen] = createSignal(false);
-  let autoFolded = false;
-  createEffect(setupComplete, complete => {
-    if (!autoFolded && complete) {
-      autoFolded = true;
-      setSetupCollapsed(true);
-    }
-  });
-  let hadResults = false;
-  createEffect(hasResults, has => {
-    if (has && !hadResults) {
-      setResultsCollapsed(false);
-      setSheetOpen(true);
-    }
-    hadResults = has;
-  });
 
   const [copiedKey, setCopiedKey] = createSignal<string | null>(null);
   async function copyText(text: string, key = text) {
@@ -1732,24 +1723,7 @@ export function HashProximity() {
   });
 
   // ── mobile ──
-  const isMobile = useIsMobile();
-  const [sheetOpen, setSheetOpen] = createSignal(false);
   const [expandAddPlayers, setExpandAddPlayers] = createSignal(false);
-  createEffect(
-    () => isMobile() && !setupCollapsed(),
-    editing => {
-      if (editing) setSheetOpen(false);
-    }
-  );
-  createEffect(
-    () => isMobile() && !!pickingTargetId(),
-    picking => {
-      if (picking) {
-        setSetupCollapsed(true);
-        setSheetOpen(false);
-      }
-    }
-  );
 
   // ── layer pill pieces ──
   const autoRingDist = () => {
