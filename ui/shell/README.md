@@ -789,7 +789,10 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
     `location` is a fake that logs `assign` and `replace`. Date is frozen at the mock's epoch. No
     Worker case shows the mock login form (D52).
   - **On the mock:** `frame/frame.mock.equivalence.test.tsx` plays the 6 mock cases on a mock site against
-    their recordings, the mock login form and the drawer's way to it among them.
+    their recordings, the mock login form and the drawer's way to it among them. The recordings hold
+    the form as it opens before the mock has loaded ("Loading the mock…"; a test pins that they do),
+    so the file holds the mock's chunk for good: left to load, the cases passed only while the chunk
+    was slower than they were, and failed on a second run in a warm vitest (watch mode).
   - **Where the goldens don't reach:** `frame/frame.test.tsx` renders ShellApp in a fresh module graph per test:
     the site installed before any child (the order install, services, nav, page; the page reads the
     installed site), the layout (the nav and main, a standalone page's inset), `/s/:code` and
