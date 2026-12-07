@@ -330,7 +330,10 @@ nudge and the paused notice in the list, every kind of restored selection (and t
 dropped when another source loads), the phone layout; UserSearch's (the keys, the community rows,
 more than fifty, the empty and error states);
 the notice signed in and out, on the mock and off it, following the sign-in and the data's age;
-PolygonFilter on and off, its modes and the My Maps import. `datasources.services.test.tsx` pins the
+PolygonFilter on and off, its modes and the My Maps import (the cases' filter holds the import's
+answer until the next step lets it go, so the frame with "loading…" is there on any machine; the
+three cases are played again with the page stalled 20 ms after every step, and must record the
+same). `datasources.services.test.tsx` pins the
 stored selection: each kind's JSON written out as a literal, what the goldens stored, and the picker
 writing, reading and removing it in `services.storage` and never in localStorage; which widgets
 need a provider; PolygonFilter reading only its own filter; and the entry. `datasources.types.test.ts`

@@ -99,3 +99,36 @@ describe('each component renders and behaves as recorded', () => {
       expect(distinctFrames(got)).toBe(distinctFrames(want!));
     });
 });
+
+// The My Maps cases' recordings hold a frame with "loading…", between the import and its answer. The
+// cases' filter holds that answer until the next step lets it go, so the frame is there however slow
+// the machine is. Here the page stalls 20 ms after every step, more than a timer in the mock had (5 ms):
+// one that answered by itself would answer before the frame is taken, and the recording would differ.
+describe.skipIf(recording())('the My Maps cases record the same on a slow machine', () => {
+  const stall = (ms: number) => {
+    const until = performance.now() + ms;
+    while (performance.now() < until);
+  };
+  const mine = all.filter((c) => c.id.startsWith('PolygonFilter My Maps: '));
+
+  it('are three', () => {
+    expect(mine).toHaveLength(3);
+  });
+
+  for (const c of mine)
+    it(c.id, async () => {
+      const slow = {
+        ...c,
+        steps: c.steps?.map((s) => ({
+          name: s.name,
+          act: async (log: Parameters<typeof s.act>[0]) => {
+            await s.act(log);
+            stall(20);
+          },
+        })),
+      };
+      const want = fromGoldens(goldens, c.id);
+      expect(want, 'a golden for this case').toBeDefined();
+      expect(firstDifference(want!, await play(slow))).toBeNull();
+    });
+});

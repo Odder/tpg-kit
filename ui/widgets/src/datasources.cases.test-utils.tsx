@@ -211,6 +211,11 @@ function polygons(n: number) {
     }),
   };
 }
+/**
+ * Lets the My Maps fetch of the case's filter answer: the mock holds it until a step calls this. A timer
+ * of the mock's own would race the harness's, which takes the frame that must show "loading…".
+ */
+let answerMyMaps: (() => void) | undefined;
 function filterState(log: Log, o: FilterOptions = {}) {
   const [data, setData] = createSignal<ReturnType<typeof polygons> | null>(o.polygons === undefined ? null : polygons(o.polygons));
   const [fileName, setFileName] = createSignal<string | null>(o.fileName ?? (o.polygons === undefined ? null : 'areas.geojson'));
@@ -241,11 +246,14 @@ function filterState(log: Log, o: FilterOptions = {}) {
       setVisible(false);
       setActive(false);
     },
-    // As the store does: loading while it fetches, then the polygons, or the failure thrown.
+    // As the store does: loading while it fetches, then the polygons, or the failure thrown. The fetch
+    // answers when the case's next step says so (answerMyMaps).
     loadPolygonFilterFromMyMaps: async (url: string) => {
       log(`loadPolygonFilterFromMyMaps ${url}`);
       setLoading(true);
-      await settle(5);
+      await new Promise<void>((answer) => {
+        answerMyMaps = answer;
+      });
       setLoading(false);
       if (o.myMaps === 'error') throw new Error('No polygon features found in My Maps data');
       if (o.myMaps === 'string') throw 'offline';
@@ -1019,6 +1027,15 @@ export function cases(k: Kit): Case[] {
     };
   const header = () => $('button');
   const urlField = () => $('input[type="text"]');
+  /** The My Maps fetch answers (the mock held it, the frame before showing "loading…"), and what follows lands. */
+  const myMapsAnswers = {
+    name: 'wait',
+    act: async () => {
+      answerMyMaps?.();
+      answerMyMaps = undefined;
+      await settle(30);
+    },
+  };
   const button = (text: string) => byText('button', text);
   add({
     id: 'PolygonFilter off: the row, opened and closed',
@@ -1059,7 +1076,7 @@ export function cases(k: Kit): Case[] {
       { name: 'import', act: () => click(button('Import')) },
       { name: 'type a My Maps link', act: () => typeInto(urlField(), `  ${MY_MAPS_URL} `) },
       { name: 'import', act: () => click(button('Import')) },
-      { name: 'wait', act: () => settle(30) },
+      myMapsAnswers,
       field('the field', urlField),
     ],
   });
@@ -1071,7 +1088,7 @@ export function cases(k: Kit): Case[] {
       { name: 'type a My Maps link', act: () => typeInto(urlField(), MY_MAPS_URL) },
       { name: 'another key', act: () => void key(urlField(), 'a') },
       { name: 'Enter', act: () => void key(urlField(), 'Enter') },
-      { name: 'wait', act: () => settle(30) },
+      myMapsAnswers,
       field('the field', urlField),
       {
         name: 'empty, Enter',
@@ -1090,7 +1107,7 @@ export function cases(k: Kit): Case[] {
       { name: 'open', act: () => click(header()) },
       { name: 'type a My Maps link', act: () => typeInto(urlField(), MY_MAPS_URL) },
       { name: 'import', act: () => click(button('Import')) },
-      { name: 'wait', act: () => settle(30) },
+      myMapsAnswers,
     ],
   });
 
