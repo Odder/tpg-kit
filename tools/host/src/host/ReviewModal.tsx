@@ -102,32 +102,35 @@ export function ReviewModal(props: ReviewModalProps) {
   const isBot = () => rawCurrent()?.source === 'bot';
   const botOpen = () => { const m = rawCurrent(); return !!m && botPostIsOpen(m); };
   const liveBotLink = () => (flagEnabled('botHook') ? botLink() : undefined);
-  const [botImages, setBotImages] = createSignal<{ id: string; urls: string[] }>({ id: '', urls: [] });
   const [spoilerShownFor, setSpoilerShownFor] = createSignal<string | null>(null);
   const storedBotPhotos = () => rawCurrent()?.bot?.photos.filter(photo => photo.state === 'stored') ?? [];
   const spoilerHidden = () => storedBotPhotos().some(photo => photo.isSpoiler) && spoilerShownFor() !== rawCurrent()?.id;
-  createEffect(
-    () => {
-      const m = rawCurrent();
-      const link = liveBotLink();
-      const id = m?.id ?? '';
-      // This stays mounted while it's closed, and nobody's looking at a photo then.
-      if (!props.open || !m || m.source !== 'bot' || !link || spoilerHidden()) return { id, guildId: null, photos: [] };
-      return { id, guildId: link.guildId, photos: storedBotPhotos().map(photo => photo.id) };
-    },
-    ({ id, guildId, photos }) => {
-      setBotImages({ id, urls: [] });
-      if (!guildId) return;
-      void Promise.all(photos.map(photo => botPhotoUrl(guildId, photo, 'full').catch(() => null))).then(urls => {
-        if (rawCurrent()?.id === id) setBotImages({ id, urls: urls.filter((url): url is string => !!url) });
-      });
-    },
-  );
+  // What Review asks the bot for: the photos of the post on screen. Each run is a new ask, a new object
+  // on purpose, so a photo that didn't come is asked for again at the next change, as it always was.
+  const botPhotoAsk = createMemo(() => {
+    const m = rawCurrent();
+    const link = liveBotLink();
+    const id = m?.id ?? '';
+    // This stays mounted while it's closed, and nobody's looking at a photo then.
+    if (!props.open || !m || m.source !== 'bot' || !link || spoilerHidden()) return { id, guildId: null, photos: [] as string[] };
+    return { id, guildId: link.guildId, photos: storedBotPhotos().map(photo => photo.id) };
+  });
+  // The bot's answer, beside the ask it answers. An answer to an older ask shows nothing: the effect
+  // used to empty the photos itself before it asked, which is state worked out from what it read,
+  // written a flush late. Now `current` works that out, and the effect's only write is the answer.
+  const [botImages, setBotImages] = createSignal<{ ask: object | null; urls: string[] }>({ ask: null, urls: [] });
+  createEffect(botPhotoAsk, (ask) => {
+    const { guildId } = ask;
+    if (!guildId) return;
+    void Promise.all(ask.photos.map(photo => botPhotoUrl(guildId, photo, 'full').catch(() => null))).then(urls => {
+      if (botPhotoAsk() === ask) setBotImages({ ask, urls: urls.filter((url): url is string => !!url) });
+    });
+  });
   const current = createMemo<ParsedThreadMessage | null>(() => {
     const m = rawCurrent();
     if (m?.source !== 'bot') return m;
     const held = botImages();
-    return { ...m, imageUrls: held.id === m.id ? held.urls : [] };
+    return { ...m, imageUrls: held.ask === botPhotoAsk() ? held.urls : [] };
   });
   const botPostUrl = () => {
     const m = rawCurrent();
@@ -763,7 +766,7 @@ export function ReviewModal(props: ReviewModalProps) {
             </div>
             <button
               class="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors"
-              onClick={props.onClose}
+              onClick={() => props.onClose()}
               title="Close (Esc)"
             >
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
