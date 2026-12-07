@@ -52,22 +52,29 @@ a viewport of its own.
 
 ## Solid's diagnostics in a test run
 
-vitest hides the console output of tests that pass, and Solid's diagnostics are console warnings, so a run that looks
-for them takes `--silent=false`. Two kinds exist:
+A test during which Solid reports a warning or an error fails. Solid 2 says when code is written the old way
+([docs/solid.md](../../docs/solid.md#what-solid-tells-you-while-the-page-runs)), in two tiers, and the shared setup
+(`jsdom.test-utils.ts`, set up before every test file of a `dom: true` package) hears both:
 
-- what Solid's dev build says by itself (a reactive read where nothing tracks it, a write from a scope, an uncaught
-  error that halts the page): always on here, since the tests run on the dev build;
-- what its attribution engine says (a list whose rows are rebuilt for the same records, an effect that writes what it
-  reads, state relayed through an effect a flush late, requests that wait on each other). The dev server switches
-  that engine on in a browser and vitest doesn't, so the shared setup (`jsdom.test-utils.ts`) does when asked:
+- what the dev build says by itself (a reactive read where nothing tracks it, a write from a scope, an uncaught error
+  that halts the page): the tests run on the dev build;
+- what the attribution engine says (a list whose rows are rebuilt for the same records, an effect that writes what it
+  reads, state relayed through an effect a flush late, requests that wait on each other). The dev server switches that
+  engine on in a browser; the setup switches it on here the same way (no log of every re-run, no cost checks).
 
-```sh
-TPG_SOLID_ATTRIBUTION=1 pnpm exec vitest run tools/games --silent=false > run.txt 2>&1
-grep -E "[[A-Z][A-Z_]{7,}]" run.txt     # each diagnostic names its component path and its file:line
-```
+It listens on Solid's own channel (`OBSERVE.diagnostics`), not the console, so a test that takes `console.warn` for
+itself hides nothing, and it fails the test in an `afterEach` with what was reported and the component path.
+`ui/ui/src/diagnostics-guard.test.tsx` tests the check itself.
 
-A test file that makes a fresh module registry (`vi.resetModules`) switches it on itself, per registry, as
-`tools/host/src/diagnostics.test.tsx` does. [docs/solid.md](../../docs/solid.md) says how each is fixed.
+- **A test that draws one on purpose** names it at its top, with the reason beside it:
+  `allowSolidDiagnostics('ASYNC_WATERFALL')` (from `tooling/vitest/jsdom.test-utils`). Two do today: the Games' player
+  page, whose three requests wait on each other for a reason, and ui/map's test of its own listener.
+- **`TPG_SOLID_ATTRIBUTION=0`** leaves the engine off, to tell an engine finding from a dev-build one.
+- **To read them all in one run**, the console still has them: `--silent=false` (vitest hides the console output of
+  tests that pass), then `grep -E "[[A-Z][A-Z_]{7,}]"`; each names its component path and its file:line.
+- **Not heard:** a test file that makes a fresh module registry (`vi.resetModules`) has a Solid of its own there;
+  `tools/host/src/diagnostics.test.tsx` shows how such a file listens for itself. `ui/solid` (node, the production
+  build) and the apps that set jsdom up per file aren't under this setup.
 
 ## Re-recording the JSON goldens
 

@@ -7,6 +7,7 @@ import { type JSX, render } from '@solidjs/web';
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, createRoot, createSignal, createStore, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { allowSolidDiagnostics } from '../../../tooling/vitest/jsdom.test-utils';
 import { DraggableMarker } from './DraggableMarker';
 import { FakeMap, maps, mouse, resetTrace, trace } from './fake-maplibre.test-utils';
 import { MapProvider } from './MapContext';
@@ -119,6 +120,8 @@ const area = (x: number): GeoJSON.FeatureCollection => ({
 
 describe('what the tests below listen with', () => {
   it('hears Solid when a store is read in the second half of an effect', () => {
+    // drawn on purpose: the shared setup fails a test for any other diagnostic
+    allowSolidDiagnostics('STRICT_READ_UNTRACKED');
     const [store] = createStore({ list: [{ lat: 1, lng: 2 }] });
     const dispose = createRoot((d) => {
       createEffect(

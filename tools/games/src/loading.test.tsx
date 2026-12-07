@@ -6,6 +6,7 @@
 // while a new answer loads, and the line a failure leaves.
 import { describe, expect, it, vi } from 'vitest';
 import { type Case, play, type Run, type Step } from '../../../tooling/vitest/equiv.test-utils';
+import { allowSolidDiagnostics } from '../../../tooling/vitest/jsdom.test-utils';
 import { Admin } from './Admin';
 import { find, type Kit, now, one, pageCase, press, step } from './cases.test-utils';
 import { CHANNELS, onTheTestSite, portKit } from './equivalence.test-utils';
@@ -275,6 +276,9 @@ describe('a season', () => {
 
 describe('a player', () => {
   it('"Loading player…" until the player and the games are in', async () => {
+    // The player's three requests wait on each other on purpose (PlayerPage.tsx says why), and over a
+    // slow backend Solid says so.
+    allowSolidDiagnostics('ASYNC_WATERFALL');
     const run = await playing(pageCase(k, 'player-a while they load', { url: '/games/players/100000000000000001', edit: (c) => c.latency(SLOW) }, () => []));
     expect(words(run, 'mount')).toBe('Loading player…');
     expect(words(run, 'open')).toContain('Games|Player|player-a');

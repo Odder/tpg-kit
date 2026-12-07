@@ -249,8 +249,8 @@ a page that draws either kind isn't done.
 - **The dev build's own diagnostics**, always on in development and in the tests: a reactive read where nothing
   tracks it (`STRICT_READ_UNTRACKED`), a write from a scope (`REACTIVE_WRITE_IN_OWNED_SCOPE`), an uncaught error
   (`REACTIVITY_HALTED`), and the rest the sections above lead away from.
-- **The attribution engine's**, which watches the running graph. The dev server switches it on in a browser; the
-  tests switch it on when asked ([tooling/vitest](../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)).
+- **The attribution engine's**, which watches the running graph. The dev server switches it on in a browser, and
+  so does the tests' shared setup ([tooling/vitest](../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)).
   - `UNSTABLE_LIST_IDENTITY`: a `<For>` was handed new objects for the same records and rebuilt every row, losing
     the rows' focus, scroll and state. Key it by a stable field (`keyed={(r) => r.id}`; the callback then gets
     accessors), or keep the same objects for the same records upstream.
@@ -267,8 +267,9 @@ a page that draws either kind isn't done.
 - The ui packages' tests run on Solid's browser build through the shared preset
   ([tooling/vitest](../tooling/vitest/README.md)). In development builds Solid's checks are on, so a write from a
   scope or an `onCleanup` in a ref fails the test that does it.
-- Run a package's tests with `--silent=false` when you're looking for Solid's diagnostics: vitest hides the console
-  output of tests that pass.
+- **A test during which Solid reports a warning or an error fails**, from either tier: the shared setup listens on
+  Solid's own channel. A test that draws one on purpose names it (`allowSolidDiagnostics`). To read them in a run's
+  output, `--silent=false`: vitest hides the console output of tests that pass.
 - Over the mock a request answers in the first turn, so a golden's first frame is the loaded page: it can't show a
   loading state. A page with loading UI has a test that holds the mock's requests and looks before, between and after
   the answers, and at each failure (`tools/games/src/loading.test.tsx`).
