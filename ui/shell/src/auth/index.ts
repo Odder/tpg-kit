@@ -2,6 +2,7 @@
 
 export {
   type AuthState,
+  type CallbackOutcome,
   authState,
   currentUser,
   accessToken,

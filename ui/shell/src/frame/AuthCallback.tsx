@@ -42,10 +42,11 @@ export function AuthCallback() {
     // Strip the params immediately so a reload during the exchange doesn't
     // double-process the one-time code. The exchange itself runs async.
     history.replaceState(null, '', url.pathname);
-    // By the time this runs the sign-in shows: Solid flushes a microtask after the write, and the
-    // promise's own turn comes after that.
-    void handleCallback(code, state).then(() => {
-      if (authState() === 'authenticated') navigate(dest, { replace: true });
+    // By the call's own answer, not by authState(): the signal shows a sign-in a flush later, and
+    // later still while something on screen holds it. Anything but a sign-in stays here, on the
+    // failure the page renders from the session's state.
+    void handleCallback(code, state).then((outcome) => {
+      if (outcome === 'signed-in') navigate(dest, { replace: true });
     });
   });
 

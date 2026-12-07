@@ -49,6 +49,15 @@ let mockReady: Promise<void> | null = null;
 
 export type AuthState = 'idle' | 'authenticating' | 'authenticated' | 'error';
 
+/**
+ * How a sign-in's return ended (handleCallback's answer):
+ * - `signed-in`: the session is kept;
+ * - `denied`: Discord said no (a 4xx) to the code, or to the profile behind the token it gave;
+ * - `state-mismatch`: the state isn't the one this tab's login() stashed;
+ * - `failed`: anything else (no sign-in was started here, the network, a 5xx, an answer with no token, the mock).
+ */
+export type CallbackOutcome = 'signed-in' | 'denied' | 'state-mismatch' | 'failed';
+
 interface PersistedSession {
   token: string;
   user: CommunitySessionUser;
@@ -145,7 +154,7 @@ let initial: PersistedSession | null = null;
 
 const [authState, setAuthState, authStateNow] = cell<AuthState>('idle');
 const [currentUser, setCurrentUser, currentUserNow] = cell<CommunitySessionUser | null>(null);
-const [accessToken, setAccessToken] = cell<string | null>(null);
+const [tokenSignal, setAccessToken, accessTokenNow] = cell<string | null>(null);
 const [authError, setAuthError] = cell<string | null>(null);
 // The user's Discord servers. `null` = we don't have them yet (never fetched, or
 // a session predating the `guilds` scope); an array (possibly empty) = fetched.
@@ -158,9 +167,27 @@ const [needsGuildReconnect, setNeedsGuildReconnect] = cell(false);
 const [guildsFetchedAt, setGuildsFetchedAt, guildsFetchedAtNow] = cell<number | null>(null);
 const [guildsRefreshing, setGuildsRefreshing] = cell(false);
 
+/**
+ * The access token. What reads it where Solid tracks follows it, as any signal; its answer is the token
+ * as it is now, not as the page last showed it. Solid holds a write back while a request on screen
+ * that reads it is asking again (docs/solid.md, "held"): through a sign-out the signal alone would go on
+ * answering with the token that was just dropped, to every handler that sends it, until that request
+ * came back.
+ */
+const accessToken = (): string | null => {
+  tokenSignal();
+  return accessTokenNow();
+};
+
 export { authState, currentUser, accessToken, authError, userGuilds, needsGuildReconnect, guildsFetchedAt, guildsRefreshing };
 
 export const isAuthenticated = () => authState() === 'authenticated';
+/**
+ * Signed in or not, as it is now: for a function that asks from where Solid tracks nothing (a call
+ * from a handler or an effect's second half), and straight after a sign-in, where the signal is a
+ * flush behind. A view reads isAuthenticated().
+ */
+export const isAuthenticatedNow = () => authStateNow() === 'authenticated';
 
 // ──────────────────────────────────────────────────────────────────────────
 // Server (guild) membership
@@ -421,10 +448,15 @@ export async function login(returnTo?: string): Promise<void> {
  * Finish the OAuth dance after Discord redirects back to /auth/callback. The
  * caller (AuthCallback.tsx) is responsible for cleaning the `?code=&state=`
  * from the URL bar afterwards via history.replaceState.
+ *
+ * It answers with how it ended. The caller goes by that, not by authState(): the signal shows the
+ * sign-in a flush later, and later still while something on screen holds it.
  */
-export async function handleCallback(code: string, state: string): Promise<void> {
+export async function handleCallback(code: string, state: string): Promise<CallbackOutcome> {
   setAuthState('authenticating');
   setAuthError(null);
+  // What the catch answers with: set where a throw means something more exact.
+  let outcome: Exclude<CallbackOutcome, 'signed-in'> = 'failed';
   try {
     const expectedState = sessionStorage.getItem(PKCE_STATE_KEY);
     const verifier = sessionStorage.getItem(PKCE_VERIFIER_KEY);
@@ -435,6 +467,7 @@ export async function handleCallback(code: string, state: string): Promise<void>
       throw new Error('Login session expired. Please try logging in again.');
     }
     if (state !== expectedState) {
+      outcome = 'state-mismatch';
       throw new Error('Login state mismatch — possible CSRF. Please try again.');
     }
     if (isUsingMockBackend) throw new Error(MOCK_NO_DISCORD);
@@ -458,6 +491,7 @@ export async function handleCallback(code: string, state: string): Promise<void>
     });
 
     if (!tokenRes.ok) {
+      if (saidNo(tokenRes)) outcome = 'denied';
       const text = await tokenRes.text().catch(() => '');
       throw new Error(`Discord token exchange failed (${tokenRes.status})${text ? `: ${text}` : ''}`);
     }
@@ -481,6 +515,7 @@ export async function handleCallback(code: string, state: string): Promise<void>
       credentials: 'omit',
     });
     if (!userRes.ok) {
+      if (saidNo(userRes)) outcome = 'denied';
       throw new Error(`Failed to fetch Discord user (${userRes.status})`);
     }
     const userData = (await userRes.json()) as {
@@ -520,11 +555,16 @@ export async function handleCallback(code: string, state: string): Promise<void>
     setNeedsGuildReconnect(!guildRes.ok && guildRes.scopeMissing);
     setAuthState('authenticated');
     scheduleProactiveRefresh();
+    return 'signed-in';
   } catch (err) {
     setAuthState('error');
     setAuthError(err instanceof Error ? err.message : String(err));
+    return outcome;
   }
 }
+
+/** Discord answered, and the answer is a refusal (a 4xx), not a failure of its own (a 5xx). */
+const saidNo = (res: Response) => res.status >= 400 && res.status < 500;
 
 export function logout(): void {
   clearRefreshTimer();

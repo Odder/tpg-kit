@@ -14,9 +14,9 @@
 // @tpg-kit/client), the sign-in is ./auth's, the index is @tpg-kit/tracker's alias-index, and the
 // warm-up from the cache is startAliases(), which the site install runs.
 
-import { createSignal, flush, untrack } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { siteApi } from '../api/site-api';
-import { ensureFreshToken, isAuthenticated, currentUser } from '../auth/community-auth';
+import { ensureFreshToken, isAuthenticatedNow, currentUser } from '../auth/community-auth';
 import { buildAliasIndex, resolveHandle as resolveInIndex, aliasesForHandle, type AliasIndex, type RedactedAlias } from '@tpg-kit/tracker';
 
 // The Worker's alias map, on the site's client (asked at each call: the client is the install's).
@@ -72,9 +72,10 @@ export const aliasMapReady = ready;
  * Safe to call repeatedly — concurrent calls share one request.
  */
 export async function ensureAliasMap(): Promise<void> {
-  // Asked once, as it is now, and never followed (untrack): this is a call, made from handlers and
-  // from effects alike, not something that renders.
-  if (!untrack(isAuthenticated)) return;
+  // Asked plainly, as it is now: this is a call, made from handlers and from effects' second halves
+  // alike (where nothing tracks a signal) and straight after a sign-in (where the signal is a flush
+  // behind), not something that renders.
+  if (!isAuthenticatedNow()) return;
   if (inFlight) return inFlight;
   if (loaded && Date.now() - loadedAt < STALE_MS) return; // fresh enough
 

@@ -153,7 +153,15 @@ and texts:
 - the sign-in: PKCE S256 (a 32-byte verifier, a 16-byte state), the `identify guilds` scope, the
   `redirect_uri` `<origin>/auth/callback`, `location.assign` to Discord's authorize page;
   `handleCallback(code, state)` exchanges the code, reads `/users/@me` and, non-fatally, the guilds.
-  a page at exactly `/auth/callback` calls it;
+  A page at exactly `/auth/callback` calls it. It answers with how it ended (`CallbackOutcome`:
+  `signed-in`; `denied`, a 4xx from Discord for the code or the profile; `state-mismatch`;
+  `failed`, anything else), and the page goes on by that answer, not by `authState()`, which shows a
+  sign-in a flush later and later still while something on screen holds it;
+- `accessToken()` is followed like a signal and answers with the token as it is now. Solid holds a
+  write back while a request on screen that reads it asks again ("held", below), and a held sign-out
+  must not go on handing the dropped token to whoever sends it. `isAuthenticatedNow()` (the file's,
+  not the entry's) is the plain "signed in or not" for the shell's own calls, as `computeBackendNow`
+  is the settings';
 - the renewal: due 10 minutes before expiry; one at a time across tabs under the Web Lock
   `tpg-auth-refresh` (bare without `navigator.locks`); the session re-read under the lock (a renewal
   made elsewhere is adopted) and again before writing (a session signed out meanwhile never comes
@@ -244,8 +252,10 @@ stores nothing reads back what it wrote:
 - what a store's own functions ask about themselves is kept plainly beside the signal (`@tpg-kit/solid`'s `cell`:
   the signal for what renders it, the same value for the store): the session's state and servers
   (`ensureGuilds`, the refresh), the tracker's sheet, rows and games (`loadFacets`, `startImport`), and
-  whether a load or an import is running. Those functions are called from effects and straight after
-  a write, where a signal is a flush behind and Solid warns about reading it;
+  whether a load or an import is running, and `ensureAliasMap`'s two questions (is anyone signed in:
+  the sign-in's `isAuthenticatedNow()`; is a map loaded). Those functions are called from effects and
+  straight after a write, where a signal is a flush behind and Solid warns about reading it, and a
+  signal is further behind still while something on screen holds the write;
 - `startImport` selects from the rows and the games it has just loaded, not from the signals it has
   just set.
 
@@ -504,6 +514,20 @@ ShellApp's layout and what's on it, built from the installed site (D47).
   buttons open `frame/settings-modal.ts`'s `SettingsModal`.
 - **`UserChip`**: each tool's `userMenu.status` under the user's name and its `links` above "Sign out",
   in the site's tool order. The CDN avatar template stays (D47).
+- **The session, as the frame shows it** (`session.ts`): the chip, its menu, the drawer's sign-in row
+  and the nav's entries that need a sign-in read who is signed in through `latest()`, Solid's read of
+  a value that is on its way. Solid holds a write back while a request on screen that reads it asks
+  again ([docs/solid.md](../../docs/solid.md#async-is-a-computation-and-loading-is-a-boundary)), so a
+  page whose request follows the session, under a `<Loading>` without `on`, would hold a sign-out:
+  read plainly, the chip would go on showing who was signed in, its menu open, until that request
+  came back. The frame isn't part of that page, so it shows the session as it is; "Sign out" closes
+  the menu and the drawer from `onFlush`, an update of their own; and `accessToken()` answers with
+  no token at once (above). No page holds the session today. What a page that did would still owe is
+  its own content: the signed-in list stays until its request answers unless the page gives its
+  `<Loading>` an `on` that reads the session, or asks through `createDeferred`; and a request
+  takes its token from `ensureFreshToken()` (or `accessToken()`), never from a value it kept. A
+  route behind the sign-in gate can't hold a sign-out at all: the write that signs out takes the
+  page from under `RequireAuth`, so it never asks again.
 - **`RequireAuth` and `AuthGate`**, exported.
 - **`MockLoginForm`**, exported (D47): a picker of the mock's cast (`CAST`, from the mock as it
   loads: `siteMockBackend()`, never a static import) plus "a new account" (a username and an optional
@@ -781,6 +805,14 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
     time it's pressed, and only then: closed, the modal stays closed when the nav is made again after
     a standalone page (the ask was an event, taken once), the new nav's Settings button opens a modal
     on General, and the notice asks again.
+  - **A session a page holds:** `frame/held-session.test.ts`, in ShellApp the same way, with a page
+    whose list is asked for with the token under a `<Loading>` without `on`. A sign-out from the
+    user menu: at once, with the page's request still out, the chip is signed out, the menu closed,
+    the members' entries gone from the nav, `accessToken()` null and the storage cleared, while the
+    page's own list and a plain `isAuthenticated()` wait for the answer. From the phone's drawer: the
+    drawer closes and its row offers the sign-in. From another tab, the menu open: it closes (D53).
+    On a route behind the gate nothing is held. And a sign-in that something on screen holds: the
+    sign-in's return still goes on to the page it started from, and the chip shows who signed in.
   - **A slot that fails:** `frame/slots.test.ts`, in ShellApp the same way: a sub-nav control and a
     Share fallback whose code fails to load, that throw as they render, in a later update and in an
     effect's second half, and a status line that throws the last three ways. Each shows nothing, is

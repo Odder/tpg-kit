@@ -11,25 +11,17 @@
 // browser leaves for Discord. An open menu closes when the session ends (D53). A tool's status line
 // sits under a boundary of its own (./ToolSlot.tsx): one that throws shows nothing, and the rest of the
 // menu and the nav go on working.
+//
+// What it shows of the session it reads through ./session.ts: the session as it is, whatever a page's
+// request holds back. "Sign out" closes the menu from onFlush for the same reason: written beside the
+// sign-out, the menu would stay open for as long as a page held the sign-out.
 
-import { createEffect, createSignal, For, Show } from 'solid-js';
+import { createEffect, createSignal, For, onFlush, Show } from 'solid-js';
 import { siteApi } from '../api/site-api';
-import {
-  authError,
-  authState,
-  currentUser,
-  ensureGuilds,
-  guildsRefreshing,
-  hasGuildData,
-  isAuthenticated,
-  login,
-  logout,
-  myTpgServers,
-  needsGuildReconnect,
-  refreshGuilds,
-} from '../auth/community-auth';
+import { ensureGuilds, login, logout, refreshGuilds } from '../auth/community-auth';
 import { installedRegistry } from '../site';
 import { MockLoginForm } from './MockLoginForm';
+import { authError, authState, currentUser, guildsRefreshing, hasGuildData, isAuthenticated, myTpgServers, needsGuildReconnect } from './session';
 import { ToolSlot } from './ToolSlot';
 
 export function UserChip() {
@@ -178,7 +170,9 @@ export function UserChip() {
               <button
                 class="w-full text-left px-2 py-1.5 rounded-md text-sm text-text-secondary hover:text-text-primary hover:bg-white/5 transition-colors"
                 onClick={() => {
-                  setOpen(false);
+                  // After the flush, so it's an update of its own: a page that holds the sign-out
+                  // doesn't hold the menu open with it.
+                  onFlush(() => setOpen(false));
                   logout();
                 }}
               >

@@ -15,6 +15,8 @@
 //   `shortName`). The mock check is the site's client (`siteApi().kind`); useIsMobile and the page's
 //   share are @tpg-kit/solid's.
 // - On the mock backend the drawer's "Sign in" opens the mock login there.
+// - Who is signed in (the drawer's row, the entries that need a sign-in) is read through
+//   ./session.ts: the session as it is, whatever a page's request holds back.
 // - The colour classes come from navColorClasses (./../tailwind.ts), which the site's Tailwind
 //   config safelists.
 // - The Settings button opens the Settings modal, and so does the frame's ask for one of its tabs
@@ -30,14 +32,15 @@
 import { useLocation } from '@solidjs/router';
 import { pageShareHandler, useIsMobile } from '@tpg-kit/solid';
 import { dynamic, Portal } from '@solidjs/web';
-import { type Component, createEffect, createMemo, createSignal, For, lazy, Show } from 'solid-js';
+import { type Component, createEffect, createMemo, createSignal, For, lazy, onFlush, Show } from 'solid-js';
 import { siteApi } from '../api/site-api';
-import { currentUser, isAuthenticated, login, logout } from '../auth/community-auth';
+import { login, logout } from '../auth/community-auth';
 import { flagEnabled } from '../flags/state';
 import type { NavEntry, SiteNavSection } from '../registry';
 import { installedRegistry, installedSite } from '../site';
 import { navColorClasses } from '../tailwind';
 import { MockLoginForm } from './MockLoginForm';
+import { currentUser, isAuthenticated } from './session';
 import { SettingsModal, type SettingsRequest, type SettingsTab } from './settings-modal';
 import { ToolSlot } from './ToolSlot';
 import { UserChip } from './UserChip';
@@ -465,7 +468,9 @@ export function Nav(props: NavProps) {
                 <button
                   class="text-xs text-text-muted hover:text-text-primary flex-shrink-0"
                   onClick={() => {
-                    setMobileMenuOpen(false);
+                    // After the flush, so it's an update of its own: a page that holds the sign-out
+                    // doesn't hold the drawer open with it.
+                    onFlush(() => setMobileMenuOpen(false));
                     logout();
                   }}
                 >

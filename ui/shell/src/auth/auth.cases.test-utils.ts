@@ -54,7 +54,7 @@ export interface AuthApi {
   ensureGuilds(): Promise<unknown>;
   mockLogin(user: { discord_id: string; username: string; global_name: string | null; avatar: string | null }): void;
   login(returnTo?: string): Promise<void>;
-  handleCallback(code: string, state: string): Promise<void>;
+  handleCallback(code: string, state: string): Promise<string>;
   logout(): void;
   ensureFreshToken(): Promise<string | null>;
   refreshAccessToken(rejectedToken?: string): Promise<boolean>;

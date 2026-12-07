@@ -42,11 +42,17 @@ export function siteWith(pages: Record<string, () => unknown>, rest: Partial<Sit
 /** Is the page named `name` on screen? */
 export const shown = (name: string) => () => document.querySelector(`[data-page="${name}"]`) !== null;
 
-/** Render ShellApp (as the current module graph has it) at `path`; resolves once `ready` holds. */
-export async function renderShell(site: SiteConfig, path: string, ready: () => boolean) {
+/**
+ * Render ShellApp (as the current module graph has it) at `path`; resolves once `ready` holds.
+ * `answer` is the page's fetch, for a test that plays the other side (Discord's); without it every
+ * request answers 503.
+ */
+export async function renderShell(site: SiteConfig, path: string, ready: () => boolean, answer?: (url: string, init?: RequestInit) => Promise<Response>) {
   vi.stubGlobal(
     'fetch',
-    vi.fn(() => Promise.resolve(new Response('', { status: 503 }))),
+    vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      answer ? answer(String(input instanceof Request ? input.url : input), init) : Promise.resolve(new Response('', { status: 503 })),
+    ),
   );
   window.history.replaceState({}, '', path);
   const solid = await import('solid-js');

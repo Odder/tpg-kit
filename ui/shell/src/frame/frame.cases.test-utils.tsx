@@ -54,7 +54,7 @@ export interface Kit {
   usePageShare(fn: () => void): void;
   auth: {
     authState(): string;
-    handleCallback(code: string, state: string): Promise<void>;
+    handleCallback(code: string, state: string): Promise<unknown>;
     logout(): void;
   };
   backup: { setStatus(status: BackupStatus): void; setAt(ms: number | null): void };
@@ -561,7 +561,11 @@ export function cases(k: Kit): FrameCase[] {
     group: 'worker',
     id: 'RequireAuth: the sign-in failed',
     view: gate(() => <k.RequireAuth variant="inline">{secret()}</k.RequireAuth>),
-    steps: [step('a return with no sign-in started', () => k.auth.handleCallback('code-1', 'state-1'))],
+    steps: [
+      step('a return with no sign-in started', async () => {
+        await k.auth.handleCallback('code-1', 'state-1');
+      }),
+    ],
   });
   for (const variant of ['page', 'inline'] as const)
     for (const reconnect of [false, true])
