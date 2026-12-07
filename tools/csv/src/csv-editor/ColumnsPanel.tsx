@@ -85,57 +85,63 @@ export function ColumnsPanel(props: { ed: DatasetEditor }) {
             </Show>
 
             <div class="divide-y divide-white/5">
-              <For each={i().cols}>
-                {(col) => (
-                  <div class="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-x-2 gap-y-0.5 py-2 items-center">
-                    <Show
-                      when={renamingCol() !== col.c}
-                      fallback={
-                        <input
-                          ref={(el) =>
-                            queueMicrotask(() => {
-                              el.focus();
-                              el.select();
-                            })
-                          }
-                          class="bg-bg-tertiary border border-accent-green/60 rounded px-1.5 py-0.5 text-sm text-text-primary focus:outline-none min-w-0"
-                          value={col.header}
-                          aria-label="Column name"
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') e.currentTarget.blur();
-                            if (e.key === 'Escape') setRenamingCol(null);
-                          }}
-                          onBlur={(e) => {
-                            if (renamingCol() === col.c) ed.renameColumn(col.c, e.currentTarget.value);
-                            setRenamingCol(null);
-                          }}
-                        />
-                      }
-                    >
-                      <button
-                        type="button"
-                        class="text-sm text-text-primary truncate text-left hover:underline decoration-white/30"
-                        title="Rename column"
-                        onClick={() => setRenamingCol(col.c)}
+              {/* A column is its place in the file, and every change to the dataset makes these anew: a row stays, its select and its rename box with it. */}
+              <For each={i().cols} keyed={false}>
+                {(col) => {
+                  // The rename box takes the column's name, not the row's object: the object is new at
+                  // every change to the dataset, and writing the same name again would wipe what's typed.
+                  const header = createMemo(() => col().header);
+                  return (
+                    <div class="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-x-2 gap-y-0.5 py-2 items-center">
+                      <Show
+                        when={renamingCol() !== col().c}
+                        fallback={
+                          <input
+                            ref={(el) =>
+                              queueMicrotask(() => {
+                                el.focus();
+                                el.select();
+                              })
+                            }
+                            class="bg-bg-tertiary border border-accent-green/60 rounded px-1.5 py-0.5 text-sm text-text-primary focus:outline-none min-w-0"
+                            value={header()}
+                            aria-label="Column name"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') e.currentTarget.blur();
+                              if (e.key === 'Escape') setRenamingCol(null);
+                            }}
+                            onBlur={(e) => {
+                              if (renamingCol() === col().c) ed.renameColumn(col().c, e.currentTarget.value);
+                              setRenamingCol(null);
+                            }}
+                          />
+                        }
                       >
-                        {col.header}
-                      </button>
-                    </Show>
-                    <select
-                      class={`row-span-2 bg-bg-tertiary border rounded-md px-1.5 py-1.5 md:py-1 text-xs text-text-primary focus:outline-none focus:border-accent-green/60 ${
-                        col.role === 'keep' ? 'border-white/10' : 'border-accent-green/40'
-                      }`}
-                      value={col.role}
-                      aria-label={`What ${col.header} holds`}
-                      onChange={(e) => assign(col.c, e.currentTarget.value as Role)}
-                    >
-                      <For each={Object.keys(ROLE_LABEL) as Role[]}>{(r) => <option value={r}>{ROLE_LABEL[r]}</option>}</For>
-                    </select>
-                    <span class="text-[11px] font-mono text-text-muted truncate" title={col.sample}>
-                      {col.sample || 'empty'}
-                    </span>
-                  </div>
-                )}
+                        <button
+                          type="button"
+                          class="text-sm text-text-primary truncate text-left hover:underline decoration-white/30"
+                          title="Rename column"
+                          onClick={() => setRenamingCol(col().c)}
+                        >
+                          {col().header}
+                        </button>
+                      </Show>
+                      <select
+                        class={`row-span-2 bg-bg-tertiary border rounded-md px-1.5 py-1.5 md:py-1 text-xs text-text-primary focus:outline-none focus:border-accent-green/60 ${
+                          col().role === 'keep' ? 'border-white/10' : 'border-accent-green/40'
+                        }`}
+                        value={col().role}
+                        aria-label={`What ${col().header} holds`}
+                        onChange={(e) => assign(col().c, e.currentTarget.value as Role)}
+                      >
+                        <For each={Object.keys(ROLE_LABEL) as Role[]}>{(r) => <option value={r}>{ROLE_LABEL[r]}</option>}</For>
+                      </select>
+                      <span class="text-[11px] font-mono text-text-muted truncate" title={col().sample}>
+                        {col().sample || 'empty'}
+                      </span>
+                    </div>
+                  );
+                }}
               </For>
             </div>
 

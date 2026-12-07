@@ -147,22 +147,23 @@ export function PointsBrowser(props: { ed: DatasetEditor; rowHeight: number; lis
           </Show>
         </label>
         <div class="flex flex-wrap gap-1.5">
-          <For each={chips()}>
+          {/* The chips are made anew whenever a count changes: a chip is kept by its id, so its button stays (and the focus on it). */}
+          <For each={chips()} keyed={(c) => c.id}>
             {(c) => (
               <button
                 type="button"
                 class={`text-[11px] px-2 py-1 md:py-0.5 rounded-full border transition-colors ${
-                  activeFilter() === c.id
-                    ? c.warn
+                  activeFilter() === c().id
+                    ? c().warn
                       ? 'bg-accent-orange/15 border-accent-orange/40 text-accent-orange'
                       : 'bg-accent-green/15 border-accent-green/40 text-accent-green'
-                    : c.warn
+                    : c().warn
                       ? 'border-accent-orange/30 text-accent-orange/90 hover:bg-accent-orange/10'
                       : 'border-white/10 text-text-secondary hover:bg-white/5'
                 }`}
-                onClick={() => ed.setFilter(activeFilter() === c.id && c.id !== 'all' ? 'all' : c.id)}
+                onClick={() => ed.setFilter(activeFilter() === c().id && c().id !== 'all' ? 'all' : c().id)}
               >
-                {c.label} <span class="font-mono text-[10px] opacity-80">{c.n.toLocaleString()}</span>
+                {c().label} <span class="font-mono text-[10px] opacity-80">{c().n.toLocaleString()}</span>
               </button>
             )}
           </For>

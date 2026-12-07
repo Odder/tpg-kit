@@ -79,6 +79,12 @@ files" rule (`csv`) covers every key but the live link, which falls under "Sign-
 - `editor.fields.test.tsx`: what a golden can't hold. Which field has the focus when the page asks (a
   new point's name, E, P, through a panel that only mounts with the request), and that a box being
   typed in keeps its text when something beside it changes.
+- `attribution.test.tsx`: the editor with Solid's attribution engine on (the file switches it on
+  itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), on the two
+  cases that drew a diagnostic, and none may draw one. It looks at the rows themselves too: the Columns
+  panel keeps its rows, and the focus on the select just changed, when a column is given a part (a
+  column is its place in the file); the points browser's filter chips stay the buttons they were when
+  the counts change (a chip is kept by its filter).
 
 The data is synthetic (D24, D60): made-up spots ("Spot A" …), players `player-a` and `player-b`, made-up
 countries, the mock's made-up sheet. Date is frozen at 2026-11-20 12:00 UTC, Math.random is seeded per
