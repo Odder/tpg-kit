@@ -63,3 +63,12 @@ class ResizeObserverStub {
 (globalThis as { ResizeObserver?: unknown }).ResizeObserver = ResizeObserverStub;
 
 setViewport('desktop');
+
+// Solid's attribution engine, when asked for (TPG_SOLID_ATTRIBUTION=1): on as the dev server's plugin has it
+// in a browser, with no log of every re-run and no cost checks. It reports what only a running graph
+// shows (a list whose rows are rebuilt for the same records, an effect that writes what it reads, state
+// relayed through an effect a flush late, requests that wait on each other), as diagnostics on
+// console.warn. Run a package's tests with it and `--silent=false` to see them (README.md).
+if (process.env.TPG_SOLID_ATTRIBUTION === '1') {
+  (await import('solid-js/attribution')).attribution.enable({ log: false, checks: false });
+}

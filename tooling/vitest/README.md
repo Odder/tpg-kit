@@ -50,6 +50,25 @@ file the preset sets up, so `play`, the tests' `setViewport` and the components'
 one viewport. A copy of `jsdom.test-utils.ts` under another name would be a second instance, with
 a viewport of its own.
 
+## Solid's diagnostics in a test run
+
+vitest hides the console output of tests that pass, and Solid's diagnostics are console warnings, so a run that looks
+for them takes `--silent=false`. Two kinds exist:
+
+- what Solid's dev build says by itself (a reactive read where nothing tracks it, a write from a scope, an uncaught
+  error that halts the page): always on here, since the tests run on the dev build;
+- what its attribution engine says (a list whose rows are rebuilt for the same records, an effect that writes what it
+  reads, state relayed through an effect a flush late, requests that wait on each other). The dev server switches
+  that engine on in a browser and vitest doesn't, so the shared setup (`jsdom.test-utils.ts`) does when asked:
+
+```sh
+TPG_SOLID_ATTRIBUTION=1 pnpm exec vitest run tools/games --silent=false > run.txt 2>&1
+grep -E "[[A-Z][A-Z_]{7,}]" run.txt     # each diagnostic names its component path and its file:line
+```
+
+A test file that makes a fresh module registry (`vi.resetModules`) switches it on itself, per registry, as
+`tools/host/src/diagnostics.test.tsx` does. [docs/solid.md](../../docs/solid.md) says how each is fixed.
+
 ## Re-recording the JSON goldens
 
 The JSON goldens (`__fixtures__/*-goldens.json` and kin, read by the equivalence tests) are regression
