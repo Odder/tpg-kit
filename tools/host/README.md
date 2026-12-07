@@ -41,6 +41,14 @@ slot (below).
   countries), and the other host pages are placeholders (`frame.placeholders.test-utils.tsx`), so the
   frame's cases stay about the frame. The test also pins what the goldens show: the gate, the flag both
   ways (and a format already played kept), the library's steps, the menu's switch and the pages' titles.
+  One case of its own, off the recording: the wizard opened again after a run that was left starts clean
+  (that run's start time and cut aren't in the next one).
+- `loading.test.tsx`: what the pages show while a request is on its way, when one fails, and after an
+  action that asks a list again. The goldens can't say (over the mock a request answers in the page's
+  first turn), so here the mock's network holds a route until the case lets it go, on the frame cases'
+  platform and mount: the cloud backup card ("Loading backups…", after "Back up now" and after a delete
+  with the list still out, a list that never answers, the list that couldn't be loaded and "Try again"),
+  the onboarding's backups, Setup's TPG bot card and the Generators page's countries.
 - `frame.storage.test.ts`: the frame's and these pages' keys (`tpg_sidebar_host`, the cards'
   `tpg_collapse_host_*`), each under the same Storage tab rule on the recorded list and the site's.
 - `stores/scoring-options.test.ts` also checks the frame's leaderboard passes `HOST_SCORING`.
@@ -88,6 +96,9 @@ template editor). What the round bar's board links read from the site is the sit
   takes it off), and the round action shown only on a local address (the same page played with
   `isLocalhost()` false shows no Rig button). The Rig there is `round.rig.test-utils.tsx`: a stand-in round
   action (the recorded Rig button) opening a placeholder modal, so `round-goldens.json` stays as recorded.
+  Three cases of its own, off the recording: a generator's preview gone from the map once the host leaves
+  Generators, a simulation that plays itself, and a draw that failed at its time (no relay asked and no
+  contract built again as the page's clock goes on).
 - `round.storage.test.ts`: these files' keys (the cards' `tpg_collapse_host_*`), each under the same
   Storage tab rule on the recorded list and the site's.
 
@@ -153,7 +164,9 @@ reach its fake bot and backup store.
 
 - The unit tests: `lib/*.test.ts`, `lib/bot/adapter.test.ts`, and `stores/host-sync.solid.test.ts`
   ([`host-sync.md`](../../docs/design/host-sync.md)'s scenarios against the real store, in several tabs,
-  every field). `*.solid.test.ts` run in the host's `solid` project (`vitest.config.solid.ts`, listed in the
+  every field; and actions that follow an edit with no flush between: the Nicknames / Handles switch's
+  rematch, the round in play asked for straight after an edit, a tab left with no context that opens the
+  next one to arrive). `*.solid.test.ts` run in the host's `solid` project (`vitest.config.solid.ts`, listed in the
   root config): node, Solid's browser production build. The rest run in the package's project (jsdom).
 - `stores/store.golden.test.ts`: the store against its recording (`store.cases.test-utils.ts`: create,
   import and duplicate a context, edits by id in two tabs, lock and start the next round, delete and
@@ -225,7 +238,9 @@ and Setup's `BotGameCard.tsx`.
   roster card and the live board's button are the frame cases' placeholders. The test also pins what the
   goldens show: the paste's notes, Review's records, both Street View modes, nothing off-site, the flag both
   ways, and with a game linked the server Context & rules shows from the bot (`ContextInfoCard`'s
-  `serverLabel`).
+  `serverLabel`). Two cases of its own, off the recording: a coordinate corrected with Enter in a field
+  that has the focus, which it then loses in the same turn (one correction, not two), and Review asked
+  for while it's open (it stays on the submission it shows).
 - `submissions.storage.test.ts`: `tpg_host_review_sv` and the cards' `tpg_collapse_host_*`, each under
   the same Storage tab rule on the recorded list and the site's.
 - The mock's bot takes Review's decisions (`packages/client`): `submission.verify`, `.reject`, `.ignore`,
@@ -307,7 +322,11 @@ the host's `userMenu.status` slot.
   asked, said and downloaded, the mock bot's actions and keys, and each board the mock's Worker stores (its
   meta, its snapshot as JSON with the seed pool by its hash, its live setup). The clock, the locale and a
   board salt's random bytes are pinned. Two checks beyond the recording: the engine each new board names
-  (D48), and the links on a site without the boards and the Games page.
+  (D48), and the links on a site without the boards and the Games page. And three cases of its own, off
+  the recording: the Publish dialog's form kept as the host entered it while the competition's name and
+  the board's pointer change under it, a publish that finishes while the dialog is closed (its panel is
+  there on opening, and gone after Done), and the Games row's button back at once after a listing change,
+  with the board's state still on its way.
 - `stores/bot.golden.test.ts`: its second case publishes a board on the bot: the live round on, the board
   updated as rounds start and finish, the key renewed by the sync, revoked on the bot (a fresh tab switches
   the live round off), on again, and stopped as the host lets go of the game.
