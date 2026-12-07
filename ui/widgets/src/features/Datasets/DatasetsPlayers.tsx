@@ -182,24 +182,32 @@ export function DatasetsPlayers(props: DatasetsPlayersProps) {
   // flush they change: the last matches stay listed while the next are worked out, none are once there
   // are no names, and the matching is on until the names asked about are the ones answered. The
   // question is the text with its lines, a new one for every change of the text.
+  //
+  // An answer lands only while its question is still the one asked: the next question (or the card
+  // going away) overtakes it, and what it found is dropped. So the newest names' matches are the ones
+  // listed, and the matching goes off when they arrive, whatever order the requests answer in.
   const nameQuery = createMemo(() => ({ text: raw(), lines: nameLines() }));
   const [nameMatches, setNameMatches] = createSignal<MatchedPlayerRow[]>((last = []) => (nameLines().length === 0 && last.length > 0 ? [] : last));
   const [namesMatched, setNamesMatched] = createSignal<unknown>(null);
   const matching = () => nameLines().length > 0 && namesMatched() !== nameQuery();
-  let matchTimer: ReturnType<typeof setTimeout> | undefined;
   createEffect(nameQuery, (query) => {
     if (query.lines.length === 0) return;
-    matchTimer = setTimeout(async () => {
+    let overtaken = false;
+    const timer = setTimeout(async () => {
+      let matches: MatchedPlayerRow[] = [];
       try {
-        setNameMatches(await matchPlayersToUsers(parseExcelPlayers(query.text), userSource));
+        matches = await matchPlayersToUsers(parseExcelPlayers(query.text), userSource);
       } catch (e) {
         console.warn('[DatasetsPlayers] name matching failed:', e);
-        setNameMatches([]);
-      } finally {
-        setNamesMatched(query);
       }
+      if (overtaken) return;
+      setNameMatches(matches);
+      setNamesMatched(query);
     }, 300);
-    return () => clearTimeout(matchTimer);
+    return () => {
+      overtaken = true;
+      clearTimeout(timer);
+    };
   });
 
   // Single-line query → live search across ALL dataset sources, at parity

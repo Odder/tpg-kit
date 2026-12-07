@@ -429,7 +429,10 @@ pins which components need a provider, that each one reads and changes only the 
 read `services.sources`, the label, and the entry's exports. `datasets.order.test.tsx` plays what a
 case can't, one mount and every answer in the turn it was asked: the modal opened twice (its import
 card folded by the teams there are at each opening, both ways round, never folding itself while open,
-also when its own import lands, and a clicked header remembered over both). `datasets.types.test.ts` pins the
+also when its own import lands, and a clicked header remembered over both), and a match overtaken in
+each roster card (a first paste whose player list answers after a second paste's: the second paste's
+matches stay listed, the "Loading…" or "Matching names…" hint is gone, and adding takes the second
+paste's). `datasets.types.test.ts` pins the
 rosters to the stores' exports (their `createStore` tuples and function signatures, and a whole store
 module assignable to them), the roster types and the props plus the tool's state (a type-level test).
 
