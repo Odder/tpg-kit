@@ -193,6 +193,8 @@ not used for host data.
 An error thrown while rendering or in an effect, with no `<Errored>` above it, halts every update on the page for good
 (`REACTIVITY_HALTED`), where Solid 1 logged it and carried on. So what may fail at run time (storage, a parse, a
 request) is caught where it happens or sits under an `<Errored>`, and a page never relies on a throw being harmless.
+A second Solid root on the page (`render()` into a box) doesn't contain an error either: a throw in it stops the whole
+page all the same.
 
 ## The router
 
@@ -207,6 +209,10 @@ request) is caught where it happens or sits under an `<Errored>`, and a page nev
 - Tests mount with `createRouter({ routes, history: memoryHistory('/start') })`: one router per mount, a new one per
   test, never one inside another.
 - Route params arrive decoded.
+- **Two routers in one document** (a demo with a router of its own, in the gallery): each router listens for clicks on
+  the document, and the first one mounted takes them all. The demo's box handles the clicks on its own links itself
+  (`routed()` in `ui/shell/src/gallery.tsx`), and the demo is mounted in a Solid root of its own
+  (`tools/gallery`'s `GallerySolo.tsx`), so it has no router above it.
 - A test that mounts something to see it throw mounts it under an `<Errored>` and rethrows what that caught
   (`mounting()` in `ui/widgets/src/throws.test-utils.tsx`): an uncaught throw would stop Solid for the rest of the file.
 
