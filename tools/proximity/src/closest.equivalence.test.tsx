@@ -17,144 +17,29 @@
 //
 // The strategy client is the page's one (a module singleton), so the cases run here in the recording's
 // order, all of them, in one module graph.
-import { MapSettingsProvider } from '@tpg-kit/map';
-import { createMockMapSettings } from '@tpg-kit/map/mock';
-import { installSite } from '@tpg-kit/shell';
-import { type Services, ServicesProvider } from '@tpg-kit/widgets';
-import { createMockServices } from '@tpg-kit/widgets/mock';
-import type { JSX } from '@solidjs/web';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { COLOR_TOKENS, channels, DEFAULT_THEME, THEMES } from '../../../packages/tokens/src/index';
+import { describe, expect, it, vi } from 'vitest';
 import { firstDifference, fromGoldens, type Goldens, type Run, expectSource, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
 import { RECORDED_VERSIONS_WITH_ROUTER, RECORDED_WITH_ROUTER } from '../../../tooling/vitest/goldens.test-utils';
 import goldenFile from './__fixtures__/closest-goldens.json';
-import { cases, type Kit, playCase } from './closest.cases.test-utils';
+import { cases, playCase } from './closest.cases.test-utils';
+import { CHANNELS, kit, onTheTestSite } from './closest.kit.test-utils';
 import { seen } from './closest.probes.test-utils';
 import * as w from './closest.world.test-utils';
 import * as closest from './stores/closest';
-import * as kmlOverlay from './stores/kml-overlay';
 import * as polygonFilter from './stores/polygon-filter';
-import * as targets from './stores/targets';
-import tools from './tool';
 
-vi.mock('@tpg-kit/map', async (original) => {
-  const p = await import('./closest.probes.test-utils');
-  const { Map, MapDisplayOptions, LayerIcons, getKmlLayerOption, getPolygonFilterLayerOption } = p;
-  const {
-    MarkerLayer,
-    CircleLayer,
-    ArcLayer,
-    BatchedArcLayer,
-    BatchedCircleLayer,
-    BatchedMarkerLayer,
-    VoronoiLayer,
-    PlayerVoronoiLayer,
-    ContourLayer,
-    KmlOverlayLayer,
-  } = p;
-  return {
-    ...(await original<object>()),
-    Map,
-    MapDisplayOptions,
-    LayerIcons,
-    getKmlLayerOption,
-    getPolygonFilterLayerOption,
-    MarkerLayer,
-    CircleLayer,
-    ArcLayer,
-    BatchedArcLayer,
-    BatchedCircleLayer,
-    BatchedMarkerLayer,
-    VoronoiLayer,
-    PlayerVoronoiLayer,
-    ContourLayer,
-    KmlOverlayLayer,
-  };
-});
-vi.mock('@tpg-kit/widgets', async (original) => {
-  const { TargetCard, DataSourcePicker, PolygonFilter, DatasetsPlayers, TeamManagementModal } = await import('./closest.probes.test-utils');
-  return { ...(await original<object>()), TargetCard, DataSourcePicker, PolygonFilter, DatasetsPlayers, TeamManagementModal };
-});
-vi.mock('@tpg-kit/shell/settings', async () => {
-  const x = await import('./closest.world.test-utils');
-  const {
-    settings,
-    setSettings,
-    computeBackend,
-    landOnlyDerived,
-    mapTheme,
-    distanceFormat,
-    formatDistance,
-    convertDistance,
-    kmFromDisplay,
-    getDistanceUnitLabel,
-  } = x;
-  return {
-    settings,
-    setSettings,
-    computeBackend,
-    landOnlyDerived,
-    mapTheme,
-    distanceFormat,
-    formatDistance,
-    convertDistance,
-    kmFromDisplay,
-    getDistanceUnitLabel,
-  };
-});
-vi.mock('@tpg-kit/shell/sources', async () => {
-  const { fetchPlayers, findPlayerByName, fetchPlayerData } = await import('./closest.world.test-utils');
-  return { fetchPlayers, findPlayerByName, fetchPlayerData };
-});
-vi.mock('@tpg-kit/geocoder', async (original) => {
-  const x = await import('./closest.world.test-utils');
-  return { ...(await original<object>()), loadGeocoder: x.loadGeocoder, geocoderReady: x.geocoderReadyReadable };
-});
-vi.mock('@tpg-kit/import', async (original) => ({
-  ...(await original<object>()),
-  identifyLocationsBatch: (await import('./closest.world.test-utils')).identifyLocationsBatch,
-}));
-vi.mock('@tpg-kit/targets', async (original) => ({
-  ...(await original<object>()),
-  getLandSeedPool: (await import('./closest.world.test-utils')).getLandSeedPool,
-}));
-// The page's accelerators resolve without loading; geo-wasm's init (the strategy Worker's) is the real one.
-vi.mock('@tpg-kit/geo-wasm', async (original) => ({
-  ...(await original<object>()),
-  initWasm: () => Promise.resolve(false),
-  initPointProximity: () => Promise.resolve(false),
-  isPointProximityReady: () => false,
-}));
+// The stand-ins (closest.mocks.test-utils.ts says what each is).
+vi.mock('@tpg-kit/map', (o) => import('./closest.mocks.test-utils').then((m) => m.mocks['@tpg-kit/map'](o)));
+vi.mock('@tpg-kit/widgets', (o) => import('./closest.mocks.test-utils').then((m) => m.mocks['@tpg-kit/widgets'](o)));
+vi.mock('@tpg-kit/shell/settings', (o) => import('./closest.mocks.test-utils').then((m) => m.mocks['@tpg-kit/shell/settings'](o)));
+vi.mock('@tpg-kit/shell/sources', (o) => import('./closest.mocks.test-utils').then((m) => m.mocks['@tpg-kit/shell/sources'](o)));
+vi.mock('@tpg-kit/geocoder', (o) => import('./closest.mocks.test-utils').then((m) => m.mocks['@tpg-kit/geocoder'](o)));
+vi.mock('@tpg-kit/import', (o) => import('./closest.mocks.test-utils').then((m) => m.mocks['@tpg-kit/import'](o)));
+vi.mock('@tpg-kit/targets', (o) => import('./closest.mocks.test-utils').then((m) => m.mocks['@tpg-kit/targets'](o)));
+vi.mock('@tpg-kit/geo-wasm', (o) => import('./closest.mocks.test-utils').then((m) => m.mocks['@tpg-kit/geo-wasm'](o)));
 
 const goldens = goldenFile as unknown as Goldens;
-/** The dark theme's channels: the widgets' colours that became token references (D38) resolve to the recorded literals. */
-const CHANNELS = Object.fromEntries(COLOR_TOKENS.map((t) => [t, channels(THEMES[DEFAULT_THEME][t])]));
 
-/** The test's Frame: the site's services with the world's settings, and the map's settings (the mock's). */
-function portFrame(): (props: { children: JSX.Element }) => JSX.Element {
-  const { services } = createMockServices();
-  const theirs: Services = {
-    ...services,
-    settings: {
-      ...services.settings,
-      mapTheme: w.mapTheme,
-      distanceFormat: w.distanceFormat,
-      formatDistance: w.formatDistance,
-      convertDistance: w.convertDistance,
-      kmFromDisplay: w.kmFromDisplay,
-      getDistanceUnitLabel: w.getDistanceUnitLabel,
-    },
-  };
-  const { settings } = createMockMapSettings();
-  return (props) => (
-    <ServicesProvider services={theirs}>
-      <MapSettingsProvider settings={settings}>{props.children}</MapSettingsProvider>
-    </ServicesProvider>
-  );
-}
-
-const { default: Closest } = await import('./Closest');
-const kit: Kit = { Closest, Frame: portFrame(), stores: { closest, targets, polygonFilter, kmlOverlay } };
 const all = cases(kit);
 const recorder = goldenRecorder(import.meta.url, './__fixtures__/closest-goldens.json', {
   ids: all.map((c) => c.id),
@@ -162,23 +47,7 @@ const recorder = goldenRecorder(import.meta.url, './__fixtures__/closest-goldens
   recordedWith: RECORDED_WITH_ROUTER,
 });
 
-beforeAll(() => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(() => Promise.resolve(new Response('', { status: 503 }))),
-  );
-  installSite({
-    name: "Cellery's TPG Tools",
-    description: 'For the classic Closest tests.',
-    home: '/analysis/proximity',
-    nav: [{ id: 'analysis', label: 'Analysis', color: 'accent-blue', icon: 'M0 0', defaultPath: '/analysis/proximity' }],
-    tools,
-    backend: { kind: 'worker', url: 'https://api.example.invalid', discordClientId: 'test-client-id' },
-  });
-});
-afterAll(() => {
-  vi.unstubAllGlobals();
-});
+onTheTestSite();
 
 const run = (id: string) => fromGoldens(goldens, id)!;
 const at = (r: Run, step: string) => r.frames.find((f) => f.step === step)!.dom;
