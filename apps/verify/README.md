@@ -7,7 +7,7 @@ published proof keeps verifying from a file saved before the draw.
 
 ```bash
 pnpm --filter verify build           # dist/verify.html, for no site (no Worker)
-pnpm --filter verify test            # the equivalence, build, outline and loader tests
+pnpm --filter verify test            # the equivalence, build, outline, loader, paste and clock tests
 pnpm --filter verify check:offline   # the browser check (below), outside ci:local
 ```
 
@@ -27,7 +27,12 @@ the site's files, after the service worker's precache list (which doesn't name i
 - `OfflineVerify.tsx`: its imports come from the packages (`@tpg-kit/fairdraw`, the
   widgets' ManualBeacon, AirgapBadge and EntropyProgress, `@tpg-kit/geo`'s great circle), the relays
   are asked with the global fetch (`@tpg-kit/fairdraw` takes it as an option), and a `?c=<code>` link
-  reads the draw through `stored-draws.ts`.
+  reads the draw through `stored-draws.ts`. Whatever comes from outside as a contract (the file's
+  placeholder, the link's `#contract=`, a stored draw, a paste) is worked out before the page takes
+  it (`@tpg-kit/fairdraw`'s `workOutContract`, after the first look at its two fields): what isn't
+  one leaves the paste box up with the page's line, "Invalid contract JSON: …" (a stored draw: "Couldn't
+  load the draw: …"). The sources are tried in that order, the placeholder first, and one that
+  isn't a contract leaves the next its turn.
 - `stored-draws.ts`: `@tpg-kit/client`'s Worker read (`GET /fairdraw/:code`), on the Worker the
   build names (`__VERIFY_WORKER__`). Cellery's build
   passes its backend's (the preview's or production's); a mock build, and this app's own, read none:
@@ -68,7 +73,15 @@ config says: `vite-plugin-singlefile` sets it, so the file's dataset URL is rela
 - `paste.test.tsx`: a paste with a contract's first fields that isn't one is refused in the paste box,
   with the reason, and the page goes on working (the paste is worked out before it's taken,
   `@tpg-kit/fairdraw`'s `workOutContract`: thrown while the page renders, the same error would stop
-  Solid for good). A stored draw that isn't a contract says it couldn't be loaded, the same way.
+  Solid for good). A stored draw that isn't a contract says it couldn't be loaded, the same way. And
+  the two that used to be taken as they came, ending in a blank page: a link whose contract is `{}`,
+  `5`, `null`, a contract's first fields, no base64 or no JSON, and a baked-in draw that is a
+  contract's first fields, `{}`, `5` or no JSON. Each falls to the paste box with the page's line,
+  and a real contract pasted next is the draw. A bad placeholder leaves the link and the code their
+  turn; a file nobody filled shows no line; a good placeholder wins over a bad link.
+- `live.test.tsx`: the file while it stays open, on vitest's clock. The countdown runs down second by
+  second and the file then verifies by itself, once. Going offline while it's open hands over to the
+  randomness by hand: nothing is asked when the draw comes, nor when the connection is back.
 - `attribution.test.tsx` plays the same cases with Solid's attribution engine on (it switches it on
   itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and no
   case may draw a Solid diagnostic. Two things it keeps: the automatic run's effect doesn't follow what

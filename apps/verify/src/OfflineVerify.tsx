@@ -46,31 +46,52 @@ const RED = '#ef4444';
 const BLUE = '#3b82f6';
 
 /**
- * A contract baked into the file itself — the verify page fills the
- * #fairdraw-contract placeholder at download time, so the saved file verifies
- * that exact draw with no network beyond drand.
+ * Something from outside as a contract: its first fields, then everything the page works out from a
+ * contract as it shows it (workOutContract), once, before the page takes it. Throws for what isn't
+ * one, in the caller's `try`, where the page says so in its own words. Thrown while the page renders
+ * instead, it would stop Solid for good, with nothing on screen.
  */
-function readEmbeddedContract(): FairDrawContract | null {
-  try {
-    const text = document.getElementById('fairdraw-contract')?.textContent;
-    const parsed = text ? (JSON.parse(text) as FairDrawContract | null) : null;
-    return parsed?.generation && parsed?.target?.drawTimeUtc ? parsed : null;
-  } catch {
-    return null;
-  }
+function asContract(value: unknown): FairDrawContract {
+  const c = value as FairDrawContract | null;
+  if (!c?.generation || !c?.target?.drawTimeUtc) throw new Error('Not a Fair Draw contract.');
+  workOutContract(c);
+  return c;
 }
 
-/** Read the embedded contract, else `?c=` / `#c=` / `#contract=<base64>` from the URL. */
-function readParams(): { code: string | null; contract: FairDrawContract | null } {
+/** The page's line for a text, a file or a link that holds no contract. */
+const invalidContract = (e: unknown) => `Invalid contract JSON: ${(e as Error).message}`;
+
+/**
+ * What's baked into the file itself, parsed — the verify page fills the
+ * #fairdraw-contract placeholder at download time, so the saved file verifies
+ * that exact draw with no network beyond drand. Null for a file nobody filled
+ * (the placeholder is `null`).
+ */
+function readEmbedded(): unknown {
+  const text = document.getElementById('fairdraw-contract')?.textContent;
+  return text ? JSON.parse(text) : null;
+}
+
+/**
+ * What the file opens with: the contract baked into it, else the one in its address
+ * (`#contract=<base64>`), and a draw's code (`?c=` / `#c=`). Each contract is worked out before it
+ * is taken, as a paste is. One that isn't a contract is left out, and the next source is tried; with
+ * no contract from either, `error` is the page's line for the last one that wasn't.
+ */
+function readParams(): { code: string | null; contract: FairDrawContract | null; error: string | null } {
   const search = new URLSearchParams(location.search);
   const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
   const code = search.get('c') ?? hash.get('c');
   const b64 = search.get('contract') ?? hash.get('contract');
-  let contract: FairDrawContract | null = readEmbeddedContract();
-  if (!contract && b64) {
-    try { contract = JSON.parse(decodeURIComponent(escape(atob(b64)))) as FairDrawContract; } catch {}
-  }
-  return { code, contract };
+  let error: string | null = null;
+  try {
+    const embedded = readEmbedded();
+    if (embedded !== null) return { code, contract: asContract(embedded), error: null };
+  } catch (e) { error = invalidContract(e); }
+  try {
+    if (b64) return { code, contract: asContract(JSON.parse(decodeURIComponent(escape(atob(b64))))), error: null };
+  } catch (e) { error = invalidContract(e); }
+  return { code, contract: null, error };
 }
 
 /** Equirectangular lng/lat → x/y in a WxH viewport. */
@@ -135,7 +156,7 @@ function Section(props: { children: JSX.Element; class?: string }) {
 export function OfflineVerify() {
   const initial = readParams();
   const [contract, setContract] = createSignal<FairDrawContract | null>(initial.contract);
-  const [error, setError] = createSignal<string | null>(null);
+  const [error, setError] = createSignal<string | null>(initial.error);
   const [pasteText, setPasteText] = createSignal('');
 
   // Offline awareness: if there's no connection we can't fetch drand, so drop
@@ -168,7 +189,7 @@ export function OfflineVerify() {
   if (!initial.contract && initial.code) {
     void getContract(initial.code)
       // Worked out before it's taken (as a paste is, below): a stored draw that isn't a contract ends in the catch.
-      .then(c => { if (!c) return void setError(`No draw found for code "${initial.code}".`); workOutContract(c); setContract(c); })
+      .then(c => { if (!c) return void setError(`No draw found for code "${initial.code}".`); workOutContract(c); setContract(c); setError(null); })
       .catch(e => setError(`Couldn't load the draw: ${(e as Error).message}`));
   }
 
@@ -190,14 +211,10 @@ export function OfflineVerify() {
 
   function loadPasted() {
     try {
-      const c = JSON.parse(pasteText()) as FairDrawContract;
-      if (!c?.generation || !c?.target?.drawTimeUtc) throw new Error('Not a Fair Draw contract.');
-      // What the page works out from a contract as it shows it, once, before the contract is taken: a
-      // text with a contract's first fields that isn't one throws here, in this try, where the page
-      // says so. Thrown while the page renders, it would stop Solid for good.
-      workOutContract(c);
-      setContract(c); setError(null);
-    } catch (e) { setError(`Invalid contract JSON: ${(e as Error).message}`); }
+      // Worked out before it's taken (asContract): a text with a contract's first fields that isn't
+      // one throws here, in this try, where the page says so.
+      setContract(asContract(JSON.parse(pasteText()))); setError(null);
+    } catch (e) { setError(invalidContract(e)); }
   }
 
   const setStep = (i: number, patch: Partial<Step>) => setSteps(p => p.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));

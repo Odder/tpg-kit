@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-// A text with a contract's first fields that isn't one, pasted or read by its code. Solid 1 threw out
-// of the write, into loadPasted's catch (or the read's), and the page said so; on Solid 2 the page
-// renders after the handler returns, where a throw with nothing to catch it stops every update for
-// good. So the text is worked out before it is taken (@tpg-kit/fairdraw's workOutContract): the page
-// says what's wrong, keeps the paste box, and goes on working.
+// Something that isn't a contract where the file expects one: pasted, read by its code, baked into the
+// file, or carried in its link. A contract's first fields alone (what the first look asks for) pass
+// that look and fail when the page works the rest out. Solid 1 threw out of the write, into
+// loadPasted's catch (or the read's), and the page said so; on Solid 2 the page renders after the
+// handler returns, where a throw with nothing to catch it stops every update for good. And a baked-in
+// draw or a link's was taken as it came, so the page threw as it first rendered: a blank page, in a
+// file people download and keep. So each is worked out before it is taken (@tpg-kit/fairdraw's
+// workOutContract): the page says what's wrong, keeps the paste box, and goes on working.
 //
 // The first import puts the file under the shared check of Solid's diagnostics (a test during which
 // Solid reports a warning or an error fails: tooling/vitest/README.md), which a file that sets jsdom
@@ -11,17 +14,23 @@
 import '../../../tooling/vitest/jsdom.test-utils';
 import { render } from '@solidjs/web';
 import { flush } from 'solid-js';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OfflineVerify } from './OfflineVerify';
+import { contract, FUTURE, gen } from './offline.proofs.test-utils';
 
 /** A contract's first fields (what the paste's first look asks for) and nothing else. */
 const NEARLY = { generation: {}, target: { drawTimeUtc: '2030-01-01T00:00:00Z' } };
 
-vi.mock('./stored-draws', () => ({ getContract: async (code: string) => (code === 'Nearly1' ? NEARLY : null) }));
+/** A real contract, its draw still to come: the page shows its countdown and asks nobody anything. */
+const GOOD = contract('tpg-gen.v4', { drawTimeUtc: FUTURE, seed: 'synthetic offline round 2', generation: gen({}) });
+
+// The stored draws by their codes (the factory's function reads the two fixtures when it's called).
+vi.mock('./stored-draws', () => ({ getContract: async (code: string) => (code === 'Nearly1' ? NEARLY : code === 'Good1' ? GOOD : null) }));
 
 let dispose = () => {};
 afterEach(() => {
   dispose();
+  document.getElementById('fairdraw-contract')?.remove();
   document.body.replaceChildren();
   history.replaceState(null, '', '/');
   vi.restoreAllMocks();
@@ -43,6 +52,30 @@ const paste = (text: string) => {
   flush();
 };
 const alertText = () => document.querySelector('.text-accent-red')?.textContent ?? '';
+/** The file's own placeholder, as a verify page fills it at download (`null` in a file nobody filled). */
+const bake = (text: string) => {
+  const placeholder = document.createElement('script');
+  placeholder.id = 'fairdraw-contract';
+  placeholder.type = 'application/json';
+  placeholder.textContent = text;
+  document.head.append(placeholder);
+};
+/** The file's link form: `#contract=<base64>`, UTF-8 inside base64 as its reader expects. */
+const link = (value: unknown) => `/verify.html#contract=${btoa(unescape(encodeURIComponent(JSON.stringify(value))))}`;
+/** The page shows a draw: its countdown, and no paste box. */
+const showsTheDraw = () => (document.body.textContent?.includes('Draw locked · fires in') ?? false) && document.querySelector('textarea') === null;
+/** The paste box is up with the page's line for what wasn't a contract, and the page still answers: another paste gets its own line. */
+const fellToThePasteBox = (line: RegExp | string) => {
+  if (typeof line === 'string') expect(alertText()).toBe(line);
+  else expect(alertText()).toMatch(line);
+  expect(document.querySelector('textarea')).not.toBeNull();
+  paste('{"v":1}');
+  expect(alertText()).toBe('Invalid contract JSON: Not a Fair Draw contract.');
+  paste(JSON.stringify(GOOD));
+  expect(alertText()).toBe('');
+  expect(showsTheDraw()).toBe(true);
+};
+const NOT_ONE = 'Invalid contract JSON: Not a Fair Draw contract.';
 
 it('refuses a paste with a contract’s first fields and nothing else, says why, and goes on working', () => {
   const errors = vi.spyOn(console, 'error');
@@ -70,4 +103,77 @@ it('says it couldn’t load a stored draw that isn’t a contract, and goes on w
   paste('{"v":1}');
   expect(alertText()).toBe('Invalid contract JSON: Not a Fair Draw contract.');
   expect(errors).not.toHaveBeenCalled();
+});
+
+describe('a link whose contract isn’t one', () => {
+  for (const [what, value, line] of [
+    ['{}', {}, NOT_ONE],
+    ['5', 5, NOT_ONE],
+    ['null', null, NOT_ONE],
+    ['a contract’s first fields and nothing else', NEARLY, /^Invalid contract JSON: /],
+  ] as const)
+    it(`${what}: the paste box with the page’s line, not a blank page, and the page goes on working`, () => {
+      const errors = vi.spyOn(console, 'error');
+      open(link(value));
+      fellToThePasteBox(line);
+      expect(errors).not.toHaveBeenCalled();
+    });
+
+  it('text that is no base64, and base64 that is no JSON: the same', () => {
+    const errors = vi.spyOn(console, 'error');
+    open('/verify.html#contract=%%%');
+    fellToThePasteBox(/^Invalid contract JSON: /);
+    dispose();
+    document.body.replaceChildren();
+    open(`/verify.html#contract=${btoa('{ not json')}`);
+    fellToThePasteBox(/^Invalid contract JSON: /);
+    expect(errors).not.toHaveBeenCalled();
+  });
+});
+
+describe('a baked-in draw that isn’t a contract', () => {
+  for (const [what, text, line] of [
+    ['a contract’s first fields and nothing else', JSON.stringify(NEARLY), /^Invalid contract JSON: /],
+    ['{}', '{}', NOT_ONE],
+    ['5', '5', NOT_ONE],
+    ['text that is no JSON', '{ not json', /^Invalid contract JSON: /],
+  ] as const)
+    it(`${what}: the paste box with the page’s line, not a blank page, and the page goes on working`, () => {
+      const errors = vi.spyOn(console, 'error');
+      bake(text);
+      open('/verify.html');
+      fellToThePasteBox(line);
+      expect(errors).not.toHaveBeenCalled();
+    });
+
+  it('leaves the link its turn: a good contract there is the draw, with no line about the file', () => {
+    bake(JSON.stringify(NEARLY));
+    open(link(GOOD));
+    expect(showsTheDraw()).toBe(true);
+    expect(alertText()).toBe('');
+  });
+
+  it('leaves the code its turn: the line goes once the stored draw has loaded', async () => {
+    bake(JSON.stringify(NEARLY));
+    open('/verify.html?c=Good1');
+    expect(alertText()).toMatch(/^Invalid contract JSON: /);
+    await vi.waitFor(() => expect(showsTheDraw()).toBe(true));
+    expect(alertText()).toBe('');
+  });
+});
+
+describe('a file as it should be', () => {
+  it('nobody filled (its placeholder is null), no link: the paste box and no line', () => {
+    bake('null');
+    open('/verify.html');
+    expect(document.querySelector('textarea')).not.toBeNull();
+    expect(alertText()).toBe('');
+  });
+
+  it('a baked-in contract is the draw, and wins over a link that isn’t one', () => {
+    bake(JSON.stringify(GOOD));
+    open(link({}));
+    expect(showsTheDraw()).toBe(true);
+    expect(alertText()).toBe('');
+  });
 });
