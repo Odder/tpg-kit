@@ -5,7 +5,9 @@
 //   it is open, also when its own import lands;
 // - the roster cards' matching overtaken: a first paste whose player list answers after a second
 //   paste's. The newest question wins: its matches are listed, and the matching is over when IT is
-//   answered. The overtaken answer changes nothing.
+//   answered. The overtaken answer changes nothing;
+// - the players card opened twice in one task (two focus events before Solid flushes): the players
+//   are asked for once.
 import type { ClosestGroup, ClosestPlayer, Team } from '@tpg-kit/geo';
 import type { User } from '@tpg-kit/import';
 import { type JSX, render } from '@solidjs/web';
@@ -304,6 +306,35 @@ describe('the roster cards: a match answered after a newer one', () => {
     click(row('Add 1 team'));
     await settle();
     expect(roster.teams.map((t) => [t.playerA.name, t.playerB.name])).toEqual([['player-s', 'player-t']]);
+    dispose();
+  });
+});
+
+describe('DatasetsPlayers: two opens in one task', () => {
+  it('ask for the players once: the second open comes before the first one’s loading mark shows', async () => {
+    const made = createMockServices();
+    let asked = 0;
+    const services: Services = {
+      ...made.services,
+      sources: {
+        ...made.services.sources,
+        fetchPlayers: (force) => {
+          asked++;
+          return made.services.sources.fetchPlayers(force);
+        },
+      },
+    };
+    const dispose = under(services, () => <DatasetsPlayers roster={playersRoster()} polygonFilter={filterOff()} />);
+    await settle();
+    const input = $$('input').find((e) => e.getAttribute('placeholder') === 'Add player — search, or paste a thread / name list');
+    input?.dispatchEvent(new FocusEvent('focus'));
+    input?.dispatchEvent(new FocusEvent('focus'));
+    await settle();
+    expect(asked).toBe(1);
+    // the list came, so a later open asks for nothing more
+    input?.dispatchEvent(new FocusEvent('focus'));
+    await settle();
+    expect(asked).toBe(1);
     dispose();
   });
 });

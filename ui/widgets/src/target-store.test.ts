@@ -95,4 +95,25 @@ describe('createTargetStore, two calls in one tick', () => {
     expect(JSON.parse(map.get('tpg_closest_targets')!)).toEqual([{ id: second, input: '', lineEndInput: '' }]);
     dispose();
   });
+
+  it('addTarget returns the entry it added: a coordinate set by its id, before the list shows it, lands on it', async () => {
+    const { storage, map } = memory({});
+    const [s, dispose] = createRoot((d) => [createTargetStore('tpg_closest', storage), d] as const);
+    const first = s.targets[0].id;
+    // what TargetCard does with a pasted coordinate once every entry is taken: add one, and fill it
+    const added = s.addTarget();
+    expect(added).toEqual({ id: added.id, input: '', coord: null, lineEndInput: '', lineEnd: null });
+    expect(added.id).not.toBe(first);
+    s.updateTargetInput(added.id, EIFFEL);
+    await settle();
+    expect(s.targets.map((t) => [t.id, t.input])).toEqual([
+      [first, ''],
+      [added.id, EIFFEL],
+    ]);
+    expect(JSON.parse(map.get('tpg_closest_targets')!)).toEqual([
+      { id: first, input: '', lineEndInput: '' },
+      { id: added.id, input: EIFFEL, lineEndInput: '' },
+    ]);
+    dispose();
+  });
 });

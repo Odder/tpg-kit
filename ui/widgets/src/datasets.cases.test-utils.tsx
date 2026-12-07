@@ -10,8 +10,10 @@
 // The rosters: each case builds a recording fake of the store its component reads (closest's players
 // or groups, analysis's teams): a Solid store with the store's own logic for the functions the
 // component calls, persistence left out, every call the component makes logged, and the roster
-// logged when the case ends. The components get it as their `roster` prop. The polygon filter is a
-// page's state the same way (`polygonFilter`).
+// logged when the case ends. A call of a roster's setter (setPlayers, setTeams, setGroups) is logged
+// with the list it left, so the recording says what the roster became, not that a function was
+// passed. The components get it as their `roster` prop. The polygon filter is a page's state the
+// same way (`polygonFilter`).
 //
 // The services: each case builds its own createMockServices() (the Kit's) with localStorage as its
 // `storage`, as the shell passes it, and renders under the Kit's Provide, in a MemoryRouter (the
@@ -25,7 +27,7 @@
 import { routed } from './router.test-utils';
 import type { ClosestGroup, ClosestGroupMember, ClosestPlayer, PlayerData, Point, Team } from '@tpg-kit/geo';
 import type { JSX } from '@solidjs/web';
-import { createSignal, createStore, onCleanup } from 'solid-js';
+import { createSignal, createStore, onCleanup, type StoreSetter } from 'solid-js';
 import { $, $$, type Case, click, key, type Log, paste, typeInto } from './equiv.test-utils';
 import type { createMockServices as CreateMockServices, MockDataset, MockPlayer, MockServicesControl, MockServicesOptions } from './mock';
 import type { Services } from './services';
@@ -163,6 +165,20 @@ function recorded<T extends Record<string, any>>(log: Log, fns: T): T {
   return out as T;
 }
 
+/**
+ * A roster's setter, each call logged with the list it left: the component's function runs on the
+ * store's own draft, which has every write made so far, and what it leaves there, or returns in its
+ * place, is what the log shows.
+ */
+const loggedSetter =
+  <T,>(log: Log, name: string, set: StoreSetter<T[]>): StoreSetter<T[]> =>
+  (change) =>
+    set((draft) => {
+      const replaced = change(draft);
+      log(`${name}(${JSON.stringify(Array.isArray(replaced) ? replaced : draft)})`);
+      return replaced;
+    });
+
 // ─── the closest store: players and groups ───
 
 function closestRoster(k: Kit, log: Log, seed: { players?: ClosestPlayer[]; groups?: ClosestGroup[] } = {}) {
@@ -211,8 +227,9 @@ function closestRoster(k: Kit, log: Log, seed: { players?: ClosestPlayer[]; grou
   return {
     players,
     groups,
+    setPlayers: loggedSetter(log, 'setPlayers', setPlayers),
+    setGroups: loggedSetter(log, 'setGroups', setGroups),
     ...recorded(log, {
-      setPlayers: (fn: Parameters<typeof setPlayers>[0]) => setPlayers(fn),
       addPlayer: (player?: ClosestPlayer) => {
         const p = player || createPlayer();
         setPlayers((ps) => {
@@ -237,7 +254,6 @@ function closestRoster(k: Kit, log: Log, seed: { players?: ClosestPlayer[]; grou
         });
       },
       savePlayersToStorage: () => {},
-      setGroups: (fn: Parameters<typeof setGroups>[0]) => setGroups(fn),
       addGroup: (group?: ClosestGroup) => {
         const g = group ?? createGroup();
         setGroups((gs) => {
@@ -315,8 +331,8 @@ function teamsRoster(k: Kit, log: Log, seed: Team[] = []) {
   });
   return {
     teams,
+    setTeams: loggedSetter(log, 'setTeams', setTeams),
     ...recorded(log, {
-      setTeams: (fn: Parameters<typeof setTeams>[0]) => setTeams(fn),
       addTeam: (team?: Team) => {
         const t = team || createTeam();
         setTeams((ts) => {

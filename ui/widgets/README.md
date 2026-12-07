@@ -263,7 +263,12 @@ forgotten), the phone layout, the card, CoordinateInput, and both hooks through 
 log whether the card took each key (`preventDefault`), closed and open, on a phone, on an
 empty list, on a highlight the rows shrank under and with only spaces typed; and pin the games search's ties and its
 threshold (a score exactly at it is kept), the hint at 7 and 8 characters, with recents and
-without, replacing a line list with points, and a list where no target parses. `ui/TargetRoundImport.test.ts` holds 7 tests over a fake
+without, replacing a line list with points, and a list where no target parses. `targets.order.test.tsx`
+looks where a recording can't, which shows the page once each step has settled: on a phone the overlay's
+field has the focus in the same task as the tap that opens it (the tap target, Enter and Space on it,
+the "add more" link, a legacy chip with its coordinate selected: iOS shows the keyboard only for a
+focus made inside the gesture), the add field folds back into its link once the count is one again,
+and a rounds request that fails reads as no rounds while the page goes on. `ui/TargetRoundImport.test.ts` holds 7 tests over a fake
 `api`. `hooks/useTargetRecents.test.tsx` runs the recents on the mock's in-memory storage (the
 goldens can't tell it from localStorage) and requires exactly what the recording stored, under both
 keys; `targets.services.test.tsx` checks which widgets need a provider, that the module
@@ -340,7 +345,9 @@ need a provider; PolygonFilter reading only its own filter; and the entry. `data
 plays what a case can't, where every answer comes back in the turn it was asked: a requested user
 against the restored selection, in both orders (there at mount, the stored player, file or upload is
 never asked for; arriving later, it loads over a restore that landed, and a restore still on its
-way drops its answer, a failure too, for each kind of stored selection). `datasources.types.test.ts`
+way drops its answer, a failure too, for each kind of stored selection), two opens in one task asking
+for the players once, and the phone overlay's field having the focus in the same task as the tap that
+opens it, from the tap target and from the chip (the name selected). `datasources.types.test.ts`
 pins the props (a type-level test).
 
 ## The Datasets components
@@ -424,7 +431,8 @@ added; Escape while renaming closes the modal), its members (each source's label
 off and on, renamed, removed, a dataset from the picker) and the inline add (matched by Enter and by
 the button, unmatched, blank, failing, slow), EntityCard, and the phone layout. The cases' rosters are
 recording fakes: a Solid store with the store's own logic for the functions the component calls
-(persistence left out), each call logged, the roster logged at the end. The label of a player's
+(persistence left out), each call logged (a call of `setPlayers`, `setTeams` or `setGroups` with the
+list it left), the roster logged at the end. The label of a player's
 dataset, "Player · <name>" (D24), is pinned on its own: it shows in 8 frames of 4 cases, as an open
 member's current dataset, and in no other frame. `datasets.services.test.tsx`
 pins which components need a provider, that each one reads and changes only the roster it's given
@@ -435,7 +443,8 @@ card folded by the teams there are at each opening, both ways round, never foldi
 also when its own import lands, and a clicked header remembered over both), and a match overtaken in
 each roster card (a first paste whose player list answers after a second paste's: the second paste's
 matches stay listed, the "Loading…" or "Matching names…" hint is gone, and adding takes the second
-paste's). `held-saves.test.tsx` holds the tick over each roster (a pasted thread appended or replacing,
+paste's), and the players card opened twice in one task asking for the players once. `held-saves.test.tsx`
+holds the tick over each roster (a pasted thread appended or replacing,
 pasted team rows, an imported sheet) with a roster that saves by reading its store, as a page's store
 module does: nothing is saved while the store shows the old list, and the new one is once it lands.
 `datasets.types.test.ts` pins the
@@ -620,7 +629,8 @@ is warned about, the provenance's silently.
   non-list saves, the mode settings it takes and refuses, the provenance, and a storage that refuses
   writes; ids are counted (`uuid-1` …). The test also reads the goldens as a statement of the format.
   `target-store.test.ts` checks it reads and writes only the storage it's given, legacy keys too, and
-  that two removes in one tick leave one target. `held-saves.test.tsx` holds the tick the way a page
+  that two removes in one tick leave one target and that `addTarget` returns the entry it added (a
+  coordinate set by its id lands on it before the list shows it). `held-saves.test.tsx` holds the tick the way a page
   with a `<Loading>` over its targets would (an on-screen async memo that asks again for each change)
   and edits, adds, removes and saves meanwhile: each edit is in the storage before the answer lands.
 - `board.equivalence.test.tsx` plays `board.cases.test-utils.tsx`: 8 PlayerCombobox cases (the

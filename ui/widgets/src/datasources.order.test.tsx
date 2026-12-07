@@ -3,10 +3,18 @@
 // - a requested user (`userRequest`, an imported link's player) against the restored selection: the
 //   request wins whichever comes first. One that is there at mount keeps the restore from starting;
 //   one that arrives later loads over a restore that landed, and has a restore still on its way drop
-//   its answer, a failure too.
+//   its answer, a failure too;
+// - two opens in one task (two focus events before Solid flushes): the players are asked for once;
+// - on a phone, the overlay's field has the focus when the tap that opens it is over, from the tap
+//   target and from the chip: iOS shows the keyboard only for a focus made inside the gesture, and
+//   the overlay mounts when Solid flushes, so the handler flushes first. Looked at in the same task
+//   as the tap, before anything else runs.
 import { type JSX, render } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { cases } from './datasources.cases.test-utils';
+import { kit } from './datasources.kit.test-utils';
+import { type Case, play } from './equiv.test-utils';
 import { DataSourcePicker, ServicesProvider } from './index';
 import { createMockServices } from './mock';
 import { routed } from './router.test-utils';
@@ -236,5 +244,101 @@ describe('a requested user against the restored selection', () => {
     expect(failure()).toEqual([]);
     expect(JSON.parse(made.control.storage().tpg_selection_k)).toEqual(storedPlayer('player-c'));
     picker.dispose();
+  });
+});
+
+describe('two opens in one task', () => {
+  it('ask for the players once: the second open comes before the first one’s loading mark shows', async () => {
+    const made = createMockServices();
+    let asked = 0;
+    const services: Services = {
+      ...made.services,
+      sources: {
+        ...made.services.sources,
+        fetchPlayers: (force) => {
+          asked++;
+          return made.services.sources.fetchPlayers(force);
+        },
+      },
+    };
+    const picker = page(services);
+    await settle();
+    const field = [...document.querySelectorAll('input')].find((input) => input.placeholder === 'Search players, community & files…');
+    // a focus, and another before Solid has flushed the first one's writes
+    field?.dispatchEvent(new FocusEvent('focus'));
+    field?.dispatchEvent(new FocusEvent('focus'));
+    await settle();
+    expect(asked).toBe(1);
+    // the list came, so a later open asks for nothing more
+    field?.dispatchEvent(new FocusEvent('focus'));
+    await settle();
+    expect(asked).toBe(1);
+    picker.dispose();
+  });
+});
+
+describe('on a phone: the overlay’s field has the focus when the tap is over', () => {
+  const all = cases(kit);
+  const the = (id: string) => {
+    const c = all.find((x) => x.id === id);
+    if (!c) throw new Error(`no case "${id}"`);
+    return c;
+  };
+  /** A case with its step at `index` followed, in the same task, by `look`: nothing has flushed since the step's event. */
+  const lookingAfter = (c: Case, index: number, look: () => void): Case => {
+    if (!c.steps?.[index]) throw new Error(`"${c.id}" has no step ${index + 1}`);
+    return {
+      ...c,
+      steps: c.steps.map((s, i) =>
+        i === index
+          ? {
+              name: s.name,
+              act: (log) => {
+                const done = s.act(log);
+                look();
+                return done;
+              },
+            }
+          : s,
+      ),
+    };
+  };
+  /** What has the focus: a field of the phone overlay, by its placeholder, with what is selected in it. */
+  const focused = () => {
+    const e = document.activeElement as HTMLInputElement | null;
+    if (!e || e.tagName !== 'INPUT') return `${e?.tagName.toLowerCase() ?? 'nothing'} has the focus`;
+    const where = e.closest('.z-\\[9999\\]') ? 'the overlay’s field' : 'a field outside the overlay';
+    return `${where} "${e.placeholder}", selected ${JSON.stringify(e.value.slice(e.selectionStart ?? 0, e.selectionEnd ?? 0))}`;
+  };
+
+  it.each([
+    [
+      'a tap on the tap target',
+      'DataSourcePicker phone: the overlay, a search, a row',
+      0,
+      'the overlay’s field "Search players, community & files…", selected ""',
+    ],
+    [
+      'a second tap, after backing out',
+      'DataSourcePicker phone: the overlay, a search, a row',
+      3,
+      'the overlay’s field "Search players, community & files…", selected ""',
+    ],
+    [
+      'Enter on the tap target',
+      'DataSourcePicker phone: keys on the tap target, the upload buttons',
+      1,
+      'the overlay’s field "Search players, community & files…", selected ""',
+    ],
+    [
+      'a tap on the chip, the dataset’s name selected',
+      'DataSourcePicker phone: a restored chip, changed and cleared',
+      0,
+      'the overlay’s field "Search players, community & files…", selected "player-a"',
+    ],
+  ])('%s', async (_what, id, step, want) => {
+    let got = '';
+    await play(lookingAfter(the(id), step, () => void (got = focused())));
+    expect(got).toBe(want);
   });
 });
