@@ -154,7 +154,9 @@ and reads the editor's datasets (the index and each record).
   global fetch.
 - `loading.test.tsx`: the library and a CSV's page while their requests are on their way (the mock's
   network slowed) and when one fails: "Loading…" where the cards or the page go, again for a new
-  sign-in; a preview that opens empty and fills in; the line a failure leaves.
+  sign-in; a preview that opens empty and fills in; the line a failure leaves. And My CSV's actions
+  with their request held: a publish, a save and a delete each show what they write when they write
+  it, also while the page's own read of the CSV is still on its way.
 
 The data is synthetic (D24, D60): the mock's cast (player-a …) and servers, its CSVs (public
 landmarks), its sheet, made-up spots and spellings. Date is frozen at the mock's epoch (2030-03-14
