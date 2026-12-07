@@ -171,7 +171,8 @@ interface CaseOpts {
   viewport?: 'desktop' | 'phone';
 }
 
-function pageCase(k: Kit, id: string, steps: Step[], opts: CaseOpts = {}): Case {
+/** The page at /analysis/hash, opened, then the steps: what every case here is, and what a test of its own plays. */
+export function pageCase(k: Kit, id: string, steps: Step[], opts: CaseOpts = {}): Case {
   return {
     id,
     seed: opts.seed,
