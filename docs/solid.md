@@ -62,6 +62,9 @@ createEffect(
 - An async handler that must wait for a signal uses `until(() => ready())`. It doesn't make a root and an effect.
 - Work that's debounced or runs in a Worker stays a split effect: `apply` starts it and returns what cancels it. It
   doesn't become an async memo just because it awaits.
+  The effect only starts the work. What shows meanwhile (a busy mark, results cleared for a new question) isn't
+  written from `apply`, which would be state a flush late: it is derived, from the question asked against the one
+  answered (`tools/proximity`'s `analysis/useRadiusContours.ts`).
 - **An effect that only copies state into other state is a memo.** `createEffect(() => setB(f(a())))` and every
   `createComputed` become `createMemo(() => f(a()))`, or, when the copy is also written by hand,
   `createSignal(() => props.value)` (a writable derived signal: it can be set by hand, and it takes the prop's value
