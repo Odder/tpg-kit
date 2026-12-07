@@ -1,5 +1,5 @@
 {
- "source": "tpg-kit tools/proximity/src/analysis.equivalence.test.tsx @ cd1981c871 + uncommitted changes",
+ "source": "tpg-kit tools/proximity/src/analysis.equivalence.test.tsx @ b96d9588f1 + uncommitted changes",
  "recordedWith": {
   "solid-js": "2.0.4",
   "jsdom": "31.0.1",
@@ -1831,8 +1831,11 @@
     "identifyLocationsBatch 7",
     "map.setData dz-pts {\"features\":0,\"digest\":\"ed778c73ea51338d\"}",
     "map.setData dz-pts {\"features\":7,\"digest\":\"d7893aec3a2965ba\"}",
-    "radius ← 19:deadzones 12 points 1cf6ec7cca575f35 limit 20000",
-    "radius → 19:deadzones 8 efa76a28434d14e6",
+    "radius ← 19:deadzones 6 points a5373eb6dac9f559 limit 20000",
+    "identifyLocationsBatch 6",
+    "radius ← 20:deadzones 12 points 1cf6ec7cca575f35 limit 20000",
+    "radius → 19:deadzones 5 af43697669c1a126",
+    "radius → 20:deadzones 8 efa76a28434d14e6",
     "map.setData dz-pts {\"features\":7,\"digest\":\"d7893aec3a2965ba\"}",
     "map.removeLayer dz-marker",
     "map.removeSource dz-pts",

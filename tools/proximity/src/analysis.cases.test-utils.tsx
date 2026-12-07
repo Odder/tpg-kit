@@ -568,13 +568,16 @@ export function cases(k: Kit): Case[] {
       row(1),
     ]),
     // Two datasets in a row, the second before the Worker has answered for the first: the first's
-    // deadzones are superseded and never land.
+    // deadzones are superseded and never land. Two clicks are two events, and Solid flushes between
+    // them (the first's request goes out). In one tick they would be one flush, and the first dataset
+    // would never be asked about: the flush between the clicks is what makes it a race.
     pageCase(k, 'deadzones: the points change again before their answer: only the newest land', '/analysis/proximity', [
       typeTarget(TARGET),
       load('a', 'dataset-b'),
       layerSwitch('deadzones'),
       step('picker a: dataset-c, then dataset-b again, at once', () => {
         click(loader('a', 'dataset-c'));
+        flushSolid();
         click(loader('a', 'dataset-b'));
       }),
     ]),
