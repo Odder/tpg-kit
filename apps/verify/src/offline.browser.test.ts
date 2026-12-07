@@ -7,19 +7,19 @@
 //   dataset, and with a boundaries draw whose dataset it lacks (it refuses that one, saying why).
 // - Online with the network blocked, the only thing it asks for is the draw's drand rounds, from the
 //   relays, before dropping to the manual entry: drand rounds are entered, not fetched, offline.
-// - What it draws is what @tpg-kit/fairdraw draws for the proof, under every algorithm id.
+// - What it draws is what @tpg-kit/fairdraw draws for the proof, under every algorithm id, and the map
+//   shows a dot for every end of every target (SVG the browser lays out, not unknown elements).
+// The file is the production build, as a site's is (build.test-utils.ts).
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { type Browser, chromium } from '@playwright/test';
 import { bytesToHex, contractRounds, type FairDrawContract, hexToBytes, runContract, sha256 } from '@tpg-kit/fairdraw';
 import { setBoundariesLoader } from '@tpg-kit/targets';
-import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildVerifier } from './build.test-utils';
 import { ALGO_DRAWS, BORDER_DRAWS, DRAW, fill, LINES, NATURAL_EARTH, PAST, roundPage, signature } from './offline.proofs.test-utils';
-
-const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 let browser: Browser;
 let files: string;
@@ -27,7 +27,7 @@ let newFile: string;
 beforeAll(async () => {
   files = mkdtempSync(join(tmpdir(), 'verify-files-'));
   const out = join(files, 'new');
-  await build({ configFile: join(APP, 'vite.config.ts'), build: { outDir: out, emptyOutDir: true }, logLevel: 'silent' });
+  await buildVerifier({ build: { outDir: out, emptyOutDir: true } });
   newFile = readFileSync(join(out, 'verify.html'), 'utf8');
   browser = await chromium.launch();
   setBoundariesLoader(async () => JSON.parse(NATURAL_EARTH()));
@@ -51,6 +51,8 @@ interface Opened {
   /** The verdict and what the file shows: the coordinates in its list, its error lines. */
   verdict: 'verified' | 'refused' | 'manual' | 'paste' | 'neither';
   coordinates: string[];
+  /** The map's dots: SVG circles the browser gave a size. */
+  dots: number;
   text: string;
   /** Every request off the disk the page made (each one blocked). */
   requests: string[];
@@ -95,6 +97,9 @@ async function open(path: string, { offline, paste }: { offline: boolean; paste?
     return {
       verdict: await state(),
       coordinates: [...text.matchAll(/\b\d+\. -?\d+\.\d{5}, -?\d+\.\d{5}(?: → -?\d+\.\d{5}, -?\d+\.\d{5})?(?: · r \d+ km)?/g)].map((m) => m[0]),
+      dots: await page.evaluate(
+        () => [...document.querySelectorAll('svg circle')].filter((c) => c instanceof SVGCircleElement && c.getBoundingClientRect().width > 0).length,
+      ),
       text,
       requests,
       errors,
@@ -144,6 +149,8 @@ describe('the new file, opened from disk', () => {
       if (knows(draw, 'new')) {
         expect(r.verdict).toBe('verified');
         expect(r.coordinates).toEqual(await drawn(draw));
+        // a dot for a point or a circle's centre, two for a line
+        expect(r.dots).toBe(r.coordinates.reduce((n, c) => n + (c.includes(' → ') ? 2 : 1), 0));
       } else {
         expect(r.verdict).toBe('refused');
         expect(r.text).toContain(`This contract pins generation algorithm "${draw.algo}", which this verifier doesn't know`);

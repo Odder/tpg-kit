@@ -6,13 +6,14 @@
 // it (the Worker for `?c=`), and the dataset's URL is relative, whatever base a config gives. What
 // the code fetches when it runs (drand,
 // the dataset when the file lacks it, the Worker) is the equivalence cases' and the browser check's.
+// The build runs for production, as a site's does (build.test-utils.ts).
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COUNTRIES_VERSION } from '@tpg-kit/targets';
-import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildVerifier } from './build.test-utils';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** A base a config might give: the single-file plugin sets './' over it. */
@@ -23,12 +24,10 @@ let out: string;
 let html: string;
 beforeAll(async () => {
   out = mkdtempSync(join(tmpdir(), 'verify-build-'));
-  await build({
-    configFile: join(APP, 'vite.config.ts'),
+  await buildVerifier({
     base: ORIGIN,
     define: { __VERIFY_WORKER__: JSON.stringify(WORKER) },
     build: { outDir: out, emptyOutDir: false },
-    logLevel: 'silent',
   });
   html = readFileSync(join(out, 'verify.html'), 'utf8');
 }, 120_000);
@@ -60,6 +59,13 @@ describe('the built verify.html', () => {
     expect(css).not.toMatch(/@import|url\(|@font-face/);
   });
 
+  it("holds one copy of Solid, its production build: the runtime's one halt message once, and none of the development build's checks", () => {
+    // "[REACTIVITY_HALTED]" is a constant of Solid's reactive runtime (@solidjs/signals), in both of its builds.
+    expect(html.split('[REACTIVITY_HALTED]')).toHaveLength(2);
+    for (const dev of ['STRICT_READ_UNTRACKED', 'REACTIVE_WRITE_IN_OWNED_SCOPE', 'solid.dev', 'web.dev', 'docs.solidjs.com'])
+      expect(html, dev).not.toContain(dev);
+  });
+
   it("keeps verify.html's two placeholders, byte for byte, each once, after the root", () => {
     const template = readFileSync(join(APP, 'src/verify.html'), 'utf8');
     for (const id of ['fairdraw-contract', 'fairdraw-dataset']) {
@@ -85,7 +91,7 @@ describe('the built verify.html', () => {
     const hosts = new Set([...html.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1]));
     // tailwindcss.com is in the licence line Tailwind 4 puts at the top of its stylesheet: a comment, nothing loads it.
     expect([...hosts].sort()).toEqual(
-      ['api.drand.sh', 'api2.drand.sh', 'api3.drand.sh', 'drand.cloudflare.com', 'tailwindcss.com', 'worker.site.test', 'www.google.com', 'www.w3.org'].sort(),
+      ['api.drand.sh', 'api2.drand.sh', 'api3.drand.sh', 'drand.cloudflare.com', 'tailwindcss.com', 'worker.site.test', 'www.google.com'].sort(),
     );
     expect(html).toContain('/*! tailwindcss v');
   });

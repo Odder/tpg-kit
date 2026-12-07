@@ -16,7 +16,7 @@
  */
 
 import type { JSX } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import {
   type FairDrawContract,
   contractHash,
@@ -71,6 +71,21 @@ function readParams(): { code: string | null; contract: FairDrawContract | null 
     try { contract = JSON.parse(decodeURIComponent(escape(atob(b64)))) as FairDrawContract; } catch {}
   }
   return { code, contract };
+}
+
+/**
+ * What the page works out from a contract as it shows it, run once on a pasted or a stored one before
+ * it is taken. A text with a contract's first fields that still isn't one throws here, inside
+ * loadPasted's try or the read's catch, where the page says so. Thrown while the page renders, it
+ * would stop Solid for good.
+ */
+function workOut(c: FairDrawContract): void {
+  contractHash(c);
+  contractRounds(c);
+  beaconReadyTime(c, QUICKNET);
+  describeContract(c);
+  canonicalize(c);
+  c.beacon.chainHash.slice(0, 12);
 }
 
 /** Equirectangular lng/lat → x/y in a WxH viewport. */
@@ -144,13 +159,17 @@ export function OfflineVerify() {
   const [manualMode, setManualMode] = createSignal(!navigator.onLine);
   const goOnline = () => setOnline(true);
   const goOffline = () => { setOnline(false); setManualMode(true); };
-  window.addEventListener('online', goOnline);
-  window.addEventListener('offline', goOffline);
-  onCleanup(() => { window.removeEventListener('online', goOnline); window.removeEventListener('offline', goOffline); });
+  onSettled(() => {
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => { window.removeEventListener('online', goOnline); window.removeEventListener('offline', goOffline); };
+  });
 
   const [nowMs, setNowMs] = createSignal(Date.now());
-  const clock = setInterval(() => setNowMs(Date.now()), 1000);
-  onCleanup(() => clearInterval(clock));
+  onSettled(() => {
+    const clock = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(clock);
+  });
 
   const [steps, setSteps] = createSignal<Step[]>([]);
   const [verifying, setVerifying] = createSignal(false);
@@ -163,7 +182,7 @@ export function OfflineVerify() {
   // Load by code if provided (fetches the immutable public contract).
   if (!initial.contract && initial.code) {
     void getContract(initial.code)
-      .then(c => (c ? setContract(c) : setError(`No draw found for code "${initial.code}".`)))
+      .then(c => { if (!c) return void setError(`No draw found for code "${initial.code}".`); workOut(c); setContract(c); })
       .catch(e => setError(`Couldn't load the draw: ${(e as Error).message}`));
   }
 
@@ -187,15 +206,14 @@ export function OfflineVerify() {
     try {
       const c = JSON.parse(pasteText()) as FairDrawContract;
       if (!c?.generation || !c?.target?.drawTimeUtc) throw new Error('Not a Fair Draw contract.');
+      workOut(c);
       setContract(c); setError(null);
     } catch (e) { setError(`Invalid contract JSON: ${(e as Error).message}`); }
   }
 
   const setStep = (i: number, patch: Partial<Step>) => setSteps(p => p.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
 
-  async function verify(manualRandomness?: string[]) {
-    const c = contract();
-    if (!c) return;
+  async function verify(c: FairDrawContract, manualRandomness?: string[]) {
     const useManual = manualRandomness != null;
     setVerifying(true); setTargets(null); setError(null); setFailReason(null);
     const rs = contractRounds(c);
@@ -242,11 +260,13 @@ export function OfflineVerify() {
     } finally { setVerifying(false); setFetchProgress(null); }
   }
 
-  // Auto-verify only when we're online and not in manual mode.
+  // Auto-verify only when we're online and not in manual mode. The memo holds the contract while a
+  // run is due (and null otherwise), so the clock's ticks don't reach the effect.
   let autoRan = false;
-  createEffect(() => {
-    if (contract() && ready() && online() && !manualMode() && !autoRan && !verifying() && !targets()) {
-      autoRan = true; void verify();
+  const dueContract = createMemo(() => (ready() && online() && !manualMode() && !verifying() && !targets() ? contract() : null));
+  createEffect(dueContract, (c) => {
+    if (c && !autoRan) {
+      autoRan = true; void verify(c);
     }
   });
 
@@ -330,6 +350,7 @@ export function OfflineVerify() {
                 >
                   {/* Verified */}
                   <Show when={targets()}>
+                    {(drawn) => (
                     <div class="flex items-start gap-3">
                       <div class="w-10 h-10 rounded-full bg-accent-green/15 flex items-center justify-center flex-shrink-0">
                         <svg class="w-6 h-6 text-accent-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -339,11 +360,12 @@ export function OfflineVerify() {
                       <div class="space-y-0.5">
                         <div class="text-sm font-semibold text-accent-green">Verified fair</div>
                         <p class="text-[11px] text-text-secondary">
-                          This device just recomputed all {targets()!.length} target{targets()!.length === 1 ? '' : 's'} from the
+                          This device just recomputed all {drawn().length} target{drawn().length === 1 ? '' : 's'} from the
                           public randomness — they match exactly what the committed rules dictate.
                         </p>
                       </div>
                     </div>
+                    )}
                   </Show>
 
                   {/* Verifying */}
@@ -377,7 +399,7 @@ export function OfflineVerify() {
                       when={manualMode()}
                       fallback={
                         <div class="space-y-1.5">
-                          <button class="w-full py-2 rounded-lg bg-accent-blue text-white text-sm font-medium" onClick={() => verify()}>
+                          <button class="w-full py-2 rounded-lg bg-accent-blue text-white text-sm font-medium" onClick={() => verify(c())}>
                             Verify the draw
                           </button>
                           <button class="w-full text-[11px] text-text-muted hover:text-accent-blue" onClick={() => setManualMode(true)}>
@@ -386,7 +408,7 @@ export function OfflineVerify() {
                         </div>
                       }
                     >
-                      <ManualBeacon rounds={rounds()} chainHash={c().beacon.chainHash} offline={!online()} busy={verifying()} onVerify={r => verify(r)} />
+                      <ManualBeacon rounds={rounds()} chainHash={c().beacon.chainHash} offline={!online()} busy={verifying()} onVerify={r => verify(c(), r)} />
                       <Show when={online()}>
                         <button class="w-full text-[11px] text-text-muted hover:text-accent-blue pt-1" onClick={() => { setManualMode(false); setSteps([]); }}>
                           ← back to automatic

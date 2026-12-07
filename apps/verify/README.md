@@ -60,9 +60,14 @@ config says: `vite-plugin-singlefile` sets it, so the file's dataset URL is rela
   in the frames, when it is this app's exactly. Three cases are also pinned on their own: two v5
   draws, which verify with the targets `@tpg-kit/fairdraw` draws; and a paste from another round,
   which the file refuses, naming the round the draw needs (D62).
-- `build.test.ts` builds the file as a site does: one file, nothing to load (one inline module script,
-  one stylesheet, no `src`, `href`, `url()`, `@import` or font), the placeholders byte for byte, each
-  once, after the root, and no address but drand's, the map links', the given Worker and none other.
+- `build.test.ts` builds the file as a site does, for production (`build.test-utils.ts`: under vitest
+  Vite would bundle Solid's development build otherwise): one file, nothing to load (one inline module
+  script, one stylesheet, no `src`, `href`, `url()`, `@import` or font), one copy of Solid and none of
+  its development checks, the placeholders byte for byte, each once, after the root, and no address
+  but drand's, the map links', the given Worker and none other.
+- `paste.test.tsx`: a paste with a contract's first fields that isn't one is refused in the paste box,
+  with the reason, and the page goes on working (the paste is worked out before it's taken: thrown
+  while the page renders, the same error would stop Solid for good).
 - `boundaries.test.ts`, `stored-draws.test.ts`, `world-outline.test.ts`.
 - `apps/cellery/vite/offline-verifier.test.ts`: each build's Worker, the dev server's `/verify.html`
   (built once; 500 and a retry on a failed build) and the build's copy.
@@ -74,8 +79,9 @@ Chromium) builds the file and opens it from disk with every request off the disk
 
 - offline, blank, with each proof, with its dataset (in its placeholder, or injected before the root
   as a page fills an older file), and with a boundaries draw whose dataset it lacks (refused, saying
-  why): it makes no request at all, and what it draws is what
-  `@tpg-kit/fairdraw` draws, from the rounds pasted by hand;
+  why): it makes no request at all, what it draws is what
+  `@tpg-kit/fairdraw` draws, from the rounds pasted by hand, and the map has a dot for every end of
+  every target;
 - online with the network blocked: it asks the relays for the draw's rounds, and nothing else.
 
 ## Known limits
