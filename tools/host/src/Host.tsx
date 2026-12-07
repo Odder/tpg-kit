@@ -1,4 +1,4 @@
-import { createDeferred, createEffect, createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
+import { createDeferred, createEffect, createMemo, createSignal, For, Match, onSettled, Show, Switch } from 'solid-js';
 import { useLocation, useSearchParams } from '@solidjs/router';
 import { CollapsibleSidebar } from '@tpg-kit/ui';
 import { usePageTitle } from '@tpg-kit/solid';
@@ -189,8 +189,12 @@ export function Host() {
     setPickField(null);
   }
 
-  // Warm reverse geocoding for the generated-target location labels.
-  preloadBoundaries();
+  // Warm reverse geocoding for the generated-target location labels. Once the page has settled, not
+  // in the body: the first load asks the site which source the user's settings name, and a
+  // component's body reads nothing reactive.
+  onSettled(() => {
+    preloadBoundaries();
+  });
 
   // Edits save themselves (stores/host); there is nothing to mirror here.
 
