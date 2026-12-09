@@ -29,7 +29,10 @@ database's store) show a write when Solid flushes, a microtask later. There is n
   which sees writes that haven't flushed yet.
 - **What saves, saves the value in hand.** A save queued behind a write (a microtask, a debounce) that reads the list
   back from a signal or a store reads the old one whenever the tick is held (below, "held"), and nothing queues it
-  again: the edit is never saved. Save what was just written, or `snapshot(store)`, which has the tick's writes.
+  again: the edit is never saved. Save what was just written: the value in hand, or what the store's setter saw in its draft
+  (`ui/widgets/src/ui/targetStore.ts`). A save that belongs to someone else waits until the write has landed: an
+  `onSettled` called outside an owner runs then (`ui/widgets/src/saveWhenLanded.ts`; it must not return anything
+  there).
 - `flush()` is for tests, and for two rare places outside them: one that must hand a settled DOM to code outside
   Solid (a measurement straight after a write), and a store's first values at start-up. A start that loads what was
   stored, before the first render, flushes before what reads it next (the shell's flags and session, and its other
@@ -217,8 +220,9 @@ not used for host data.
 ## Stores, context, lists and the DOM
 
 - A store setter takes a draft: `setStore((s) => { s.user.name = 'A'; })`. There are no path setters and no `produce`.
-  `reconcile(next, 'id')(draft.list)` runs inside the setter. `snapshot(store)` gives plain data, and already has a write that
-  hasn't flushed (a read of the store doesn't): don't mix the two in one function.
+  `reconcile(next, 'id')(draft.list)` runs inside the setter. `snapshot(store)` gives plain data. Straight after a write, in the
+  same run, it already has that write (a read of the store doesn't); once the tick's flush has run with the tick held,
+  it is the old value again. Don't save from it, and don't mix it with store reads in one function.
 - A store knows a node by the object it came from: don't put one object in two places of a store, and don't keep
   changing an object after a store has it.
 - The context is its own provider: `<Theme value={…}>`. `createContext<T>()` with no default throws where there's no
