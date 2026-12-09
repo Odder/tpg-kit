@@ -21,9 +21,13 @@ const touchFirst = () => typeof window !== 'undefined' && !!window.matchMedia?.(
 export function BreakdownUnderline(props: { data: Breakdown }) {
   const parts = () => props.data.lines.filter((l) => l.points > 0);
   const sum = () => parts().reduce((s, l) => s + l.points, 0) || 1;
+  // The lines are worked out anew with the board (a post that lands on a live board): a segment is kept by
+  // its place in the line.
   return (
     <span class="lb-bd-under" aria-hidden="true">
-      <For each={parts()}>{(l) => <span style={{ width: `${(l.points / sum()) * 100}%`, background: l.color }} />}</For>
+      <For each={parts()} keyed={false}>
+        {(l) => <span style={{ width: `${(l().points / sum()) * 100}%`, background: l().color }} />}
+      </For>
     </span>
   );
 }

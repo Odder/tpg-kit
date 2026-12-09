@@ -81,29 +81,31 @@ export function SeedsTab(props: { snapshot: LeaderboardSnapshot; field: Accessor
             <span class="text-right">{isGauntlet() ? 'Status' : 'Now'}</span>
           </div>
           <div class="space-y-0.5">
-            <For each={ordered()}>
+            {/* The rows are worked out anew with the board (a post that lands on a live board): a row is kept by
+                its player. */}
+            <For each={ordered()} keyed={(r) => r.key}>
               {(row) => (
                 <div class="grid grid-cols-[2rem_1fr_minmax(7rem,9rem)_5rem_4rem] items-center gap-3 px-1 py-1.5 rounded-lg hover:bg-white/[0.03]">
-                  <span class={['lb-rank', { 'lb-rank-1': row.seed === 1, 'lb-rank-2': row.seed === 2, 'lb-rank-3': row.seed === 3 }]}>{row.seed}</span>
-                  <span class="truncate text-sm font-medium text-text-primary lb-name-link" onClick={() => props.onPlayerClick(row.key)}>
-                    <FlagName text={row.name} />
+                  <span class={['lb-rank', { 'lb-rank-1': row().seed === 1, 'lb-rank-2': row().seed === 2, 'lb-rank-3': row().seed === 3 }]}>{row().seed}</span>
+                  <span class="truncate text-sm font-medium text-text-primary lb-name-link" onClick={() => props.onPlayerClick(row().key)}>
+                    <FlagName text={row().name} />
                   </span>
                   <div class="hidden sm:flex items-center gap-2">
-                    <StrengthBar value={row.strength} />
-                    <span class="text-[10px] text-text-muted tabular-nums w-7 text-right">{fmtStrength(row.strength)}</span>
+                    <StrengthBar value={row().strength} />
+                    <span class="text-[10px] text-text-muted tabular-nums w-7 text-right">{fmtStrength(row().strength)}</span>
                   </div>
-                  <span class="text-right text-sm tabular-nums text-text-secondary">{fmtMetric(row.metric)}</span>
+                  <span class="text-right text-sm tabular-nums text-text-secondary">{fmtMetric(row().metric)}</span>
                   <span class="text-right text-xs tabular-nums">
                     <Show
                       when={statusByKey()}
                       fallback={
-                        <Show when={row.rank} fallback={<span class="text-text-muted">—</span>}>
-                          {(r) => <SeedDelta seed={row.seed} rank={r()} />}
+                        <Show when={row().rank} fallback={<span class="text-text-muted">—</span>}>
+                          {(r) => <SeedDelta seed={row().seed} rank={r()} />}
                         </Show>
                       }
                     >
                       {(sb) => {
-                        const s = () => sb().get(row.key) ?? 'safe';
+                        const s = () => sb().get(row().key) ?? 'safe';
                         return (
                           <span
                             class={[

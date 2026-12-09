@@ -119,3 +119,71 @@ describe('the Scoring page’s charts on a live board', () => {
     ]);
   });
 });
+
+/** Every tab the board shows, by its path and its words in the tab bar. */
+const TABS = [
+  ['', 'Overview'],
+  ['rounds', 'Rounds'],
+  ['table', 'Table'],
+  ['map', 'Map'],
+  ['players', 'Players'],
+  ['h2h', 'Head to head'],
+  ['seeds', 'Seeds'],
+  ['fivek', '5K tracker'],
+  ['scoring', 'Scoring'],
+] as const;
+
+describe('a post lands on each tab of a live board', () => {
+  // The shared setup fails a test during which Solid reports anything: a list that rebuilds its rows for
+  // the same records (UNSTABLE_LIST_IDENTITY) among it. A second look with the same posts changes nothing.
+  for (const [path, label] of TABS)
+    it(`${label}: the post is folded in, and nothing the post didn't change is made anew`, async () => {
+      const run = await playing(
+        pageCase(k, `charts-live-cup, ${label}, a post lands`, { ...SCORING, url: `/leaderboard/${CHARTS_LIVE.slug}${path ? `/${path}` : ''}` }, (w) => [
+          step('a third post lands at the bot', () => withLiveRound(CHARTS_LIVE.slug, PARIS, THREE)(w().control)),
+          poll('the next look'),
+          poll('the look after, the same posts'),
+        ]),
+      );
+      expect(run.frames.filter((f) => f.dom.includes('data-probe="error"'))).toEqual([]);
+      expect(run.frames.find((f) => f.step === 'the look after, the same posts')?.dom).toBe(run.frames.find((f) => f.step === 'the next look')?.dom);
+    });
+
+  /** A case on a tab that notes the elements `selector` finds before a post lands, and after the next look. */
+  const across = async (path: string, selector: string) => {
+    let before: Element[] = [];
+    let after: Element[] = [];
+    await playing(
+      pageCase(k, `charts-live-cup, ${path}, its elements across a post`, { ...SCORING, url: `/leaderboard/${CHARTS_LIVE.slug}/${path}` }, (w) => [
+        step('a third post lands at the bot', () => {
+          before = [...document.querySelectorAll(selector)];
+          withLiveRound(CHARTS_LIVE.slug, PARIS, THREE)(w().control);
+        }),
+        poll('the next look'),
+        step('what it shows then', () => {
+          after = [...document.querySelectorAll(selector)];
+        }),
+      ]),
+    );
+    return { before, after };
+  };
+
+  it('the Scoring page’s equation keeps its tokens', async () => {
+    const { before, after } = await across('scoring', '.lb-sc-eq > *');
+    expect(before.length).toBeGreaterThanOrEqual(5);
+    expect(after).toEqual(before);
+    for (const [i, token] of before.entries()) expect(after[i], `token ${i + 1}`).toBe(token);
+  });
+
+  it('a player’s rounds keep the segments under their scores', async () => {
+    const { before, after } = await across('players', '.lb-roundrow .lb-bd-under > span');
+    expect(before.length).toBeGreaterThanOrEqual(2);
+    for (const [i, segment] of before.entries()) expect(after[i], `segment ${i + 1}`).toBe(segment);
+  });
+
+  it('the seeds keep their rows, one a player', async () => {
+    const { before, after } = await across('seeds', '.lb-rank');
+    expect(before.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(after.map((rank) => rank.parentElement))).toEqual(new Set(before.map((rank) => rank.parentElement)));
+  });
+});

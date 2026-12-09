@@ -5,7 +5,7 @@
 // the loading line where it belongs, what stays on screen while the live poll and a republished board are
 // on their way, and what a failure leaves. The Rules tab's renderer and the 5K tracker's place lookup
 // aren't the network's: this file holds those two itself.
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { type Case, play, type Run, type Step } from '../../../tooling/vitest/equiv.test-utils';
 import { LAND_LIVE, SCORED } from './board.cases.test-utils';
 import { ATLAS } from './board.tabs.cases.test-utils';
@@ -57,6 +57,12 @@ vi.mock('@tpg-kit/import', async (o) => {
 });
 
 onTheTestSite([VERIFY]);
+// The Scoring page loads lazily; loaded here first, it comes from the module cache, as on a warm page.
+// A case that opens it then doesn't depend on how long its first load takes (a cold load once let a
+// case pass that a warm page fails).
+beforeAll(async () => {
+  await import('./leaderboard/ScoringTab');
+});
 
 const k: Kit = portKit(Leaderboard);
 /** Every request waits (a held timer) until a step lets it go. */
