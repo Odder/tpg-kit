@@ -1,10 +1,25 @@
-import { createStore } from 'solid-js';
+import { createStore, type StoreSetter } from 'solid-js';
 import type { Team, PlayerData } from '@tpg-kit/geo';
 import { startTimer, detectExcessiveCalls } from '@tpg-kit/base';
 import { getColor } from '@tpg-kit/base';
 
 // Teams for comparison
-export const [teams, setTeams] = createStore<Team[]>([]);
+const [teams, writeTeams] = createStore<Team[]>([]);
+export { teams };
+
+// The teams as the newest write left them, in the form they are saved in: what saveTeamsToStorage
+// stores. It reads no store. The store shows a write at Solid's flush, and while Solid holds a tick
+// (an on-screen async memo that reads the teams is asking again: docs/solid.md, "held") only when the
+// answer lands: a save that read the list back would store the one from before the edit, and nothing
+// would save again. Only a setter's draft has every write made so far, a held one too, so every write
+// to the store goes through setTeams, which keeps what its draft holds.
+let savedTeams: StoredTeam[] = [];
+export const setTeams: StoreSetter<Team[]> = (change) =>
+  writeTeams((draft) => {
+    const replaced = change(draft);
+    savedTeams = toStoredTeams(Array.isArray(replaced) ? replaced : draft);
+    return replaced;
+  });
 
 // Create empty player data
 export function createEmptyPlayer(): PlayerData {
@@ -53,7 +68,8 @@ export function addTeam(team?: Team) {
     list.push(newTeam);
     recolor(list);
   });
-  // Auto-save after state update (the microtask runs after Solid's flush, which the write queued first)
+  // Auto-save a microtask later, as ever (the recordings hold the order storage is written in): it
+  // stores the list as this write left it
   queueMicrotask(() => saveTeamsToStorage());
   return newTeam as Team;
 }
@@ -144,31 +160,34 @@ function playerDataToStored(player: PlayerData): StoredPlayerData | undefined {
   };
 }
 
-// Save teams to localStorage
+/** The teams in the form they are saved in. */
+function toStoredTeams(list: readonly Team[]): StoredTeam[] {
+  return list.map((t) => {
+    const stored: StoredTeam = {
+      id: t.id,
+      name: t.name,
+    };
+
+    // Save player data if it exists (for imports)
+    const playerAData = playerDataToStored(t.playerA);
+    const playerBData = playerDataToStored(t.playerB);
+
+    if (playerAData) stored.playerA = playerAData;
+    if (playerBData) stored.playerB = playerBData;
+
+    return stored;
+  });
+}
+
+// Save teams to localStorage: as the newest write left them (savedTeams), shown yet or not
 export function saveTeamsToStorage() {
   const timer = startTimer('STORE', 'saveTeamsToStorage');
   detectExcessiveCalls('saveTeamsToStorage', 5);
 
   try {
-    const teamsData: StoredTeam[] = teams.map((t) => {
-      const stored: StoredTeam = {
-        id: t.id,
-        name: t.name,
-      };
-
-      // Save player data if it exists (for imports)
-      const playerAData = playerDataToStored(t.playerA);
-      const playerBData = playerDataToStored(t.playerB);
-
-      if (playerAData) stored.playerA = playerAData;
-      if (playerBData) stored.playerB = playerBData;
-
-      return stored;
-    });
-
-    const json = JSON.stringify(teamsData);
+    const json = JSON.stringify(savedTeams);
     localStorage.setItem(TEAMS_STORAGE_KEY, json);
-    timer.stop({ teams: teams.length, bytes: json.length });
+    timer.stop({ teams: savedTeams.length, bytes: json.length });
   } catch (e) {
     timer.stop({ status: 'error' });
     console.warn('Failed to save teams to storage:', e);

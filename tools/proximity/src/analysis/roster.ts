@@ -10,7 +10,7 @@
  * IndexedDB (a roster per TPG would crowd localStorage's ~5 MB budget); the
  * pre-setups localStorage slot is read once and moved over.
  */
-import { createSignal, createStore } from 'solid-js';
+import { createSignal, createStore, type StoreSetter } from 'solid-js';
 import { getColor } from '@tpg-kit/base';
 import { kvGet, kvSet } from '@tpg-kit/browser/storage';
 import type { Point } from '@tpg-kit/geo';
@@ -112,8 +112,30 @@ export function memberTargets(competitors: readonly LabCompetitor[]): MemberTarg
   return out;
 }
 
+/** The roster in the form it is saved in: plain data only, as IndexedDB can't clone Solid's store proxies. */
+const toSlim = (list: readonly LabCompetitor[]): LabCompetitor[] =>
+  list.map((c) => ({
+    id: c.id,
+    name: c.name,
+    color: c.color,
+    members: c.members.map((m) => ({ ...m, points: m.points.map(slimPoint) })),
+  }));
+
 export function createLabRoster(kvKey: string, legacyKey?: string) {
-  const [competitors, setCompetitors] = createStore<LabCompetitor[]>([]);
+  const [competitors, writeCompetitors] = createStore<LabCompetitor[]>([]);
+  // The roster as the newest write left it, saved form: what save() stores. It reads no store. The
+  // store shows a write at Solid's flush, and while Solid holds a tick (an on-screen async memo that
+  // reads the roster is asking again: docs/solid.md, "held") only when the answer lands: a save that
+  // read the list back would store the one from before the edit, and nothing would save again. Only a
+  // setter's draft has every write made so far, a held one too, so every write to the store goes
+  // through setCompetitors, which keeps what its draft holds.
+  let slim: LabCompetitor[] = [];
+  const setCompetitors: StoreSetter<LabCompetitor[]> = (change) =>
+    writeCompetitors((draft) => {
+      const replaced = change(draft);
+      slim = toSlim(Array.isArray(replaced) ? replaced : draft);
+      return replaced;
+    });
   // False until the stored roster has been read — the page holds back what
   // would misread an empty roster (the solo dataset pickers).
   const [ready, setReady] = createSignal(false);
@@ -122,13 +144,6 @@ export function createLabRoster(kvKey: string, legacyKey?: string) {
 
   function save() {
     touched = true;
-    // Plain data only — IndexedDB can't clone Solid's store proxies.
-    const slim = competitors.map((c) => ({
-      id: c.id,
-      name: c.name,
-      color: c.color,
-      members: c.members.map((m) => ({ ...m, points: m.points.map(slimPoint) })),
-    }));
     void kvSet(kvKey, slim).then((ok) => {
       if (!ok) console.warn('[analysis] roster save failed');
     });
@@ -207,7 +222,8 @@ export function createLabRoster(kvKey: string, legacyKey?: string) {
       };
       list.push(competitor);
     });
-    // The save reads the store a microtask later: after Solid's flush, which the write queued first.
+    // The save is a microtask later, as ever (the recordings hold the order storage is written in),
+    // and stores the roster as this write left it.
     queueMicrotask(save);
     return competitor as LabCompetitor;
   }

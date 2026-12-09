@@ -88,6 +88,12 @@ site's:
   kind of site: the recorded requests on a Worker site, only the mock's network on a mock site.
 - `analysis/{setups,roster,link-import}.test.ts`: the model's unit tests. They run in the node
   environment (`src/dom.setup.test-utils.ts` loads the jsdom setup only where there's a window).
+- `held-saves.test.tsx`: the saves while Solid holds the tick (docs/solid.md, "held"), the way a page
+  with a `<Loading>` over the players, the groups, the teams or a roster would hold it. Each edit, and a
+  page's own list with its own save, is in the storage before the answer lands, and with nothing held
+  in the turn of its write, as before. The stores keep each list as their newest write left it, in the
+  form it is saved in, and their saves store that: the store itself shows a held write only once the
+  answer lands.
 - `proximity.storage.test.ts`: the keys and their rules. `stores.types.test.ts`: the stores as the lower
   packages' interfaces. `cities.test.ts`: the city data's folder, with and without one.
 - `attribution.test.tsx`: the four families of pages with Solid's attribution engine on, which reports

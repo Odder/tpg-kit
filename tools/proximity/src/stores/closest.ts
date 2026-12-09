@@ -1,4 +1,4 @@
-import { createSignal, createStore } from 'solid-js';
+import { createSignal, createStore, type StoreSetter } from 'solid-js';
 import type { Coordinate, PlayerData, Point, ClosestGroup, ClosestGroupMember } from '@tpg-kit/geo';
 import { createEmptyPlayer } from './analysis';
 import { getColor } from '@tpg-kit/base';
@@ -101,7 +101,23 @@ export interface ClosestPlayer {
   data: PlayerData;
 }
 
-export const [players, setPlayers] = createStore<ClosestPlayer[]>([]);
+const [players, writePlayers] = createStore<ClosestPlayer[]>([]);
+export { players };
+
+// The players as the newest write left them, in the form they are saved in: what
+// savePlayersToStorage stores. It reads no store. The store shows a write at Solid's flush, and while
+// Solid holds a tick (an on-screen async memo that reads the players is asking again: docs/solid.md,
+// "held") only when the answer lands: a save that read the list back would store the one from before
+// the edit, and nothing would save again. Only a setter's draft has every write made so far, a held
+// one too, so every write to the store goes through setPlayers, which keeps what its draft holds.
+// The groups below are kept the same way.
+let savedPlayers: StoredPlayer[] = [];
+export const setPlayers: StoreSetter<ClosestPlayer[]> = (change) =>
+  writePlayers((draft) => {
+    const replaced = change(draft);
+    savedPlayers = toStoredPlayers(Array.isArray(replaced) ? replaced : draft);
+    return replaced;
+  });
 
 // ========== Player CRUD Operations ==========
 
@@ -133,7 +149,8 @@ export function addPlayer(player?: ClosestPlayer) {
     list.push(newPlayer);
     recolor(list);
   });
-  // Auto-save after state update (the microtask runs after Solid's flush, which the write queued first)
+  // Auto-save a microtask later, as ever (the recordings hold the order storage is written in): it
+  // stores the list as this write left it
   queueMicrotask(() => savePlayersToStorage());
   return newPlayer as ClosestPlayer;
 }
@@ -183,7 +200,18 @@ function recolor(list: { color: string }[]) {
 
 // ========== Group Mode State ==========
 
-export const [groups, setGroups] = createStore<ClosestGroup[]>([]);
+const [groups, writeGroups] = createStore<ClosestGroup[]>([]);
+export { groups };
+
+// The groups as the newest write left them, saved form: what saveGroupsToStorage stores (the players'
+// note above says why).
+let savedGroups: StoredGroup[] = [];
+export const setGroups: StoreSetter<ClosestGroup[]> = (change) =>
+  writeGroups((draft) => {
+    const replaced = change(draft);
+    savedGroups = toStoredGroups(Array.isArray(replaced) ? replaced : draft);
+    return replaced;
+  });
 
 // Which group is "mine" — drives the strategy recommender. Persisted in localStorage.
 const MY_GROUP_STORAGE_KEY = 'tpg_closest_my_group';
@@ -353,39 +381,42 @@ interface StoredAntipodeSettings {
   showZone: boolean;
 }
 
-// Save players to localStorage
+/** The players in the form they are saved in. */
+function toStoredPlayers(list: readonly ClosestPlayer[]): StoredPlayer[] {
+  return list.map((p) => {
+    const stored: StoredPlayer = {
+      id: p.id,
+      name: p.name,
+    };
+
+    // If player has data from import (not loaded via DataSourcePicker), save it inline
+    // DataSourcePicker handles its own persistence, so we only need to save import data
+    if (p.data.points.length > 0 && p.data.source) {
+      stored.importedPoints = p.data.points.map((pt) => ({
+        lat: pt.lat,
+        lng: pt.lng,
+        description: pt.description,
+      }));
+      stored.source = p.data.source;
+      stored.sourceName = p.data.name;
+    }
+
+    return stored;
+  });
+}
+
+// Save players to localStorage: as the newest write left them (savedPlayers), shown yet or not
 export function savePlayersToStorage() {
   const timer = startTimer('STORE', 'savePlayersToStorage');
   detectExcessiveCalls('savePlayersToStorage', 5);
 
   try {
-    const playersData: StoredPlayer[] = players.map((p) => {
-      const stored: StoredPlayer = {
-        id: p.id,
-        name: p.name,
-      };
-
-      // If player has data from import (not loaded via DataSourcePicker), save it inline
-      // DataSourcePicker handles its own persistence, so we only need to save import data
-      if (p.data.points.length > 0 && p.data.source) {
-        stored.importedPoints = p.data.points.map((pt) => ({
-          lat: pt.lat,
-          lng: pt.lng,
-          description: pt.description,
-        }));
-        stored.source = p.data.source;
-        stored.sourceName = p.data.name;
-      }
-
-      return stored;
-    });
-
     const serializeTimer = startTimer('STORE', 'savePlayersToStorage:serialize');
-    const json = JSON.stringify(playersData);
+    const json = JSON.stringify(savedPlayers);
     serializeTimer.stop({ bytes: json.length });
 
     localStorage.setItem(PLAYERS_STORAGE_KEY, json);
-    timer.stop({ players: players.length, bytes: json.length });
+    timer.stop({ players: savedPlayers.length, bytes: json.length });
   } catch (e) {
     timer.stop({ status: 'error' });
     console.warn('Failed to save players to storage:', e);
@@ -470,32 +501,36 @@ interface StoredGroup {
   members: StoredGroupMember[];
 }
 
+/** The groups in the form they are saved in. */
+function toStoredGroups(list: readonly ClosestGroup[]): StoredGroup[] {
+  return list.map((group) => ({
+    id: group.id,
+    name: group.name,
+    members: group.members.map((m) => ({
+      id: m.id,
+      name: m.name,
+      enabled: m.enabled,
+      source: m.data.source,
+      sourceName: m.data.name,
+      discordId: m.data.discordId,
+      points: m.data.points.map((p) => ({
+        lat: p.lat,
+        lng: p.lng,
+        description: p.description,
+      })),
+    })),
+  }));
+}
+
+// Save groups to localStorage: as the newest write left them (savedGroups), shown yet or not
 export function saveGroupsToStorage() {
   const timer = startTimer('STORE', 'saveGroupsToStorage');
   detectExcessiveCalls('saveGroupsToStorage', 5);
 
   try {
-    const groupsData: StoredGroup[] = groups.map((group) => ({
-      id: group.id,
-      name: group.name,
-      members: group.members.map((m) => ({
-        id: m.id,
-        name: m.name,
-        enabled: m.enabled,
-        source: m.data.source,
-        sourceName: m.data.name,
-        discordId: m.data.discordId,
-        points: m.data.points.map((p) => ({
-          lat: p.lat,
-          lng: p.lng,
-          description: p.description,
-        })),
-      })),
-    }));
-
-    const json = JSON.stringify(groupsData);
+    const json = JSON.stringify(savedGroups);
     localStorage.setItem(GROUPS_STORAGE_KEY, json);
-    timer.stop({ groups: groups.length, bytes: json.length });
+    timer.stop({ groups: savedGroups.length, bytes: json.length });
   } catch (e) {
     timer.stop({ status: 'error' });
     console.warn('Failed to save groups to storage:', e);
