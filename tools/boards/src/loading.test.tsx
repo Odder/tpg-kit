@@ -333,6 +333,26 @@ describe('a board in play', () => {
     noneBroke(run);
   });
 
+  it('a look still on its way when the page is left: its answers land on nothing, and it asks for nothing more', async () => {
+    const run = await playing(
+      pageCase(k, 'spring-cup, left while it looks', SPRING, (w) => [
+        step('the host republishes', () => {
+          patchBoard('spring-cup', { title: 'Spring Cup, again' }, CLOCK)(w().control);
+          w().control.latency(SLOW);
+        }),
+        looking('the board looks again, the answers on their way'),
+        now('the page is left', () => goTo('/elsewhere')),
+        step('the answers land', () => {}),
+      ]),
+    );
+    expect(words(run, 'the answers land')).toBe('/elsewhere');
+    // the look's answers came in after the page was left: they found the new version, and the board wasn't
+    // asked for again (it was once, as the page opened)
+    expect(requests(run).filter((l) => l.startsWith('request GET /leaderboards/spring-cup/meta'))).toHaveLength(2);
+    expect(requests(run).filter((l) => /^request GET \/leaderboards\/spring-cup /.test(l))).toEqual(['request GET /leaderboards/spring-cup 200']);
+    noneBroke(run);
+  });
+
   it('a board that stops being live: the round in play goes with the board that says so, and it stops looking', async () => {
     const run = await playing(
       pageCase(k, 'spring-cup, finished', SPRING, (w) => [
@@ -372,6 +392,39 @@ describe('the Rules tab', () => {
     expect(dom(run, 'the renderer answers')).toContain('"# House rules');
     expect(words(run, 'the renderer answers')).not.toContain('Rendering rules…');
     noneBroke(run);
+  });
+
+  it('other rules published while the board is open: "Rendering rules…" again until the renderer answers, then the new rules', async () => {
+    const SPRING_RULES = {
+      url: '/leaderboard/spring-cup/rules',
+      who: 'member' as const,
+      edit: patchBoard('spring-cup', { rules: { kind: 'markdown', markdown: '# Spring rules\n\nClosest wins.' } }),
+    };
+    try {
+      const run = await playing(
+        pageCase(k, 'spring-cup, other rules published', SPRING_RULES, (w) => [
+          step('the host publishes other rules, the renderer slow', () => {
+            held.renders = [];
+            patchBoard(
+              'spring-cup',
+              { rules: { kind: 'markdown', markdown: '# Spring rules, again\n\nClosest wins, and a 5K counts twice.' } },
+              CLOCK,
+            )(w().control);
+          }),
+          poll('the next look'),
+          step('the renderer answers', () => held.renders?.splice(0).forEach((r) => r.done())),
+        ]),
+      );
+      expect(dom(run, 'open')).toContain('"# Spring rules');
+      // not the old rules under the new board's masthead: the line, as for the first rules
+      expect(words(run, 'the next look')).toContain('Rendering rules…');
+      expect(dom(run, 'the next look')).not.toContain('# Spring rules');
+      expect(dom(run, 'the renderer answers')).toContain('"# Spring rules, again');
+      expect(words(run, 'the renderer answers')).not.toContain('Rendering rules…');
+      noneBroke(run);
+    } finally {
+      held.renders = null;
+    }
   });
 
   it('a renderer that can’t load: an empty panel and a warning, not a broken page', async () => {

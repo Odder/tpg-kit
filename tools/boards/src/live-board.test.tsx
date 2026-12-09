@@ -187,3 +187,45 @@ describe('a post lands on each tab of a live board', () => {
     expect(new Set(after.map((rank) => rank.parentElement))).toEqual(new Set(before.map((rank) => rank.parentElement)));
   });
 });
+
+describe('the Map tab on a live board', () => {
+  /** The round the map shows (its chip in the switcher), and the switcher's chips. */
+  const onMap = (log: (line: string) => void) => {
+    const on = one('.lb-seg-on');
+    log(`map on ${on.textContent} of ${[...(on.parentElement?.children ?? [])].map((c) => c.textContent).join(', ')}`);
+  };
+  const mapLines = (run: Run) => run.log.filter((l) => l.startsWith('map on '));
+
+  it('a round followed from elsewhere, then another picked: a post that lands leaves the map on the one picked', async () => {
+    const run = await playing(
+      pageCase(k, 'charts-live-cup, a round linked, another picked, a post lands', { ...SCORING, url: `/leaderboard/${CHARTS_LIVE.slug}/rounds` }, (w) => [
+        // the rounds, live first: round 1's link to the map is the last
+        step('round 1’s map link', () => press([...document.querySelectorAll('.lb-map-jump')].at(-1)!)),
+        step('the map', onMap),
+        step('Current picked', () => press(button('Current'))),
+        step('the map then', onMap),
+        step('a third post lands at the bot', () => withLiveRound(CHARTS_LIVE.slug, PARIS, THREE)(w().control)),
+        poll('the next look'),
+        step('the map after the look', onMap),
+      ]),
+    );
+    expect(mapLines(run)).toEqual(['map on R1 of R1, Current', 'map on Current of R1, Current', 'map on Current of R1, Current']);
+  });
+
+  it('on Current when the round in play comes in: the map moves to it', async () => {
+    const run = await playing(
+      pageCase(
+        k,
+        'charts-live-cup, the map on Current, the round in play comes in',
+        {
+          ...SCORING,
+          url: `/leaderboard/${CHARTS_LIVE.slug}/map`,
+          // the first look can't reach the bot: the board opens as published, round 1 its latest
+          edit: (c) => (chartsUp(c), c.fail('GET /leaderboards/:slug/live', { status: 503 }, { times: 1 })),
+        },
+        () => [step('the map', onMap), poll('the next look, which reaches the bot'), step('the map then', onMap)],
+      ),
+    );
+    expect(mapLines(run)).toEqual(['map on Current of Current', 'map on Current of R1, Current']);
+  });
+});
