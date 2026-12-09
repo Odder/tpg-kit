@@ -97,6 +97,9 @@ MapLibre, the DOM's own events, a worker, a timer: they call back with no owner 
   cleanup. [ui/map](../ui/map/README.md) writes every layer this way.
 - **A write and its opposite in one tick is no write.** `setFly(null); setFly(sameBounds)` used to fly again; now the
   two land together and nothing changed. A "do it again" is its own value: a counter, or a new object each time.
+  `<Map>`'s camera props are the exception: it matches `flyTo` and `flyToBounds` by their coordinates, so a new object
+  for the same place doesn't fly. To fly again to the same place, clear it and set it a flush apart, as
+  `tools/pinpoint` does.
 - **An ask that something be done once is an event, not a value to keep.** "Open Settings on this tab" is a count
   that goes up, and whoever takes it keeps the count it took beside its own state. Kept as "the last request", it is
   found again by a component made later, and done again: the shell's nav opened Settings by itself that way, each
@@ -320,5 +323,7 @@ a page that draws either kind isn't done.
 - Over the mock a request answers in the first turn, so a golden's first frame is the loaded page: it can't show a
   loading state. A page with loading UI has a test that holds the mock's requests and looks before, between and after
   the answers, and at each failure (`tools/games/src/loading.test.tsx`).
+- A DOM golden records elements, attributes and text, not what a field holds: a typed value or a select's chosen
+  option never shows in one. A draft that keeps what's typed needs a test of its own.
 - A golden moves only for a reason Solid 2 gives (markers, attribute spelling, the frame a write shows in), and its
   diff is read like code ([CLAUDE.md](../CLAUDE.md#commands)).
