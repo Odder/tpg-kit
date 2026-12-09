@@ -47,8 +47,10 @@ const ScoringTab = lazy(() => import('./leaderboard/ScoringTab').then(m => ({ de
 import { BoardFiveK, DiscordJoinLink } from './leaderboard/parts';
 import { LiveStrip } from './leaderboard/LiveStrip';
 import { useLiveBoard } from './leaderboard/useLiveBoard';
+import { TabBoundary } from './leaderboard/TabBoundary';
 import { BOARD_SCORING } from './scoring-options';
 import { engineNote } from './engine-note';
+import { boardProblem } from './board-shape';
 import '@tpg-kit/widgets/leaderboard.css';
 
 /** The tabs that show the round in play, and so its one line of explanation. */
@@ -78,6 +80,19 @@ function relativeTime(ms: number): string {
 
 /** A link to the board's KML is the board's own with ".kml" on its end (see Board). */
 const isKmlLink = (slug: string) => slug.toLowerCase().endsWith('.kml');
+
+/**
+ * The masthead's round chip: the latest round's real number (seasons continuing a community count can be
+ * on round 326 with 3 rounds played), or "Not started". Empty for a board without a list of rounds, or
+ * whose latest round isn't one: its tabs say what's wrong.
+ */
+function roundChip(s: LeaderboardSnapshot): string {
+  if (!Array.isArray(s.rounds)) return '';
+  if (s.rounds.length === 0) return 'Not started';
+  const latest = s.rounds[s.rounds.length - 1]?.index;
+  if (latest == null) return '';
+  return `Round ${latest}${s.status === 'live' ? '' : ` / ${latest}`}`;
+}
 
 export function Leaderboard() {
   const params = useParams<{ slug: string }>();
@@ -121,16 +136,34 @@ function Board(props: { slug: string }) {
     slug,
     readFeed: async board => (installedSite().dev === true ? demoLiveFeed(board) : null) ?? siteApi().leaderboards.loadLiveFeed(board),
     readVersion: async board => (isDemoSlug(board) ? null : siteApi().leaderboards.loadBoardVersion(board)),
+    // A republished board replaces the one on screen only if it can be shown (board-shape.ts). One that
+    // can't is said once on the console, and the board on screen stays: the look has moved on to that
+    // version already, so it isn't asked for again, as for one that can't be read at all.
     onBoardChanged: async board => {
       const next = await siteApi().leaderboards.loadSnapshot(board);
-      if (next.status === 'ok') setLoaded(next);
+      if (next.status !== 'ok') return;
+      const problem = boardProblem(next.snapshot);
+      if (problem) {
+        console.warn(`[boards] the board was published again, but I can't show it (${problem}), so the one on screen stays.`);
+        return;
+      }
+      setLoaded(next);
     },
+  });
+
+  // What the published board lacks that the page or a tab reads, if anything (board-shape.ts). Only a
+  // board's first load can put such a board on screen: the page's lines over the whole board (the round
+  // in play, the engine's note, the live strip) step aside for it, and each tab says what it can't read.
+  const problem = createMemo(() => {
+    const board = published();
+    return board ? boardProblem(board) : null;
   });
 
   // What's on screen: the published board with the round in play folded in.
   const snapshot = createMemo<LeaderboardSnapshot | null>(() => {
     const board = published();
-    return board ? foldLiveRound(board, live.feed(), BOARD_SCORING) : null;
+    if (!board) return null;
+    return problem() ? board : foldLiveRound(board, live.feed(), BOARD_SCORING);
   });
 
   // The board's pages, from the shared registry, minus anything the host hid at
@@ -138,7 +171,10 @@ function Board(props: { slug: string }) {
   // a doc link), and Scoring needs the published scoring rules (boards from
   // before that page existed don't carry them). The 5K tracker shows a "no 5Ks yet" state on boards without a
   // sub-100 m hit so it stays discoverable — unless the host hid it.
-  const hiddenTabs = createMemo(() => new Set(snapshot()?.hiddenTabs ?? []));
+  const hiddenTabs = createMemo(() => {
+    const hidden = snapshot()?.hiddenTabs;
+    return new Set(Array.isArray(hidden) ? hidden : []);
+  });
   const tabs = createMemo(() =>
     BOARD_TABS.filter(t => !hiddenTabs().has(t.id)
       && (t.id !== 'rules' || !!snapshot()?.rules)
@@ -149,7 +185,7 @@ function Board(props: { slug: string }) {
   // one line under the tab bar, on every tab, says why (engine-note.ts).
   const engineLine = createMemo(() => {
     const board = snapshot();
-    return board ? engineNote(board) : null;
+    return board && !problem() ? engineNote(board) : null;
   });
 
   // The active tab lives in the URL (/leaderboard/:slug/:tab) so it's linkable
@@ -418,18 +454,12 @@ function Board(props: { slug: string }) {
                     <Show when={s().season != null}>
                       <span class="lb-chip">Season {s().season}</span>
                     </Show>
-                    <span class="lb-chip">{s().format.label}</span>
-                    <span class="lb-chip">{s().competitors.length} player{s().competitors.length === 1 ? '' : 's'}</span>
-                    <span class="lb-chip lb-chip-accent">
-                      {s().rounds.length === 0
-                        ? 'Not started'
-                        : (() => {
-                            // The latest round's real number — seasons continuing a
-                            // community count can be on round 326 with 3 rounds played.
-                            const latest = s().rounds[s().rounds.length - 1].index;
-                            return `Round ${latest}${s().status === 'live' ? '' : ` / ${latest}`}`;
-                          })()}
+                    {/* A board that lacks one of these (board-shape.ts) leaves its chip out. */}
+                    <span class={['lb-chip', { hidden: !s().format?.label }]}>{s().format?.label}</span>
+                    <span class={['lb-chip', { hidden: !Array.isArray(s().competitors) }]}>
+                      {s().competitors?.length ?? 0} player{s().competitors?.length === 1 ? '' : 's'}
                     </span>
+                    <span class={['lb-chip lb-chip-accent', { hidden: !roundChip(s()) }]}>{roundChip(s())}</span>
                   </div>
                 </div>
 
@@ -438,8 +468,10 @@ function Board(props: { slug: string }) {
                   {up => <UpcomingDrawBanner upcoming={up()} />}
                 </Show>
 
+                {/* "Results coming soon" for a board with no round yet. One without a list of rounds shows
+                    its tabs, which say they can't read it. */}
                 <Show
-                  when={s().rounds.length > 0}
+                  when={!Array.isArray(s().rounds) || s().rounds.length > 0}
                   fallback={
                     <div class="text-center py-24 space-y-3 lb-reveal" style={{ '--lb-delay': '100ms' }}>
                       <div class="inline-flex items-center gap-2 text-accent-blue">
@@ -463,51 +495,72 @@ function Board(props: { slug: string }) {
                     {line => <p class="lb-engine-note text-[11px] text-text-muted px-1 -mt-1 mb-3">{line()}</p>}
                   </Show>
 
-                  <Show when={LIVE_STRIP_TABS.has(activeTab())}>
+                  <Show when={LIVE_STRIP_TABS.has(activeTab()) && !problem()}>
                     <LiveStrip snapshot={s()} live={live} />
                   </Show>
 
-                  {/* 5K badges deep inside the tabs read the board's own distance. */}
+                  {/* 5K badges deep inside the tabs read the board's own distance. Each tab's panel has a
+                      boundary of its own: a tab that can't read the board breaks alone (TabBoundary.tsx). */}
                   <BoardFiveK value={() => s().fiveKMeters}>
                   <Switch>
                     <Match when={activeTab() === 'overview'}>
-                      <OverviewTab snapshot={s()} onSelectTab={setActiveTab} onPlayerClick={goToPlayer} onRoundClick={goToRound} />
+                      <TabBoundary tab="overview">
+                        <OverviewTab snapshot={s()} onSelectTab={setActiveTab} onPlayerClick={goToPlayer} onRoundClick={goToRound} />
+                      </TabBoundary>
                     </Match>
                     <Match when={activeTab() === 'rounds'}>
-                      <RoundsTab snapshot={s()} onPlayerClick={goToPlayer} onRoundClick={goToRound} />
+                      <TabBoundary tab="rounds">
+                        <RoundsTab snapshot={s()} onPlayerClick={goToPlayer} onRoundClick={goToRound} />
+                      </TabBoundary>
                     </Match>
                     <Match when={activeTab() === 'table'}>
-                      <TableTab snapshot={s()} onPlayerClick={goToPlayer} onRoundClick={goToRound} />
+                      <TabBoundary tab="table">
+                        <TableTab snapshot={s()} onPlayerClick={goToPlayer} onRoundClick={goToRound} />
+                      </TabBoundary>
                     </Match>
                     <Match when={activeTab() === 'h2h'}>
-                      <HeadToHeadTab snapshot={s()} field={field} onPlayerClick={goToPlayer} />
+                      <TabBoundary tab="head to head">
+                        <HeadToHeadTab snapshot={s()} field={field} onPlayerClick={goToPlayer} />
+                      </TabBoundary>
                     </Match>
                     <Match when={activeTab() === 'map'}>
-                      <MapTab snapshot={s()} focusRound={pendingRound} expanded={mapExpanded} onExpandedChange={setMapExpanded} />
+                      <TabBoundary tab="map">
+                        <MapTab snapshot={s()} focusRound={pendingRound} expanded={mapExpanded} onExpandedChange={setMapExpanded} />
+                      </TabBoundary>
                     </Match>
                     <Match when={activeTab() === 'fivek'}>
-                      <FiveKTab snapshot={s()} onPlayerClick={goToPlayer} expanded={fivekExpanded} onExpandedChange={setFivekExpanded} />
+                      <TabBoundary tab="5K">
+                        <FiveKTab snapshot={s()} onPlayerClick={goToPlayer} expanded={fivekExpanded} onExpandedChange={setFivekExpanded} />
+                      </TabBoundary>
                     </Match>
                     <Match when={activeTab() === 'players'}>
-                      <PlayersTab snapshot={s()} field={field} focusKey={pendingPlayer} onRoundClick={goToRound} />
+                      <TabBoundary tab="players">
+                        <PlayersTab snapshot={s()} field={field} focusKey={pendingPlayer} onRoundClick={goToRound} />
+                      </TabBoundary>
                     </Match>
                     <Match when={activeTab() === 'seeds'}>
-                      <SeedsTab snapshot={s()} field={field} onPlayerClick={goToPlayer} />
+                      <TabBoundary tab="seeds">
+                        <SeedsTab snapshot={s()} field={field} onPlayerClick={goToPlayer} />
+                      </TabBoundary>
                     </Match>
                     <Match when={activeTab() === 'scoring'}>
-                      <Loading
-                        fallback={
-                          <div class="flex items-center justify-center py-16 gap-3 text-text-secondary">
-                            <div class="animate-spin w-4 h-4 border-2 border-accent-blue border-t-transparent rounded-full" />
-                            <span class="text-sm">Loading the scoring rules…</span>
-                          </div>
-                        }
-                      >
-                        <ScoringTab snapshot={s()} />
-                      </Loading>
+                      <TabBoundary tab="scoring">
+                        <Loading
+                          fallback={
+                            <div class="flex items-center justify-center py-16 gap-3 text-text-secondary">
+                              <div class="animate-spin w-4 h-4 border-2 border-accent-blue border-t-transparent rounded-full" />
+                              <span class="text-sm">Loading the scoring rules…</span>
+                            </div>
+                          }
+                        >
+                          <ScoringTab snapshot={s()} />
+                        </Loading>
+                      </TabBoundary>
                     </Match>
                     <Match when={activeTab() === 'rules'}>
-                      <RulesTab snapshot={s()} />
+                      <TabBoundary tab="rules">
+                        <RulesTab snapshot={s()} />
+                      </TabBoundary>
                     </Match>
                   </Switch>
                   </BoardFiveK>

@@ -556,9 +556,17 @@ function Sandbox(props: {
   let added = 0;
   // The sandbox is seeded as the tab opens, when another start is picked and on Reset: each time from
   // the start in hand, as the board stands then. A board that changes later leaves the entries alone.
+  // A round it can't start from (a board published with a round that has no target) starts it empty:
+  // the seeding runs once, outside anything a new board would run again, so it catches its own failure.
   function reseed(from: Seed) {
     const source = roundOf(from);
-    setEntries(from === 'example' ? exampleEntries(sandboxRoundOf(source)) : entriesFromRound(source));
+    let seeded: SandboxEntry[] = [];
+    try {
+      seeded = from === 'example' ? exampleEntries(sandboxRoundOf(source)) : entriesFromRound(source);
+    } catch (e) {
+      console.warn("[boards] the sandbox couldn't start from this round:", e);
+    }
+    setEntries(seeded);
     setOpen(new Set<string>());
     setFitKey(k => k + 1);
   }
