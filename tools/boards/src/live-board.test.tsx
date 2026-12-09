@@ -1,0 +1,121 @@
+// A live board as posts land: every look that finds a new post folds it in, and the board is worked out
+// anew. What the visitor set on a tab stays as they set it. Here, the Scoring page's charts: each opens on
+// the board's typical numbers (its median distance, its typical round size), which a post can move, and
+// follows them until the visitor moves the chart.
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { type Case, play, type Run } from '../../../tooling/vitest/equiv.test-utils';
+import { LAND_LIVE } from './board.cases.test-utils';
+import { VERIFY } from './boards.site.test-utils';
+import { all, AT_SEA, type BoardSpec, PARIS, rules, withBoards, withLiveRound } from './boards.world.test-utils';
+import { button, type Kit, keyOn, one, pageCase, poll, press, step } from './cases.test-utils';
+import { CHANNELS, onTheTestSite, portKit } from './equivalence.test-utils';
+import { Leaderboard } from './Leaderboard';
+
+vi.hoisted(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.UTC(2030, 2, 14, 12, 0, 0));
+});
+vi.mock('@tpg-kit/shell/api', async () => (await import('./boards.mocks.test-utils')).apiMock());
+vi.mock('@tpg-kit/shell/auth', async (o) => (await import('./boards.mocks.test-utils')).authMock(await o()));
+vi.mock('@tpg-kit/shell/sources', async (o) => (await import('./boards.mocks.test-utils')).sourcesMock(await o()));
+vi.mock('@tpg-kit/shell/tracker', async (o) => (await import('./boards.mocks.test-utils')).trackerMock(await o()));
+vi.mock('@tpg-kit/geo-wasm', async (o) => (await import('./boards.mocks.test-utils')).wasmMock(await o()));
+vi.mock('@tpg-kit/shell/markdown', async () => (await import('./boards.mocks.test-utils')).markdownMock());
+vi.mock('maplibre-gl', async () => (await import('./boards.mocks.test-utils')).maplibreMock());
+vi.mock('@tpg-kit/map', async (o) => (await import('./boards.mocks.test-utils')).mapMock(await o()));
+vi.mock('@tpg-kit/import', async (o) => (await import('./boards.mocks.test-utils')).importMock(await o()));
+vi.mock('@tpg-kit/geocoder', async (o) => (await import('./boards.mocks.test-utils')).geocoderMock(await o()));
+
+onTheTestSite([VERIFY]);
+// The Scoring page loads lazily; loaded here first, it comes from the module cache, as on a warm page,
+// and no case depends on how long its first load takes.
+beforeAll(async () => {
+  await import('./leaderboard/ScoringTab');
+});
+
+const k: Kit = portKit(Leaderboard);
+const playing = (c: Case) => play(c, { channels: CHANNELS });
+
+/** The land board in play with a rule for each chart: distance (its curve), place (its ladder) and a formula of distance (its curve). */
+const CHARTS_LIVE: BoardSpec = {
+  ...LAND_LIVE,
+  slug: 'charts-live-cup',
+  title: 'Charts Live Cup',
+  rules: rules([
+    { id: 'dist', kind: 'distance', enabled: true, maxPoints: 5000, zeroKm: 20000 },
+    { id: 'place', kind: 'rank', enabled: true, maxPoints: 1000 },
+    { id: 'closer', kind: 'custom', enabled: true, label: 'Closer', expr: '5000 - distance' },
+  ]),
+};
+/** The round in play's posts. With round 1's two, the board's median distance is 1053 km and its rounds are two submissions each. */
+const TWO = [
+  { who: 'member' as const, at: AT_SEA },
+  { who: 'admin' as const, at: { lat: 40.4, lng: -3.7 } },
+];
+/** A third post lands: the median distance is 829 km, and the typical round has three. */
+const THREE = [...TWO, { who: 'owner' as const, at: { lat: 41.4, lng: 2.2 } }];
+const chartsUp = all(withBoards(CHARTS_LIVE), withLiveRound(CHARTS_LIVE.slug, PARIS, TWO));
+const SCORING = { url: `/leaderboard/${CHARTS_LIVE.slug}/scoring`, who: 'member' as const, edit: chartsUp };
+
+/** The distance chart and the formula's, in the rules' order. */
+const slider = (nth: 0 | 1) => one('svg[role="slider"]', null, nth);
+/** What the three charts show: where each curve's readout is, and the ladder's round and place. */
+const charts = (log: (line: string) => void) =>
+  log(
+    `charts: distance ${slider(0).getAttribute('aria-valuenow')} km · formula ${slider(1).getAttribute('aria-valuenow')} km · ` +
+      `round of ${one('.lb-sc-stepper b').textContent} · ${one('.lb-sc-rung-on').getAttribute('aria-label')}`,
+  );
+const chartLines = (run: Run) => run.log.filter((l) => l.startsWith('charts: '));
+
+describe('the Scoring page’s charts on a live board', () => {
+  it('open on the board’s typical numbers, and follow them as a post moves them', async () => {
+    const run = await playing(
+      pageCase(k, 'charts-live-cup, a post lands', SCORING, (w) => [
+        step('the charts', charts),
+        step('a third post lands at the bot', () => withLiveRound(CHARTS_LIVE.slug, PARIS, THREE)(w().control)),
+        poll('the next look'),
+        step('the charts again', charts),
+      ]),
+    );
+    expect(chartLines(run)).toEqual([
+      'charts: distance 1053 km · formula 1053 km · round of 2 · 1st place: 1,000 points',
+      'charts: distance 829 km · formula 829 km · round of 3 · 2nd place: 500 points',
+    ]);
+  });
+
+  it('stay where the visitor put them when a post lands: each curve’s readout, the ladder’s round and its place', async () => {
+    const run = await playing(
+      pageCase(k, 'charts-live-cup, the charts moved, a post lands', SCORING, (w) => [
+        step('the distance chart, a step right', () => keyOn(slider(0), 'ArrowRight')),
+        step('the formula’s chart, two steps left', () => keyOn(slider(1), 'ArrowLeft')),
+        step('a step more', () => keyOn(slider(1), 'ArrowLeft')),
+        step('a bigger round', () => press(button('+'))),
+        step('bigger again', () => press(button('+'))),
+        step('4th place picked', () => press(one('[aria-label^="4th place"]'))),
+        step('the charts', charts),
+        step('a third post lands at the bot', () => withLiveRound(CHARTS_LIVE.slug, PARIS, THREE)(w().control)),
+        poll('the next look'),
+        step('the charts again', charts),
+      ]),
+    );
+    const moved = 'charts: distance 1253 km · formula 653 km · round of 4 · 4th place: 0 points';
+    expect(chartLines(run)).toEqual([moved, moved]);
+  });
+
+  it('a place picked on the ladder keeps the ladder as it was: its round too', async () => {
+    const run = await playing(
+      pageCase(k, 'charts-live-cup, a place picked, a post lands', SCORING, (w) => [
+        step('1st place picked', () => press(one('[aria-label^="1st place"]'))),
+        step('the charts', charts),
+        step('a third post lands at the bot', () => withLiveRound(CHARTS_LIVE.slug, PARIS, THREE)(w().control)),
+        poll('the next look'),
+        step('the charts again', charts),
+      ]),
+    );
+    expect(chartLines(run)).toEqual([
+      'charts: distance 1053 km · formula 1053 km · round of 2 · 1st place: 1,000 points',
+      // the curves weren't moved: they follow the board
+      'charts: distance 829 km · formula 829 km · round of 2 · 1st place: 1,000 points',
+    ]);
+  });
+});

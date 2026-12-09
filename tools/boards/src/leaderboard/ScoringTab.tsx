@@ -39,6 +39,7 @@ import {
   valuePhrase,
   VARIABLE_MEANING,
   variablesIn,
+  type EquationToken,
   type ExplainEnv,
   type TermVisual,
 } from '@tpg-kit/scoring';
@@ -72,6 +73,11 @@ function jumpTo(id: string) {
   void el.offsetWidth;
   el.classList.add('lb-sc-flash');
 }
+
+/** An equation token that is a rule, or null for an operator or a bracket. */
+const termToken = (t: EquationToken) => (t.kind === 'term' ? t : null);
+/** An operator's or a bracket's text ('' for a rule). */
+const tokenText = (t: EquationToken) => (t.kind === 'term' ? '' : t.text);
 
 /** A rule set and the rounds it scored. */
 interface RuleVersion {
@@ -124,18 +130,22 @@ export function ScoringTab(props: { snapshot: LeaderboardSnapshot }) {
         <div class="lb-sc-eq">
           <span class="lb-sc-eq-lead">Round score</span>
           <span class="lb-sc-eq-op">=</span>
-          <For each={equation()}>
-            {tok => (tok.kind === 'term'
-              ? (
-                <button class="lb-sc-eq-term" onClick={() => jumpTo(`sc-rule-${tok.index}`)} title="Jump to this rule">
-                  <i class="lb-sc-dot" style={{ background: colors()[tok.index] }} />
-                  {termName(terms()[tok.index])}
-                  <Show when={explainerFor(terms()[tok.index]).byHand}>
-                    <span class="lb-sc-eq-hand" title="Given by the host, by hand"><HandIcon /></span>
-                  </Show>
-                </button>
-              )
-              : <span class="lb-sc-eq-op">{tok.text}</span>)}
+          {/* The tokens are worked out anew whenever the board is (a post that lands on a live board): a
+              token is kept by its place in the line. */}
+          <For each={equation()} keyed={false}>
+            {tok => (
+              <Show when={termToken(tok())} fallback={<span class="lb-sc-eq-op">{tokenText(tok())}</span>}>
+                {t => (
+                  <button class="lb-sc-eq-term" onClick={() => jumpTo(`sc-rule-${t().index}`)} title="Jump to this rule">
+                    <i class="lb-sc-dot" style={{ background: colors()[t().index] }} />
+                    {termName(terms()[t().index])}
+                    <Show when={explainerFor(terms()[t().index]).byHand}>
+                      <span class="lb-sc-eq-hand" title="Given by the host, by hand"><HandIcon /></span>
+                    </Show>
+                  </button>
+                )}
+              </Show>
+            )}
           </For>
         </div>
         <p class="lb-sc-season">{FORMAT_SHORT[format().mode](format(), shown().rules.lowerWins)}.</p>
@@ -328,12 +338,14 @@ function CurveChart(props: {
 function DistanceCurve(props: { term: ScoreTerm; env: ExplainEnv; color: string }) {
   const xMax = () => (props.term.kind === 'distance' && props.term.zeroKm > 0 ? props.term.zeroKm : 20000);
   const fn = (km: number) => termPoints(props.term, sampleContext(km, 1, 1, props.env));
-  // The readout opens at the board's typical distance, and goes back to it when that changes.
-  const typical = createMemo(() => clamp(props.env.exampleKm, 0, xMax()));
-  const [km, setKm] = createSignal(typical);
+  // The readout opens at the board's typical distance and follows it (a post that lands on a live board
+  // can move it) until the visitor moves the readout: from then on it stays where they put it. `picked`
+  // is null until then.
+  const [picked, setPicked] = createSignal<number | null>(null);
+  const km = () => picked() ?? clamp(props.env.exampleKm, 0, xMax());
   return (
     <div class="space-y-1.5">
-      <CurveChart fn={fn} xMax={xMax()} color={props.color} value={km()} onValue={setKm} label="Distance from the target — drag along the chart" />
+      <CurveChart fn={fn} xMax={xMax()} color={props.color} value={km()} onValue={setPicked} label="Distance from the target — drag along the chart" />
       <Readout color={props.color}>
         {fmtKm(km())} away → <b>{fmtNum(fn(km()))}</b> points
         <span class="lb-sc-readout-hint"> · drag along the chart</span>
@@ -342,11 +354,28 @@ function DistanceCurve(props: { term: ScoreTerm; env: ExplainEnv; color: string 
   );
 }
 
+/** The place ladder's round: how many submissions, and the place picked. */
+interface Ladder {
+  n: number;
+  place: number;
+}
+
 function PlaceLadder(props: { term: ScoreTerm; env: ExplainEnv; color: string }) {
-  // The ladder opens on a round of the board's typical size, and goes back to it when that changes.
-  const typical = createMemo(() => props.env.fieldSize);
-  const [n, setN] = createSignal(() => clamp(typical(), 2, 40));
-  const [place, setPlace] = createSignal(() => clamp(Math.round(typical() * 0.6), 1, 40));
+  // The ladder opens on a round of the board's typical size and follows it (a post that lands on a live
+  // board can change it) until the visitor moves the ladder, its size or its place: from then on both
+  // stay as they left them. `mine` is null until then.
+  const typical = (): Ladder => {
+    const size = props.env.fieldSize;
+    return { n: clamp(size, 2, 40), place: clamp(Math.round(size * 0.6), 1, 40) };
+  };
+  const [mine, setMine] = createSignal<Ladder | null>(null);
+  const move = (change: (was: Ladder) => Partial<Ladder>) =>
+    setMine((was) => {
+      const from = was ?? typical();
+      return { ...from, ...change(from) };
+    });
+  const n = () => (mine() ?? typical()).n;
+  const place = () => (mine() ?? typical()).place;
   const at = () => Math.min(place(), n());
   const values = createMemo(() => Array.from({ length: n() }, (_, i) => termPoints(props.term, sampleContext(0, i + 1, n(), props.env))));
   const top = () => Math.max(1, ...values());
@@ -359,8 +388,8 @@ function PlaceLadder(props: { term: ScoreTerm; env: ExplainEnv; color: string })
             <button
               class={['lb-sc-rung', { 'lb-sc-rung-on': i() + 1 === at() }]}
               aria-label={`${ordinal(i() + 1)} place: ${fmtNum(v)} points`}
-              onPointerEnter={e => { if (e.pointerType === 'mouse') setPlace(i() + 1); }}
-              onClick={() => setPlace(i() + 1)}
+              onPointerEnter={e => { if (e.pointerType === 'mouse') move(() => ({ place: i() + 1 })); }}
+              onClick={() => move(() => ({ place: i() + 1 }))}
             >
               <span style={{ height: `${Math.max(3, (v / top()) * 100)}%`, background: props.color }} />
             </button>
@@ -376,9 +405,9 @@ function PlaceLadder(props: { term: ScoreTerm; env: ExplainEnv; color: string })
         </Readout>
         <div class="lb-sc-stepper" role="group" aria-label="Submissions in the round">
           <span>Round of</span>
-          <button aria-label="Fewer submissions" disabled={n() <= 2} onClick={() => setN(v => Math.max(2, v - 1))}>−</button>
+          <button aria-label="Fewer submissions" disabled={n() <= 2} onClick={() => move(l => ({ n: Math.max(2, l.n - 1) }))}>−</button>
           <b>{n()}</b>
-          <button aria-label="More submissions" disabled={n() >= 40} onClick={() => setN(v => Math.min(40, v + 1))}>+</button>
+          <button aria-label="More submissions" disabled={n() >= 40} onClick={() => move(l => ({ n: Math.min(40, l.n + 1) }))}>+</button>
         </div>
       </div>
     </div>
@@ -416,9 +445,9 @@ function Expression(props: { term: ScoreTerm; env: ExplainEnv; color: string }) 
   const vars = () => variablesIn(expr());
   const chartable = () => vars().every(v => v === 'distance') && vars().length > 0;
   const fn = (km: number) => termPoints(props.term, sampleContext(km, 1, 1, props.env));
-  // As the distance curve's: the board's typical distance, until the chart is scrubbed.
-  const typical = createMemo(() => clamp(props.env.exampleKm, 0, 20000));
-  const [km, setKm] = createSignal(typical);
+  // As the distance curve's: the board's typical distance, until the visitor scrubs the chart.
+  const [picked, setPicked] = createSignal<number | null>(null);
+  const km = () => picked() ?? clamp(props.env.exampleKm, 0, 20000);
   return (
     <div class="space-y-2">
       <code class="lb-sc-code">{expr()}</code>
@@ -428,7 +457,7 @@ function Expression(props: { term: ScoreTerm; env: ExplainEnv; color: string }) 
         </ul>
       </Show>
       <Show when={chartable()}>
-        <CurveChart fn={fn} xMax={20000} color={props.color} value={km()} onValue={setKm} label="Distance from the target — drag along the chart" />
+        <CurveChart fn={fn} xMax={20000} color={props.color} value={km()} onValue={setPicked} label="Distance from the target — drag along the chart" />
         <Readout color={props.color}>{fmtKm(km())} away → <b>{fmtNum(fn(km()))}</b> points</Readout>
       </Show>
     </div>
