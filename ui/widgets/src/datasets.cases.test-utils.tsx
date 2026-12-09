@@ -16,8 +16,9 @@
 // same way (`polygonFilter`).
 //
 // The services: each case builds its own createMockServices() (the Kit's) with localStorage as its
-// `storage`, as the shell passes it, and renders under the Kit's Provide, in a MemoryRouter (the
-// pickers and the players' hint link to the tracker import). Before every case crypto.randomUUID is
+// `storage`, as the shell passes it, and renders under the Kit's Provide, inside a router of its own
+// on a memory history (`routed`: the pickers and the players' hint link to the tracker import).
+// Before every case crypto.randomUUID is
 // replaced by a counter (`id-1`, `id-2` …): the rosters' new ids reach storage keys and the log.
 // Before any case each side's test file loads the country map (the pickers preload it) and freezes
 // Date at CLOCK, the mock's epoch. Timers stay real: the name and team matchers wait 300 ms.

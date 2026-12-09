@@ -10,8 +10,9 @@
 // case's own stand-ins (a slow or failing player list) wrap the services the components read.
 // PolygonFilter takes the case's polygon filter as its `filter` prop.
 //
-// The pickers link to the tracker import with <A>, so every case renders in a MemoryRouter
-// (following the link never leaves the page). Before any case, the test file loads the country map
+// The pickers link to the tracker import with a plain <a href>, whose click the router takes, so
+// every case renders inside a router of its own on a memory history (`routed`: following the link
+// never leaves the page). Before any case, the test file loads the country map
 // (the picker preloads it) and freezes Date at CLOCK,
 // the mock's epoch. Timers stay real; only the editor link's case lives through the 2 s poll.
 //

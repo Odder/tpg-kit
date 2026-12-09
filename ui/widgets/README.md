@@ -79,7 +79,7 @@ const communityBackend = useServices().api.community;
   router takes the click, [docs/solid.md](../../docs/solid.md#the-router)).
   With null it is the same content without the link: it keeps the text and hides
   nothing. A link in a sentence, or one that looks like a button, leaves its text alone, unstyled;
-  a link that is a row or a card stays a `div` with the link's class, classList, style and title, so
+  a link that is a row or a card stays a `div` with the link's class, style and title, so
   the layout holds. The nine: the tracker import (`tracker:settings`) from DataSourcePicker,
   UserSearch and DatasetsPlayers' hint; CommunityCsvCard's "Details →" (`csv:community`);
   PublishFromEditorPicker's editor (`csv:editor`); GameCard (`games:game`, a card: OverviewCard's

@@ -10,8 +10,9 @@
 // case's own stand-ins (a slow or failing dataset, a migration that copies a file) wrap the services
 // the components read.
 //
-// The cards link with <A>, so every case renders in a MemoryRouter (the same @solidjs/router on both
-// sides; following a link never leaves the page, and `where` logs where the router went). Before any
+// The cards link with a plain <a href>, whose click the router takes, so every case renders inside a
+// router of its own on a memory history (`routed`, router.test-utils.tsx: following a link never
+// leaves the page, and `where` logs where the router went). Before any
 // case, each side's test file freezes Date at CLOCK, the mock's epoch (the cards' relative times and
 // the live rounds read it). Timers stay real: only the publish picker's 2 s poll and the share
 // button's 2 s "Link copied" are waited for. The count-up animates on requestAnimationFrame, which a

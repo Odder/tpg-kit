@@ -19,7 +19,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@solidjs/router": "catalog:",
     "@solidjs/web": "catalog:",
     "@tpg-kit/base": "workspace:*",
     "@tpg-kit/board": "workspace:*",
@@ -38,6 +37,7 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
+    "@solidjs/router": "catalog:",
     "@solidjs/vite-plugin": "catalog:",
     "@tpg-kit/geocoder": "workspace:*",
     "@tpg-kit/tsconfig": "workspace:*",

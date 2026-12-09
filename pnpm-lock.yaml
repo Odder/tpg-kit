@@ -2535,9 +2535,6 @@ importers:
 
   ui/widgets:
     dependencies:
-      '@solidjs/router':
-        specifier: 'catalog:'
-        version: 2.0.1(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.4(solid-js@2.0.4)
@@ -2587,6 +2584,9 @@ importers:
         specifier: 'catalog:'
         version: 2.0.4
     devDependencies:
+      '@solidjs/router':
+        specifier: 'catalog:'
+        version: 2.0.1(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
       '@solidjs/vite-plugin':
         specifier: 'catalog:'
         version: 3.0.1(@babel/core@7.29.13)(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
