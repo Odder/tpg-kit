@@ -300,6 +300,7 @@ describe('the lens profile', () => {
       [29, 4000, 610],
     ].map(([turn, distance, y], i) => seen(`Mark ${i + 1}`, turn, distance, y));
     const SAVED = 'Saved calibration for this camera is on';
+    const FROM_PROFILE = 'From your saved calibration for this camera';
     const correction = () => /Lens correction k₁ = (-?\d\.\d{3})/.exec(text())?.[1] ?? null;
     let applied: string | null = null;
     let reopened: string | null = null;
@@ -326,7 +327,9 @@ describe('the lens profile', () => {
             'the photo and its camera',
           );
           if (!text().includes(SAVED)) click($('[data-fov-popover] > button'));
-          await until(() => text().includes(SAVED), 'the saved calibration, on');
+          // The last photo's row can still be up while this one loads: what this load writes with the
+          // profile's correction is where its FOV came from.
+          await until(() => text().includes(SAVED) && text().includes(FROM_PROFILE), 'the saved calibration, on');
           reopened = correction();
         }),
       ]),
