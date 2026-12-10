@@ -12,6 +12,7 @@ import { createLayerPlace, useMapContext } from '@tpg-kit/map';
 import { setSubmissionPaint, setSubmissionPoints, submissionTileUrl } from './tile-client';
 import { TILE_LAYER } from '@tpg-kit/explorer';
 import type { RowPaint, Table } from '@tpg-kit/explorer';
+import { createMade } from '../made';
 
 interface Props {
   table: Table | null;
@@ -30,6 +31,8 @@ type Slot = 'a' | 'b';
 const SLOTS: Slot[] = ['a', 'b'];
 const sourceId = (s: Slot) => `explorer-submissions-${s}`;
 const layerId = (s: Slot) => `explorer-submissions-${s}-layer`;
+/** The one id the two slots are made under. */
+const ID = 'explorer-submissions';
 const RADIUS = ['interpolate', ['linear'], ['zoom'], 0, 2.2, 4, 3, 10, 5, 16, 7] as maplibregl.ExpressionSpecification;
 /** Give up waiting for a version's tiles after this long and show it anyway. */
 const SWAP_TIMEOUT_MS = 2500;
@@ -42,6 +45,8 @@ export function SubmissionLayer(props: Props) {
   // Where this component is written among the map's layers: its two slots go there, under the
   // layers written after it (the highlight rings).
   const place = createLayerPlace();
+  // What it made, on which map, with its listeners (../made.ts).
+  const made = createMade(() => ({ sources: SLOTS.map(sourceId), layers: SLOTS.map(layerId) }));
   let active: Slot = 'a';
   let shown = 0;
   let latest = 0;
@@ -58,40 +63,28 @@ export function SubmissionLayer(props: Props) {
   // The two slots on the map, one effect in two halves, as @tpg-kit/map's layers are written: the
   // first reads the map and the props, the second makes the sources and layers when they aren't
   // there, then gives them the look the props ask for, each part when it's new or the slots are.
+  // Their listeners go on once a run, with each slot made or found, and come off when the run ends
+  // (the map gone, or its style reloading).
   createEffect(
     () => {
       const m = map();
       return m && isReady() ? { m, dense: props.dense, visible: props.visible } : null;
     },
     (next, before) => {
-      if (!next) return;
+      if (!next) {
+        made.lost();
+        return;
+      }
       const { m, dense, visible } = next;
       const fresh = !before || before.m !== m;
+      const listen = made.claim(m, ID);
       for (const s of SLOTS) {
-        if (m.getSource(sourceId(s))) continue;
-        // After a style reload the active slot comes back on the version on screen.
-        m.addSource(sourceId(s), { type: 'vector', tiles: [submissionTileUrl(s === active ? shown : 0)], maxzoom: 12 });
-        place.add(m, {
-          id: layerId(s),
-          type: 'circle',
-          source: sourceId(s),
-          'source-layer': TILE_LAYER,
-          layout: { 'circle-sort-key': ['get', 's'], visibility: visible ? 'visible' : 'none' },
-          paint: {
-            'circle-color': ['get', 'c'],
-            'circle-radius': RADIUS,
-            'circle-opacity': s === active ? opacity(dense) : 0,
-            'circle-opacity-transition': { duration: 150, delay: 0 },
-            'circle-stroke-color': 'rgba(0,0,0,0.55)',
-            'circle-stroke-width': 0.6,
-            'circle-stroke-opacity': s === active ? 1 : 0,
-            'circle-stroke-opacity-transition': { duration: 150, delay: 0 },
-          },
-        });
-        m.on('click', layerId(s), onClick);
-        m.on('contextmenu', layerId(s), onContext);
-        m.on('mousemove', layerId(s), onMove);
-        m.on('mouseleave', layerId(s), onLeave);
+        if (!m.getSource(sourceId(s))) addSlot(m, s, dense, visible);
+        if (!listen) continue;
+        made.on('click', layerId(s), onClick);
+        made.on('contextmenu', layerId(s), onContext);
+        made.on('mousemove', layerId(s), onMove);
+        made.on('mouseleave', layerId(s), onLeave);
       }
       // Many dots read as a cloud: the slot on screen draws fainter.
       if ((fresh || before?.dense !== dense) && m.getLayer(layerId(active))) setSlotOpacity(m, active, true, dense);
@@ -100,6 +93,28 @@ export function SubmissionLayer(props: Props) {
       }
     },
   );
+
+  /** A slot's source and layer. After a style reload the active slot comes back on the version on screen. */
+  function addSlot(m: maplibregl.Map, s: Slot, dense: boolean, visible: boolean) {
+    m.addSource(sourceId(s), { type: 'vector', tiles: [submissionTileUrl(s === active ? shown : 0)], maxzoom: 12 });
+    place.add(m, {
+      id: layerId(s),
+      type: 'circle',
+      source: sourceId(s),
+      'source-layer': TILE_LAYER,
+      layout: { 'circle-sort-key': ['get', 's'], visibility: visible ? 'visible' : 'none' },
+      paint: {
+        'circle-color': ['get', 'c'],
+        'circle-radius': RADIUS,
+        'circle-opacity': s === active ? opacity(dense) : 0,
+        'circle-opacity-transition': { duration: 150, delay: 0 },
+        'circle-stroke-color': 'rgba(0,0,0,0.55)',
+        'circle-stroke-width': 0.6,
+        'circle-stroke-opacity': s === active ? 1 : 0,
+        'circle-stroke-opacity-transition': { duration: 150, delay: 0 },
+      },
+    });
+  }
 
   // What the tiler is told, one effect as well: the points, once per table, then a version for each
   // new paint, shown once its tiles are in. In that order, so a paint waits for the points it colours.
@@ -194,19 +209,11 @@ export function SubmissionLayer(props: Props) {
     props.onHover?.(null, null);
   }
 
+  // What was made comes down on the map it was made on.
   onSettled(() => () => {
     cancelSwap?.();
     if (frame) cancelAnimationFrame(frame);
-    const m = map();
-    if (!m) return;
-    for (const s of SLOTS) {
-      m.off('click', layerId(s), onClick);
-      m.off('contextmenu', layerId(s), onContext);
-      m.off('mousemove', layerId(s), onMove);
-      m.off('mouseleave', layerId(s), onLeave);
-      if (m.getLayer(layerId(s))) m.removeLayer(layerId(s));
-      if (m.getSource(sourceId(s))) m.removeSource(sourceId(s));
-    }
+    made.remove();
   });
 
   return place.mark;

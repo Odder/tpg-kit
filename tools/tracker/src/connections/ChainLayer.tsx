@@ -6,6 +6,7 @@ import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { createLayerPlace, useMapContext } from '@tpg-kit/map';
 import { greatCircleSegments, type Coordinate } from '@tpg-kit/geo';
+import { createMade } from '../made';
 
 interface Props {
   id: string;
@@ -17,8 +18,9 @@ export function ChainLayer(props: Props) {
   const { map, isReady } = useMapContext();
   // Where this component is written among the map's layers: its three go there, lowest first.
   const place = createLayerPlace();
-  const sourceId = () => `${props.id}-source`;
-  const layers = () => [`${props.id}-arcs`, `${props.id}-stops`, `${props.id}-labels`];
+  const namesOf = (id: string) => ({ sources: [`${id}-source`], layers: [`${id}-arcs`, `${id}-stops`, `${id}-labels`] });
+  // What it made, on which map and under which id (../made.ts).
+  const made = createMade(namesOf);
 
   const data = (): GeoJSON.FeatureCollection => {
     const features: GeoJSON.Feature[] = [];
@@ -41,15 +43,21 @@ export function ChainLayer(props: Props) {
 
   // One effect in two halves, as @tpg-kit/map's layers are written: the first reads the map and the
   // props, the second makes the source and its layers when they aren't there and hands the source
-  // its data when they are. The teardown is below.
+  // its data when they are. A new id takes down what was made under the old one first. The teardown
+  // is below.
   createEffect(
     () => {
       const m = map();
       if (!m || !isReady()) return null;
-      return { m, source: sourceId(), layers: layers(), fc: data(), color: props.color };
+      const { sources, layers } = namesOf(props.id);
+      return { m, id: props.id, source: sources[0], layers, fc: data(), color: props.color };
     },
     (next) => {
-      if (!next) return;
+      if (!next) {
+        made.lost();
+        return;
+      }
+      made.claim(next.m, next.id);
       const { m, source, fc, color } = next;
       const src = m.getSource(source) as maplibregl.GeoJSONSource | undefined;
       if (src) {
@@ -93,12 +101,8 @@ export function ChainLayer(props: Props) {
     },
   );
 
-  onSettled(() => () => {
-    const m = map();
-    if (!m) return;
-    for (const l of layers()) if (m.getLayer(l)) m.removeLayer(l);
-    if (m.getSource(sourceId())) m.removeSource(sourceId());
-  });
+  // What was made comes down under the id it was made under.
+  onSettled(() => () => made.remove());
 
   return place.mark;
 }

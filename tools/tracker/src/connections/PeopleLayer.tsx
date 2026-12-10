@@ -7,6 +7,7 @@ import type * as maplibregl from 'maplibre-gl';
 import { createEffect, createMemo, onSettled } from 'solid-js';
 import { createLayerPlace, useMapContext } from '@tpg-kit/map';
 import type { People } from '@tpg-kit/connections';
+import { createMade } from '../made';
 
 interface Props {
   id: string;
@@ -45,6 +46,8 @@ export function PeopleLayer(props: Props) {
   const place = createLayerPlace();
   const sourceId = () => `${props.id}-source`;
   const layerId = () => `${props.id}-layer`;
+  // What it made, on which map and under which id, with its listeners (../made.ts).
+  const made = createMade((id) => ({ sources: [`${id}-source`], layers: [`${id}-layer`] }));
 
   const data = createMemo<GeoJSON.FeatureCollection>(() => {
     const p = props.people;
@@ -63,16 +66,31 @@ export function PeopleLayer(props: Props) {
 
   // One effect in two halves, as @tpg-kit/map's layers are written: the first reads the map and the
   // props, the second makes the source and the layer when they aren't there, uploads the points when
-  // they're other ones, and paints. The teardown is below.
+  // they're other ones, and paints. Its listeners go on once a run, with the layer made or found, and
+  // come off when the run ends (the map gone, or its style reloading). The teardown is below.
   createEffect(
     () => {
       const m = map();
       if (!m || !isReady()) return null;
-      return { m, source: sourceId(), layer: layerId(), fc: data(), color: props.color, alpha: props.alpha, front: props.front, radius: props.radius };
+      return {
+        m,
+        id: props.id,
+        source: sourceId(),
+        layer: layerId(),
+        fc: data(),
+        color: props.color,
+        alpha: props.alpha,
+        front: props.front,
+        radius: props.radius,
+      };
     },
     (next) => {
-      if (!next) return;
+      if (!next) {
+        made.lost();
+        return;
+      }
       const { m, source, layer, fc, color, alpha, front, radius: r } = next;
+      const fresh = made.claim(m, next.id);
       const src = m.getSource(source) as maplibregl.GeoJSONSource | undefined;
       if (!src) {
         m.addSource(source, { type: 'geojson', data: fc });
@@ -83,12 +101,14 @@ export function PeopleLayer(props: Props) {
           source,
           paint: { 'circle-radius': r, 'circle-color': '#9a9aa6', 'circle-opacity': 0 },
         });
-        m.on('click', layer, onClick);
-        m.on('mouseenter', layer, onEnter);
-        m.on('mouseleave', layer, onLeave);
       } else if (uploaded !== fc) {
         src.setData(fc);
         uploaded = fc;
+      }
+      if (fresh) {
+        made.on('click', layer, onClick);
+        made.on('mouseenter', layer, onEnter);
+        made.on('mouseleave', layer, onLeave);
       }
 
       // Paint: cheap, re-evaluated on the GPU side, and applied again after a re-upload or a style reload.
@@ -129,15 +149,8 @@ export function PeopleLayer(props: Props) {
     if (m) m.getCanvas().style.cursor = '';
   };
 
-  onSettled(() => () => {
-    const m = map();
-    if (!m) return;
-    m.off('click', layerId(), onClick);
-    m.off('mouseenter', layerId(), onEnter);
-    m.off('mouseleave', layerId(), onLeave);
-    if (m.getLayer(layerId())) m.removeLayer(layerId());
-    if (m.getSource(sourceId())) m.removeSource(sourceId());
-  });
+  // What was made comes down under the id it was made under.
+  onSettled(() => () => made.remove());
 
   return place.mark;
 }

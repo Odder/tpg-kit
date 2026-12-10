@@ -78,6 +78,9 @@ The pages keep no stored keys of their own: the Game State sidebar's and cards' 
   among `@tpg-kit/map`'s layers, through its `createLayerPlace`: one that arrives late goes under
   the layers written after it, and a layer written before it goes under it. On the pages every layer
   arrives in the written order, so the goldens show no placing; this test makes them arrive out of it.
+  And they keep ui/map's rules for what they make (`src/made.ts`): after two style reloads (a basemap
+  or projection change) one click runs the handler once, a layer unmounted while the style reloads
+  leaves no listener, and what a layer made comes down under the id it was made under.
 
 The data is synthetic (D24, D60): tracker indexes from `@tpg-kit/explorer`'s golden generator
 (players `player-<letters>`, games "Game <LETTERS>") and one of made-up handles for the alias scan,
