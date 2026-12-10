@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
+import changelogLines from '../../.changeset/changelog.mjs';
 import { apiChanges, apiFloor, CO_AUTHOR, fromChangesets, isShipped, main, patchSummary, syncEngine, withoutGitmoji } from './release.mjs';
 import { cleanEnv, copyFromRepo, git, repoRoot, tempDir, write } from './test-helpers.mjs';
 
@@ -50,7 +51,7 @@ function workspace(t) {
   const dir = tempDir(t, 'release');
   write(dir, 'package.json', `${JSON.stringify({ name: 'fx-root', private: true }, null, 2)}\n`);
   write(dir, 'pnpm-workspace.yaml', 'packages:\n  - packages/*\n  - ui/*\n');
-  copyFromRepo(dir, '.changeset/config.json');
+  copyFromRepo(dir, '.changeset/config.json', '.changeset/changelog.mjs');
   pack(dir, 'a');
   pack(dir, 'b', { dependencies: { '@tpg-kit/a': 'workspace:*' } });
   pack(dir, 'scoring');
@@ -120,7 +121,7 @@ test('never released: each package goes to 0.1.0, with its changelog and its tag
     assert.match(changelog(dir, `packages/${folder}`), new RegExp(`^# @tpg-kit/${folder}\\n\\n## 0\\.1\\.0\\n\\n### Minor Changes\\n\\n- First release\\.`));
   }
   assert.equal(version(dir, 'ui/ui'), '0.0.0');
-  assert.deepEqual(readdirSync(join(dir, '.changeset')), ['config.json'], 'the changesets are used up');
+  assert.deepEqual(readdirSync(join(dir, '.changeset')), ['changelog.mjs', 'config.json'], 'the changesets are used up');
   assert.equal(status(dir), '', 'all of it committed');
   assert.deepEqual(r.pnpm, ['install --frozen-lockfile', 'check:api']);
   assert.match(r.out, /To push: git push --follow-tags origin main/);
@@ -462,4 +463,21 @@ test('the root scripts: pnpm release and pnpm changeset', () => {
   const { scripts } = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'));
   assert.equal(scripts.release, 'node tooling/scripts/release.mjs');
   assert.equal(scripts.changeset, 'changeset');
+});
+
+test('the changelog: the dependencies a release moves to, under one line', async () => {
+  const deps = [
+    { name: '@tpg-kit/a', newVersion: '0.1.1' },
+    { name: '@tpg-kit/b', newVersion: '0.2.0' },
+  ];
+  assert.equal(
+    await changelogLines.getDependencyReleaseLine([{ id: 'x' }, { id: 'y' }], deps),
+    '- Updated dependencies\n  - @tpg-kit/a@0.1.1\n  - @tpg-kit/b@0.2.0',
+  );
+  assert.equal(await changelogLines.getDependencyReleaseLine([{ id: 'x' }], []), '');
+  assert.equal(
+    await changelogLines.getReleaseLine({ summary: 'Since 0.1.0:\n- One\n\n- Two\n', commit: 'abcdef123' }),
+    '- abcdef1: Since 0.1.0:\n  - One\n\n  - Two\n',
+  );
+  assert.equal(await changelogLines.getReleaseLine({ summary: 'First release.' }), '- First release.');
 });

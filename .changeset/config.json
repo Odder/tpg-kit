@@ -1,6 +1,7 @@
 {
   "baseBranch": "main",
   "privatePackages": { "version": true, "tag": true },
+  "changelog": "./changelog.mjs",
   "format": false,
   "ignore": [
     "@tpg-kit/map",
