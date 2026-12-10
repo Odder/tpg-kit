@@ -29,6 +29,24 @@ a browser.
 
 Only `src/packages.mjs` knows where the packages are: `packages/`, found from its own place in the repo.
 
+## The API reports and the examples
+
+Two checks keep the docs and the packages in step. Both run in `pnpm ci:local` and in GitHub's quick CI.
+
+- **`pnpm check:api`** ([D81](../../docs/decisions.md)): each package's public API is committed as
+  `packages/<name>/api.md`, written by `pnpm api` (`src/api.mjs`). It's TypeDoc's model of the package, with the
+  reference's own entry points and options (`src/typedoc-options.mjs`), so the two show the same exports. It holds one
+  declaration per export, without doc comments or source paths, so moving code or rewording a comment doesn't change it.
+  When the check fails, you changed a package's API, on purpose or by accident: read the lines it prints, run
+  `pnpm api`, and commit the `api.md` with your change. A type the API uses but the package doesn't export shows by its
+  name only, so a change inside it isn't caught.
+- **`pnpm check:docs`** ([D82](../../docs/decisions.md)): every `ts` block in the pages (not the reference) is
+  type-checked against today's packages (`src/check-docs.mjs`), into `.examples/` (gitignored). A page's first block
+  is the setup; each later block can use the names of every block above it, and declare its own again. An error names
+  the page and its line. A guide whose example stops compiling is a guide to fix in the same change. A block that can't
+  compile (a pseudo-signature, say) opts out with its reason: ```` ```ts no-check="why" ````. Expressive Code ignores an
+  option it doesn't know, so the page looks the same.
+
 `pnpm check:links` checks the links in the `.md` pages, not the `.mdx` ones (the landing page, the architecture page)
 or the generated package map.
 
