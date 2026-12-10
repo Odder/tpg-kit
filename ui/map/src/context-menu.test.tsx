@@ -76,4 +76,39 @@ describe('the context menu', () => {
     expect(menu()?.textContent).toContain('place-B');
     m.unmount();
   });
+
+  it('closed within 100 ms of opening, three times: a press later closes nothing, and nothing listens', () => {
+    vi.useFakeTimers();
+    let closes = 0;
+    const listening = new Set<string>();
+    const add = document.addEventListener.bind(document);
+    const remove = document.removeEventListener.bind(document);
+    vi.spyOn(document, 'addEventListener').mockImplementation((type: string, fn: EventListenerOrEventListenerObject, o?: AddEventListenerOptions | boolean) => {
+      listening.add(type);
+      add(type, fn, o);
+    });
+    vi.spyOn(document, 'removeEventListener').mockImplementation((type: string, fn: EventListenerOrEventListenerObject, o?: EventListenerOptions | boolean) => {
+      listening.delete(type);
+      remove(type, fn, o);
+    });
+    const m = mount(() => void closes++);
+    for (let n = 0; n < 3; n++) {
+      m.at(1, 80);
+      vi.advanceTimersByTime(50);
+      m.at(null);
+    }
+    vi.advanceTimersByTime(100);
+    expect([...listening]).toEqual([]);
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    document.body.dispatchEvent(new Event('touchstart', { bubbles: true }));
+    expect(closes).toBe(0);
+
+    // Left open past 100 ms, it still closes on a press outside, once.
+    m.at(1, 80);
+    vi.advanceTimersByTime(100);
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    expect(closes).toBe(1);
+    m.unmount();
+    vi.restoreAllMocks();
+  });
 });

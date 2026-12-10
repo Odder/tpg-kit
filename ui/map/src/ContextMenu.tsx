@@ -322,15 +322,18 @@ export function ContextMenu(props: ContextMenuProps) {
   createEffect(
     () => props.position,
     (position) => {
+      let arming: ReturnType<typeof setTimeout> | undefined;
       if (position) {
         document.addEventListener('keydown', handleKeyDown);
         // Delay to prevent immediate close on the triggering right-click / long-press
-        setTimeout(() => {
+        arming = setTimeout(() => {
           document.addEventListener('mousedown', handlePointerDown);
           document.addEventListener('touchstart', handlePointerDown, { passive: true });
         }, 100);
       }
       return () => {
+        // A menu closed (or moved) within the 100 ms arms nothing after it.
+        clearTimeout(arming);
         document.removeEventListener('keydown', handleKeyDown);
         document.removeEventListener('mousedown', handlePointerDown);
         document.removeEventListener('touchstart', handlePointerDown);

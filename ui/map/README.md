@@ -301,7 +301,8 @@ the Marker.
   unmounted while the style reloads leaves no listener behind; and a click runs the handler the
   layer has when the click comes, not the one it was made with.
 - **`context-menu.test.tsx`**: the menu's place lookups never hold it: a menu that moves while open
-  moves at once, and keeps the last place name until the new one answers.
+  moves at once, and keeps the last place name until the new one answers. A menu closed within the
+  100 ms before it listens for a press outside leaves nothing listening: a later press closes nothing.
 - **`map-tools.test.tsx`**: a circle drawn from the menu and placed by a tap with no pointer move
   before it (a phone has none) takes the radius the tap gives.
 - **`store-data.test.tsx`**: a layer's data from a Solid store (a store's array, store items in a
