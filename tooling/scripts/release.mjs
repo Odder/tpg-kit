@@ -64,7 +64,7 @@ export function isShipped(path) {
   const parts = path.split('/');
   const file = parts.at(-1);
   if (parts.length === 1 && ['CHANGELOG.md', 'vitest.config.ts', 'tsconfig.test.json'].includes(file)) return false;
-  if (parts.slice(0, -1).some((folder) => folder === '__fixtures__' || folder === 'test')) return false;
+  if (parts[0] === 'test' || parts.slice(0, -1).includes('__fixtures__')) return false;
   return !/\.test(?:-utils)?\.ts$/.test(file) && file !== 'test-setup.ts';
 }
 

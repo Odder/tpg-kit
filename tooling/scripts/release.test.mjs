@@ -202,7 +202,14 @@ test('a change to tests, their setup or the changelog alone is no change', async
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /nothing to release/);
   for (const f of files) assert.equal(isShipped(f), false, f);
-  for (const f of ['src/index.ts', 'README.md', 'package.json', 'api.md', 'data/countries.json', 'src/test-data.ts']) assert.equal(isShipped(f), true, f);
+  for (const f of ['src/index.ts', 'README.md', 'package.json', 'api.md', 'data/countries.json', 'src/test-data.ts', 'src/test/helpers.ts'])
+    assert.equal(isShipped(f), true, f);
+
+  // but a shipped file moved into test/ is gone from what ships: a change
+  git(dir, ['mv', 'packages/a/README.md', 'packages/a/test/README.md']);
+  commit(dir, ':truck: The readme, into test/');
+  const moved = await release(dir);
+  assert.deepEqual(moved.rows.get('@tpg-kit/a'), { from: '0.1.0', to: '0.1.1', why: 'generated patch (1 commit)' });
 });
 
 test("changed, with no changeset: a generated patch, its commits' subjects its changelog; its dependent follows", async (t) => {

@@ -78,8 +78,8 @@ on its own with `pnpm deploy:docs` (on `main`, everything committed; `--dry-run`
 
 Change a package and commit as usual; `pnpm changeset` is optional, for a changelog line in your words or a bigger bump.
 `pnpm release` shows the plan (which packages move, from what to what, and why) and writes nothing. `pnpm release --go`
-(on `main`, everything committed) bumps only the packages that changed, writes their changelogs, commits and tags each
-release. It pushes and publishes nothing.
+(on `main`, everything committed) bumps the packages that changed since their last release (and the ones that depend on
+them), writes their changelogs, commits and tags each release. It pushes and publishes nothing.
 
 ## More
 
