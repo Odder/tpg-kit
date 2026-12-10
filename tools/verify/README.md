@@ -27,6 +27,12 @@ it says. The page knows every generation algorithm `@tpg-kit/fairdraw` knows, v1
 hand, another round's page is refused for a one-round draw, saying which round it needs (D62,
 `@tpg-kit/widgets`' ManualBeacon).
 
+The page follows its link's `?c=` while it stays, so a new code is another draw. What the page works
+out for a draw (its run and checklist, its verdict and targets, the example, where the map flies, the
+latch of its automatic run) is that draw's own, made anew for each contract the page takes, by link or
+by paste: a new draw starts from nothing and runs by itself once, and a run whose draw has gone ends
+where nothing reads it.
+
 ## Tests
 
 `verify.equivalence.test.tsx` plays every case of `verify.cases.test-utils.tsx` on the page and compares
@@ -53,6 +59,11 @@ and the page goes on working. The page works a contract out before it takes it
 (`@tpg-kit/fairdraw`'s `workOutContract`): found later, while the page renders, the same error would
 end in the shell's error notice. The test mounts the page under a boundary standing in for the
 shell's, and nothing reaches it.
+
+`link.test.tsx`: a draw verified, then another by link, then back: each shows its own fingerprint,
+note, rows and map markers, from a run of its own, and nothing of the old draw shows while the new
+one loads. Followed while the first run waits for drand, the new draw runs, and the first run, ending
+after it (or failing late), changes nothing on the page.
 
 `attribution.test.tsx` plays the equivalence cases with Solid's attribution engine on (it switches it
 on itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and no
