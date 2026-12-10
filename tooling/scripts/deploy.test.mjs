@@ -4,6 +4,7 @@
 // (the checks, the build, the backend, the site, the smoke checks), a failure part-way (it stops, and
 // says how to roll back what went out), the maps key and Cloudflare's credentials (where they go, and
 // never in what's printed), the rollback, the workflow (.github/workflows/deploy.yml) and the root scripts.
+// And the docs site's deploy (deploy:docs): its refusals, its order, its smoke checks and its dry run.
 
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
@@ -12,12 +13,17 @@ import { dirname, join, parse as parsePath } from 'node:path';
 import { test } from 'node:test';
 import { parse } from 'yaml';
 import { CONFIG_PATH, REPO_ROOT } from '../../apps/worker/scripts/wrangler.mjs';
-import { DEPLOY_TARGETS } from '../deploy.config.mjs';
+import { DEPLOY_TARGETS, DOCS_TARGET } from '../deploy.config.mjs';
 import {
   CELLERY_DIR,
   CHECKS,
   childEnv,
+  DOCS_DEPLOY_CHECKS,
+  DOCS_DIR,
+  DOCS_UPLOADED_AS_IS,
   defaultKeyFile,
+  docsAssets,
+  docsSmokeChecks,
   entryScript,
   execStep,
   liveSiteDeployment,
@@ -41,6 +47,8 @@ const OLD = '11111111-1111-4111-8111-111111111111';
 const NEW = '22222222-2222-4222-8222-222222222222';
 const SITE_OLD = '33333333-3333-4333-8333-333333333333';
 const ENTRY = '/assets/index-Ab12Cd34.js';
+const DOCS_ASSET = '/_astro/index.Ef56Gh78.css';
+const DOCS_SCRIPT = '/_astro/page.Ij90Kl12.js';
 
 /** A clean checkout on main: the made-up repo the git stand-in answers for. */
 const CLEAN = { branch: 'main', changes: [], untracked: [], ignored: [] };
@@ -119,6 +127,7 @@ function stepOf(tool, args) {
   if (tool === 'git') return { 'symbolic-ref': 'git:branch', status: 'git:status', 'ls-files': 'git:ls-files' }[args[0]] ?? `git:${args[0]}`;
   if (tool === 'pnpm' && args[0] === '--filter' && args[1] === 'cellery') return 'build';
   if (tool === 'pnpm' && args[0] === '--filter' && args[1] === 'worker') return 'backend';
+  if (tool === 'pnpm' && a === '--filter docs build') return 'docs:build';
   if (tool === 'wrangler' && a.startsWith('deployments list')) return 'worker:versions';
   if (tool === 'wrangler' && a.startsWith('pages deployment list')) return 'site:versions';
   if (tool === 'wrangler' && a.startsWith('pages deploy')) return 'site';
@@ -132,7 +141,7 @@ function stepOf(tool, args) {
  * The stand-ins. `fail`: steps that exit 1 (`smoke`: a check's URL that answers 500); `echo`: every step
  * prints its environment's maps key and Cloudflare token, as a careless child might.
  */
-function harness({ fail = [], repo = {}, env, files, strays = [], echo = false, smokeFail = [] } = {}) {
+function harness({ fail = [], repo = {}, env, files, strays = [], docsStrays = [], echo = false, smokeFail = [] } = {}) {
   const git = { ...CLEAN, ...repo };
   const calls = [];
   const fetches = [];
@@ -183,10 +192,14 @@ function harness({ fail = [], repo = {}, env, files, strays = [], echo = false, 
     if (init.method === 'POST') return new Response(JSON.stringify({ code: 'read_only' }), { status: 403, headers: { 'content-type': 'application/json' } });
     if (url.endsWith('/sw.js')) return new Response('self.x=1', { status: 200, headers: { 'content-type': 'application/javascript' } });
     if (url.endsWith('/csvs')) return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
-    return new Response(`<!doctype html><script type="module" src="${ENTRY}"></script>`, {
-      status: 200,
-      headers: { 'content-type': 'text/html; charset=utf-8' },
-    });
+    if (url.endsWith('/no-such-page/')) return new Response('<!doctype html><h1>404</h1>', { status: 404, headers: { 'content-type': 'text/html' } });
+    return new Response(
+      `<!doctype html><link rel="stylesheet" href="${DOCS_ASSET}"><script type="module" src="${DOCS_SCRIPT}"></script><script type="module" src="${ENTRY}"></script>`,
+      {
+        status: 200,
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      },
+    );
   };
   const deps = {
     exec,
@@ -196,9 +209,14 @@ function harness({ fail = [], repo = {}, env, files, strays = [], echo = false, 
     env: env ?? { [MAPS_KEY_VAR]: KEY },
     readText: (p) =>
       (files ?? {})[p] ??
-      (p === join(CELLERY_DIR, 'dist', 'index.html') ? `<html><script type="module" crossorigin src="${ENTRY}"></script></html>` : undefined),
+      (p === join(CELLERY_DIR, 'dist', 'index.html')
+        ? `<html><script type="module" crossorigin src="${ENTRY}"></script></html>`
+        : p === join(DOCS_DIR, 'dist', 'index.html')
+          ? `<html><link rel="stylesheet" href="${DOCS_ASSET}"><script type="module" src="${DOCS_SCRIPT}"></script></html>`
+          : undefined),
     home: HOME,
     strays: () => strays,
+    docsStrays: () => docsStrays,
     now: () => 0,
   };
   return { deps, calls, fetches, lines, steps: () => calls.map((c) => c.step), text: () => lines.join('\n') };
@@ -621,6 +639,7 @@ test('execStep runs a real child: its output kept (never streamed, so it can be 
   try {
     assert.deepEqual(run({ cwd: 'root' }), { key: null, token: null, account: null, metrics: 'false', cwd: realpathSync(REPO_ROOT) });
     assert.deepEqual(run({ cwd: 'cellery', maps: KEY }), { key: KEY, token: null, account: null, metrics: 'false', cwd: realpathSync(CELLERY_DIR) });
+    assert.deepEqual(run({ cwd: 'docs' }), { key: null, token: null, account: null, metrics: 'false', cwd: realpathSync(DOCS_DIR) });
     assert.deepEqual(run({ cwd: 'worker', cloudflare: true }), {
       key: null,
       token: 'token-fake',
@@ -829,11 +848,263 @@ test('the workflow parses: by hand only (the preview, or production from main), 
   assert.equal(checkout.with?.['persist-credentials'], false);
 });
 
-test('the root scripts: the three deploy commands, pinned', () => {
+test('the root scripts: the four deploy commands, pinned', () => {
   const { scripts } = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'));
   assert.deepEqual(Object.fromEntries(Object.entries(scripts).filter(([k]) => k.startsWith('deploy'))), {
     'deploy:preview': 'node tooling/scripts/deploy.mjs preview',
     'deploy:production': 'node tooling/scripts/deploy.mjs production',
+    'deploy:docs': 'node tooling/scripts/deploy.mjs docs',
     'deploy:rollback': 'node tooling/scripts/deploy.mjs rollback',
   });
+});
+
+const DOCS_CHECK_NAMES = DOCS_DEPLOY_CHECKS.map((c) => c.name);
+
+test("deploy:docs: its target, its command line, and its checks (the same as the site's but the Worker guard's tests)", () => {
+  assert.deepEqual(DOCS_TARGET, { site: { project: 'tpg-kit-docs', origin: 'https://tpg-kit.odder.dev' } });
+  assert.deepEqual(parseArgs(['docs']), { ok: true, command: 'docs', dryRun: false });
+  assert.deepEqual(parseArgs(['docs', '--dry-run']), { ok: true, command: 'docs', dryRun: true });
+  assert.deepEqual(parseArgs(['docs', '--', '--dry-run']), { ok: true, command: 'docs', dryRun: true });
+  for (const bad of [
+    ['docs', '--env', 'production'],
+    ['docs', '--dry-run', '--dry-run'],
+    ['docs', 'preview'],
+    ['docs', '--version', OLD],
+    ['rollback', '--env', 'docs'],
+  ]) {
+    assert.equal(parseArgs(bad).ok, false, bad.join(' '));
+  }
+  assert.deepEqual(DOCS_CHECK_NAMES, ['check:format', 'check:lint', "the deploy script's tests", 'typecheck']);
+});
+
+test('deploy:docs refuses unless on main with a clean tree, a dry run too, before running anything else', async () => {
+  for (const [label, repo, why] of [
+    ['another branch', { branch: 'task/T-112' }, /the docs site deploys from main, and this is "task\/T-112"/],
+    ['a detached HEAD', { branch: null }, /the docs site deploys from main, and HEAD is detached/],
+    [
+      'a changed file',
+      { changes: [' M package.json'] },
+      /the docs site deploys a clean tree, and 1 path has changes \(commit or remove them\):\n {4} M package\.json/,
+    ],
+    ['a staged change', { changes: ['M  package.json'] }, /a clean tree, and 1 path has changes/],
+    [
+      'an untracked file',
+      { untracked: ['apps/docs/stray.md'] },
+      /a clean tree, and 1 path has changes \(commit or remove them\):\n {4}\?\? apps\/docs\/stray\.md/,
+    ],
+  ]) {
+    for (const dry of [[], ['--dry-run']]) {
+      const h = harness({ repo });
+      assert.equal(await main(['docs', ...dry], h.deps), 1, label);
+      assert.deepEqual(
+        h.steps().filter((s) => !s.startsWith('git:')),
+        [],
+        label,
+      );
+      assert.equal(h.fetches.length, 0, label);
+      assert.match(h.text(), /deploy:docs refused: the docs site deploys/, label);
+      assert.match(h.text(), why, label);
+      assert.match(h.text(), /Nothing was deployed\./, label);
+    }
+  }
+});
+
+test('deploy:docs refuses a stray wrangler config, or a file git ignores in apps/docs/public, and needs no maps key', async () => {
+  const stray = harness({ docsStrays: [join(DOCS_DIR, 'wrangler.toml')] });
+  assert.equal(await main(['docs'], stray.deps), 1);
+  assert.deepEqual(
+    stray.steps().filter((s) => !s.startsWith('git:')),
+    [],
+  );
+  assert.match(stray.text(), /apps\/docs\/wrangler\.toml is a wrangler config/);
+  // the site's strays aren't the docs' concern, and the other way round
+  assert.equal(await main(['docs'], harness({ strays: [join(CELLERY_DIR, 'wrangler.toml')] }).deps), 0);
+  for (const dry of [[], ['--dry-run']]) {
+    const h = harness({ repo: { ignored: ['apps/docs/public/.env', 'apps/docs/node_modules/x.js'] } });
+    assert.equal(await main(['docs', ...dry], h.deps), 1);
+    assert.deepEqual(
+      h.steps().filter((s) => !s.startsWith('git:')),
+      [],
+    );
+    assert.match(h.text(), /git ignores 1 file the site's upload would carry as it is \(apps\/docs\/public goes up whole\)/);
+    assert.ok(h.text().includes('\n    apps/docs/public/.env'));
+    assert.equal(h.text().includes('node_modules/x.js'), false);
+  }
+  // it asks git about apps/docs/public only, and it deploys without the maps key anywhere
+  const h = harness({ env: {}, repo: { ignored: ['apps/cellery/public/.env', 'apps/docs/dist/index.html'] } });
+  assert.equal(await main(['docs'], h.deps), 0, h.text());
+  assert.deepEqual(h.calls.find((c) => c.step === 'git:ls-files').args, [
+    'ls-files',
+    '--others',
+    '--ignored',
+    '--exclude-standard',
+    '--',
+    ...DOCS_UPLOADED_AS_IS,
+  ]);
+  assert.deepEqual(DOCS_UPLOADED_AS_IS, ['apps/docs/public']);
+  // Astro copies public/ whole into dist/: the docs site doesn't name another publicDir
+  assert.equal(/publicDir/.test(readFileSync(join(DOCS_DIR, 'astro.config.mjs'), 'utf8')), false);
+  assert.ok(existsSync(join(DOCS_DIR, 'public')));
+});
+
+test('deploy:docs refuses when a check or the build fails, a dry run too, and runs nothing after it', async () => {
+  for (const failing of [...DOCS_CHECK_NAMES, 'docs:build']) {
+    for (const dry of [[], ['--dry-run']]) {
+      const label = `${dry.join(' ')}: ${failing}`;
+      const h = harness({ fail: [failing] });
+      assert.equal(await main(['docs', ...dry], h.deps), 1, label);
+      const steps = h.steps().filter((s) => !s.startsWith('git:'));
+      const all = [...DOCS_CHECK_NAMES, 'docs:build'];
+      assert.deepEqual(steps, all.slice(0, all.indexOf(failing) + 1), label);
+      assert.equal(h.fetches.length, 0, label);
+      assert.match(h.text(), /deploy:docs refused: .* failed \(its last lines are above\)/, label);
+      assert.match(h.text(), /Nothing was deployed\./, label);
+    }
+  }
+});
+
+test('deploy:docs goes in order: the checks, the build, the live deployment, the upload, then the smoke checks and the rollback', async () => {
+  const h = harness({ env: { CLOUDFLARE_API_TOKEN: 'a-token' } });
+  assert.equal(await main(['docs'], h.deps), 0, h.text());
+  assert.deepEqual(h.steps(), ['git:branch', 'git:status', 'git:ls-files', ...DOCS_CHECK_NAMES, 'docs:build', 'site:versions', 'site']);
+  // the build is the docs', wrangler runs in apps/docs (its own wrangler, the catalog's) on the docs' project
+  assert.deepEqual(h.calls.find((c) => c.step === 'docs:build').args, ['--filter', 'docs', 'build']);
+  const versions = h.calls.find((c) => c.step === 'site:versions');
+  assert.deepEqual(
+    [versions.args, versions.cwd],
+    [['pages', 'deployment', 'list', '--project-name', 'tpg-kit-docs', '--environment', 'production', '--json'], 'docs'],
+  );
+  const site = h.calls.find((c) => c.step === 'site');
+  assert.deepEqual([site.args, site.cwd], [['pages', 'deploy', 'dist', '--project-name', 'tpg-kit-docs', '--branch', 'main'], 'docs']);
+  // Cloudflare's credentials only to wrangler, the maps key to nothing
+  for (const c of h.calls) assert.equal(c.cloudflare, ['site:versions', 'site'].includes(c.step), c.step);
+  for (const c of h.calls) assert.equal(c.maps, undefined, c.step);
+  // the smoke checks, after the upload: the home page, a reference page, the 404 page; never the Worker
+  assert.deepEqual(
+    h.fetches.map((f) => `${f.method} ${f.url}`),
+    ['GET https://tpg-kit.odder.dev/', 'GET https://tpg-kit.odder.dev/reference/geo/', 'GET https://tpg-kit.odder.dev/no-such-page/'],
+  );
+  const text = h.text();
+  assert.match(text, /deploy:docs done:/);
+  assert.ok(text.includes('the docs: Pages tpg-kit-docs, https://beef5678.tpg-kit-docs.pages.dev, at https://tpg-kit.odder.dev'));
+  assert.ok(text.includes('the checks: 3 of 3 passed'));
+  assert.ok(text.includes('To roll back:\n  the docs: ') && text.includes('Rollback to this deployment') && text.includes(SITE_OLD));
+  assert.equal(text.includes('deploy:rollback'), false, 'no Worker to roll back');
+});
+
+test("deploy:docs' smoke checks: the home page must be this build's, the reference page a page, the 404 a 404", async () => {
+  const res = (body, status = 200, type = 'text/html; charset=utf-8') => [new Response(body, { status, headers: { 'content-type': type } }), body];
+  const [home, reference, missing] = docsSmokeChecks([DOCS_ASSET, DOCS_SCRIPT]);
+  assert.deepEqual(
+    [home.url, reference.url, missing.url],
+    ['https://tpg-kit.odder.dev/', 'https://tpg-kit.odder.dev/reference/geo/', 'https://tpg-kit.odder.dev/no-such-page/'],
+  );
+  assert.equal(home.check(...res(`<link href="${DOCS_ASSET}"><script src="${DOCS_SCRIPT}">`)), null);
+  // every one of them: a page with this build's stylesheet but the script before isn't this build
+  assert.match(
+    home.check(...res(`<link href="${DOCS_ASSET}"><script src="/_astro/page.OLD.js">`)),
+    /before this build's \(it doesn't load this build's \/_astro\/page\.Ij90Kl12\.js\)/,
+  );
+  assert.match(home.check(...res('<link href="/_astro/index.OLD.css">')), /before this build/);
+  // the other pages aren't asked for the home page's assets
+  assert.equal(reference.check(...res('<h1>geo</h1>')), null);
+  assert.match(home.check(...res('x', 404)), /404, not 200/);
+  assert.match(home.check(...res('{}', 200, 'application/json')), /not HTML/);
+  assert.equal(reference.check(...res('<h1>geo</h1>')), null);
+  assert.match(reference.check(...res('x', 404)), /404, not 200/);
+  assert.equal(missing.check(...res('<h1>404</h1>', 404)), null);
+  // a 200 for a page that isn't there: no 404 page (Pages then serves the home page for every address)
+  assert.match(missing.check(...res('<h1>home</h1>', 200)), /200, not 404/);
+  assert.match(missing.check(...res('nope', 404, 'text/plain')), /not HTML/);
+  // the assets a built home page loads: its stylesheets and scripts under /_astro/, each once
+  assert.deepEqual(docsAssets(`<link rel="stylesheet" href="${DOCS_ASSET}"><script src="/_astro/page.A1.js"></script><link href="${DOCS_ASSET}">`), [
+    DOCS_ASSET,
+    '/_astro/page.A1.js',
+  ]);
+  assert.deepEqual(docsAssets('<link href="/favicon.svg"><img src="/_astro/x.png">'), []);
+  assert.deepEqual(docsAssets(undefined), []);
+});
+
+test('deploy:docs: a failure part-way stops the rest, and says how to roll back what had gone out', async () => {
+  // the upload fails: no smoke checks; Pages' rollback, in case it went out
+  let h = harness({ fail: ['site'] });
+  assert.equal(await main(['docs'], h.deps), 1);
+  assert.equal(h.fetches.length, 0);
+  assert.match(h.text(), /deploy:docs stopped: the docs' deploy failed/);
+  assert.ok(h.text().includes('Rollback to this deployment') && h.text().includes(SITE_OLD));
+  // a smoke check fails (after its retries): the rest are still asked, then the rollback
+  const ref = 'https://tpg-kit.odder.dev/reference/geo/';
+  h = harness({ smokeFail: [ref] });
+  assert.equal(await main(['docs'], h.deps), 1);
+  assert.equal(h.fetches.filter((f) => f.url === ref).length, 6);
+  assert.equal(h.fetches.filter((f) => f.url.endsWith('/no-such-page/')).length, 1);
+  assert.match(h.text(), /stopped: 1 of 3 smoke checks failed \(the docs' \/reference\/geo\/\)/);
+  assert.ok(h.text().includes('Rollback to this deployment'));
+  // the live deployment can't be read: it goes out anyway, and the rollback names none
+  h = harness({ fail: ['site:versions'] });
+  assert.equal(await main(['docs'], h.deps), 0, h.text());
+  assert.match(h.text(), /deployment unknown \(wrangler couldn't say\)/);
+  assert.match(h.text(), /on the production deployment before this one/);
+});
+
+test('deploy:docs --dry-run walks every step, names each one, builds, and asks Cloudflare nothing', async () => {
+  const h = harness({ env: { CLOUDFLARE_API_TOKEN: 'a-token' } });
+  assert.equal(await main(['docs', '--', '--dry-run'], h.deps), 0, h.text());
+  assert.deepEqual(h.steps(), ['git:branch', 'git:status', 'git:ls-files', ...DOCS_CHECK_NAMES, 'docs:build']);
+  assert.equal(
+    h.calls.some((c) => c.cloudflare),
+    false,
+  );
+  assert.equal(h.fetches.length, 0);
+  const text = h.text();
+  for (const step of [
+    '1. before anything',
+    '2. the checks',
+    '3. the build: pnpm --filter docs build',
+    '4. the live deployment, to roll back to',
+    '5. the docs: wrangler pages deploy dist --project-name tpg-kit-docs --branch main (in apps/docs)',
+    '6. the smoke checks',
+  ]) {
+    assert.ok(text.includes(step), step);
+  }
+  assert.ok(text.includes("its home page loads 2 assets of this build's"));
+  for (const url of ['https://tpg-kit.odder.dev/', 'https://tpg-kit.odder.dev/reference/geo/', 'https://tpg-kit.odder.dev/no-such-page/'])
+    assert.ok(text.includes(`(dry run) would ask GET ${url}`), url);
+  assert.match(text, /deploy:docs --dry-run: every step walked, nothing deployed/);
+});
+
+test("deploy:docs scrubs what it prints: Cloudflare's token and the account's name (wrangler's cache in apps/docs too)", async () => {
+  const TOKEN = ['tok', 'Fake'.repeat(9), 'x1'].join('');
+  const NAME = 'A Made-up Account Name';
+  const cache = join(DOCS_DIR, 'node_modules', '.cache', 'wrangler', 'wrangler-account.json');
+  const h = harness({ env: { CLOUDFLARE_API_TOKEN: TOKEN }, files: { [cache]: JSON.stringify({ account: { name: NAME } }) }, fail: ['site'] });
+  const exec = h.deps.exec;
+  h.deps.exec = (tool, args, o) => {
+    const r = exec(tool, args, o);
+    return r.status === 0 ? r : { ...r, stdout: `token ${TOKEN}; on ${NAME}; by someone@example.invalid`, stderr: '' };
+  };
+  assert.equal(await main(['docs'], h.deps), 1);
+  const text = h.text();
+  assert.equal(text.includes(TOKEN) || text.includes(NAME) || text.includes('someone@example.invalid'), false);
+  assert.ok(text.includes('token <Cloudflare token>; on <account name>; by <email>'));
+});
+
+test("siteStrays from the docs site's folder: its own wrangler configs and redirect, and every folder above it", () => {
+  const looked = [];
+  assert.deepEqual(
+    siteStrays({
+      from: DOCS_DIR,
+      exists: (p) => {
+        looked.push(p);
+        return p === join(DOCS_DIR, 'wrangler.json') || p === join(DOCS_DIR, '.wrangler', 'deploy', 'config.json');
+      },
+    }),
+    [join(DOCS_DIR, 'wrangler.json'), join(DOCS_DIR, '.wrangler', 'deploy', 'config.json')],
+  );
+  for (let dir = DOCS_DIR; ; dir = dirname(dir)) {
+    for (const n of ['wrangler.toml', 'wrangler.json', 'wrangler.jsonc']) assert.ok(looked.includes(join(dir, n)), join(dir, n));
+    if (dirname(dir) === dir) break;
+  }
+  assert.equal(looked.includes(join(CELLERY_DIR, 'wrangler.toml')), false, "not Cellery's folder");
+  assert.deepEqual(siteStrays({ from: DOCS_DIR }), [], 'none here, up to the root');
 });

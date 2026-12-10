@@ -37,3 +37,20 @@ export const SITE_CHECKS = ['/', '/analysis/proximity', '/sw.js'];
 
 /** The Worker's read the smoke checks ask for: the community CSVs' list, public. */
 export const WORKER_CHECK = '/csvs';
+
+/**
+ * The docs site (apps/docs, D82): its Pages project and address. It needs no Worker, no maps key and no read-only
+ * gate; it deploys like production, from main with a clean tree (pnpm deploy:docs).
+ * @type {Readonly<{ site: { project: string, origin: string } }>}
+ */
+export const DOCS_TARGET = Object.freeze({ site: { project: 'tpg-kit-docs', origin: 'https://tpg-kit.odder.dev' } });
+
+/**
+ * The docs site's smoke checks, each an address and the status it must answer with: the home page, a reference page,
+ * and an address that isn't a page (the site's 404 page answers it with a 404).
+ */
+export const DOCS_CHECKS = Object.freeze([
+  { path: '/', status: 200 },
+  { path: '/reference/geo/', status: 200 },
+  { path: '/no-such-page/', status: 404 },
+]);

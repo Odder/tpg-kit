@@ -2,6 +2,7 @@
 // Deploys in one command, from the checkout's root:
 //   pnpm deploy:preview [--dry-run]
 //   pnpm deploy:production [--dry-run]
+//   pnpm deploy:docs [--dry-run]
 //   pnpm deploy:rollback -- --env preview|production [--version <id>] [--dry-run]
 // The targets (Pages projects, addresses, Workers) are tooling/deploy.config.mjs's. The Worker goes out
 // through its own guard (apps/worker/scripts/deploy.mjs), which checks wrangler.toml's environment.
@@ -24,6 +25,17 @@
 // `--dry-run` runs 1, 2 and 3, the guard's own dry run for 5 (a build: nothing deployed), and says what
 // 4, 6 and 7 would do: nothing reaches Cloudflare.
 //
+// The docs site (apps/docs, D82: DOCS_TARGET) deploys on its own, with no Worker and no maps key:
+//   1. refuses unless the tree is clean and on main; refuses while a stray wrangler config is there, or git ignores a
+//      file in apps/docs/public (Astro copies it whole into the upload);
+//   2. the checks: check:format, check:lint, this script's tests and typecheck;
+//   3. builds it (pnpm --filter docs build);
+//   4. notes its live deployment, to roll back to;
+//   5. deploys it to its Pages project, on main;
+//   6. the smoke checks: the home page (this build's), a reference page, and the 404 page;
+//   7. a summary: what went out, and Pages' rollback.
+// Its `--dry-run` runs 1, 2 and 3, and says what 4, 5 and 6 would do.
+//
 // The maps key comes from VITE_GOOGLE_MAPS_KEY, or else from a key file outside the repo
 // (TPG_MAPS_KEY_FILE, by default ~/tpg-kit-parity/maps-key.txt). Only the site's build gets it, and
 // Cloudflare's credentials (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID: CI's) go to wrangler only.
@@ -40,13 +52,16 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { fileURLToPath } from 'node:url';
 import { ENVIRONMENTS } from '../../apps/worker/scripts/deploy.mjs';
 import { CONFIG_PATH, REPO_ROOT, strayConfigs, PACKAGE_DIR as WORKER_DIR, withoutLeadingDashDash, wranglerEnv } from '../../apps/worker/scripts/wrangler.mjs';
-import { DEPLOY_TARGETS, PAGES_BRANCH, SITE_CHECKS, WORKER_CHECK } from '../deploy.config.mjs';
+import { DEPLOY_TARGETS, DOCS_CHECKS, DOCS_TARGET, PAGES_BRANCH, SITE_CHECKS, WORKER_CHECK } from '../deploy.config.mjs';
 
 /** Cellery's folder: the site is built and deployed from it (its functions/ go with the build). */
 export const CELLERY_DIR = join(REPO_ROOT, 'apps', 'cellery');
 
+/** The docs site's folder: it's built and deployed from it. */
+export const DOCS_DIR = join(REPO_ROOT, 'apps', 'docs');
+
 /** Where each step runs. */
-const DIRS = { root: REPO_ROOT, worker: WORKER_DIR, cellery: CELLERY_DIR };
+const DIRS = { root: REPO_ROOT, worker: WORKER_DIR, cellery: CELLERY_DIR, docs: DOCS_DIR };
 
 /** The maps key's variable: Cellery's build reads it (apps/cellery/src/site.config.ts). */
 export const MAPS_KEY_VAR = 'VITE_GOOGLE_MAPS_KEY';
@@ -66,6 +81,7 @@ export const VERSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9
 const USAGE = [
   'pnpm deploy:preview [--dry-run]',
   'pnpm deploy:production [--dry-run]',
+  'pnpm deploy:docs [--dry-run]',
   'pnpm deploy:rollback -- --env preview|production [--version <id>] [--dry-run]',
 ];
 
@@ -78,6 +94,9 @@ export const CHECKS = [
   { name: 'typecheck', tool: 'pnpm', args: ['typecheck'], cwd: 'root' },
 ];
 
+/** The docs site's checks: the same, but the Worker guard's tests (it has no Worker). */
+export const DOCS_DEPLOY_CHECKS = CHECKS.filter((c) => c.cwd !== 'worker');
+
 /** An argument, for a refusal: an option's name, never a value someone typed. */
 const named = (a) => (a.startsWith('-') ? JSON.stringify(a.split('=')[0]) : 'an argument');
 
@@ -89,13 +108,13 @@ const named = (a) => (a.startsWith('-') ? JSON.stringify(a.split('=')[0]) : 'an 
 export function parseArgs(given) {
   const [command, ...rest] = given;
   const argv = withoutLeadingDashDash(rest);
-  if (ENVIRONMENTS.includes(command)) {
+  if (ENVIRONMENTS.includes(command) || command === 'docs') {
     let dryRun = false;
     for (const a of argv) {
       if (a === '--dry-run' && !dryRun) dryRun = true;
       else return { ok: false, reason: `${named(a)} isn't an option of a deploy: --dry-run is its one` };
     }
-    return { ok: true, command: 'deploy', env: command, dryRun };
+    return command === 'docs' ? { ok: true, command: 'docs', dryRun } : { ok: true, command: 'deploy', env: command, dryRun };
   }
   if (command === 'rollback') {
     let env;
@@ -123,7 +142,7 @@ export function parseArgs(given) {
     if (env === undefined) return { ok: false, reason: 'name the environment: --env preview or --env production' };
     return { ok: true, command: 'rollback', env, version, dryRun };
   }
-  return { ok: false, reason: `deploy.mjs runs preview, production or rollback, not ${JSON.stringify(command ?? '')}` };
+  return { ok: false, reason: `deploy.mjs runs preview, production, docs or rollback, not ${JSON.stringify(command ?? '')}` };
 }
 
 /**
@@ -157,7 +176,7 @@ export function scrub(text, secrets = {}) {
 export function cachedAccountNames({ readText = readOrUndefined, env = process.env } = {}) {
   const dirs = [
     env.WRANGLER_CACHE_DIR,
-    ...[WORKER_DIR, CELLERY_DIR].flatMap((d) => [join(d, 'node_modules', '.cache', 'wrangler'), join(d, '.wrangler', 'cache')]),
+    ...[WORKER_DIR, CELLERY_DIR, DOCS_DIR].flatMap((d) => [join(d, 'node_modules', '.cache', 'wrangler'), join(d, '.wrangler', 'cache')]),
   ];
   const names = new Set();
   for (const dir of dirs.filter(Boolean)) {
@@ -245,7 +264,7 @@ function wranglerBinIn(dir) {
 }
 
 /**
- * Run a step: `tool` is git, pnpm, node or wrangler, `cwd` one of root, worker and cellery. Its output
+ * Run a step: `tool` is git, pnpm, node or wrangler, `cwd` one of root, worker, cellery and docs. Its output
  * is kept, never streamed, so it's scrubbed before it's shown; stdin is closed, so wrangler never waits
  * on a prompt.
  * @returns {{ status: number, stdout: string, stderr: string }}
@@ -273,16 +292,17 @@ export function execStep(tool, args, { cwd = 'root', maps, cloudflare = false } 
 }
 
 /**
- * The wrangler configs `wrangler pages deploy` would read (Cellery has none of its own): from Cellery's
- * folder up to the filesystem's root, as wrangler's own search goes, above the checkout too.
+ * The wrangler configs `wrangler pages deploy` would read (Cellery and the docs site have none of their own): from
+ * the folder it runs in (`from`: Cellery's, or the docs site's) up to the filesystem's root, as wrangler's own search
+ * goes, above the checkout too.
  */
-export function siteStrays({ exists = existsSync } = {}) {
+export function siteStrays({ exists = existsSync, from = CELLERY_DIR } = {}) {
   const found = [];
-  for (let dir = CELLERY_DIR; ; dir = dirname(dir)) {
+  for (let dir = from; ; dir = dirname(dir)) {
     for (const name of ['wrangler.toml', 'wrangler.json', 'wrangler.jsonc']) if (exists(join(dir, name))) found.push(join(dir, name));
     if (dirname(dir) === dir) break;
   }
-  const redirect = join(CELLERY_DIR, '.wrangler', 'deploy', 'config.json');
+  const redirect = join(from, '.wrangler', 'deploy', 'config.json');
   if (exists(redirect)) found.push(redirect);
   return found;
 }
@@ -301,14 +321,17 @@ const fromRoot = (p) => relative(REPO_ROOT, p).split(sep).join('/');
  */
 export const UPLOADED_AS_IS = ['apps/cellery/public', 'apps/cellery/functions', 'packages/geodata/data'];
 
+/** The same for the docs site: its public/, which Astro copies whole into dist/. The rest is Astro's output. */
+export const DOCS_UPLOADED_AS_IS = ['apps/docs/public'];
+
 /**
  * Why the upload would carry a file git ignores (an .env, a log, notes: .gitignore, .git/info/exclude and
  * the user's excludes file, as `--exclude-standard` reads them), or null. Both environments: whatever is
  * in those folders is served. A file git doesn't ignore is either tracked or, for production, refused by
  * the clean-tree check.
  */
-export function ignoredUploadProblem(exec) {
-  const r = exec('git', ['ls-files', '--others', '--ignored', '--exclude-standard', '--', ...UPLOADED_AS_IS], { cwd: 'root' });
+export function ignoredUploadProblem(exec, folders = UPLOADED_AS_IS) {
+  const r = exec('git', ['ls-files', '--others', '--ignored', '--exclude-standard', '--', ...folders], { cwd: 'root' });
   if (r.status !== 0) return "git couldn't list the ignored files in the folders the site's upload carries as they are";
   const files = r.stdout.split('\n').filter((l) => l.trim() !== '');
   if (files.length === 0) return null;
@@ -316,13 +339,14 @@ export function ignoredUploadProblem(exec) {
     .slice(0, 10)
     .map((f) => `\n    ${f}`)
     .join('');
-  return `git ignores ${files.length === 1 ? '1 file' : `${files.length} files`} the site's upload would carry as ${files.length === 1 ? 'it is' : 'they are'} (${UPLOADED_AS_IS.join(', ')} go up whole): delete or move ${files.length === 1 ? 'it' : 'them'} first${shown}${files.length > 10 ? '\n    …' : ''}`;
+  return `git ignores ${files.length === 1 ? '1 file' : `${files.length} files`} the site's upload would carry as ${files.length === 1 ? 'it is' : 'they are'} (${folders.join(', ')} go${folders.length === 1 ? 'es' : ''} up whole): delete or move ${files.length === 1 ? 'it' : 'them'} first${shown}${files.length > 10 ? '\n    …' : ''}`;
 }
-export function treeProblem(exec) {
+/** Why `what` can't deploy from this tree (not main, or changes), or null. */
+export function treeProblem(exec, what = 'production') {
   const branch = exec('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], { cwd: 'root' });
-  if (branch.status !== 0) return 'production deploys from main, and HEAD is detached';
+  if (branch.status !== 0) return `${what} deploys from main, and HEAD is detached`;
   const name = branch.stdout.trim();
-  if (name !== 'main') return `production deploys from main, and this is ${JSON.stringify(name)}`;
+  if (name !== 'main') return `${what} deploys from main, and this is ${JSON.stringify(name)}`;
   const status = exec('git', ['status', '--porcelain', '--untracked-files=normal'], { cwd: 'root' });
   if (status.status !== 0) return "git couldn't say whether the tree is clean";
   const lines = status.stdout.split('\n').filter((l) => l.trim() !== '');
@@ -331,7 +355,7 @@ export function treeProblem(exec) {
       .slice(0, 10)
       .map((l) => `\n    ${l}`)
       .join('');
-    return `production deploys a clean tree, and ${lines.length} ${lines.length === 1 ? 'path has' : 'paths have'} changes (commit or remove them):${shown}${lines.length > 10 ? '\n    …' : ''}`;
+    return `${what} deploys a clean tree, and ${lines.length} ${lines.length === 1 ? 'path has' : 'paths have'} changes (commit or remove them):${shown}${lines.length > 10 ? '\n    …' : ''}`;
   }
   return null;
 }
@@ -469,9 +493,9 @@ export async function runSmoke(checks, { fetch, sleep, attempts = 6, delayMs = 5
   return failed;
 }
 
-/** How to put the site back: Pages' own rollback, in the dashboard. */
-const siteRollback = (target, before) =>
-  `the site: Cloudflare's dashboard, Workers & Pages, ${target.site.project}, Deployments: on ${
+/** How to put the site (or the docs: `label`) back: Pages' own rollback, in the dashboard. */
+const siteRollback = (target, before, label = 'the site') =>
+  `${label}: Cloudflare's dashboard, Workers & Pages, ${target.site.project}, Deployments: on ${
     before ? `the one that was live before (${before.id}${before.url ? `, ${before.url}` : ''})` : 'the production deployment before this one'
   }, the ⋯ menu, "Rollback to this deployment"`;
 
@@ -489,6 +513,7 @@ function realDeps() {
     readText: readOrUndefined,
     home: homedir(),
     strays: allStrays,
+    docsStrays: () => siteStrays({ from: DOCS_DIR }),
     now: () => Date.now(),
   };
 }
@@ -701,6 +726,145 @@ export async function rollback({ env, version, dryRun = false }, deps = {}) {
   return 0;
 }
 
+/** The assets a built docs home page loads (`/_astro/….css` and `.js`, named by their content's hash), each once. */
+export function docsAssets(html) {
+  return [...new Set([...(html ?? '').matchAll(/\b(?:src|href)="(\/_astro\/[^"?#]+\.(?:css|js))"/g)].map((m) => m[1]))];
+}
+
+/**
+ * The docs site's smoke checks (DOCS_CHECKS), each a GET and what its answer must be: its status, HTML, and on the home
+ * page, every one of this build's `assets`, so it's this build and not the one before.
+ */
+export function docsSmokeChecks(assets = []) {
+  return DOCS_CHECKS.map(({ path, status }) => ({
+    label: `the docs' ${path === '/' ? 'home page' : status === 404 ? '404 page' : path}`,
+    method: 'GET',
+    url: `${DOCS_TARGET.site.origin}${path}`,
+    check: (res, body) => {
+      if (res.status !== status) return `${res.status}, not ${status}`;
+      if (!/text\/html/i.test(res.headers.get('content-type') ?? '')) return `not HTML (${res.headers.get('content-type') ?? 'no content type'})`;
+      const missing = path === '/' ? assets.find((a) => !body.includes(a)) : undefined;
+      if (missing) return `the page before this build's (it doesn't load this build's ${missing})`;
+      return null;
+    },
+  }));
+}
+
+/**
+ * Deploy the docs site: the exit code. `deps` as deploy()'s.
+ */
+export async function deployDocs({ dryRun = false }, deps = {}) {
+  const d = { ...realDeps(), ...deps };
+  const target = DOCS_TARGET;
+  const secrets = runSecrets(d);
+  const say = (text = '') => d.out(scrub(text, secrets));
+  const since = (t0) => `${Math.round((d.now() - t0) / 1000)} s`;
+  const refuse = (reason) => {
+    say(`deploy:docs refused: ${reason}.\nNothing was deployed.`);
+    return 1;
+  };
+  let before;
+  let wentOut = false;
+  const stopped = (why) => {
+    say(`\ndeploy:docs stopped: ${why}. Nothing after it ran.`);
+    if (!wentOut) {
+      say('Nothing had gone out.');
+      return 1;
+    }
+    say(`To roll back what had gone out:\n  ${siteRollback(target, before, 'the docs')}`);
+    return 1;
+  };
+
+  say(`deploy:docs${dryRun ? ' --dry-run (builds; deploys nothing, asks Cloudflare nothing)' : ''}`);
+  say(`  the docs site to Pages ${target.site.project} (${target.site.origin})`);
+
+  // 1. the refusals
+  say('\n1. before anything');
+  const problem = treeProblem(d.exec, 'the docs site');
+  if (problem) return refuse(problem);
+  say('  ✓ on main, the tree clean');
+  const strays = d.docsStrays();
+  if (strays.length) {
+    return refuse(
+      `${strays.map(fromRoot).join(', ')} ${strays.length === 1 ? 'is a wrangler config' : 'are wrangler configs'} wrangler could read instead of this checkout's own: move it away first`,
+    );
+  }
+  const ignored = ignoredUploadProblem(d.exec, DOCS_UPLOADED_AS_IS);
+  if (ignored) return refuse(ignored);
+  say('  ✓ nothing git ignores in what the upload carries as it is');
+
+  // 2. the checks
+  say('\n2. the checks');
+  for (const c of DOCS_DEPLOY_CHECKS) {
+    const t0 = d.now();
+    const r = d.exec(c.tool, c.args, { cwd: c.cwd });
+    if (r.status !== 0) {
+      say(tail(r));
+      return refuse(`${c.name} failed (its last lines are above)`);
+    }
+    say(`  ✓ ${c.name} (${since(t0)})`);
+  }
+
+  // 3. the build
+  say('\n3. the build: pnpm --filter docs build');
+  const t3 = d.now();
+  const built = d.exec('pnpm', ['--filter', 'docs', 'build'], { cwd: 'root' });
+  if (built.status !== 0) {
+    say(tail(built));
+    return refuse('the build failed (its last lines are above)');
+  }
+  const assets = docsAssets(d.readText(join(DOCS_DIR, 'dist', 'index.html')));
+  say(`  ✓ built apps/docs/dist (${since(t3)}), its home page loads ${assets.length} ${assets.length === 1 ? 'asset' : 'assets'} of this build's`);
+
+  // 4. the live deployment, to roll back to
+  say('\n4. the live deployment, to roll back to');
+  if (dryRun) {
+    say(`  (dry run) would note it (wrangler pages deployment list --project-name ${target.site.project})`);
+  } else {
+    before = liveSiteDeployment(d.exec('wrangler', siteDeploymentsArgs(target.site.project), { cwd: 'docs', cloudflare: true }), target.site.project);
+    say(`  deployment ${before ? `${before.id}${before.url ? ` (${before.url})` : ''}` : "unknown (wrangler couldn't say): its dashboard lists them"}`);
+  }
+
+  // 5. the docs
+  say(`\n5. the docs: wrangler pages deploy dist --project-name ${target.site.project} --branch ${PAGES_BRANCH} (in apps/docs)`);
+  let siteUrl;
+  if (dryRun) {
+    say('  (dry run) would deploy it');
+  } else {
+    const t5 = d.now();
+    const site = d.exec('wrangler', siteDeployArgs(target.site.project), { cwd: 'docs', cloudflare: true });
+    if (site.status !== 0) {
+      say(tail(site));
+      wentOut = 'maybe';
+      return stopped("the docs' deploy failed (its last lines are above)");
+    }
+    wentOut = true;
+    siteUrl = /Take a peek over at (https:\/\/\S+)/.exec(site.stdout)?.[1];
+    say(`  ✓ deployed (${since(t5)})${siteUrl ? `: ${siteUrl}` : ''}`);
+  }
+
+  // 6. the smoke checks
+  say('\n6. the smoke checks');
+  const checks = docsSmokeChecks(assets);
+  if (dryRun) {
+    for (const c of checks) say(`  (dry run) would ask ${c.method} ${c.url}`);
+  } else {
+    const failed = await runSmoke(checks, { fetch: d.fetch, sleep: d.sleep, say });
+    if (failed.length) return stopped(`${failed.length} of ${checks.length} smoke checks failed (${failed.join(', ')})`);
+  }
+
+  // 7. the summary
+  if (dryRun) {
+    say('\ndeploy:docs --dry-run: every step walked, nothing deployed. The real one: pnpm deploy:docs');
+    return 0;
+  }
+  say('\ndeploy:docs done:');
+  say(`  the docs: Pages ${target.site.project}${siteUrl ? `, ${siteUrl}` : ''}, at ${target.site.origin}`);
+  say(`  the checks: ${checks.length} of ${checks.length} passed`);
+  say(`To roll back:\n  ${siteRollback(target, before, 'the docs')}`);
+  return 0;
+}
+
 /** The command line: the exit code. */
 export async function main(argv, deps = {}) {
   const parsed = parseArgs(argv);
@@ -708,6 +872,7 @@ export async function main(argv, deps = {}) {
     (deps.out ?? console.log)(`deploy refused: ${parsed.reason}.\n  ${USAGE.join('\n  ')}`);
     return 1;
   }
+  if (parsed.command === 'docs') return deployDocs(parsed, deps);
   return parsed.command === 'rollback' ? rollback(parsed, deps) : deploy(parsed, deps);
 }
 

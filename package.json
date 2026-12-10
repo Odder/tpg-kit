@@ -27,6 +27,7 @@
     "ci:local": "pnpm install --frozen-lockfile && pnpm check:format && pnpm check:lint && pnpm typecheck && pnpm typecheck:private && pnpm test:private && pnpm check:core-types && pnpm test && pnpm test:tooling && pnpm depcruise && pnpm check:packages && pnpm check:links && pnpm check:privacy && pnpm build",
     "deploy:preview": "node tooling/scripts/deploy.mjs preview",
     "deploy:production": "node tooling/scripts/deploy.mjs production",
+    "deploy:docs": "node tooling/scripts/deploy.mjs docs",
     "deploy:rollback": "node tooling/scripts/deploy.mjs rollback"
   },
   "devDependencies": {
