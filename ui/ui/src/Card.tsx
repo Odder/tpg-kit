@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { createSignal, Show } from 'solid-js';
+import { createSignal, Show, untrack } from 'solid-js';
 import { uiStorage } from './platform';
 
 const COLLAPSE_STORAGE_PREFIX = 'tpg_collapse_';
@@ -41,10 +41,12 @@ export function setCardCollapsed(storageKey: string, collapsed: boolean): void {
 }
 
 export function Card(props: CardProps) {
-  // Seeded from what's remembered, or from the default: it follows those props until it's toggled.
-  const [collapsed, setCollapsed] = createSignal(() =>
-    props.storageKey ? loadCollapseState(props.storageKey, props.defaultCollapsed ?? false) : (props.defaultCollapsed ?? false),
-  );
+  // `defaultCollapsed` is a default: read once, as the card is made, and never followed, so a
+  // caller's computed default can't fold or open the card under the person who toggled it.
+  const fallback = untrack(() => props.defaultCollapsed ?? false);
+  // What's remembered under the key, or that default. A new `storageKey` is another thing to
+  // remember and takes its own state; nothing else overwrites a toggle.
+  const [collapsed, setCollapsed] = createSignal(() => (props.storageKey ? loadCollapseState(props.storageKey, fallback) : fallback));
 
   function toggleCollapse() {
     const newState = !collapsed();

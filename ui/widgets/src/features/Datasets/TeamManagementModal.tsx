@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { createContext, createMemo, createSignal, For, Show, type StoreSetter, untrack, useContext } from 'solid-js';
+import { createContext, createMemo, createSignal, For, Show, type StoreSetter, useContext } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Card } from '@tpg-kit/ui';
 import { DataSourcePicker } from '../../DataSourcePicker';
@@ -301,11 +301,8 @@ export function TeamManagementModal(props: TeamManagementModalProps) {
  */
 function ImportCard(props: { children: JSX.Element }) {
   const { groups } = useContext(RosterContext);
-  // Read once, on purpose, and here, where the card is made: Card follows `defaultCollapsed` after
-  // it mounts, and this card must stay open when its own import lands and the first teams appear.
-  const startsFolded = untrack(() => groups.length > 0);
   return (
-    <Card title="Import from Excel" collapsible defaultCollapsed={startsFolded} storageKey="closest_group_import" keepMounted>
+    <Card title="Import from Excel" collapsible defaultCollapsed={groups.length > 0} storageKey="closest_group_import" keepMounted>
       {props.children}
     </Card>
   );

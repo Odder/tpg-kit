@@ -145,6 +145,10 @@ read there (`STRICT_READ_UNTRACKED`): it would never update.
 - Props are never destructured. `splitProps` is `omit` for the rest, and `props.x` for what was split off.
 - Local state seeded from a prop is `createSignal(() => props.initial)`. `untrack` is for a value that must never follow
   its source, and says why beside it. It is never how a warning is silenced.
+- A `default*` prop of a primitive (`defaultCollapsed`) is read once, in the primitive, as it's made: a default
+  that's followed folds or opens the thing under the person who just toggled it. The caller passes what it means,
+  computed or not, and needs no `untrack` of its own. What the primitive still follows is what names the state
+  (`storageKey`: a new key is another thing to remember, and takes what that key holds).
 - An event handler is bound once: `onClick={cond() ? a : b}` never changes. Decide inside the handler.
   The same goes for a prop bound straight to a native element (`<button onClick={props.onPick}>`): the
   prop is read where the element is made. It keeps the function it was first given, or, inside something

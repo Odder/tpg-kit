@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal, onSettled, Show } from 'solid-js';
+import { createEffect, createSignal, onSettled, Show, untrack } from 'solid-js';
 import { useIsMobile } from '@tpg-kit/solid';
 import { uiStorage } from './platform';
 
@@ -22,16 +22,20 @@ export function CollapsibleSidebar(props: CollapsibleSidebarProps) {
   const isMobile = useIsMobile();
 
   // ─── Desktop state ───
-  const getInitialState = (): boolean => {
-    if (props.storageKey) {
-      const stored = uiStorage.getItem(`tpg_sidebar_${props.storageKey}`);
+  // `defaultCollapsed` is a default: read once, as the sidebar is made, and never followed, so a
+  // caller's computed default can't fold or open it under the person who toggled it.
+  const fallback = untrack(() => props.defaultCollapsed ?? false);
+  const remembered = (storageKey: string | undefined): boolean => {
+    if (storageKey) {
+      const stored = uiStorage.getItem(`tpg_sidebar_${storageKey}`);
       if (stored !== null) return stored === 'true';
     }
-    return props.defaultCollapsed ?? false;
+    return fallback;
   };
 
-  // Seeded from what's remembered, or from the default: it follows those props until it's toggled.
-  const [collapsed, setCollapsed] = createSignal(getInitialState);
+  // What's remembered under the key, or that default. A new `storageKey` is another thing to
+  // remember and takes its own state; nothing else overwrites a toggle.
+  const [collapsed, setCollapsed] = createSignal(() => remembered(props.storageKey));
 
   createEffect(
     () => [props.storageKey, collapsed()] as const,
