@@ -78,7 +78,9 @@ config says: `vite-plugin-singlefile` sets it, so the file's dataset URL is rela
   `5`, `null`, a contract's first fields, no base64 or no JSON, and a baked-in draw that is a
   contract's first fields, `{}`, `5` or no JSON. Each falls to the paste box with the page's line,
   and a real contract pasted next is the draw. A bad placeholder leaves the link and the code their
-  turn; a file nobody filled shows no line; a good placeholder wins over a bad link.
+  turn; a file nobody filled shows no line; a good placeholder wins over a bad link. A paste the page
+  takes while a code's draw is on its way is the newer question: what the read answers after it (a
+  draw, none, a failure) doesn't land. A paste it refuses asks nothing, and the code's draw lands.
 - `live.test.tsx`: the file while it stays open, on vitest's clock. The countdown runs down second by
   second and the file then verifies by itself, once. Going offline while it's open hands over to the
   randomness by hand: nothing is asked when the draw comes, nor when the connection is back.

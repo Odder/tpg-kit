@@ -5,6 +5,9 @@
 // run for the old draw that ends late lands nowhere. Kept for the page instead, the new draw's
 // fingerprint and note showed over the old draw's coordinates under "Verified fair".
 //
+// A paste is a question too, and a newer one than a link's draw still on its way: what the link's
+// read answers after a paste (a draw, none, or a failure) doesn't land.
+//
 // The page is mounted as the shell mounts it, under a router and an <Errored>, with links to follow
 // inside the router. Date is frozen at CLOCK, and the fake relays answer every round with a made-up
 // signature (verify.cases.test-utils). A test can hold a draw's read, or a round's relays, until it
@@ -38,6 +41,7 @@ const world = vi.hoisted(() => {
     async get(code: string) {
       await held.get(code)?.wait;
       const c = draws[code];
+      if (c === 'unreadable') throw new Error('503: the Worker is down');
       return c ? structuredClone(c) : null;
     },
     reset() {
@@ -55,11 +59,15 @@ vi.mock('@tpg-kit/shell/api', () => ({
 vi.mock('@tpg-kit/shell', () => ({ installedSite: () => ({ platform: { dataUrl: '/data/' } }), boundariesUrlFor: () => '/data/countries-10m.geojson' }));
 vi.mock('@tpg-kit/map', async (importOriginal) => ({ ...(await importOriginal<object>()), ...(await import('./map-probe.test-utils')) }));
 
-/** The draw every test opens first, the same draw with another note, and a draw an hour later (its round is its own). */
+/**
+ * The draw every test opens first, the same draw with another note, a draw an hour later (its round is
+ * its own), and one to paste.
+ */
 const A = DRAW;
 const B: FairDrawContract = { ...DRAW, seed: 'synthetic round B' };
 const C: FairDrawContract = { ...DRAW, target: { ...DRAW.target, drawTimeUtc: '2026-06-01T11:00:00.000Z' }, seed: 'synthetic round C' };
-const DRAWS = { A, B, C };
+const P: FairDrawContract = { ...DRAW, seed: 'synthetic pasted round' };
+const DRAWS = { A, B, C, P };
 
 /** drand's relays: every request is logged by its round, and a held round waits until released (or fails then). */
 const relays = {
@@ -147,6 +155,20 @@ const follow = (href: string) => {
   (document.querySelector(`a[href="${href}"]`) as HTMLAnchorElement).click();
   flush();
 };
+const button = (label: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === label) as HTMLButtonElement;
+/** Opens the paste box, types the text in and loads it: three events, a flush after each. */
+const paste = (text: string) => {
+  button('Paste a draw contract').click();
+  flush();
+  const box = document.querySelector('textarea') as HTMLTextAreaElement;
+  box.value = text;
+  box.dispatchEvent(new Event('input', { bubbles: true }));
+  flush();
+  button('Load contract').click();
+  flush();
+};
+/** The page's line above the draw (what it couldn't do), if any. */
+const line = () => document.querySelector('.text-xs.text-accent-red')?.textContent ?? null;
 
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 const text = () => document.body.textContent ?? '';
@@ -292,4 +314,52 @@ it('a run for the old draw that fails late on drand doesn’t send the new draw 
   await until(verified);
   expect(shows()).toEqual(await verifiedAs('C'));
   expect(text()).not.toContain('Step 2 — paste what you see');
+});
+
+it('a paste while the link’s draw is on its way is the newer question: the link’s draw, landing after it, takes nothing from it', async () => {
+  Object.assign(world.draws, DRAWS);
+  world.hold('A');
+  open('/verify?c=A');
+  paste(JSON.stringify(P));
+  await until(verified);
+  const pasted = await verifiedAs('P');
+  expect(shows()).toEqual(pasted);
+  expect(runs()).toBe(1);
+
+  world.release('A');
+  await some();
+  expect(shows()).toEqual(pasted);
+  expect(line()).toBeNull();
+  expect(runs()).toBe(1);
+});
+
+it('nor does the link’s answer that it has no such draw, or that it couldn’t read it', async () => {
+  for (const [code, draw] of [
+    ['Nope', undefined],
+    ['Down', 'unreadable'],
+  ] as const) {
+    Object.assign(world.draws, DRAWS, { [code]: draw });
+    world.hold(code);
+    open(`/verify?c=${code}`);
+    paste(JSON.stringify(P));
+    await until(verified);
+    world.release(code);
+    await some();
+    expect([code, shows(), line()]).toEqual([code, await verifiedAs('P'), null]);
+    dispose();
+    document.body.replaceChildren();
+    world.reset();
+  }
+});
+
+it('a paste the page refuses asks nothing: the link’s draw lands when it comes, and the refusal’s line goes', async () => {
+  Object.assign(world.draws, DRAWS);
+  world.hold('A');
+  open('/verify?c=A');
+  paste('{"v":1}');
+  expect(line()).toBe('Invalid contract JSON: Not a Fair Draw contract.');
+  world.release('A');
+  await until(verified);
+  expect(shows()).toEqual(await verifiedAs('A'));
+  expect(line()).toBeNull();
 });

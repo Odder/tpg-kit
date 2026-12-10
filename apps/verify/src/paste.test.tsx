@@ -8,6 +8,9 @@
 // file people download and keep. So each is worked out before it is taken (@tpg-kit/fairdraw's
 // workOutContract): the page says what's wrong, keeps the paste box, and goes on working.
 //
+// And a paste while a code's draw is still on its way: the paste is the newer question, so what the
+// code's read answers after it (a draw, none, a failure) doesn't land.
+//
 // The first import puts the file under the shared check of Solid's diagnostics (a test during which
 // Solid reports a warning or an error fails: tooling/vitest/README.md), which a file that sets jsdom
 // up for itself is under only once it loads that setup.
@@ -24,11 +27,23 @@ const NEARLY = { generation: {}, target: { drawTimeUtc: '2030-01-01T00:00:00Z' }
 /** A real contract, its draw still to come: the page shows its countdown and asks nobody anything. */
 const GOOD = contract('tpg-gen.v4', { drawTimeUtc: FUTURE, seed: 'synthetic offline round 2', generation: gen({}) });
 
+/** The reads a test holds back, by code, until it lets them answer. */
+const reads = vi.hoisted(() => ({ held: new Map<string, { wait: Promise<void>; go: () => void }>() }));
+
 // The stored draws by their codes (the factory's function reads the two fixtures when it's called).
-vi.mock('./stored-draws', () => ({ getContract: async (code: string) => (code === 'Nearly1' ? NEARLY : code === 'Good1' ? GOOD : null) }));
+// Down1's read fails.
+vi.mock('./stored-draws', () => ({
+  getContract: async (code: string) => {
+    await reads.held.get(code)?.wait;
+    if (code === 'Down1') throw new Error('503: the Worker is down');
+    return code === 'Nearly1' ? NEARLY : code === 'Good1' ? GOOD : null;
+  },
+}));
 
 let dispose = () => {};
 afterEach(() => {
+  for (const h of reads.held.values()) h.go();
+  reads.held.clear();
   dispose();
   document.getElementById('fairdraw-contract')?.remove();
   document.body.replaceChildren();
@@ -175,5 +190,58 @@ describe('a file as it should be', () => {
     open(link({}));
     expect(showsTheDraw()).toBe(true);
     expect(alertText()).toBe('');
+  });
+});
+
+describe('a paste while a code’s draw is on its way', () => {
+  /** Another draw still to come, to paste. */
+  const PASTED = contract('tpg-gen.v4', { drawTimeUtc: FUTURE, seed: 'synthetic offline round 4', generation: gen({}) });
+  /** Whose note the page shows, and its line. */
+  const shown = () => ({
+    notes: [GOOD, PASTED].filter((c) => document.body.textContent?.includes(`Draw note: ${c.seed}`)).map((c) => c.seed),
+    line: alertText(),
+  });
+  const turns = async (n: number) => {
+    for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0));
+    flush();
+  };
+  /** Holds the reads of `code` until the returned function lets them answer. */
+  const hold = (code: string) => {
+    let go = () => {};
+    const wait = new Promise<void>((r) => {
+      go = r;
+    });
+    reads.held.set(code, { wait, go });
+    return go;
+  };
+
+  for (const [code, what] of [
+    ['Good1', 'a draw'],
+    ['Nope1', 'no such draw'],
+    ['Down1', 'a read that fails'],
+  ] as const)
+    it(`is the newer question: the code’s answer (${what}), landing after it, takes nothing from it`, async () => {
+      const errors = vi.spyOn(console, 'error');
+      const go = hold(code);
+      open(`/verify.html?c=${code}`);
+      paste(JSON.stringify(PASTED));
+      expect(showsTheDraw()).toBe(true);
+      expect(shown()).toEqual({ notes: [PASTED.seed], line: '' });
+
+      go();
+      await turns(10);
+      expect(shown()).toEqual({ notes: [PASTED.seed], line: '' });
+      expect(showsTheDraw()).toBe(true);
+      expect(errors).not.toHaveBeenCalled();
+    });
+
+  it('a paste the page refuses asks nothing: the code’s draw lands when it comes, and the refusal’s line goes', async () => {
+    const go = hold('Good1');
+    open('/verify.html?c=Good1');
+    paste('{"v":1}');
+    expect(alertText()).toBe(NOT_ONE);
+    go();
+    await vi.waitFor(() => expect(showsTheDraw()).toBe(true));
+    expect(shown()).toEqual({ notes: [GOOD.seed], line: '' });
   });
 });

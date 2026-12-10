@@ -185,12 +185,16 @@ export function OfflineVerify() {
   const [beacon, setBeacon] = createSignal<{ round: number; randomness: string[]; derivedSeed: string; relays: string[] } | null>(null);
   const [failReason, setFailReason] = createSignal<string | null>(null);
 
-  // Load by code if provided (fetches the immutable public contract).
+  // Load by code if provided (fetches the immutable public contract). The last question asked is the
+  // one whose answer lands: `asked` counts them, and a paste the page takes while the read is on its
+  // way is newer, so the read's answer (a draw, none, or a failure) is then dropped.
+  let asked = 0;
   if (!initial.contract && initial.code) {
+    const question = ++asked;
     void getContract(initial.code)
       // Worked out before it's taken (as a paste is, below): a stored draw that isn't a contract ends in the catch.
-      .then(c => { if (!c) return void setError(`No draw found for code "${initial.code}".`); workOutContract(c); setContract(c); setError(null); })
-      .catch(e => setError(`Couldn't load the draw: ${(e as Error).message}`));
+      .then(c => { if (asked !== question) return; if (!c) return void setError(`No draw found for code "${initial.code}".`); workOutContract(c); setContract(c); setError(null); })
+      .catch(e => { if (asked === question) setError(`Couldn't load the draw: ${(e as Error).message}`); });
   }
 
   const specHash = createMemo(() => { const c = contract(); return c ? contractHash(c).hex : null; });
@@ -212,8 +216,11 @@ export function OfflineVerify() {
   function loadPasted() {
     try {
       // Worked out before it's taken (asContract): a text with a contract's first fields that isn't
-      // one throws here, in this try, where the page says so.
-      setContract(asContract(JSON.parse(pasteText()))); setError(null);
+      // one throws here, in this try, where the page says so. Taken, it is a newer question than the
+      // code's read, if that is still on its way.
+      const c = asContract(JSON.parse(pasteText()));
+      asked++;
+      setContract(c); setError(null);
     } catch (e) { setError(invalidContract(e)); }
   }
 

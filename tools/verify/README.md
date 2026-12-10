@@ -63,7 +63,9 @@ shell's, and nothing reaches it.
 `link.test.tsx`: a draw verified, then another by link, then back: each shows its own fingerprint,
 note, rows and map markers, from a run of its own, and nothing of the old draw shows while the new
 one loads. Followed while the first run waits for drand, the new draw runs, and the first run, ending
-after it (or failing late), changes nothing on the page.
+after it (or failing late), changes nothing on the page. A paste the page takes while the link's draw
+is on its way is the newer question: what the link's read answers after it (a draw, none, a failure)
+doesn't land. A paste it refuses asks nothing, and the link's draw lands when it comes.
 
 `attribution.test.tsx` plays the equivalence cases with Solid's attribution engine on (it switches it
 on itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and no

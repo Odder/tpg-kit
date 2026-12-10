@@ -155,20 +155,24 @@ export function Verify() {
   }
 
   // ── Load the contract (by code, or pasted) ──
-  // The code is the link's `?c=`. An answer to an older code (the link changed while it loaded) is dropped.
-  let asked: string | null = null;
+  // The code is the link's `?c=`. The last question asked, by link or by paste, is the one whose answer
+  // lands: `asked` counts them, and a code's read that answers after a newer one (the link changed
+  // while it loaded, or the page took a paste) is dropped, whatever it answers.
+  let asked = 0;
   async function loadByCode(code: string) {
-    asked = code;
+    const question = ++asked;
     try {
       const c = await siteApi().fairdraw.get(code);
-      if (asked !== code) return;
+      if (asked !== question) return;
       if (!c) { setLoadError(`No draw found for code "${code}".`); return; }
       // Worked out before it's taken (as a paste is, below): a stored draw that isn't a contract ends
       // in the catch, and the page says it couldn't load the draw.
       workOutContract(c);
       setContract(c);
+      // A paste refused while the draw loaded asked nothing: its line goes with the draw's arrival.
+      setLoadError(null);
     } catch (e) {
-      if (asked === code) setLoadError(`Couldn't load the draw: ${(e as Error).message}`);
+      if (asked === question) setLoadError(`Couldn't load the draw: ${(e as Error).message}`);
     }
   }
   createEffect(code, (asking) => {
@@ -184,6 +188,8 @@ export function Verify() {
       // says so. Thrown while the page renders, it would end in the shell's error notice (and, with
       // nothing above it, stop Solid for good).
       workOutContract(c);
+      // Taken: a newer question than a link's draw still on its way.
+      asked++;
       setContract(c);
       setLoadError(null);
       setPasteOpen(false);
