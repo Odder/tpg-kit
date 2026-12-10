@@ -15,15 +15,15 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tpg-kit/base": "workspace:*",
-    "@tpg-kit/geo": "workspace:*",
-    "@tpg-kit/geocoder": "workspace:*",
-    "@tpg-kit/tracker": "workspace:*",
+    "@tpg-kit/base": "workspace:^",
+    "@tpg-kit/geo": "workspace:^",
+    "@tpg-kit/geocoder": "workspace:^",
+    "@tpg-kit/tracker": "workspace:^",
     "fast-xml-parser": "catalog:"
   },
   "devDependencies": {
-    "@tpg-kit/geodata": "workspace:*",
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/geodata": "workspace:^",
+    "@tpg-kit/tsconfig": "workspace:^",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

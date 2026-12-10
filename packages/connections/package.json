@@ -14,11 +14,11 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tpg-kit/import": "workspace:*",
-    "@tpg-kit/tracker": "workspace:*"
+    "@tpg-kit/import": "workspace:^",
+    "@tpg-kit/tracker": "workspace:^"
   },
   "devDependencies": {
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:^",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

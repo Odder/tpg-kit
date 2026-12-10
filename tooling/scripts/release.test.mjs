@@ -1,9 +1,10 @@
 // node --test: `pnpm release` (tooling/scripts/release.mjs). Each test lays out a workspace in a temp git repo, with
 // this repo's .changeset/config.json, and runs the release there: the real git and the real Changesets; pnpm is a
 // stand-in (`pnpm install --frozen-lockfile` and `pnpm check:api` need the whole repo). Covers the plan (a first
-// release, unchanged and test-only packages left alone, a generated patch and its changelog, the API floor on 0.x and
-// on 1.x, a changeset above the floor), the dry run (writes nothing), --go's refusals, its steps (the engine's
-// version, the commit, the tags) and a failing check (the tree put back). And the config: it versions packages/* only.
+// release, unchanged and test-only packages left alone, a generated patch and its changelog, which dependents move with
+// `workspace:^` (D83), the API floor on 0.x and on 1.x, a changeset above the floor), the dry run (writes nothing),
+// --go's refusals, its steps (the engine's version, the commit, the tags) and a failing check (the tree put back). And
+// the config: it versions packages/* only.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -53,10 +54,10 @@ function workspace(t) {
   write(dir, 'pnpm-workspace.yaml', 'packages:\n  - packages/*\n  - ui/*\n');
   copyFromRepo(dir, '.changeset/config.json', '.changeset/changelog.mjs');
   pack(dir, 'a');
-  pack(dir, 'b', { dependencies: { '@tpg-kit/a': 'workspace:*' } });
+  pack(dir, 'b', { dependencies: { '@tpg-kit/a': 'workspace:^' } });
   pack(dir, 'scoring');
   write(dir, 'packages/scoring/src/engine.ts', engine('0.0.0'));
-  pack(dir, 'ui', { at: 'ui/ui', dependencies: { '@tpg-kit/a': 'workspace:*' } });
+  pack(dir, 'ui', { at: 'ui/ui', dependencies: { '@tpg-kit/a': 'workspace:^' } });
   git(dir, ['init', '--quiet']);
   git(dir, ['symbolic-ref', 'HEAD', 'refs/heads/main']);
   for (const [k, v] of [
@@ -216,7 +217,7 @@ test('a change to tests, their setup or the changelog alone is no change', async
   assert.deepEqual(moved.rows.get('@tpg-kit/a'), { from: '0.1.0', to: '0.1.1', why: 'generated patch (1 commit)' });
 });
 
-test("changed, with no changeset: a generated patch, its commits' subjects its changelog; its dependent follows", async (t) => {
+test("changed, with no changeset: a generated patch, its commits' subjects its changelog", async (t) => {
   const dir = await released(t);
   write(dir, 'packages/a/src/index.ts', 'export function run(): void {\n  // one\n}\n');
   commit(dir, ':bug: Fix the first thing');
@@ -226,10 +227,7 @@ test("changed, with no changeset: a generated patch, its commits' subjects its c
   commit(dir, ':recycle: :art: Tidy the second thing');
 
   const plan = await release(dir);
-  assert.deepEqual(Object.fromEntries(plan.rows), {
-    '@tpg-kit/a': { from: '0.1.0', to: '0.1.1', why: 'generated patch (2 commits)' },
-    '@tpg-kit/b': { from: '0.1.0', to: '0.1.1', why: 'dependent (of a)' },
-  });
+  assert.deepEqual(Object.fromEntries(plan.rows), { '@tpg-kit/a': { from: '0.1.0', to: '0.1.1', why: 'generated patch (2 commits)' } });
   const r = await release(dir, ['--go']);
   assert.equal(r.code, 0, r.out);
   assert.match(
@@ -237,12 +235,50 @@ test("changed, with no changeset: a generated patch, its commits' subjects its c
     /^# @tpg-kit\/a\n\n## 0\.1\.1\n\n### Patch Changes\n\n- Since 0\.1\.0:\n {2}- Fix the first thing\n {2}- Tidy the second thing\n\n## 0\.1\.0\n/,
   );
   assert.doesNotMatch(changelog(dir, 'packages/a'), /A test only/);
+});
+
+test('a patch moves only its own package: its dependents stay (workspace:^, D83)', async (t) => {
+  const dir = await released(t);
+  write(dir, 'packages/a/src/index.ts', 'export function run(): void {\n  // a new body\n}\n');
+  commit(dir, ':recycle: A new body for run');
+  const plan = await release(dir);
+  assert.deepEqual(Object.fromEntries(plan.rows), { '@tpg-kit/a': { from: '0.1.0', to: '0.1.1', why: 'generated patch (1 commit)' } });
+  assert.match(plan.out, /Left alone, unchanged since their last release: b, scoring\./);
+
+  const r = await release(dir, ['--go']);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(version(dir, 'packages/a'), '0.1.1');
+  for (const at of ['packages/b', 'packages/scoring']) assert.equal(version(dir, at), '0.1.0', at);
+  assert.doesNotMatch(changelog(dir, 'packages/b'), /0\.1\.1/);
+  assert.equal(version(dir, 'ui/ui'), '0.0.0');
+  assert.deepEqual(tags(dir), ['@tpg-kit/a@0.1.0', '@tpg-kit/a@0.1.1', '@tpg-kit/b@0.1.0', '@tpg-kit/scoring@0.1.0']);
+  assert.equal(git(dir, ['log', '-1', '--format=%s']).trim(), ':bookmark: Release: a@0.1.1');
+});
+
+test('a minor before 1.0 moves its dependents by a patch, each labelled "dependent (of …)" (workspace:^, D83)', async (t) => {
+  const dir = await released(t);
+  changeApi(dir, ['function run(): void;', 'function walk(): void;'], ':sparkles: Walk');
+  const plan = await release(dir);
+  assert.deepEqual(Object.fromEntries(plan.rows), {
+    '@tpg-kit/a': { from: '0.1.0', to: '0.2.0', why: 'API floor (API changed: 1 added)' },
+    '@tpg-kit/b': { from: '0.1.0', to: '0.1.1', why: 'dependent (of a)' },
+  });
+  assert.match(plan.out, /Left alone, unchanged since their last release: scoring\./);
+
+  const r = await release(dir, ['--go']);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(version(dir, 'packages/a'), '0.2.0');
+  assert.equal(version(dir, 'packages/b'), '0.1.1');
+  assert.equal(version(dir, 'packages/scoring'), '0.1.0');
+  assert.equal(version(dir, 'ui/ui'), '0.0.0', 'ui/ is not versioned, out of range or not');
   assert.match(
     changelog(dir, 'packages/b'),
-    /^# @tpg-kit\/b\n\n## 0\.1\.1\n\n### Patch Changes\n\n- Updated dependencies\n {2}- @tpg-kit\/a@0\.1\.1\n\n## 0\.1\.0\n/,
+    /^# @tpg-kit\/b\n\n## 0\.1\.1\n\n### Patch Changes\n\n- Updated dependencies\n {2}- @tpg-kit\/a@0\.2\.0\n\n## 0\.1\.0\n/,
   );
-  assert.equal(version(dir, 'packages/scoring'), '0.1.0');
-  assert.equal(version(dir, 'ui/ui'), '0.0.0');
+  const range = (at) => JSON.parse(readFileSync(join(dir, at, 'package.json'), 'utf8')).dependencies['@tpg-kit/a'];
+  assert.equal(range('packages/b'), 'workspace:^', 'changeset version leaves the range as it is');
+  assert.equal(range('ui/ui'), 'workspace:^');
+  assert.equal(git(dir, ['log', '-1', '--format=%B']).trim(), `:bookmark: Release: 2 packages\n\n- @tpg-kit/a@0.2.0\n- @tpg-kit/b@0.1.1\n\n${CO_AUTHOR}`);
 });
 
 /** A's API report with `lines` for its exports, committed with a change to its source. */

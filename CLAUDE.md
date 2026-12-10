@@ -145,7 +145,8 @@ Dependencies only point down: `packages/` (core, then the adapters `maplibre`, `
 ## Package conventions (details: [architecture.md § Package conventions](docs/architecture.md#package-conventions))
 
 - Named `@tpg-kit/<folder>` (tools: `@tpg-kit/tool-<id>`), `"private": true`, versions from the
-  pnpm catalog (`"catalog:"`), workspace deps as `workspace:*`.
+  pnpm catalog (`"catalog:"`), workspace deps as `workspace:^`, never `workspace:*` (D83: with `*`, a
+  release bumps every package that depends on the one released).
 - `exports["."]` points at `./src/index.ts` (a tool: `./src/tool.ts`, its manifest, D22):
   consumed as source, no build step in the workspace.
 - Entry points: `.` (universal), `./browser` (adapters only), `./worker`, `./data/*`.

@@ -12,7 +12,8 @@
 //   - its API report (api.md) changed since its last release, and the bump is below D81's floor (apiFloor): a generated
 //     changeset raises it, and says why.
 // Then Changesets' own planner (from @changesets/cli's own dependencies) adds the dependents it bumps, so the plan
-// printed is the one `changeset version` carries out.
+// printed is the one `changeset version` carries out: a patch to each package whose `workspace:^` range the new version
+// leaves (D83), so a minor before 1.0 or a major.
 //
 // --go, in order:
 //   1. refuses off main, or with any change (untracked files too);

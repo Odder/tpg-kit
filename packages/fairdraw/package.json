@@ -15,11 +15,11 @@
   },
   "dependencies": {
     "@noble/hashes": "catalog:",
-    "@tpg-kit/targets": "workspace:*"
+    "@tpg-kit/targets": "workspace:^"
   },
   "devDependencies": {
-    "@tpg-kit/geodata": "workspace:*",
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/geodata": "workspace:^",
+    "@tpg-kit/tsconfig": "workspace:^",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

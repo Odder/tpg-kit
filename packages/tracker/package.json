@@ -17,8 +17,8 @@
     "fast-xml-parser": "catalog:"
   },
   "devDependencies": {
-    "@tpg-kit/kml": "workspace:*",
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/kml": "workspace:^",
+    "@tpg-kit/tsconfig": "workspace:^",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

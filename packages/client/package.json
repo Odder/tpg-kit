@@ -15,17 +15,17 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tpg-kit/base": "workspace:*",
-    "@tpg-kit/board": "workspace:*",
-    "@tpg-kit/bracket": "workspace:*",
-    "@tpg-kit/fairdraw": "workspace:*",
-    "@tpg-kit/import": "workspace:*",
-    "@tpg-kit/tracker": "workspace:*",
-    "@tpg-kit/worldcup": "workspace:*"
+    "@tpg-kit/base": "workspace:^",
+    "@tpg-kit/board": "workspace:^",
+    "@tpg-kit/bracket": "workspace:^",
+    "@tpg-kit/fairdraw": "workspace:^",
+    "@tpg-kit/import": "workspace:^",
+    "@tpg-kit/tracker": "workspace:^",
+    "@tpg-kit/worldcup": "workspace:^"
   },
   "devDependencies": {
-    "@tpg-kit/browser": "workspace:*",
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/browser": "workspace:^",
+    "@tpg-kit/tsconfig": "workspace:^",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

@@ -16,7 +16,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:^",
     "postcss": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",

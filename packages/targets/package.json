@@ -15,13 +15,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tpg-kit/base": "workspace:*",
-    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/base": "workspace:^",
+    "@tpg-kit/geo": "workspace:^",
     "@turf/turf": "catalog:",
     "@types/geojson": "catalog:"
   },
   "devDependencies": {
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:^",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

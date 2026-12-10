@@ -15,8 +15,8 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@tpg-kit/targets": "workspace:*",
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/targets": "workspace:^",
+    "@tpg-kit/tsconfig": "workspace:^",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

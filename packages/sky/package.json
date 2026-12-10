@@ -15,12 +15,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tpg-kit/pinpoint": "workspace:*",
+    "@tpg-kit/pinpoint": "workspace:^",
     "astronomy-engine": "catalog:",
     "exifr": "catalog:"
   },
   "devDependencies": {
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:^",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

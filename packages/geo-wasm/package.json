@@ -15,13 +15,13 @@
   "dependencies": {
     "@delusional/midpoint-proximity": "catalog:",
     "@delusional/point-proximity": "catalog:",
-    "@tpg-kit/base": "workspace:*",
-    "@tpg-kit/geo": "workspace:*",
+    "@tpg-kit/base": "workspace:^",
+    "@tpg-kit/geo": "workspace:^",
     "@types/geojson": "catalog:"
   },
   "devDependencies": {
-    "@tpg-kit/import": "workspace:*",
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/import": "workspace:^",
+    "@tpg-kit/tsconfig": "workspace:^",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
