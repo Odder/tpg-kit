@@ -25,9 +25,9 @@ export function CollapsibleSidebar(props: CollapsibleSidebarProps) {
   // `defaultCollapsed` is a default: read once, as the sidebar is made, and never followed, so a
   // caller's computed default can't fold or open it under the person who toggled it.
   const fallback = untrack(() => props.defaultCollapsed ?? false);
-  const remembered = (storageKey: string | undefined): boolean => {
-    if (storageKey) {
-      const stored = uiStorage.getItem(`tpg_sidebar_${storageKey}`);
+  const remembered = (): boolean => {
+    if (props.storageKey) {
+      const stored = uiStorage.getItem(`tpg_sidebar_${props.storageKey}`);
       if (stored !== null) return stored === 'true';
     }
     return fallback;
@@ -35,7 +35,7 @@ export function CollapsibleSidebar(props: CollapsibleSidebarProps) {
 
   // What's remembered under the key, or that default. A new `storageKey` is another thing to
   // remember and takes its own state; nothing else overwrites a toggle.
-  const [collapsed, setCollapsed] = createSignal(() => remembered(props.storageKey));
+  const [collapsed, setCollapsed] = createSignal(remembered);
 
   createEffect(
     () => [props.storageKey, collapsed()] as const,
