@@ -297,7 +297,7 @@ export async function convert(pkg) {
     [new TypeDocReader(), new PackageJsonReader(), new TSConfigReader()],
   );
   const project = await app.convert();
-  if (!project || app.logger.hasErrors()) throw new Error(`TypeDoc couldn't read ${pkg.name}: its errors are above.`);
+  if (!project || app.logger.hasErrors()) throw new Error(`TypeDoc couldn't read ${pkg.name}: the errors printed with this say why.`);
   return project;
 }
 
@@ -409,7 +409,7 @@ async function main() {
   let stale = 0;
   const packages = readPackages();
   const texts = await reports(packages).catch((/** @type {Error} */ error) => {
-    // TypeDoc reads a package only when it compiles: TypeScript's errors are printed above this
+    // TypeDoc reads a package only when it compiles: TypeScript's errors come with this (a thread's output can come after)
     console.log(`\n${check ? 'check:api' : 'api'}: ${error.message}`);
     process.exit(1);
   });
