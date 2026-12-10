@@ -1,0 +1,40 @@
+---
+title: Welcome to TPG Kit
+description: The packages behind my TPG tools site, for your own TPG tools.
+template: splash
+hero:
+  tagline: Do you want to do cool TPG related things, but maths is annoying? Here's a collection of all the underlying tools used for my TPG tool website.
+  actions:
+    - text: Get Started
+      link: /introduction/welcome/
+      icon: right-arrow
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+TPG Kit is the code behind [Cellery's TPG Tools](https://tpg.odder.dev), split into small TypeScript packages: distances
+and midpoints, reading submissions from Discord and spreadsheets, scoring a host's game, drawing targets, and more. None
+of them needs a UI framework, so you can use them in a site, a bot or a script.
+
+<CardGrid>
+  <LinkCard
+    title="Getting started"
+    href="/introduction/getting-started/"
+    description="Use the packages from a clone of the repo, and run a first example."
+  />
+  <LinkCard
+    title="Guides"
+    href="/guides/load-datasets/"
+    description="Load datasets, parse coordinates, find midpoints and score a game, step by step."
+  />
+  <LinkCard
+    title="Reference"
+    href="/reference/"
+    description="Every package's API, written from the code at every build."
+  />
+  <LinkCard
+    title="Architecture"
+    href="/introduction/architecture/"
+    description="How the packages fit together, and the rules they follow."
+  />
+</CardGrid>

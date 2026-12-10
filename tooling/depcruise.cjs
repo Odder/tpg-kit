@@ -103,6 +103,7 @@ const APP_NAME = named(
 // Imports that are fine although dependency-cruiser can't resolve them, matched on the raw
 // specifier:
 // - `virtual:…`: modules a Vite plugin serves (virtual:pwa-register, the private tools list).
+// - `astro:…`: Astro's own modules (astro:content, in the docs site's apps/docs/src/content.config.ts).
 // - a package import (not relative, not absolute) that ends in one of Vite's own query suffixes:
 //   ?worker, ?sharedworker, ?url, ?raw, ?inline, ?no-inline or ?init, alone or chained with `&`
 //   (`?worker&inline`). Those never resolve here, and the by-name patterns above still hold them
@@ -111,7 +112,7 @@ const APP_NAME = named(
 //   what catches `../../private/…/worker.ts?worker` in a clone without private/.
 // Any other unresolvable specifier is an error.
 const VITE_QUERY = 'worker|sharedworker|url|raw|inline|no-inline|init';
-const RESOLVES_ELSEWHERE = ['^virtual:', `^[^./][^?]*\\?(?:${VITE_QUERY})(?:&(?:${VITE_QUERY}))*$`];
+const RESOLVES_ELSEWHERE = ['^virtual:', '^astro:', `^[^./][^?]*\\?(?:${VITE_QUERY})(?:&(?:${VITE_QUERY}))*$`];
 
 // Node built-ins with a query (`fs?raw`, `node:fs?raw`, `fs/promises?url`). They never resolve, so
 // dependency-cruiser doesn't type them as "core", and the query exemption above would let them
@@ -340,9 +341,13 @@ module.exports = {
     // Our own build output only (dist/, and dist-labs/ for an app's labs build), anchored to the
     // repo root and the workspace packages. An unanchored dist/ would also drop every dependency
     // whose entry file is in its dist/ (maplibre-gl, @solidjs/router, exifr …) from the graph, and
-    // with it the rules about them.
+    // with it the rules about them. And .astro/: the types and modules Astro writes for the docs site.
     exclude: {
-      path: ['^\\.git/', '^(?:dist|dist-labs|coverage|\\.wrangler)/', '^(?:packages|ui|tools|apps|tooling)/[^/]+/(?:dist|dist-labs|coverage|\\.wrangler)/'],
+      path: [
+        '^\\.git/',
+        '^(?:dist|dist-labs|coverage|\\.wrangler)/',
+        '^(?:packages|ui|tools|apps|tooling)/[^/]+/(?:dist|dist-labs|coverage|\\.wrangler|\\.astro)/',
+      ],
     },
     // Type-only imports count: a core package doesn't even reference Solid's types.
     tsPreCompilationDeps: true,

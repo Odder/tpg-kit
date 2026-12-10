@@ -9,12 +9,14 @@ tpg-kit is the toolkit behind TPG community sites: framework-free packages (`@tp
 engines, a Solid UI library on design tokens, and tools that plug into a shell through manifests.
 `apps/cellery` is *Cellery's TPG Tools*, the site built from it, live at `https://tpg.odder.dev`, and
 `apps/worker` is its backend, the Worker `tpg-csv`. The dev server and the tests run the site on the
-mock backend (`@tpg-kit/client/mock`). The docs are in [docs/](docs/README.md).
+mock backend (`@tpg-kit/client/mock`). The docs are in [docs/](docs/README.md); `apps/docs` is the toolkit's docs site
+for the packages' users, live at `https://tpg-kit.odder.dev` (D82).
 
 ## Deploying
 
 Production is the Pages project `tpg-kit` at `https://tpg.odder.dev` and the Worker `tpg-csv`; the preview is
-`tpg-kit-preview` and `tpg-csv-preview` (all in [tooling/deploy.config.mjs](tooling/deploy.config.mjs)). Deploy only through
+`tpg-kit-preview` and `tpg-csv-preview`; the docs site is the Pages project `tpg-kit-docs` at `https://tpg-kit.odder.dev`
+(all in [tooling/deploy.config.mjs](tooling/deploy.config.mjs)). Deploy only through
 these scripts, from this repo's root, with the owner's go-ahead: never a bare `wrangler deploy` or a deploy from another
 checkout, because anything deployed under these names replaces what's live. Locally, wrangler signs in with
 `pnpm exec wrangler login` in `apps/worker` (once per machine), or reads `CLOUDFLARE_API_TOKEN` and
@@ -24,12 +26,14 @@ checkout, because anything deployed under these names replaces what's live. Loca
 pnpm deploy:preview --dry-run     # every step but the deploys and the requests: start here
 pnpm deploy:preview               # the preview, from any branch
 pnpm deploy:production            # production: on main, with a clean tree
+pnpm deploy:docs                  # the docs site (apps/docs): on main, with a clean tree; --dry-run too
 pnpm deploy:rollback -- --env production --version <id>   # the Worker back to <id> (no --version: wrangler's pick)
 ```
 
 With the colon: a bare `pnpm deploy` is pnpm's own command. A deploy, as an agent runs it:
-1. `pnpm ci:local` passes on what goes out. For production, that's `main` with the work merged and the tree clean.
-2. `pnpm deploy:<preview|production> --dry-run`, and read what it says it would do.
+1. `pnpm ci:local` passes on what goes out. For production and the docs, that's `main` with the work merged and the
+   tree clean.
+2. `pnpm deploy:<preview|production|docs> --dry-run`, and read what it says it would do.
 3. With the owner's go-ahead, the same command without `--dry-run`.
 4. Report its summary: what went out, and the rollback commands it printed.
 
@@ -51,7 +55,16 @@ With the colon: a bare `pnpm deploy` is pnpm's own command. A deploy, as an agen
 5. prints what went out, the versions to go back to, and the rollback commands. A failure stops the rest and prints the
    rollback for whatever had gone out.
 
-The site's rollback is Pages' own: the project's Deployments in Cloudflare's dashboard, "Rollback to this deployment".
+`pnpm deploy:docs` is the same, for the docs site alone: no Worker, no maps key, no read-only gate. It refuses off
+`main`, with any change, with a stray wrangler config, or while git ignores a file in `apps/docs/public` or the pages' folder (the generated reference aside); checks
+`check:format`, `check:lint`, its own tests and `typecheck`; builds `apps/docs`; notes the live deployment; deploys it
+to `tpg-kit-docs` on `main`; then smoke checks that the home page answers 200 and loads this build's assets (a build that only changed pages can keep the last
+one's, so this doesn't prove the new deployment is the one served), that a
+reference page (`/reference/geo/`) answers 200, and that an address that isn't a page answers the site's 404 page with a
+404; and prints what went out and the rollback.
+
+The site's rollback (and the docs') is Pages' own: the project's Deployments in Cloudflare's dashboard, "Rollback to this
+deployment".
 `.github/workflows/deploy.yml` deploys only when run by hand (Actions, Deploy, Run workflow: the preview, or production from `main`),
 once the repo has a remote and the three secrets its header names. More: [apps/worker/README.md](apps/worker/README.md#after-the-cut-over-2026-11-27-how-production-runs-now).
 
@@ -60,6 +73,9 @@ once the repo has a remote and the three secrets its header names. More: [apps/w
 ```bash
 pnpm install          # pnpm 10 (packageManager), Node >= 26
 pnpm dev              # the site's dev server (pnpm --filter cellery dev), on the mock: port 4114, or $PORT
+pnpm dev:docs         # the docs site's dev server (pnpm --filter docs dev): port 4121, or $PORT. With the colon:
+                      # pnpm hands a bare `pnpm docs` to npm, which opens a package page in a browser
+pnpm build:docs       # the docs site's build (apps/docs/dist; pnpm build builds it too), with the API reference
 pnpm check:format     # Biome's formatter, check mode; `pnpm exec biome format --write .` fixes
 pnpm check:lint       # Biome's linter, any error or warning fails; `pnpm exec biome lint --write .` applies
                       # the safe fixes (review them: a safe fix can still change what code does)

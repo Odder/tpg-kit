@@ -1,0 +1,29 @@
+{
+  "name": "docs",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "The toolkit's docs site (tpg-kit.odder.dev, D82): the guides, the architecture and the API reference of every package, which TypeDoc writes at every build",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "catalog:",
+    "astro": "catalog:",
+    "astro-mermaid": "catalog:",
+    "mermaid": "catalog:",
+    "starlight-typedoc": "catalog:",
+    "typedoc": "catalog:",
+    "typedoc-plugin-markdown": "catalog:"
+  },
+  "devDependencies": {
+    "@tpg-kit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "wrangler": "catalog:"
+  }
+}

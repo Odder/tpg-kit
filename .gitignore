@@ -15,3 +15,7 @@ coverage/
 
 # The gallery's browser run writes its screenshots here (tools/gallery/scripts/shoot.mjs): artefacts, never goldens.
 /.gallery-shots/
+
+# The docs site's generated files (apps/docs): the API reference that TypeDoc writes at every build, and Astro's types
+/apps/docs/src/content/docs/reference/
+.astro/

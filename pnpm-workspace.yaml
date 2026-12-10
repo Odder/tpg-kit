@@ -21,6 +21,12 @@ overrides:
   # @babel/preset-env asks for (^7.29.7), which is
   # harmless: Babel runs only on workbox-build's generateSW path, and VitePWA here uses injectManifest.
   "@babel/plugin-transform-literals": 7.27.1
+  # Two of the docs site's (apps/docs) dependencies, each held one patch release back, below the range its dependent asks
+  # for, for the same reason: the newest one's integrity hash reads as an alias-map name. Starlight's code-block frames
+  # (expressive-code asks for ^0.44.4) and Mermaid's parser (mermaid asks for ^2.0.1; the docs' flowchart doesn't use
+  # it). The docs build, its code blocks and its diagram are checked on these.
+  "@expressive-code/plugin-frames": 0.44.3
+  "@mermaid-js/parser": 2.0.0
 
 # dependency-cruiser reads TypeScript files with whatever `typescript` it finds, and can't use 7.0 (it
 # says so, and then skips every .ts file and reports no violations). It gets TypeScript 6 of its own;
@@ -29,6 +35,10 @@ packageExtensions:
   dependency-cruiser:
     dependencies:
       typescript: 6.0.3
+# TypeDoc (apps/docs's API reference) can't use 7.0 either: it runs on TypeScript's JavaScript API. It gets TypeScript 6
+# too, in .pnpmfile.cjs rather than here: TypeDoc asks for `typescript` as a peer, and a peer takes the `typescript`
+# above it (apps/docs's, or the root's: 7.0) over a dependency of the same name, so its peer has to go, which
+# packageExtensions can't do.
 
 # pnpm 10 runs no dependency's install scripts unless they're listed here. esbuild's postinstall
 # checks (and if need be fetches) its native binary for this platform.
@@ -114,6 +124,16 @@ catalog:
   # a Miniflare 5 pre-release, so this is one too; the tests give it Miniflare 4's options, converted.
   esbuild: 0.28.2
   miniflare: 5.20261127.0-beta
+
+  # the docs site (apps/docs, D82): Starlight on Astro, Mermaid for the package map, and the API reference that
+  # TypeDoc writes as Markdown for Starlight
+  "@astrojs/starlight": 0.43.2
+  astro: 7.4.14
+  astro-mermaid: 2.2.1
+  mermaid: 12.4.1
+  starlight-typedoc: 0.23.3
+  typedoc: 0.28.20
+  typedoc-plugin-markdown: 4.14.1
 
   # the repo's own tooling
   "@biomejs/biome": 2.6.9

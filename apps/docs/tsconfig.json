@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // The app's own code: the config, the build-time helpers and the sidebar's middleware, checked with the repo's
+  // TypeScript. Not the .astro components and pages: that needs Astro's checker, which runs on TypeScript 6 (README).
+  "extends": "@tpg-kit/tsconfig/base.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    // astro/client declares Astro's virtual modules (astro:content)
+    "types": ["node", "astro/client"]
+  },
+  "include": ["astro.config.mjs", "src/**/*.ts", "src/**/*.mjs"]
+}

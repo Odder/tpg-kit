@@ -1,0 +1,57 @@
+---
+title: Architecture
+description: How the packages fit together, and the rules they follow.
+---
+
+import PackageMap from '../../../components/PackageMap.astro';
+
+There's a lot of moving parts, and depending on what you want or need to do, it might get a bit overwhelming. I'll try to simplify it a bit so it will be easier to digest.
+
+## Concepts
+
+The repo has the long version, with the reasons, in
+[docs/architecture.md](https://github.com/Odder/tpg-kit/blob/main/docs/architecture.md). Here's the short one.
+
+### Core packages and adapters
+
+Most packages are core: plain TypeScript, with no UI framework, no DOM and no Node built-ins, so they run anywhere, in a
+browser, a Worker or Node. Five are adapters, each tied to one platform but still free of any framework: `browser`
+(localStorage, IndexedDB, downloads, the clipboard), `client` (the community backend's API, over `fetch`), `maplibre`
+(MapLibre's map), `geo-gpu` (WebGPU) and `geo-wasm` (WebAssembly). `tokens`, the design tokens, sits on its own and uses
+nothing else.
+
+### Dependencies only point down
+
+A package only ever uses packages below it: an adapter uses core packages, a core package uses other core packages, and
+nothing in `packages/` uses the site's UI, its tools or the site itself. There are no cycles, packages included. The
+repo checks all of this on every change, so you can rely on it. The map below is drawn from each package's
+dependencies, the deepest at the top.
+
+### Entry points
+
+A package's `exports` say how you import it, and the names mean the same thing everywhere:
+
+- `.` (`@tpg-kit/geo`) is universal: it runs anywhere and needs no DOM.
+- `./browser` is for parts that need the DOM, IndexedDB or a canvas, and only an adapter may have one. If a core
+  package has browser-only parts, they belong in an adapter instead.
+- There's no `./worker`. A package with work for a Worker exports its message handler from `.`, with a
+  `createXClient` that takes the Worker your app makes. Your app writes the Worker's file and owns the thread.
+- `./data/*` is a data package's files, as they are (`@tpg-kit/geodata/data/*`). Your app serves them; they're never
+  bundled into code.
+
+Some packages have a few more entry points of their own, like `@tpg-kit/browser/storage`. The reference has a page for
+each one.
+
+### Settings and I/O come in as options
+
+A package never reads a setting by itself: no config at the top of a module, no hard-coded URLs, no `localStorage`.
+You hand it what it needs. A function takes options, like `formatDistance(km, { unit, precision })`, and something a
+whole thread needs once goes in a slot your app installs, like `setGeocoderPlatform({ baseUrl, fetch })`. When a
+package has state that changes over time, it gives you a `Readable` to subscribe to.
+
+## The packages
+
+Each arrow points from a package to one it uses. A package's depth is 0 when it uses no other package, and otherwise
+one more than the deepest one it uses. Each package links to its reference and its code.
+
+<PackageMap />

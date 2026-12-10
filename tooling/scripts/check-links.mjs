@@ -11,6 +11,10 @@
 //   <a id="…"> / <a name="…"> anchors count too.
 // - External links (any scheme, or //host) aren't fetched. Links in code blocks and code spans
 //   are ignored.
+// - The docs site's pages (apps/docs/src/content/docs/) link by the site's addresses, not by files: the page
+//   guides/load-datasets.md is /guides/load-datasets/, so its ../calculate-midpoints/ is the page
+//   guides/calculate-midpoints.md (or .mdx, or …/index.md). Links into /reference/ go to pages TypeDoc writes at build
+//   time, which aren't there to check: they're skipped.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -34,6 +38,23 @@ function walk(dir) {
 }
 
 const rel = (p) => relative(repoRoot, p).split(sep).join('/');
+
+// The docs site's content: a page's address is its path in here, without the extension (index is its folder's).
+const siteContent = join(repoRoot, 'apps', 'docs', 'src', 'content', 'docs');
+const isSitePage = (file) => !relative(siteContent, file).startsWith('..');
+
+// The file a site link points at, from the page `file`: the target's page, or null for the generated reference.
+function sitePage(file, link) {
+  const page = rel(file)
+    .slice(rel(siteContent).length)
+    .replace(/\.mdx?$/, '/')
+    .replace(/\/index\/$/, '/');
+  const path = decodeURIComponent(new URL(link, `https://site${page}`).pathname);
+  if (path === '/reference/' || path.startsWith('/reference/')) return null;
+  const base = join(siteContent, path);
+  const candidates = [`${base.replace(/[\\/]$/, '')}.md`, `${base.replace(/[\\/]$/, '')}.mdx`, join(base, 'index.md'), join(base, 'index.mdx')];
+  return candidates.find((c) => existsExact(c)) ?? candidates[0];
+}
 
 // Does `abs` exist, with every path segment in exactly this case?
 function existsExact(abs) {
@@ -166,7 +187,14 @@ for (const file of files) {
       const anchor = hashAt === -1 ? null : decodeURIComponent(target.slice(hashAt + 1));
       const where = `${rel(file)}:${i + 1}`;
       let dest = file;
-      if (pathPart) {
+      if (pathPart && isSitePage(file)) {
+        dest = sitePage(file, pathPart);
+        if (dest === null) continue;
+        if (!existsExact(dest)) {
+          problems.push(`${where}  ${target}  →  no page ${rel(dest).replace(/\.md$/, '.md(x)')}`);
+          continue;
+        }
+      } else if (pathPart) {
         const decoded = decodeURIComponent(pathPart);
         dest = decoded.startsWith('/') ? join(repoRoot, decoded) : resolve(dirname(file), decoded);
         if (!existsExact(dest)) {

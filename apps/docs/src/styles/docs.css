@@ -1,0 +1,123 @@
+:root {
+    --sl-content-width: 52rem;
+    --sl-sidebar-width: 17rem;
+
+    --sl-text-base: 0.9375rem;
+    --sl-text-sm: 0.85rem;
+
+    --sl-font: Inter, system-ui, sans-serif;
+    --sl-font-mono: 'JetBrains Mono', Consolas, monospace;
+}
+
+/* Page typography */
+
+.sl-markdown-content {
+    line-height: 1.75;
+}
+
+h1 {
+    font-weight: 650;
+    letter-spacing: -0.035em;
+}
+
+.sl-markdown-content h2 {
+    font-size: 1.45rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    margin-top: 2.5rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+}
+
+.sl-markdown-content h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+/* Code blocks */
+
+.sl-markdown-content .expressive-code {
+    margin-block: 1.25rem;
+}
+
+.sl-markdown-content pre {
+    border-radius: 0.65rem;
+    font-size: 0.85rem;
+    line-height: 1.65;
+}
+
+.sl-markdown-content :not(pre) > code {
+    border-radius: 0.25rem;
+    padding: 0.15em 0.35em;
+    font-size: 0.85em;
+}
+
+/* API tables */
+
+.sl-markdown-content table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    margin-block: 1.25rem;
+}
+
+.sl-markdown-content th {
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--sl-color-gray-2);
+    background: var(--sl-color-gray-6);
+}
+
+.sl-markdown-content th,
+.sl-markdown-content td {
+    padding: 0.8rem 1rem;
+    border: none;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    vertical-align: top;
+}
+
+.sl-markdown-content tr:hover td {
+    background: var(--sl-color-gray-6);
+}
+
+/* Documentation sidebar */
+
+.sidebar-content a {
+    border-radius: 0.375rem;
+    font-size: 0.85rem;
+    padding-block: 0.4rem;
+    transition: background-color 120ms ease;
+}
+
+.sidebar-content summary {
+    padding-block: 0.45rem;
+}
+
+.sidebar-content a[aria-current="page"] {
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-accent-high);
+    font-weight: 600;
+}
+
+.sidebar-content a:not([aria-current]):hover {
+    background: var(--sl-color-gray-6);
+}
+
+.sidebar-content .group-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+/* Links */
+
+.sl-markdown-content a {
+    text-decoration-color: transparent;
+    text-underline-offset: 0.2em;
+}
+
+.sl-markdown-content a:hover {
+    text-decoration-color: currentColor;
+}
