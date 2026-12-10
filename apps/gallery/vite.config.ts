@@ -23,7 +23,14 @@ export default defineConfig({
   // workerHelpers.js) spawns them, and so does site.config.ts's geocoder (D35, D37).
   worker: { format: 'es' },
   // Delusional's WASM packages load their own .wasm and Worker files: not pre-bundled.
-  optimizeDeps: { exclude: ['@delusional/midpoint-proximity', '@delusional/point-proximity'] },
+  optimizeDeps: {
+    exclude: ['@delusional/midpoint-proximity', '@delusional/point-proximity'],
+    // The router is served as it ships (raw .jsx, not pre-bundled), and its data modules import
+    // @solidjs/web/server-functions, which imports solid-js/internal and @solidjs/signals: unbundled,
+    // those were a second copy of Solid's reactive core beside the pre-bundled one, in dev only (a build
+    // resolves by path and holds one). Pre-bundled, they share the pre-bundled solid-js's chunks.
+    include: ['@solidjs/web/server-functions'],
+  },
   resolve: { dedupe: ['solid-js', '@solidjs/web', '@solidjs/router'] },
   server: {
     port,

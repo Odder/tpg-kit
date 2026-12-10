@@ -33,9 +33,17 @@ export default defineConfig(({ mode }) => ({
   optimizeDeps: {
     // Delusional's WASM packages load their own .wasm and Worker files: not pre-bundled.
     exclude: ['@delusional/midpoint-proximity', '@delusional/point-proximity'],
-    // Only reached from the photo decoder's Worker, which the dev scanner doesn't follow: found on
-    // first use, they'd force a reload mid-upload.
-    include: ['libheif-js/libheif-wasm/libheif.js', '@tpg-kit/browser > utif'],
+    include: [
+      // Only reached from the photo decoder's Worker, which the dev scanner doesn't follow: found on
+      // first use, they'd force a reload mid-upload.
+      'libheif-js/libheif-wasm/libheif.js',
+      '@tpg-kit/browser > utif',
+      // The router is served as it ships (raw .jsx, not pre-bundled), and its data modules import
+      // @solidjs/web/server-functions, which imports solid-js/internal and @solidjs/signals: unbundled,
+      // those were a second copy of Solid's reactive core beside the pre-bundled one, in dev only (a
+      // build resolves by path and holds one). Pre-bundled, they share the pre-bundled solid-js's chunks.
+      '@solidjs/web/server-functions',
+    ],
   },
   resolve: {
     // One copy of Solid: private tools get the app's solid-js, DOM runtime and router, not the
