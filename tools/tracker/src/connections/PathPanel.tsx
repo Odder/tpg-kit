@@ -307,7 +307,8 @@ function Chain() {
   );
 }
 
-function HopDetail(props: { hop: Hop | undefined }) {
+/** One hop's line under the chain (exported for its test, which hands it a new hop straight after another). */
+export function HopDetail(props: { hop: Hop | undefined }) {
   const c = useConnections();
   // Where they met, by name. It fills in after the rest of the hop, so the request never waits at a
   // boundary, and its answer says which hop it names: a new hop shows no name until its own is in.

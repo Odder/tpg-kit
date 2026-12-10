@@ -60,6 +60,12 @@ The pages keep no stored keys of their own: the Game State sidebar's and cards' 
   with synthetic people (D24).
 - `explorer.links.test.tsx`: the Explorer's three hand-offs on a site without Proximity: the recorded
   frames, less the buttons.
+- `explorer.behaviour.test.tsx` and `game-state.behaviour.test.tsx`: state that starts over when what
+  it follows changes, and only then, which no golden shows. The Explorer: the submission picked ends
+  with another import (its rows numbered anew), the camera frames a new import as the page opens on
+  it, a highlight ends when the query changes under it, and the countries are worked out again,
+  "working out" meanwhile, for a new index but not for an alias change. Game State: the game picked
+  stays while the documents rendered again still hold it, and the first shows once they don't.
 - `tiles.worker.test.ts`: the Worker entry and the client against the recorded worker and client, by
   the digests `packages/explorer`'s and `packages/maplibre`'s golden tests pin: the worker script
   through the entry, the three client scripts through the client. It runs in the node environment,
@@ -162,6 +168,13 @@ value out of range falls back to the default. The manifest's Storage tab rule `c
   change in one tick, players the data doesn't have, and a tab picked before the data lands (My list
   with tracker players shows the tabs that early). Each logs every address the page has, so the link's
   players are never written over, and none may draw a Solid diagnostic.
+- `connections.behaviour.test.tsx`: Connections' state that starts over when what it follows
+  changes, and only then: a pin dropped when everyone is numbered anew, the analysis tabs on the
+  island of the player explored, a hover ended by a change of tab, the connector taken out ended by
+  a new ranking (and the network not focused on it again when only who it strands is worked out
+  anew), the chains' list paged to the chain on show, a hop's place named only by its own lookup
+  (on the page and handed straight a new hop), and the minimum's field showing what's typed, then
+  the value taken, also when that is the value it had.
 - `connections.worker.test.ts`: the Worker entry and the client against the recorded worker and
   client, by the digests `packages/connections`' golden tests pin, over the same
   synthetic people: people loaded, graphs built, meetings, distance statistics and the connector
