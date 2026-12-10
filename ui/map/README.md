@@ -289,7 +289,8 @@ the Marker.
   `<Show>`, a keyed `<For>`, a `<Switch>`, a component that returns two, an expression, and those
   inside one another): when the map loads, after a style change, when a branch or a row arrives
   later, and when a page's data turns several branches on at once; each layer made once; a row
-  that moves makes no call at all. And the fields that belong under the basemap's labels
+  that moves makes no call at all; two maps on a page, one written in turns with the other, each
+  layer placed by the layers of its own map only. And the fields that belong under the basemap's labels
   (`DistanceFieldLayer`, and a tool's own of two layers): under the labels on a basemap that has
   them, where they're written on one that has none, in the same three flows.
 - **`remake.test.tsx`**: what a layer made belongs to its id, for the eleven layers that make once
@@ -297,7 +298,12 @@ the Marker.
   leaves nothing of the old; rows of a `<For>` whose ids come from their index keep their own data,
   clicks and written order when a row goes, one comes first and they swap; two style reloads leave
   one of each listener and a click runs its handler once (under a real `<Map>` too); a layer
-  unmounted while the style reloads leaves no listener behind.
+  unmounted while the style reloads leaves no listener behind; and a click runs the handler the
+  layer has when the click comes, not the one it was made with.
+- **`context-menu.test.tsx`**: the menu's place lookups never hold it: a menu that moves while open
+  moves at once, and keeps the last place name until the new one answers.
+- **`map-tools.test.tsx`**: a circle drawn from the menu and placed by a tap with no pointer move
+  before it (a phone has none) takes the radius the tap gives.
 - **`store-data.test.tsx`**: a layer's data from a Solid store (a store's array, store items in a
   plain array, GeoJSON, a coordinate): no warning from Solid, and an edit made in place reaches
   MapLibre once. And a plain array of 50,000 points is read only as often as the layer's own

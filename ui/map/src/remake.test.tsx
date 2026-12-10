@@ -5,6 +5,7 @@
 // - every listener a layer adds comes off when the run that added it ends, so a style reload adds
 //   exactly one of each again, and a layer unmounted while the style reloads leaves none behind;
 // - the teardown takes down what was made, under the id it was made under.
+// And a click runs the handler the layer has when the click comes, not the one it was made with.
 import { type JSX, render } from '@solidjs/web';
 import type * as maplibregl from 'maplibre-gl';
 import { createSignal, flush, For } from 'solid-js';
@@ -84,10 +85,21 @@ function mount(view: () => JSX.Element) {
 const at = (v: number) => ({ lat: 10 + v / 8, lng: 20 + v / 8 });
 const near = (v: number, d: number) => ({ lat: 10 + v / 8 + d, lng: 20 + v / 8 + d });
 
+type Say = (what: string) => void;
+
+/**
+ * The click handler as a layer is handed it: the one `click` gives when the layer reads the prop. A
+ * layer that kept the handler it was made with calls that one.
+ */
+const handing = (click?: () => Say | undefined) => {
+  const say = click?.();
+  return say && (() => say('click'));
+};
+
 interface Kind {
   name: string;
-  /** The layer, with row `v`'s data and a click handler where it takes one: both read where the layer reads its props. */
-  view: (id: () => string, v: () => number, click?: (what: string) => void) => JSX.Element;
+  /** The layer, with row `v`'s data and a click handler where it takes one: each read where the layer reads its props. */
+  view: (id: () => string, v: () => number, click?: () => Say | undefined) => JSX.Element;
   source: (id: string) => string;
   /** Its MapLibre layers, lowest first. */
   layers: (id: string) => string[];
@@ -124,9 +136,7 @@ const KINDS: Kind[] = [
   },
   {
     name: 'BatchedCircleLayer',
-    view: (id, v, click) => (
-      <BatchedCircleLayer id={id()} groups={[{ id: 'g', points: [at(v())], color: '#101010' }]} onClick={click && ((p) => click(`${p.lat}`))} />
-    ),
+    view: (id, v, click) => <BatchedCircleLayer id={id()} groups={[{ id: 'g', points: [at(v())], color: '#101010' }]} onClick={handing(click)} />,
     source: (id) => `${id}-batched-circle-source`,
     layers: (id) => [`${id}-batched-circle-layer`],
     update: 'setData',
@@ -135,9 +145,7 @@ const KINDS: Kind[] = [
   },
   {
     name: 'BatchedMarkerLayer',
-    view: (id, v, click) => (
-      <BatchedMarkerLayer id={id()} markers={[{ id: 'm', point: at(v()), color: '#101010' }]} onClick={click && ((m) => click(`${m.point.lat}`))} />
-    ),
+    view: (id, v, click) => <BatchedMarkerLayer id={id()} markers={[{ id: 'm', point: at(v()), color: '#101010' }]} onClick={handing(click)} />,
     source: (id) => `${id}-batched-marker-source`,
     layers: (id) => [`${id}-batched-marker-layer`],
     update: 'setData',
@@ -146,7 +154,7 @@ const KINDS: Kind[] = [
   },
   {
     name: 'CircleLayer',
-    view: (id, v, click) => <CircleLayer id={id()} points={[at(v())]} color="#101010" onClick={click && ((p) => click(`${p.lat}`))} />,
+    view: (id, v, click) => <CircleLayer id={id()} points={[at(v())]} color="#101010" onClick={handing(click)} />,
     source: (id) => `${id}-source`,
     layers: (id) => [`${id}-layer`],
     update: 'setData',
@@ -155,7 +163,7 @@ const KINDS: Kind[] = [
   },
   {
     name: 'ClusteredMarkerLayer',
-    view: (id, v, click) => <ClusteredMarkerLayer id={id()} points={[at(v())]} color="#101010" onClick={click && ((p) => click(`${p.lat}`))} />,
+    view: (id, v, click) => <ClusteredMarkerLayer id={id()} points={[at(v())]} color="#101010" onClick={handing(click)} />,
     source: (id) => `${id}-source`,
     layers: (id) => [`${id}-clusters`, `${id}-unclustered`],
     update: 'setData',
@@ -172,7 +180,7 @@ const KINDS: Kind[] = [
   },
   {
     name: 'MarkerLayer',
-    view: (id, v, click) => <MarkerLayer id={id()} points={[at(v())]} color="#101010" onClick={click && ((p) => click(`${p.lat}`))} />,
+    view: (id, v, click) => <MarkerLayer id={id()} points={[at(v())]} color="#101010" onClick={handing(click)} />,
     source: (id) => `${id}-source`,
     layers: (id) => [`${id}-layer`],
     update: 'setData',
@@ -185,7 +193,7 @@ const KINDS: Kind[] = [
       <PlayerVoronoiLayer
         id={id()}
         players={[{ id: `p${v()}`, name: 'player-a', color: '#a1a1a1', points: [at(v()), near(v(), 5), near(v(), 10)] }]}
-        onCellClick={click && ((player) => click(player))}
+        onCellClick={handing(click)}
       />
     ),
     source: (id) => `${id}-source`,
@@ -196,7 +204,7 @@ const KINDS: Kind[] = [
   },
   {
     name: 'VoronoiLayer',
-    view: (id, v, click) => <VoronoiLayer id={id()} midpoints={[at(v()), near(v(), 5), near(v(), 10)]} onCellClick={click && ((i) => click(`${i}`))} />,
+    view: (id, v, click) => <VoronoiLayer id={id()} midpoints={[at(v()), near(v(), 5), near(v(), 10)]} onCellClick={handing(click)} />,
     source: (id) => `${id}-source`,
     layers: (id) => [`${id}-fill`, `${id}-stroke`, `${id}-selected`, `${id}-highlight-fill`, `${id}-highlight-line`],
     update: 'setData',
@@ -227,7 +235,7 @@ describe('a layer whose id changes after it is made is made again under the new 
       const said: string[] = [];
       const [id, setId] = createSignal('a');
       const [v, setV] = createSignal(1);
-      const { map, unmount } = mount(() => kind.view(id, v, kind.hit && ((what) => void said.push(what))));
+      const { map, unmount } = mount(() => kind.view(id, v, kind.hit && (() => (what) => void said.push(what))));
       await settle();
       expect(map.order).toEqual(kind.layers('a'));
       expect([...map.sources.keys()]).toEqual([kind.source('a')]);
@@ -271,7 +279,7 @@ describe('rows of a <For> whose ids come from their index', () => {
             kind.view(
               () => `row-${i()}`,
               () => v,
-              kind.hit && ((what) => void said.push(`${v}: ${what}`)),
+              kind.hit && (() => (what) => void said.push(`${v}: ${what}`)),
             )
           }
         </For>
@@ -323,7 +331,7 @@ describe('the listeners a layer adds come off when its run ends', () => {
           ? kind.view(
               () => 'x',
               () => 1,
-              (what) => void said.push(what),
+              () => (what) => void said.push(what),
             )
           : null,
       );
@@ -377,4 +385,26 @@ describe('the listeners a layer adds come off when its run ends', () => {
     flush();
     await Promise.resolve();
   });
+});
+
+describe('a click runs the handler the layer has when the click comes, not the one it was made with', () => {
+  for (const kind of KINDS.filter((k) => k.hit))
+    it(kind.name, async () => {
+      const said: string[] = [];
+      const [handler, setHandler] = createSignal<{ say: Say }>({ say: () => void said.push('first') });
+      const { map, unmount } = mount(() =>
+        kind.view(
+          () => 'x',
+          () => 1,
+          () => handler().say,
+        ),
+      );
+      await settle();
+      map.emit('click', mouse(5, 5), [kind.hit!('x')]);
+      setHandler({ say: () => void said.push('second') });
+      flush();
+      map.emit('click', mouse(5, 5), [kind.hit!('x')]);
+      expect(said).toEqual(['first', 'second']);
+      unmount();
+    });
 });

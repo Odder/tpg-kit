@@ -431,6 +431,44 @@ describe('the layers under a MapProvider, on a map that is ready as they mount',
     dispose();
     flush();
   });
+
+  it('two maps written in turns, one name on both in other places: a layer of the other map is no place to go under', () => {
+    const one = new FakeMap();
+    const two = new FakeMap();
+    const [late, setLate] = createSignal(false);
+    const root = document.createElement('div');
+    document.body.append(root);
+    const provide = (map: FakeMap) => ({ map: () => map as unknown as maplibregl.Map, isReady: () => true });
+    const dispose = render(
+      () => (
+        <>
+          <MapProvider value={provide(one)}>
+            <Show when={late()}>
+              <MarkerLayer id="p" points={pts} color="#101010" />
+            </Show>
+          </MapProvider>
+          <MapProvider value={provide(two)}>
+            <MarkerLayer id="x" points={pts} color="#101010" />
+          </MapProvider>
+          <MapProvider value={provide(one)}>
+            <MarkerLayer id="s" points={pts} color="#101010" />
+            <MarkerLayer id="x" points={pts} color="#101010" />
+          </MapProvider>
+        </>
+      ),
+      root,
+    );
+    flush();
+    expect(one.order).toEqual(['s-layer', 'x-layer']);
+    setLate(true);
+    flush();
+    // Map two's x is written between p and s, and map one has an x of its own, higher up: p goes
+    // under s, the next layer written on its own map.
+    expect(one.order).toEqual(['p-layer', 's-layer', 'x-layer']);
+    expect(two.order).toEqual(['x-layer']);
+    dispose();
+    flush();
+  });
 });
 
 // ─── The fields that belong under the basemap's labels ───
