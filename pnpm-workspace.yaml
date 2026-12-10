@@ -134,6 +134,7 @@ catalog:
   starlight-typedoc: 0.23.3
   typedoc: 0.28.20
   typedoc-plugin-markdown: 4.14.1
+  typedoc-plugin-missing-exports: 4.1.4
 
   # the repo's own tooling
   "@biomejs/biome": 2.6.9

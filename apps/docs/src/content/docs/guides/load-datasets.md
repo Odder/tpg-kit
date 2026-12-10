@@ -244,7 +244,7 @@ Create `parse.worker.ts` in your application:
 import { createParseHandler, type ParseRequest } from '@tpg-kit/import';
 
 const handle = createParseHandler((message, transfer) => {
-  self.postMessage(message, (transfer ?? []) as Transferable[]);
+  self.postMessage(message, { transfer: (transfer ?? []) as Transferable[] });
 });
 self.onmessage = (event: MessageEvent<ParseRequest>) => {
   void handle(event.data);

@@ -141,6 +141,9 @@ catalogs:
     typedoc-plugin-markdown:
       specifier: 4.14.1
       version: 4.14.1
+    typedoc-plugin-missing-exports:
+      specifier: 4.1.4
+      version: 4.1.4
     typescript:
       specifier: 7.0.2
       version: 7.0.2
@@ -402,10 +405,103 @@ importers:
       typedoc-plugin-markdown:
         specifier: 'catalog:'
         version: 4.14.1(typedoc@0.28.20)
+      typedoc-plugin-missing-exports:
+        specifier: 'catalog:'
+        version: 4.1.4(typedoc@0.28.20)
     devDependencies:
+      '@tpg-kit/base':
+        specifier: workspace:*
+        version: link:../../packages/base
+      '@tpg-kit/board':
+        specifier: workspace:*
+        version: link:../../packages/board
+      '@tpg-kit/bracket':
+        specifier: workspace:*
+        version: link:../../packages/bracket
+      '@tpg-kit/browser':
+        specifier: workspace:*
+        version: link:../../packages/browser
+      '@tpg-kit/client':
+        specifier: workspace:*
+        version: link:../../packages/client
+      '@tpg-kit/connections':
+        specifier: workspace:*
+        version: link:../../packages/connections
+      '@tpg-kit/explorer':
+        specifier: workspace:*
+        version: link:../../packages/explorer
+      '@tpg-kit/fairdraw':
+        specifier: workspace:*
+        version: link:../../packages/fairdraw
+      '@tpg-kit/format':
+        specifier: workspace:*
+        version: link:../../packages/format
+      '@tpg-kit/game-state':
+        specifier: workspace:*
+        version: link:../../packages/game-state
+      '@tpg-kit/geo':
+        specifier: workspace:*
+        version: link:../../packages/geo
+      '@tpg-kit/geo-gpu':
+        specifier: workspace:*
+        version: link:../../packages/geo-gpu
+      '@tpg-kit/geo-wasm':
+        specifier: workspace:*
+        version: link:../../packages/geo-wasm
+      '@tpg-kit/geocoder':
+        specifier: workspace:*
+        version: link:../../packages/geocoder
+      '@tpg-kit/geodata':
+        specifier: workspace:*
+        version: link:../../packages/geodata
+      '@tpg-kit/hash':
+        specifier: workspace:*
+        version: link:../../packages/hash
+      '@tpg-kit/host-db':
+        specifier: workspace:*
+        version: link:../../packages/host-db
+      '@tpg-kit/import':
+        specifier: workspace:*
+        version: link:../../packages/import
+      '@tpg-kit/kml':
+        specifier: workspace:*
+        version: link:../../packages/kml
+      '@tpg-kit/line-heat':
+        specifier: workspace:*
+        version: link:../../packages/line-heat
+      '@tpg-kit/links':
+        specifier: workspace:*
+        version: link:../../packages/links
+      '@tpg-kit/maplibre':
+        specifier: workspace:*
+        version: link:../../packages/maplibre
+      '@tpg-kit/pinpoint':
+        specifier: workspace:*
+        version: link:../../packages/pinpoint
+      '@tpg-kit/scoring':
+        specifier: workspace:*
+        version: link:../../packages/scoring
+      '@tpg-kit/sky':
+        specifier: workspace:*
+        version: link:../../packages/sky
+      '@tpg-kit/strategy':
+        specifier: workspace:*
+        version: link:../../packages/strategy
+      '@tpg-kit/targets':
+        specifier: workspace:*
+        version: link:../../packages/targets
+      '@tpg-kit/tokens':
+        specifier: workspace:*
+        version: link:../../packages/tokens
+      '@tpg-kit/tracker':
+        specifier: workspace:*
+        version: link:../../packages/tracker
       '@tpg-kit/tsconfig':
         specifier: workspace:*
         version: link:../../tooling/tsconfig
+      '@tpg-kit/worldcup':
+        specifier: workspace:*
+        version: link:../../packages/worldcup
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -7504,6 +7600,11 @@ packages:
     peerDependencies:
       typedoc: 0.28.x
 
+  typedoc-plugin-missing-exports@4.1.4:
+    resolution: {integrity: sha512-tIay6z6MRb/4+mfWgKNPR6qEM5rz9S8rTiz0JWmSb/66A6AlZIl9q+1lAFygj4n8GHH1fsqKYQNt9JbNcuE0Uw==}
+    peerDependencies:
+      typedoc: ^0.28.1
+
   typedoc@0.28.20:
     resolution: {integrity: sha512-uSKqkh8Cr48vllnEy+jdaAgOeR6Y+QCBW7usgUsKj7gJEfR7stw9U/fE49LBnj2tPRKPY0c0EBJSWe9Appmplg==}
     engines: {node: '>= 18', pnpm: '>= 10'}
@@ -13893,6 +13994,10 @@ snapshots:
       reflect.getprototypeof: 1.0.10
 
   typedoc-plugin-markdown@4.14.1(typedoc@0.28.20):
+    dependencies:
+      typedoc: 0.28.20
+
+  typedoc-plugin-missing-exports@4.1.4(typedoc@0.28.20):
     dependencies:
       typedoc: 0.28.20
 

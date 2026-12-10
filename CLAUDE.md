@@ -91,6 +91,11 @@ TPG_RECORD_GOLDENS=1 pnpm exec vitest run <folder>   # re-record that folder's g
 pnpm test:tooling     # node --test suites for tooling/scripts (*.test.mjs), in temp folders
 pnpm depcruise        # the layer rules (tooling/depcruise.cjs; layers in tooling/layers.cjs)
 pnpm check:packages   # package conventions: name, private, README, typecheck/build, exports
+pnpm api              # writes each package's public API report, packages/<name>/api.md (D81), from TypeDoc's model
+pnpm check:api        # fails when the code's API differs from a report, with the lines: you changed a package's
+                      # API, on purpose or not. Read the diff, run `pnpm api`, commit the api.md with the change
+pnpm check:docs       # type-checks the docs site's TypeScript examples against the packages (D82), naming page and
+                      # line: a guide that stops compiling is fixed in the same change
 pnpm check:links      # relative links and #anchors in every tracked *.md, and private/**/*.md
 pnpm check:privacy    # long (Discord-length) ids and home folder paths (C:\Users\…, /home/…) in every git
                       # object and ref name, not names (D77), so it runs in any clone (allowlist:
@@ -100,7 +105,8 @@ pnpm check:privacy --range main..task/T-NNN   # only what a branch adds (what an
 pnpm build            # every package's `build` script (check:packages makes sure each app has one)
 pnpm ci:local         # THE gate (GitHub runs only its quick steps, .github/workflows/ci.yml): run it before every push.
                       # frozen install, check:format, check:lint, typecheck, typecheck:private, test:private,
-                      # check:core-types, test, test:tooling, depcruise, check:packages, check:links, check:privacy, build
+                      # check:core-types, test, test:tooling, depcruise, check:packages, check:api, check:docs,
+                      # check:links, check:privacy, build
 ```
 
 **Biome** formats and lints the JS and TS. `biome.jsonc` says why for every path it leaves alone and every rule

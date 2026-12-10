@@ -19,6 +19,11 @@ The [README](README.md#get-started) gets you from a clone to the running site in
 - **Code only depends downwards:** `packages/` ← `ui/` ← `tools/` ← `apps/`. `pnpm depcruise` tells you if it doesn't.
 - **Goldens change on purpose only.** If a recorded test fails because the behaviour changed on purpose, re-record it
   (`TPG_RECORD_GOLDENS=1 pnpm exec vitest run <folder>`) and say in the pull request why the recording moved.
+- **A package's API change comes with its report.** Each package's public API is in its `api.md`. When
+  `pnpm check:api` fails, you changed an API, on purpose or by accident: read its diff, run `pnpm api`, and commit
+  the `api.md` with your change.
+- **A guide that stops compiling is fixed in the same change.** `pnpm check:docs` type-checks the docs site's examples
+  against the packages, and names the page and line of each error.
 
 [CLAUDE.md](CLAUDE.md) has the full set of working rules. It's written for AI agents, but it's true for everyone.
 
