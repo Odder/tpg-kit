@@ -668,3 +668,9 @@ Adds versioning to D10. Publishing stays D10's: one package at a time, each a pr
 - It's the Cloudflare Pages project `tpg-kit-docs`, on the custom domain `tpg-kit.odder.dev`: one level below
   `odder.dev`, because Cloudflare's free certificate covers `*.odder.dev` but not `*.tpg.odder.dev`. It's deployed with
   `pnpm deploy:docs`, and once packages are published, with each release.
+
+### D83: Workspace dependencies are `workspace:^` (2026-12-10, orchestrator)
+Replaces D2's `workspace:*`. With `workspace:*`, Changesets reads a dependency as its exact current version, so a patch to
+one package bumped every package that uses it, all the way up (a patch to `@tpg-kit/base` moved 26 of the 30). That
+breaks D81's "bumps only a package whose shipped files changed". With `workspace:^`, a patch moves only its own package,
+and a minor before 1.0 still bumps its dependents, as semver needs; a publish writes the range as `^<version>`.
