@@ -41,11 +41,15 @@ export function TrackerConnections() {
   // The link the page was opened with, read once and never followed: from here on the page's own
   // state is what's true, and it is written to the URL, never read back from it.
   const link = untrack(() => ({ within: Number(one(params.within)), min: one(params.min), view: one(params.view), from: one(params.from), to: one(params.to) }));
-  // The graph's two knobs apply at once, before anyone is looked up — who's in
-  // depends on the minimum.
+  // The link is where the page's state starts. The graph's two knobs apply at once, before anyone is
+  // looked up (who's in depends on the minimum), the view too, and the two players are looked up in
+  // the first people there are, in the flush they arrive.
   const c = createConnections({
     within: link.within >= MIN_WITHIN && link.within <= MAX_WITHIN ? link.within : undefined,
     minPoints: link.min && Number(link.min) >= 1 && Number(link.min) <= MAX_MIN_POINTS ? Number(link.min) : undefined,
+    view: link.view && VIEWS.has(link.view) ? (link.view as View) : undefined,
+    from: link.from,
+    to: link.to,
   });
   /** Something to build a graph from: the tracker, or a list of your own. */
   const ready = () => trackerReady() || c.roster.scope() === 'custom';
@@ -58,32 +62,13 @@ export function TrackerConnections() {
     try { localStorage.setItem(WORKSPACE_KEY, w); } catch {}
   };
 
-  // The link's view and its two players are taken up once, with the first people there are to look
-  // them up in. The URL is written only from then on (`opened`, read where the effect below
-  // tracks it): written sooner, the page's empty start would go over the link's players.
-  //
-  // `taken` is that once, for the effect that takes the link up: a plain variable, as that effect is
-  // also the one that sets `opened`, and an effect that followed what it writes would run a second
-  // time for its own write. Once taken, it stops following the people too.
-  let taken = false;
-  const [opened, setOpened] = createSignal(false);
-  createEffect(
-    () => (taken ? null : c.people()),
-    people => {
-      if (!people || taken) return;
-      taken = true;
-      if (link.view && VIEWS.has(link.view)) c.setView(link.view as View);
-      const from = people.byHandle.get(link.from ?? '');
-      const to = people.byHandle.get(link.to ?? '');
-      if (from !== undefined) c.setFrom(from);
-      if (to !== undefined) c.setTo(to);
-      setOpened(true);
-    },
-  );
+  // The URL is written from the first people on, never before: until then the link's players are
+  // still to be looked up, and the page's empty start would go over them. In the flush the people
+  // arrive the link's players are already the page's ends, so what is written keeps them.
   createEffect(
     () => {
       const people = c.people();
-      if (!people || !opened()) return null;
+      if (!people) return null;
       const view = c.view(), from = c.from(), to = c.to();
       return {
         view: view === 'path' ? undefined : view,

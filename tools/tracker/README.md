@@ -156,6 +156,12 @@ value out of range falls back to the default. The manifest's Storage tab rule `c
   one pinned (a chip is kept by its person, a chain's row by its rank); an alias removed leaves every
   group's card, and a scan that finds the same suggestions again their cards and handles (kept by
   their primary handle, a handle by itself).
+- `connections.link.test.tsx`: a shared Connections link opened before the tracker data is in, as on a
+  fresh tab, where the page mounts before the stored data loads: a link with a view only, one with
+  the radius, the minimum and both players (kept through an alias change after), the data and an alias
+  change in one tick, players the data doesn't have, and a tab picked before the data lands (My list
+  with tracker players shows the tabs that early). Each logs every address the page has, so the link's
+  players are never written over, and none may draw a Solid diagnostic.
 - `connections.worker.test.ts`: the Worker entry and the client against the recorded worker and
   client, by the digests `packages/connections`' golden tests pin, over the same
   synthetic people: people loaded, graphs built, meetings, distance statistics and the connector

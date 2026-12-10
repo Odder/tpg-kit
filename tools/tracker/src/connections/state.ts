@@ -48,10 +48,14 @@ export interface Hop {
   more: number;
 }
 
-/** What a link asks the graph's two knobs to open on (each already checked against its range). */
+/** What a link asks the page to open on (the knobs already checked against their range, the view against the tabs). */
 export interface Opening {
   within?: number;
   minPoints?: number;
+  view?: View;
+  /** The link's two players, by handle: looked up in the first people there are. */
+  from?: string;
+  to?: string;
 }
 
 const clampMinPoints = (k: number) => Math.round(Math.min(MAX_MIN_POINTS, Math.max(1, k)));
@@ -152,7 +156,7 @@ export function createConnections(open: Opening = {}) {
   // ─── What's being looked at ───
   // Each piece of it that follows something else is a signal made from a function: it works its
   // value out again when what it reads changes, in the same turn, and a click sets it in between.
-  const [view, setView] = createSignal<View>('path');
+  const [view, setView] = createSignal<View>(open.view ?? 'path');
 
   // People are re-numbered when the data or the aliases change (a merge folds
   // two handles into one person) — carry the selection over by handle. `before`
@@ -161,13 +165,17 @@ export function createConnections(open: Opening = {}) {
     now: people(),
     before: last ? (last.now ?? last.before) : null,
   }));
-  const carried = (p: number | null | undefined): number | null => {
+  // A link's player is where an end starts: looked up by handle in the first people there are, in
+  // the flush they arrive, whether that's as the page opens or later (the stored data loads after
+  // the page on a fresh tab). From then on the end is carried like one picked by hand.
+  const carried = (p: number | null | undefined, linked: string | undefined): number | null => {
     const { now, before } = turn();
+    if (now && !before) return (linked === undefined ? undefined : now.byHandle.get(linked)) ?? p ?? null;
     if (p === undefined || p === null) return null;
     return now && before ? now.byHandle.get(before.keys[p]) ?? null : p;
   };
-  const [from, setFromRaw] = createSignal<number | null>(p => carried(p));
-  const [to, setToRaw] = createSignal<number | null>(p => carried(p));
+  const [from, setFromRaw] = createSignal<number | null>(p => carried(p, open.from));
+  const [to, setToRaw] = createSignal<number | null>(p => carried(p, open.to));
   /** Chains kept to those through these people: hop → person. New numbers drop them. */
   const [pins, setPins] = createSignal<ReadonlyMap<number, number>>(() => {
     turn();

@@ -7,10 +7,12 @@
 // connections.equivalence.test.tsx and aliases.equivalence.test.tsx set them up). What it found here,
 // and what a revert brings back:
 //
-// - Connections' link: the effect that takes the link's view and players up followed `opened`, which
-//   it sets itself, and ran a second time for that (EFFECT_WRITES_OWN_SOURCE, in every case). Its
-//   once is a plain variable; `opened` is still what the URL's effect waits on, so the page's start
-//   isn't written over the link's players;
+// - Connections' link: an effect took the link's view and players up and followed `opened`, which it
+//   set itself, so it ran a second time for that (EFFECT_WRITES_OWN_SOURCE, in every case); opened
+//   before the data, it wrote them a flush after the people (EFFECT_RELAY_TEAR,
+//   connections.link.test.tsx). There is no such effect now: the link is where the page's state
+//   starts, and the URL is written only once there are people, so the page's start isn't written over
+//   the link's players;
 // - Connections' key connectors: the engine's first word, that it has started, was written into the
 //   ranking from inside the effect that asked (on this thread, with no Worker), so the tab was drawn
 //   twice for one new island (EFFECT_RELAY_TEAR). Only a ranking is kept;
