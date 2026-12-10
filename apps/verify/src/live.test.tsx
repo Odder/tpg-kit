@@ -7,6 +7,7 @@
 //   itself, once, with nobody pressing anything.
 // - Going offline while it's open hands over to the randomness by hand: the file doesn't try the
 //   network when the draw comes, and doesn't start by itself when the connection is back.
+// - The clock stops with the page: no timer is left once it's gone.
 //
 // The clock is vitest's (the interval and Date only: promises and timeouts stay real). drand never
 // answers here, so a run that starts stays at "Verifying the draw…": what's pinned is that it started.
@@ -103,4 +104,14 @@ it('going offline while it’s open hands over to the randomness by hand: no run
   expect(button('← back to automatic')).not.toBeNull();
   await pass(3000);
   expect(asked).toEqual([]);
+});
+
+it('stops its clock when it goes: no timer is left once the page is gone', async () => {
+  expect(countdown()).toBe('00:00:02');
+  await pass(1000);
+  expect(countdown()).toBe('00:00:01');
+  expect(vi.getTimerCount()).toBe(1);
+  dispose();
+  dispose = () => {};
+  expect(vi.getTimerCount()).toBe(0);
 });

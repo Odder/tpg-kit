@@ -83,7 +83,8 @@ config says: `vite-plugin-singlefile` sets it, so the file's dataset URL is rela
   draw, none, a failure) doesn't land. A paste it refuses asks nothing, and the code's draw lands.
 - `live.test.tsx`: the file while it stays open, on vitest's clock. The countdown runs down second by
   second and the file then verifies by itself, once. Going offline while it's open hands over to the
-  randomness by hand: nothing is asked when the draw comes, nor when the connection is back.
+  randomness by hand: nothing is asked when the draw comes, nor when the connection is back. And the
+  clock stops with the page: no timer is left once it's gone.
 - `attribution.test.tsx` plays the same cases with Solid's attribution engine on (it switches it on
   itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and no
   case may draw a Solid diagnostic. Two things it keeps: the automatic run's effect doesn't follow what
