@@ -301,7 +301,8 @@ A root of its own has no boundary above it.
   (`routed()` in `ui/shell/src/gallery.tsx`), and the demo is mounted in a Solid root of its own
   (`tools/gallery`'s `GallerySolo.tsx`), so it has no router above it.
 - A test that mounts something to see it throw mounts it under an `<Errored>` and rethrows what that caught
-  (`mounting()` in `ui/widgets/src/throws.test-utils.tsx`): an uncaught throw would stop Solid for the rest of the file.
+  (`mounting()` in `ui/widgets/src/throws.test-utils.tsx`): an uncaught throw halts Solid and fails the test (the
+  check after it lifts the halt for the tests that follow).
 
 ## What Solid tells you while the page runs
 
@@ -331,7 +332,12 @@ a page that draws either kind isn't done.
   scope or an `onCleanup` in a ref fails the test that does it.
 - **A test during which Solid reports a warning or an error fails**, from either tier: the shared setup listens on
   Solid's own channel. A test that draws one on purpose names it (`allowSolidDiagnostics`). To read them in a run's
-  output, `--silent=false`: vitest hides the console output of tests that pass.
+  output, `--silent=false`: vitest hides the console output of tests that pass. What it covers, exactly
+  ([tooling/vitest](../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)): what a test draws while it runs;
+  what is drawn after a file's last test, within two turns of the task queue (it fails the file); every test of a
+  file after a halt, which is lifted once the test that drew it has failed. A file in the node environment imports
+  the check itself, and a file that loads Solid afresh (`vi.resetModules`) asks for each copy (`hearFreshSolid()`):
+  without that, those aren't heard. `ui/solid`'s own tests (node, the production build) are under none of it.
 - Over the mock a request answers in the first turn, so a golden's first frame is the loaded page: it can't show a
   loading state. A page with loading UI has a test that holds the mock's requests and looks before, between and after
   the answers, and at each failure (`tools/games/src/loading.test.tsx`).

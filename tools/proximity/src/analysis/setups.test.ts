@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { hearFreshSolid } from '../../../../tooling/vitest/solid-diagnostics.test-utils';
 
 /**
  * setups.ts reads storage at import time (index, active setup), and the KV
@@ -33,6 +34,7 @@ async function fresh(seed: Record<string, string> = {}, session: Record<string, 
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: local.api });
   Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, writable: true, value: sess.api });
   vi.resetModules();
+  await hearFreshSolid(); // the module's copy of Solid, under the check after each test
   const mod = await import('./setups');
   // The module's own copy of Solid: a test that reads a signal straight after an action flushes first.
   const { flush } = await import('solid-js');

@@ -7,6 +7,7 @@
 // chunk.
 import { CAST, MOCK_IDS, MOCK_SERVERS, MOCK_TRACKERS_SHEET, MOCK_URLS } from '@tpg-kit/client/mock';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { hearFreshSolid } from '../../../../tooling/vitest/solid-diagnostics.test-utils';
 import { MOCK_BACKEND_URLS, type MockBackend } from './mock-discord';
 
 const KEY = 'tpg_community_session';
@@ -71,6 +72,7 @@ let flush: () => void = () => {};
 
 /** A fresh page on a mock site whose servers are the mock's own. */
 async function openMockSite(tracker?: { defaultSheetUrl?: string }) {
+  await hearFreshSolid(); // the page's copy of Solid, under the check after each test
   ({ flush } = await import('solid-js'));
   const auth = await import('./community-auth');
   const { startSiteAuth } = await import('./start');

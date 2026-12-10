@@ -11,6 +11,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import goldens from '../__fixtures__/stores-goldens.json';
 import { goldenRecorder, recording, withoutMeta } from '../../../../tooling/vitest/goldens.test-utils';
+import { hearFreshSolid } from '../../../../tooling/vitest/solid-diagnostics.test-utils';
 import { OFFICIAL, playStores, SHEET, type Stores, type StoresCase, storesCases, WORKER } from './cases.test-utils';
 
 const cases = storesCases();
@@ -26,6 +27,7 @@ async function loadPort(c: StoresCase): Promise<Stores> {
     const { isLocalId, localIdToName, listLocalPlayers, loadLocalPlayerPoints, clearLocalCache, LocalFolderError } = fake;
     return { ...(await orig<object>()), isLocalId, localIdToName, listLocalPlayers, loadLocalPlayerPoints, clearLocalCache, LocalFolderError };
   });
+  await hearFreshSolid(); // this port's copy of Solid, under the check after each test
   const solid = await import('solid-js');
   const { startSiteAuth } = await import('../auth/start');
   startSiteAuth({ backend: { kind: 'worker', url: c.worker ?? WORKER, discordClientId: 'test-client-id', officialBase: OFFICIAL } });
