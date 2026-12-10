@@ -97,6 +97,8 @@ In `ci:local`:
   `src/search.test.ts`; `src/coverage.test.ts` checks that the coverage helper sees what it looks for;
   `src/pages.test.tsx` plays the three pages on a smoke entry list (the solo page's sequence and its
   failures, a state as a root of its own, the entry page's iframes, the index and its search);
+  `src/index-loading.test.tsx` holds the index's request: its loading line, then the list, and a
+  failed load as the page's own line with the page marked failed, never the shell's error notice;
   `src/routed.test.tsx` mounts the gallery's site and opens the shell's Nav entry alone: no router
   inside the page's, the demo's links (a portaled menu's too) move the demo's router while the page
   stays, and leaving the page unmounts the state.
