@@ -23,7 +23,8 @@
 //   5. checks that `pnpm install --frozen-lockfile` still passes, then 6. `pnpm check:api`;
 //   7. commits `:bookmark: Release: <n> packages`, each release listed in the body (one: `Release: <name>@<version>`);
 //   8. tags each release @tpg-kit/<name>@<version> (annotated, as Changesets tags).
-// If a step from 3 to 6 fails, it puts the tree back as it was (it was clean): nothing is committed or tagged.
+// If a step from 2 to 7 fails, it puts the tree back as it was (it was clean): nothing is committed or tagged. If git
+// can't (a stale .git/index.lock, say), it says so, lists what's left, and prints the commands that clear it.
 
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -56,12 +57,27 @@ const compareVersions = (a, b) => {
 /** `@tpg-kit/geo` → `geo`. */
 const short = (name) => name.replace(/^@tpg-kit\//, '');
 
+/** The files a package.json's `exports` names (each target, under any conditions), as paths in its folder, `*` kept. */
+function exportedFiles(exports) {
+  if (typeof exports === 'string') return [exports.replace(/^\.\//, '')];
+  return exports && typeof exports === 'object' ? Object.values(exports).flatMap(exportedFiles) : [];
+}
+
+/** Whether `path` is `target`, or one of the files a `*` in it stands for (as in `./data/*`). */
+function matchesExport(target, path) {
+  if (!target.includes('*')) return target === path;
+  const literal = (s) => s.replace(/[.+?^$()|[\]{}\\]/g, '\\$&');
+  return new RegExp(`^${target.split('*').map(literal).join('.*')}$`).test(path);
+}
+
 /**
- * Whether a package's file ships, by its path in the package's folder (`src/geo.ts`): everything but its tests and
- * their setup, and its changelog. The npm task's `files` field (package.json) replaces this rule: from then on, a
- * package ships what that says.
+ * Whether a package's file ships, by its path in the package's folder (`src/geo.ts`) and the package's `exports`
+ * (package.json): every file `exports` names, even one named like a test helper (`@tpg-kit/client/contract` is
+ * `src/contract.test-utils.ts`), and every other file but its tests and their setup, and its changelog. The npm task's
+ * `files` field (package.json) replaces this rule: from then on, a package ships what that says.
  */
-export function isShipped(path) {
+export function isShipped(path, exports) {
+  if (exportedFiles(exports).some((target) => matchesExport(target, path))) return true;
   const parts = path.split('/');
   const file = parts.at(-1);
   if (parts.length === 1 && ['CHANGELOG.md', 'vitest.config.ts', 'tsconfig.test.json'].includes(file)) return false;
@@ -178,15 +194,15 @@ export function lastRelease(git, name) {
   return { version, tag: `${name}@${version}` };
 }
 
-/** The package's shipped files (by path from the root) that differ between `tag` and HEAD. */
-function shippedChanges(git, tag, folder) {
+/** The package's shipped files (by path from the root) that differ between `tag` and HEAD. `exports`: its package.json's. */
+function shippedChanges(git, tag, folder, exports) {
   return git(['diff', '--name-only', '--no-renames', tag, 'HEAD', '--', folder])
     .split('\n')
-    .filter((f) => f && isShipped(f.slice(folder.length + 1)));
+    .filter((f) => f && isShipped(f.slice(folder.length + 1), exports));
 }
 
 /** The commits since `tag` that touched the package's shipped files, oldest first: { sha, subject }. */
-function commitsSince(git, tag, folder) {
+function commitsSince(git, tag, folder, exports) {
   return git(['log', '--no-merges', '--no-renames', '--topo-order', '--reverse', '--name-only', '--format=%x00%H %s', `${tag}..HEAD`, '--', folder])
     .split('\0')
     .filter((block) => block.trim())
@@ -195,7 +211,7 @@ function commitsSince(git, tag, folder) {
       const [sha, ...subject] = head.split(' ');
       return { sha, subject: subject.join(' '), files };
     })
-    .filter((c) => c.files.some((f) => isShipped(f.slice(folder.length + 1))));
+    .filter((c) => c.files.some((f) => isShipped(f.slice(folder.length + 1), exports)));
 }
 
 /** A commit's subject without its gitmoji codes (`:bug: Fix x` → `Fix x`). */
@@ -217,6 +233,9 @@ const show = (git, ref, path) => {
   return r.status === 0 ? r.stdout : '';
 };
 
+/** `git status --porcelain` lines, the first 10 of them, each on its own indented line. */
+const listPaths = (lines) => [...lines.slice(0, 10), ...(lines.length > 10 ? ['…'] : [])].map((l) => `\n    ${l}`).join('');
+
 /** Why `--go` can't release from this tree (not main, or changes), or null. */
 function treeProblem(git) {
   const branch = git.run(['symbolic-ref', '--quiet', '--short', 'HEAD']);
@@ -226,8 +245,7 @@ function treeProblem(git) {
     .split('\n')
     .filter((l) => l.trim());
   if (!lines.length) return null;
-  const shown = lines.slice(0, 10).map((l) => `\n    ${l}`);
-  return `a release is made from a clean tree, and ${lines.length} ${lines.length === 1 ? 'path has' : 'paths have'} changes (commit or remove them):${shown.join('')}${lines.length > 10 ? '\n    …' : ''}`;
+  return `a release is made from a clean tree, and ${lines.length} ${lines.length === 1 ? 'path has' : 'paths have'} changes (commit or remove them):${listPaths(lines)}`;
 }
 
 // ---- The plan ---------------------------------------------------------------------------------------------------------
@@ -252,7 +270,7 @@ export async function releasePlan(root, git) {
   const generated = [];
   const why = new Map();
   for (const { pkg, folder } of versioned) {
-    const { name, version } = pkg.packageJson;
+    const { name, version, exports } = pkg.packageJson;
     const last = lastRelease(git, name);
     if (!last) {
       if (asked(name) === 'major') {
@@ -270,10 +288,10 @@ export async function releasePlan(root, git) {
       why.set(name, 'first release');
       continue;
     }
-    if (!shippedChanges(git, last.tag, folder).length) continue;
+    if (!shippedChanges(git, last.tag, folder, exports).length) continue;
     let bump = asked(name);
     if (bump === 'none') {
-      const subjects = commitsSince(git, last.tag, folder).map((c) => withoutGitmoji(c.subject));
+      const subjects = commitsSince(git, last.tag, folder, exports).map((c) => withoutGitmoji(c.subject));
       generated.push({ id: `release-patch-${basename(folder)}`, summary: patchSummary(last.version, subjects), releases: [{ name, type: 'patch' }] });
       why.set(name, `generated patch (${subjects.length} ${subjects.length === 1 ? 'commit' : 'commits'})`);
       bump = 'patch';
@@ -393,11 +411,28 @@ export async function main(argv, deps = {}) {
     return 1;
   }
 
+  // A failed step: the tree was clean before it, so put it back, and say so only if git did.
   const stop = (what, r) => {
     if (r) say(tail(r));
-    git.run(['reset', '--quiet', '--hard', 'HEAD']);
-    git.run(['clean', '-fdq', '--', '.changeset', 'packages']);
-    say(`${command} stopped: ${what}. I put the tree back as it was: nothing was committed or tagged.`);
+    const undo = [
+      ['reset', '--quiet', '--hard', 'HEAD'],
+      ['clean', '-fdq', '--', '.changeset', 'packages'],
+    ];
+    const failed = undo.map((args) => ({ args, r: git.run(args) })).filter((u) => u.r.status !== 0);
+    if (!failed.length) {
+      say(`${command} stopped: ${what}. I put the tree back as it was: nothing was committed or tagged.`);
+      return 1;
+    }
+    for (const u of failed) say(`git ${u.args.join(' ')} failed: ${u.r.stderr.trim().split('\n')[0]}`);
+    const status = git.run(['status', '--porcelain', '--untracked-files=normal']);
+    const left = status.stdout.split('\n').filter((l) => l.trim());
+    const remaining =
+      status.status !== 0
+        ? "git status failed too, so I can't list them"
+        : `${left.length} ${left.length === 1 ? 'path still has' : 'paths still have'} the release's changes:${listPaths(left)}`;
+    say(
+      `${command} stopped: ${what.replace(/\.$/, '')}. Nothing was committed or tagged, but I couldn't put the tree back as it was (git's errors are above): ${remaining}\nTo clear them, once what git says above is fixed:\n    git reset --hard HEAD\n    git clean -fd -- .changeset packages`,
+    );
     return 1;
   };
   say('\nReleasing: changeset version, then pnpm install --frozen-lockfile and pnpm check:api (a minute or so)…');

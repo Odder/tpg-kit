@@ -1,14 +1,15 @@
 // node --test: `pnpm release` (tooling/scripts/release.mjs). Each test lays out a workspace in a temp git repo, with
 // this repo's .changeset/config.json, and runs the release there: the real git and the real Changesets; pnpm is a
 // stand-in (`pnpm install --frozen-lockfile` and `pnpm check:api` need the whole repo). Covers the plan (a first
-// release, unchanged and test-only packages left alone, a generated patch and its changelog, which dependents move with
-// `workspace:^` (D83), the API floor on 0.x and on 1.x, a changeset above the floor), the dry run (writes nothing),
-// --go's refusals, its steps (the engine's version, the commit, the tags) and a failing check (the tree put back). And
-// the config: it versions packages/* only.
+// release, a tagless clone refused, the newest tag as the last release, unchanged and test-only packages left alone, a
+// file the exports name shipped, a generated patch and its changelog, which dependents move with `workspace:^` (D83),
+// the API floor on 0.x and on 1.x, a changeset above the floor), the dry run (writes nothing), --go's refusals, its
+// steps (the engine's version, the commit, the tags) and a failing step (the tree put back, or what's left when git
+// can't). And the config: it versions packages/* only.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import changelogLines from '../../.changeset/changelog.mjs';
@@ -152,6 +153,21 @@ test('never released: a changeset asking for a major is refused, with the fix', 
   assert.doesNotMatch(mixed.out, /^\s+at /m);
 });
 
+test('no release tag, but past 0.0.0 (a clone without its tags): refused, with the fix', async (t) => {
+  const dir = await released(t);
+  for (const tag of tags(dir)) git(dir, ['tag', '-d', tag]);
+  for (const args of [[], ['--go']]) {
+    const r = await release(dir, args);
+    assert.equal(r.code, 1, r.out);
+    assert.match(
+      r.out,
+      /^pnpm release(?: --go)? refused: @tpg-kit\/a has no release tag, but its package\.json says 0\.1\.0: if it has been released, fetch the tags \(git fetch --tags\); if it hasn't, set its version back to 0\.0\.0\.\nNothing was written\.$/,
+    );
+  }
+  assert.equal(status(dir), '');
+  assert.deepEqual(tags(dir), []);
+});
+
 test('the engine version is synced, and each release is tagged on the release commit', async (t) => {
   const dir = await released(t);
   assert.equal(readFileSync(join(dir, 'packages/scoring/src/engine.ts'), 'utf8'), engine('0.1.0'));
@@ -189,6 +205,23 @@ test('unchanged since its last release: left alone; nothing changed: nothing to 
   assert.match(r.out, /Left alone, unchanged since their last release: a, b\./);
 });
 
+test('the last release is the newest tag: a package released twice is planned from its second release', async (t) => {
+  const dir = await released(t);
+  write(dir, 'packages/a/src/index.ts', '// one\nexport function run(): void {}\n');
+  commit(dir, ':bug: One');
+  assert.equal((await release(dir, ['--go'])).code, 0);
+  assert.deepEqual(
+    tags(dir).filter((tag) => tag.startsWith('@tpg-kit/a@')),
+    ['@tpg-kit/a@0.1.0', '@tpg-kit/a@0.1.1'],
+  );
+  assert.match((await release(dir)).out, /nothing to release/);
+
+  write(dir, 'packages/a/src/index.ts', '// two\nexport function run(): void {}\n');
+  commit(dir, ':bug: Two');
+  const r = await release(dir);
+  assert.deepEqual(Object.fromEntries(r.rows), { '@tpg-kit/a': { from: '0.1.1', to: '0.1.2', why: 'generated patch (1 commit)' } });
+});
+
 test('a change to tests, their setup or the changelog alone is no change', async (t) => {
   const dir = await released(t);
   const files = [
@@ -215,6 +248,45 @@ test('a change to tests, their setup or the changelog alone is no change', async
   commit(dir, ':truck: The readme, into test/');
   const moved = await release(dir);
   assert.deepEqual(moved.rows.get('@tpg-kit/a'), { from: '0.1.0', to: '0.1.1', why: 'generated patch (1 commit)' });
+});
+
+test("a file the package's exports name ships, even one named like a test helper (@tpg-kit/client/contract)", async (t) => {
+  const dir = workspace(t);
+  const pj = JSON.parse(readFileSync(join(dir, 'packages/a/package.json'), 'utf8'));
+  pj.exports = { '.': './src/index.ts', './testing/stream': './src/stream.test-utils.ts' };
+  write(dir, 'packages/a/package.json', `${JSON.stringify(pj, null, 2)}\n`);
+  write(dir, 'packages/a/src/stream.test-utils.ts', 'export function utf8(s: string): Uint8Array {\n  return new TextEncoder().encode(s);\n}\n');
+  write(dir, 'packages/a/src/golden.test-utils.ts', '// a test helper\n');
+  commit(dir, ':white_check_mark: A testing entry point');
+  assert.equal((await release(dir, ['--go'])).code, 0);
+
+  write(dir, 'packages/a/src/golden.test-utils.ts', '// a test helper, changed\n');
+  commit(dir, ':white_check_mark: A helper only');
+  assert.match((await release(dir)).out, /nothing to release/);
+
+  write(
+    dir,
+    'packages/a/src/stream.test-utils.ts',
+    'export function utf8(s: string): Uint8Array {\n  const bytes = new TextEncoder().encode(s);\n  return bytes;\n}\n',
+  );
+  commit(dir, ':recycle: utf8: name the bytes');
+  const r = await release(dir);
+  assert.deepEqual(Object.fromEntries(r.rows), { '@tpg-kit/a': { from: '0.1.0', to: '0.1.1', why: 'generated patch (1 commit)' } });
+  assert.equal((await release(dir, ['--go'])).code, 0);
+  assert.match(changelog(dir, 'packages/a'), /^# @tpg-kit\/a\n\n## 0\.1\.1\n\n### Patch Changes\n\n- utf8: name the bytes\n/);
+
+  // the rule: every target in exports, under conditions too, a * in a target standing for any path
+  const exports = {
+    '.': { types: './src/index.ts', default: './dist/index.js' },
+    './contract': './src/contract.test-utils.ts',
+    './testing/*': './src/testing/*.test-utils.ts',
+    './internal/*': null,
+  };
+  for (const f of ['src/contract.test-utils.ts', 'dist/index.js', 'src/testing/stream.test-utils.ts', 'src/testing/deep/x.test-utils.ts'])
+    assert.equal(isShipped(f, exports), true, f);
+  for (const f of ['src/other.test-utils.ts', 'src/testing/stream.test.ts', 'src/testing-old/stream.test-utils.ts', 'CHANGELOG.md'])
+    assert.equal(isShipped(f, exports), false, f);
+  assert.equal(isShipped('src/contract.test-utils.ts'), false, 'not in exports: a test helper');
 });
 
 test("changed, with no changeset: a generated patch, its commits' subjects its changelog", async (t) => {
@@ -398,6 +470,18 @@ test('--go refuses off main, and on a tree with any change', async (t) => {
 });
 
 test('a failing check stops --go, and puts the tree back as it was', async (t) => {
+  // a first release: changeset version has written new files (the changelogs), so it takes git clean as well
+  const first = workspace(t);
+  const firstHead = head(first);
+  const one = await release(first, ['--go'], { failing: 'install --frozen-lockfile' });
+  assert.equal(one.code, 1);
+  assert.match(
+    one.out,
+    /pnpm release --go stopped: pnpm install --frozen-lockfile failed \(its last lines are above\)\. I put the tree back as it was: nothing was committed or tagged\./,
+  );
+  assert.equal(status(first), '');
+  assert.deepEqual({ head: head(first), tags: tags(first) }, { head: firstHead, tags: [] });
+
   const dir = await released(t);
   write(dir, 'packages/scoring/src/index.ts', '// faster\nexport function run(): void {}\n');
   commit(dir, ':zap: Faster');
@@ -408,6 +492,31 @@ test('a failing check stops --go, and puts the tree back as it was', async (t) =
     r.out,
     /check:api: it failed\npnpm release --go stopped: pnpm check:api failed \(its last lines are above\)\. I put the tree back as it was: nothing was committed or tagged\./,
   );
+  assert.equal(status(dir), '');
+  assert.deepEqual({ head: head(dir), tags: tags(dir) }, before);
+});
+
+test("a failed --go that git can't undo (a stale .git/index.lock) says what's left, and the commands that clear it", async (t) => {
+  const dir = await released(t);
+  write(dir, 'packages/scoring/src/index.ts', '// faster\nexport function run(): void {}\n');
+  commit(dir, ':zap: Faster');
+  const before = { head: head(dir), tags: tags(dir) };
+  write(dir, '.git/index.lock', '');
+  const r = await release(dir, ['--go']);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /^git reset --quiet --hard HEAD failed: [^\n]*index\.lock/m);
+  assert.doesNotMatch(r.out, /I put the tree back as it was/);
+  assert.match(
+    r.out,
+    /\. Nothing was committed or tagged, but I couldn't put the tree back as it was \(git's errors are above\): 3 paths still have the release's changes:\n( {4}.+\n){3}To clear them, once what git says above is fixed:\n {4}git reset --hard HEAD\n {4}git clean -fd -- \.changeset packages$/,
+  );
+  assert.match(r.out, /^ {4} M packages\/scoring\/package\.json$/m);
+
+  // with the lock gone, the commands it printed put the tree back
+  rmSync(join(dir, '.git/index.lock'));
+  assert.notEqual(status(dir), '');
+  git(dir, ['reset', '--hard', 'HEAD']);
+  git(dir, ['clean', '-fd', '--', '.changeset', 'packages']);
   assert.equal(status(dir), '');
   assert.deepEqual({ head: head(dir), tags: tags(dir) }, before);
 });
