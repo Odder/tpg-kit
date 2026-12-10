@@ -30,7 +30,7 @@ const button = (label: string) => {
   return b;
 };
 /** The switch whose label is `label`. */
-const switchFor = (label: string) => {
+export const switchFor = (label: string) => {
   const l = $$('label').find((x) => x.textContent?.includes(label) && x.querySelector('[role="switch"]'));
   const s = l?.querySelector('[role="switch"]');
   if (!s) throw new Error(`no switch "${label}"`);
@@ -69,12 +69,12 @@ const open: Step = {
 };
 let shown = () => {};
 const press = (label: string) => quiet(`click "${label}"`, () => click(button(label)));
-const toggle = (label: string) => quiet(`the "${label}" switch`, () => click(switchFor(label)));
-const tpg = (id: string) => quiet(`the TPG ${id}`, () => choose($('select'), id));
+export const toggle = (label: string) => quiet(`the "${label}" switch`, () => click(switchFor(label)));
+export const tpg = (id: string) => quiet(`the TPG ${id}`, () => choose($('select'), id));
 const hover = (lat: number, lng: number) => quiet(`the cursor at ${lat}, ${lng}`, () => world().map.fire('mousemove', lat, lng));
 const title: Step = { name: 'the title', act: (log) => log(`document.title ${document.title}`) };
 
-function pageCase(k: Kit, id: string, setup: Setup, steps: Step[], seed?: Record<string, string>): Case {
+export function pageCase(k: Kit, id: string, setup: Setup, steps: Step[], seed?: Record<string, string>): Case {
   return {
     id,
     seed,

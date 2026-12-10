@@ -43,6 +43,9 @@ under `tpg_sidebar_line-heat` (the shell's "Panels & layout").
   world (`line-heat.world.test-utils.ts`) writes the host data, answers runs with a canned run added up
   by the package's own `addRound`, and gives the map a fake that logs what the heat layer draws
   (`map-probe.test-utils.tsx`); it checks that the page's read left the host data as it was.
+- `line-heat.behaviour.test.tsx`: what the golden can't show, over the same world: with the real
+  rounds on, another TPG's aren't shown as this one's while its board loads (held), and the cursor
+  probe's listeners come off the map when the page goes.
 - `line-heat.worker.test.ts`: the tool's entry and client against the recorded worker and client,
   through the digests `packages/line-heat`'s `worker.golden.test.ts` and `client.golden.test.ts` pin:
   every worker case through a fresh entry, its maps read from the data folder it was told, and the
