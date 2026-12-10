@@ -75,6 +75,8 @@ createEffect(
   The effect only starts the work. What shows meanwhile (a busy mark, results cleared for a new question) isn't
   written from `apply`, which would be state a flush late: it is derived, from the question asked against the one
   answered (`tools/proximity`'s `analysis/useRadiusContours.ts`).
+  A late answer must not land, and "later" counts every source of questions, not only the effect's input: a paste
+  taken while a link's draw is on its way is newer than that draw, so one count numbers both (`tools/verify`'s `asked`).
 - **An effect that only copies state into other state is a memo.** `createEffect(() => setB(f(a())))` and every
   `createComputed` become `createMemo(() => f(a()))`, or, when the copy is also written by hand,
   `createSignal(() => props.value)` (a writable derived signal: it can be set by hand, and it takes the prop's value
@@ -296,6 +298,9 @@ A root of its own has no boundary above it.
 - Tests mount with `createRouter({ routes, history: memoryHistory('/start') })`: one router per mount, a new one per
   test, never one inside another.
 - Route params arrive decoded.
+- **A page that newly follows a param it used to read once** owns everything it worked out for the old value (a
+  verdict, a latch, a run on its way): it starts again for the new one. What belongs to the value is made per value, in
+  a memo keyed by it, so a new value is a new scope and an old run's answer lands nowhere (`tools/verify`'s `drawState`).
 - **Two routers in one document** (a demo with a router of its own, in the gallery): each router listens for clicks on
   the document, and the first one mounted takes them all. The demo's box handles the clicks on its own links itself
   (`routed()` in `ui/shell/src/gallery.tsx`), and the demo is mounted in a Solid root of its own
