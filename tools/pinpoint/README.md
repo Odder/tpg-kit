@@ -46,7 +46,10 @@ end with the installed site's name (`installedSite().name`), "Cellery's TPG Tool
   are held back and let go: the photo info modal's "Reading…" line, the maths modal's "Typesetting…"
   line, and a renderer that can't load (a warning, the numbers still there). And two things the
   synthetic photos don't reach: a photo with a GPS tag sends the map there, again when it's opened
-  again; and the FOV popover's sensor question goes when a photo with no camera info replaces it.
+  again, and one with a heading too frames its compass guess the same way; and the FOV popover's
+  sensor question goes when a photo with no camera info replaces it. Last, a saved session of eight
+  landmarks seen through a lens with k₁ = 0.08: the calibration finds the correction, and once it's
+  applied the same photo opened again starts with it (the lens profile keeps the value applied).
 - `photo-decoder.test.tsx`: a HEIC goes through the site's decoder and shows; without one, the page
   says it couldn't decode it.
 - `storage.test.ts`: the two stored keys, what the page leaves in them, and the manifest's rule.

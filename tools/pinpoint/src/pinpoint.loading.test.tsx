@@ -5,7 +5,8 @@
 // - the photo info modal's "Reading…" line, then the tags;
 // - the maths modal's "Typesetting…" line, then the derivation; and a renderer that can't load;
 // - a photo that knows where it was taken: the map is sent there when its metadata is in, and again
-//   when the same photo is opened again;
+//   when the same photo is opened again; framed on its compass guess when it knows which way it faced;
+// - a calibration's lens correction kept for the camera: the same photo opened again starts with it;
 // - the FOV popover's sensor question, with a photo that has no camera info opened over it.
 // Each case ends on something the page does after the change it is about: a page Solid had stopped
 // would not.
@@ -14,11 +15,33 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cameraTiff, makeJpeg } from '../../../packages/browser/src/photos/photo-files.test-utils';
 import { $, $$, type Case, click, play, type Run, type Step } from '../../../tooling/vitest/equiv.test-utils';
 import Pinpoint from './Pinpoint';
-import { byText, CLOCK, cases, pageView, photoInput, pick, step, text, until } from './pinpoint.cases.test-utils';
+import {
+  byText,
+  CAMERA,
+  CLOCK,
+  cases,
+  DEG,
+  destination,
+  H,
+  HEADING,
+  HFOV,
+  jsonInput,
+  PHOTO,
+  pageView,
+  photoInput,
+  pick,
+  SESSION,
+  step,
+  text,
+  until,
+  W,
+} from './pinpoint.cases.test-utils';
 
-/** What a case sets up: the photo's GPS tag, a gate on its metadata, the maths renderer, and where the map was sent. */
+/** What a case sets up: the photo's GPS tag and heading, a gate on its metadata, the maths renderer, and where the map was sent. */
 const world = vi.hoisted(() => ({
   gps: null as { lat: number; lng: number } | null,
+  heading: null as number | null,
+  framed: [] as string[],
   metadataHeld: null as Promise<void> | null,
   render: null as ((md: string) => Promise<string>) | null,
   flown: [] as string[],
@@ -32,12 +55,18 @@ vi.mock('@tpg-kit/map', async (importOriginal) => {
   const Probe = makeMapProbe(map.MapProvider);
   return {
     ...map,
-    // The cases' probe, which also writes down every `flyTo` the page hands it, in turn.
-    Map: (props: { flyTo?: unknown; children?: JSX.Element }) => {
+    // The cases' probe, which also writes down every `flyTo` and `flyToBounds` the page hands it, in turn.
+    Map: (props: { flyTo?: unknown; flyToBounds?: unknown; children?: JSX.Element }) => {
       createEffect(
         () => JSON.stringify(props.flyTo ?? null),
         (target) => {
           world.flown.push(target);
+        },
+      );
+      createEffect(
+        () => JSON.stringify(props.flyToBounds ?? null),
+        (bounds) => {
+          world.framed.push(bounds);
         },
       );
       return Probe(props);
@@ -58,7 +87,9 @@ vi.mock('@tpg-kit/browser/photos', async (importOriginal) => {
       const opened = await real.openPhoto(...args);
       return {
         ...opened,
-        meta: opened.meta.then((meta) => (meta && world.gps ? { ...meta, gps: world.gps } : meta)),
+        meta: opened.meta.then((meta) =>
+          meta && world.gps ? { ...meta, gps: world.gps, ...(world.heading === null ? {} : { gpsImgDirectionDeg: world.heading }) } : meta,
+        ),
         readMetadata: async () => {
           if (world.metadataHeld) await world.metadataHeld;
           return opened.readMetadata();
@@ -103,6 +134,8 @@ function gate(): { held: Promise<void>; open: () => void } {
 }
 const reset = () => {
   world.gps = null;
+  world.heading = null;
+  world.framed = [];
   world.metadataHeld = null;
   world.render = null;
   world.flown = [];
@@ -214,6 +247,94 @@ describe('a photo that knows where it was taken', () => {
     );
     // nowhere, the tag, nowhere (so the same place is a change), the tag
     expect(world.flown).toEqual(['null', there, 'null', there]);
+  });
+
+  it('frames its compass guess when it knows which way it faced, and again when the same photo is opened again', async () => {
+    reset();
+    world.gps = { lat: 55.7, lng: 12.6 };
+    world.heading = 70;
+    const framedYet = () => world.framed.filter((b) => b !== 'null');
+    await play(
+      page('a GPS tag and a heading', [
+        step('the photo is opened', async (log) => {
+          await opened.act(log);
+          await until(() => framedYet().length === 1, 'the map frames the guess');
+        }),
+        step('the same photo again', async (log) => {
+          const before = world.framed.length;
+          await opened.act(log);
+          await until(() => world.framed.length >= before + 2, 'the map frames it again');
+        }),
+      ]),
+    );
+    const [guess] = framedYet();
+    expect(JSON.parse(guess)).toHaveLength(2);
+    // nowhere, the guess, nowhere (so the same frame is a change), the guess; the GPS fly isn't used
+    expect(world.framed).toEqual(['null', guess, 'null', guess]);
+    expect(world.flown.every((t) => t === 'null')).toBe(true);
+  });
+});
+
+describe('the lens profile', () => {
+  it('keeps the lens correction a calibration found, so the same photo opened again starts with it', async () => {
+    reset();
+    // Eight landmarks seen through a lens with k₁ = 0.08 (the solver's model: a level pinhole whose
+    // corrected x is x·(1 + k₁·r²)), spread over the frame: the calibration finds the correction.
+    const K1 = 0.08;
+    const f = W / 2 / Math.tan((HFOV / 2) * DEG);
+    const seen = (name: string, turn: number, distance: number, y: number) => {
+      const yn = (y - H / 2) / f;
+      const g = Math.tan(turn * DEG);
+      let xn = g;
+      for (let i = 0; i < 30; i++) xn = g / (1 + K1 * (xn * xn + yn * yn));
+      return { name, x: Math.round((W / 2 + f * xn) * 100) / 100, y, ...destination(CAMERA, HEADING + turn, distance) };
+    };
+    const marks = [
+      [-29, 800, 150],
+      [-21, 2400, 650],
+      [-12, 1200, 300],
+      [-4, 3500, 520],
+      [5, 900, 210],
+      [13, 2800, 700],
+      [21, 1600, 340],
+      [29, 4000, 610],
+    ].map(([turn, distance, y], i) => seen(`Mark ${i + 1}`, turn, distance, y));
+    const SAVED = 'Saved calibration for this camera is on';
+    const correction = () => /Lens correction k₁ = (-?\d\.\d{3})/.exec(text())?.[1] ?? null;
+    let applied: string | null = null;
+    let reopened: string | null = null;
+    const run = await play(
+      page('a lens calibrated', [
+        opened,
+        step('a session of eight landmarks', async () => {
+          pick(jsonInput(), [SESSION(marks)]);
+          await until(() => text().includes('Camera position'), 'the solve');
+          await until(() => text().includes('and lens correction k₁'), 'the calibration');
+        }),
+        step('Apply, and the FOV chip opened', async () => {
+          click(byText('Apply'));
+          // The correction in use is listed in the FOV chip's popover.
+          click($('[data-fov-popover] > button'));
+          await until(() => correction() !== null, 'the correction');
+          applied = correction();
+          click($('[data-fov-popover] > button'));
+        }),
+        step('the same photo opened again', async () => {
+          pick(photoInput(), [PHOTO()]);
+          await until(
+            () => $('img[src^="blob:"]')?.getAttribute('alt') === 'synthetic-harbour.jpg' && text().includes('Synthcam SC-1 Harbour'),
+            'the photo and its camera',
+          );
+          if (!text().includes(SAVED)) click($('[data-fov-popover] > button'));
+          await until(() => text().includes(SAVED), 'the saved calibration, on');
+          reopened = correction();
+        }),
+      ]),
+    );
+    expect(Math.abs(Number(applied) - K1)).toBeLessThan(0.01);
+    expect(reopened).toBe(applied);
+    const profiles = Object.values(JSON.parse(run.storage.tpg_pinpoint_lens_profiles ?? '{}')) as { k1?: number }[];
+    expect(profiles.map((p) => p.k1)).toEqual([Number(applied)]);
   });
 });
 

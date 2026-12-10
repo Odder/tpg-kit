@@ -37,10 +37,10 @@ export const CLOCK = Date.UTC(2030, 2, 14, 12, 0, 0);
 
 // ── The photo and the scene ─────────────────────────────────────────────────
 
-const W = 1200;
-const H = 800;
+export const W = 1200;
+export const H = 800;
 /** 35 mm-equivalent 26 mm on a 3:2 frame: the FOV the page reads from the EXIF. */
-const PHOTO = () =>
+export const PHOTO = () =>
   new File([makeJpeg(W, H, cameraTiff({ make: 'Synthcam', model: 'SC-1 Harbour', focalMm: 4.25, focal35: 26 }))], 'synthetic-harbour.jpg', {
     type: 'image/jpeg',
   });
@@ -49,15 +49,15 @@ const SQUARE = () =>
   new File([makeJpeg(900, 900, cameraTiff({ make: 'Synthcam', model: 'SC-1 Harbour', focal35: 26 }))], 'synthetic-square.jpg', { type: 'image/jpeg' });
 const NOT_A_PHOTO = () => new File(['just some text'], 'notes.txt', { type: 'text/plain' });
 
-const DEG = Math.PI / 180;
+export const DEG = Math.PI / 180;
 const R = 6371008.8;
 /** Where the made-up camera stood, and where it looked. */
-const CAMERA = { lat: 55.676, lng: 12.568 };
-const HEADING = 70;
-const HFOV = 64;
+export const CAMERA = { lat: 55.676, lng: 12.568 };
+export const HEADING = 70;
+export const HFOV = 64;
 
 /** The point `d` metres from `p` along bearing `b` (degrees), on a sphere. */
-function destination(p: { lat: number; lng: number }, b: number, d: number) {
+export function destination(p: { lat: number; lng: number }, b: number, d: number) {
   const φ1 = p.lat * DEG;
   const λ1 = p.lng * DEG;
   const δ = d / R;
@@ -82,7 +82,7 @@ const SCENE = [
 ].map((l) => ({ name: l.name, x: column(l.bearing, l.off), y: l.y, ...destination(CAMERA, l.bearing, l.distance) }));
 
 /** A saved Pinpoint session (the page's own JSON export format) of the scene. */
-const SESSION = (landmarks = SCENE) =>
+export const SESSION = (landmarks = SCENE) =>
   new File(
     [JSON.stringify({ app: 'tpg-pinpoint', version: 1, hfovDeg: HFOV, image: { width: W, height: H, name: 'synthetic-harbour.jpg' }, landmarks })],
     'session.json',
@@ -228,7 +228,7 @@ export function pick(input: Element | null, files: File[]): void {
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 export const photoInput = () => $('input[type="file"]:not([accept*="json"])');
-const jsonInput = () => $('input[type="file"][accept*="json"]');
+export const jsonInput = () => $('input[type="file"][accept*="json"]');
 
 /** The photo pane (the element listening for pointers). */
 const pane = () => $('div[style*="touch-action"]');
