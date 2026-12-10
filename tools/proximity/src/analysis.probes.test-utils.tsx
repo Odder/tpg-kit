@@ -14,7 +14,8 @@
 // a flight) is a line in the case's log; its view is a fixed box over Europe until "map: show the
 // world" moves it.
 import { createHash } from 'node:crypto';
-import { For, type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, omit, untrack } from 'solid-js';
 import { DATASETS, log, userPoints } from './analysis.world.test-utils';
 
 // biome-ignore lint/suspicious/noExplicitAny: the probes take the props the page passes
@@ -64,6 +65,11 @@ function recordingMap() {
   const handlers = new globalThis.Map<string, Set<Handler>>();
   let view = { ...EUROPE_VIEW };
   const data = (d: unknown) => JSON.stringify(show(d));
+  // The map's own element, in none of the page, 800 by 600: the deadzones' hit test measures it, and
+  // their marks' place asks for it (and finds no layer of @tpg-kit/map's to go under: here those are probes).
+  const element = Object.assign(document.createElement('div'), {
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 800, bottom: 600 }) as DOMRect,
+  });
   const m = {
     getCenter: () => ({ lat: (view.south + view.north) / 2, lng: (view.west + view.east) / 2 }),
     getZoom: () => 3,
@@ -103,7 +109,7 @@ function recordingMap() {
     addImage: (id: string) => log(`map.addImage ${id}`),
     queryRenderedFeatures: () => [],
     getCanvas: () => ({ style: {} as Record<string, string> }),
-    getContainer: () => ({ getBoundingClientRect: () => ({ left: 0, top: 0, right: 800, bottom: 600 }) }),
+    getContainer: () => element,
     fitBounds: (b: unknown, opts: unknown) => log(`map.fitBounds ${JSON.stringify(b)} ${JSON.stringify(opts)}`),
     /** The probe's: the view moves to the whole world, then 'moveend'. */
     showWorld: () => {
@@ -127,7 +133,8 @@ export const MapProvider = (props: { children?: JSX.Element }) => props.children
 export const LayerIcons = new Proxy({} as Record<string, string>, { get: (_, k) => `icon:${String(k)}` });
 
 export function Map(props: Props) {
-  const [own, rest] = splitProps(props, ['children']);
+  const own = props;
+  const rest = omit(props, 'children');
   seen.Map = props;
   return (
     <div data-probe="Map" data-props={json(rest)} data-fns={fns(rest)}>
@@ -158,7 +165,8 @@ export function Map(props: Props) {
 }
 
 export function MapDisplayOptions(props: Props) {
-  const [own, rest] = splitProps(props, ['layers', 'settings']);
+  const own = props;
+  const rest = omit(props, 'layers', 'settings');
   const sub = (layer: Props, s: Props) => {
     const name = `${layer.id}:${s.label}`;
     if (s.type === 'toggle') return <button type="button" data-probe-sub={name} onClick={() => s.onChange(!s.value)}>{`${name} ${s.value}`}</button>;
@@ -176,20 +184,26 @@ export function MapDisplayOptions(props: Props) {
       </button>
     );
   };
+  // The pages hand the menu new option objects for the same layers at every change. A layer option is a
+  // record with an id, so a row is kept by it (a row kept by its object would be built again each time),
+  // its settings by their place and its children by their id: as ui/map's own menu keeps them
+  // (MapDisplayOptions.tsx).
   return (
     <div data-probe="MapDisplayOptions" data-props={json(rest)}>
-      <For each={own.layers as Props[]}>
+      <For each={own.layers as Props[]} keyed={(l) => l.id}>
         {(l) => (
-          <div data-probe-layer={l.id} data-props={json(l, ['subSettings', 'children'])}>
-            <button type="button" onClick={() => l.onChange(!l.checked)}>{`layer ${l.id}`}</button>
-            <For each={(l.subSettings ?? []) as Props[]}>{(s) => <span data-props={json(s, ['options'])}>{sub(l, s)}</span>}</For>
-            <For each={(l.children ?? []) as Props[]}>
+          <div data-probe-layer={l().id} data-props={json(l(), ['subSettings', 'children'])}>
+            <button type="button" onClick={() => l().onChange(!l().checked)}>{`layer ${l().id}`}</button>
+            <For each={(l().subSettings ?? []) as Props[]} keyed={false}>
+              {(s) => <span data-props={json(s(), ['options'])}>{sub(l(), s())}</span>}
+            </For>
+            <For each={(l().children ?? []) as Props[]} keyed={(c) => c.id}>
               {(c, i) => (
                 <button
                   type="button"
-                  data-props={json(c)}
-                  onClick={() => l.onChildrenChange?.((l.children as Props[]).filter((x) => (x.id === c.id ? !x.checked : x.checked)).map((x) => x.id))}
-                >{`layer ${l.id} child ${i() + 1}`}</button>
+                  data-props={json(c())}
+                  onClick={() => l().onChildrenChange?.((l().children as Props[]).filter((x) => (x.id === c().id ? !x.checked : x.checked)).map((x) => x.id))}
+                >{`layer ${l().id} child ${i() + 1}`}</button>
               )}
             </For>
           </div>
@@ -219,7 +233,8 @@ export const getPolygonFilterLayerOption = (_state?: unknown) => ({
 
 function layer(name: string, actions: (props: Props) => [string, () => void][] = () => []) {
   return (props: Props): JSX.Element => {
-    seen[`${name} ${props.id}`] = props;
+    // a layer's id is its own for good: read once, never followed
+    seen[`${name} ${untrack(() => props.id)}`] = props;
     return (
       <div data-probe={name} data-props={json(props)} data-fns={fns(props)}>
         <For each={actions(props)}>

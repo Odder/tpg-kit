@@ -1,4 +1,4 @@
-import { createSignal, Show, createMemo, onMount, createEffect, onCleanup } from 'solid-js';
+import { createEffect, createMemo, createSignal, onSettled, Show } from 'solid-js';
 import { usePageTitle } from '@tpg-kit/solid';
 import { installedSite } from '@tpg-kit/shell';
 import { initWasm, isWasmReady, wasmComputeAllMidpointsFast, wasmFindTopMidpoints, type MidpointDataView } from '@tpg-kit/geo-wasm';
@@ -197,8 +197,7 @@ export function MidpointSingle() {
   );
 
   // Persist layers to localStorage
-  createEffect(() => {
-    const currentLayers = layers();
+  createEffect(layers, (currentLayers) => {
     try {
       localStorage.setItem('tpg_midpoint_single_layers', JSON.stringify(currentLayers));
     } catch {}
@@ -223,11 +222,13 @@ export function MidpointSingle() {
   function enforcePerformanceLimits(listASize: number, listBSize: number) {
     const combinations = listASize * listBSize;
     if (combinations > LARGE_DATASET_THRESHOLD) {
-      const currentLimit = layers().midpointsLimit;
-      if (currentLimit > MAX_LIMIT_FOR_LARGE_DATASETS || currentLimit === 0) {
+      // The updater gets the newest settings: this runs from an effect and from the pickers' callbacks.
+      setLayers((prev) => {
+        const currentLimit = prev.midpointsLimit;
+        if (!(currentLimit > MAX_LIMIT_FOR_LARGE_DATASETS || currentLimit === 0)) return prev;
         console.log(`[TeamTPG] Large dataset (${combinations.toLocaleString()} combinations) - capping limit to ${MAX_LIMIT_FOR_LARGE_DATASETS}`);
-        setLayers((prev) => ({ ...prev, midpointsLimit: MAX_LIMIT_FOR_LARGE_DATASETS }));
-      }
+        return { ...prev, midpointsLimit: MAX_LIMIT_FOR_LARGE_DATASETS };
+      });
     }
   }
 
@@ -242,9 +243,6 @@ export function MidpointSingle() {
   } | null>(null);
   const [distanceSampleCount, setDistanceSampleCount] = createSignal(5000);
 
-  // Backend suggestion state
-  const [backendSuggestionDismissed, setBackendSuggestionDismissed] = createSignal(false);
-
   // Map interaction mode - null means no click-to-set active
   const [clickMode, setClickMode] = createSignal<'target' | 'pointA' | 'pointB' | null>(null);
 
@@ -252,7 +250,7 @@ export function MidpointSingle() {
   const [manualAddOpen, setManualAddOpen] = createSignal(false);
 
   // Keyboard shortcuts for adding points
-  createEffect(() => {
+  onSettled(() => {
     function handleKeyDown(e: KeyboardEvent) {
       // Don't trigger if user is typing in an input or modal is open
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -273,7 +271,7 @@ export function MidpointSingle() {
     }
 
     document.addEventListener('keydown', handleKeyDown);
-    onCleanup(() => document.removeEventListener('keydown', handleKeyDown));
+    return () => document.removeEventListener('keydown', handleKeyDown);
   });
 
   // Popup state for metadata display
@@ -309,24 +307,18 @@ export function MidpointSingle() {
     setPopupPos(null);
   }
 
-  // Batch load locations for results when they change
-  createEffect(() => {
-    const currentResults = results();
-    if (currentResults.length === 0) return;
-    prefetchResultLocations(currentResults, 20);
-  });
-
   // Enforce performance limits when both datasets are loaded (handles page reload case)
   let hasEnforcedInitialLimits = false;
-  createEffect(() => {
-    const listA = sourcePoints();
-    const listB = secondaryPoints();
-    // Only run once when both lists are populated
-    if (!hasEnforcedInitialLimits && listA.length > 0 && listB.length > 0) {
-      hasEnforcedInitialLimits = true;
-      enforcePerformanceLimits(deduplicatePoints(listA).length, deduplicatePoints(listB).length);
-    }
-  });
+  createEffect(
+    () => [sourcePoints(), secondaryPoints()] as const,
+    ([listA, listB]) => {
+      // Only run once when both lists are populated
+      if (!hasEnforcedInitialLimits && listA.length > 0 && listB.length > 0) {
+        hasEnforcedInitialLimits = true;
+        enforcePerformanceLimits(deduplicatePoints(listA).length, deduplicatePoints(listB).length);
+      }
+    },
+  );
 
   // Set clicked point when right-clicking on a point (for context menu)
   function handlePointRightClick(point: Point, listType: 'A' | 'B') {
@@ -515,7 +507,7 @@ export function MidpointSingle() {
   }
 
   // Load saved targets and initialize WASM on mount
-  onMount(async () => {
+  async function start() {
     // Check for URL import state
     if (hasURLState(location.search)) {
       const state = decodeURLState(location.search);
@@ -570,19 +562,41 @@ export function MidpointSingle() {
     setLoadingStatus('');
     setIsPageReady(true);
     console.log(`[TeamTPG] Page ready in ${(performance.now() - mountStart).toFixed(0)}ms total`);
+  }
+  onSettled(() => {
+    void start();
   });
 
   // Lazy-initialize indexed WASM when backend switches to it
-  createEffect(() => {
-    if (computeBackend() === 'delusional' && !isDelusionalReady()) {
-      initDelusional().catch(() => console.warn('[TeamTPG] Delusional WASM not available'));
-    }
+  createEffect(
+    () => computeBackend() === 'delusional' && !isDelusionalReady(),
+    (wanted) => {
+      if (wanted) initDelusional().catch(() => console.warn('[TeamTPG] Delusional WASM not available'));
+    },
+  );
+
+  // Stats for results (declared before the computation: an effect's compute runs as the effect is made)
+  const uniqueListA = createMemo(() => deduplicatePoints(activeSourcePoints()));
+  const uniqueListB = createMemo(() => deduplicatePoints(activeSecondaryPoints()));
+
+  const totalCombinations = createMemo(() => {
+    return uniqueListA().length * uniqueListB().length;
   });
 
+  // The suggestion's dismissal lasts until the combination count changes.
+  const [backendSuggestionDismissed, setBackendSuggestionDismissed] = createSignal(() => {
+    totalCombinations(); // track
+    return false;
+  });
+  const showBackendSuggestion = createMemo(
+    () => computeBackend() === 'wasm' && totalCombinations() > BACKEND_SUGGESTION_THRESHOLD && !backendSuggestionDismissed(),
+  );
+
   // Debounced midpoint computation
-  const [allMidpointsData, setAllMidpointsData] = createSignal<MidpointDataView | null>(null);
-  const [resultsData, setResultsData] = createSignal<CombinationResult[]>([]);
-  let midpointsDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  // What the debounced computation below last worked out, and nothing while the page isn't ready: read
+  // off that in the flush it changes, so the effect that starts the computation writes nothing itself.
+  const [allMidpointsData, setAllMidpointsData] = createSignal<MidpointDataView | null>((last = null) => (isPageReady() ? last : null));
+  const [resultsData, setResultsData] = createSignal<CombinationResult[]>((last = []) => (!isPageReady() && last.length > 0 ? [] : last));
   let currentComputeVersion = 0;
 
   // Helper: compute min distance to any target for a midpoint
@@ -628,186 +642,147 @@ export function MidpointSingle() {
     return merged.slice(0, limit);
   }
 
-  createEffect(() => {
-    detectExcessiveCalls('MidpointSingle:computeEffect', 10);
+  createEffect(
+    () => {
+      const ready = isPageReady();
+      const listA = activeSourcePoints();
+      const listB = activeSecondaryPoints();
+      const t = target();
+      const targetCoords = allTargetCoords();
+      const filter = filterPoint();
+      const limit = midpointsLimit();
+      const minDist = minDistanceKm();
+      const backend = computeBackend();
+      const delusionalReady = isDelusionalReady();
+      const blocked = showBackendSuggestion();
+      return { ready, listA, listB, t, targetCoords, filter, limit, minDist, backend, delusionalReady, blocked };
+    },
+    ({ ready, listA, listB, t, targetCoords, filter, limit, minDist, backend, delusionalReady, blocked }) => {
+      detectExcessiveCalls('MidpointSingle:computeEffect', 10);
 
-    const ready = isPageReady();
-    const listA = activeSourcePoints();
-    const listB = activeSecondaryPoints();
-    const t = target();
-    const targetCoords = allTargetCoords();
-    const filter = filterPoint();
-    const limit = midpointsLimit();
-    const minDist = minDistanceKm();
-    const backend = computeBackend();
-    const delusionalReady = isDelusionalReady();
-    const blocked = showBackendSuggestion();
+      if (!ready) return;
 
-    if (midpointsDebounceTimer) {
-      clearTimeout(midpointsDebounceTimer);
-    }
+      const midpointsDebounceTimer = setTimeout(() => {
+        const computeTimer = startTimer('COMPUTE', 'MidpointSingle:computeMidpoints');
 
-    if (!ready) {
-      setAllMidpointsData(null);
-      setResultsData([]);
-      return;
-    }
+        const dedupedA = deduplicatePoints(listA);
+        const dedupedB = deduplicatePoints(listB);
 
-    midpointsDebounceTimer = setTimeout(() => {
-      const computeTimer = startTimer('COMPUTE', 'MidpointSingle:computeMidpoints');
-
-      const dedupedA = deduplicatePoints(listA);
-      const dedupedB = deduplicatePoints(listB);
-
-      if (dedupedA.length === 0 || dedupedB.length === 0) {
-        setAllMidpointsData(null);
-        setResultsData([]);
-        computeTimer.stop({ mode: 'empty', listA: dedupedA.length, listB: dedupedB.length });
-        return;
-      }
-
-      if (blocked) {
-        setAllMidpointsData(null);
-        setResultsData([]);
-        const combinations = dedupedA.length * dedupedB.length;
-        computeTimer.stop({ mode: 'blocked_backend_suggestion', combinations });
-        return;
-      }
-
-      const hasTarget = targetCoords.length > 0;
-      const isMultiTarget = targetCoords.length > 1;
-      const wasmReady = isWasmReady();
-      const useGpu = backend === 'gpu' && isGpuReady();
-      const combinations = dedupedA.length * dedupedB.length;
-      const useTopN = limit > 0 && limit < combinations / 5;
-
-      if (combinations > 10000) {
-        console.log(
-          `[MidpointSingle] Path decision: hasTarget=${hasTarget}, multiTarget=${isMultiTarget}, wasmReady=${wasmReady}, useGpu=${useGpu}, hasFilter=${!!filter}, limit=${limit}, combinations=${combinations}, useTopN=${useTopN}`,
-        );
-      }
-
-      // Delusional WASM fast path
-      const useDelusional = backend === 'delusional' && delusionalReady;
-      if (hasTarget && useDelusional && !filter && useTopN) {
-        if (isMultiTarget) {
-          const results = multiTargetTopN(dedupedA, dedupedB, targetCoords, limit, minDist, delusionalFindTopMidpoints);
-          setResultsData(results);
-        } else {
-          const topResults = delusionalFindTopMidpoints(dedupedA, dedupedB, t!, limit, minDist);
-          setResultsData(topResults);
+        if (dedupedA.length === 0 || dedupedB.length === 0) {
+          setAllMidpointsData(null);
+          setResultsData([]);
+          computeTimer.stop({ mode: 'empty', listA: dedupedA.length, listB: dedupedB.length });
+          return;
         }
-        setAllMidpointsData(null);
-        computeTimer.stop({ mode: 'delusional_top_n', combinations, results: resultsData().length, limit });
-        return;
-      }
 
-      // GPU fast path
-      if (hasTarget && useGpu && !filter && useTopN) {
-        const version = ++currentComputeVersion;
-        if (isMultiTarget) {
-          // For multi-target GPU, run per-target and merge
-          Promise.all(targetCoords.map((tc) => gpuFindTopMidpoints(dedupedA, dedupedB, tc, Math.min(limit * 2, combinations), minDist)))
-            .then((perTargetResults) => {
-              if (version !== currentComputeVersion) return;
-              const seen = new Set<string>();
-              const merged: CombinationResult[] = [];
-              for (const results of perTargetResults) {
-                for (const r of results) {
-                  const key = `${r.pointA.lat},${r.pointA.lng}|${r.pointB.lat},${r.pointB.lng}`;
-                  if (!seen.has(key)) {
-                    seen.add(key);
-                    const { distance, matchedIndex } = minDistToTargets(r.midpoint, targetCoords);
-                    merged.push({ ...r, distanceToTarget: distance, matchedTargetIndex: matchedIndex });
+        if (blocked) {
+          setAllMidpointsData(null);
+          setResultsData([]);
+          const combinations = dedupedA.length * dedupedB.length;
+          computeTimer.stop({ mode: 'blocked_backend_suggestion', combinations });
+          return;
+        }
+
+        const hasTarget = targetCoords.length > 0;
+        const isMultiTarget = targetCoords.length > 1;
+        const wasmReady = isWasmReady();
+        const useGpu = backend === 'gpu' && isGpuReady();
+        const combinations = dedupedA.length * dedupedB.length;
+        const useTopN = limit > 0 && limit < combinations / 5;
+
+        if (combinations > 10000) {
+          console.log(
+            `[MidpointSingle] Path decision: hasTarget=${hasTarget}, multiTarget=${isMultiTarget}, wasmReady=${wasmReady}, useGpu=${useGpu}, hasFilter=${!!filter}, limit=${limit}, combinations=${combinations}, useTopN=${useTopN}`,
+          );
+        }
+
+        // Delusional WASM fast path
+        const useDelusional = backend === 'delusional' && delusionalReady;
+        if (hasTarget && useDelusional && !filter && useTopN) {
+          const topResults = isMultiTarget
+            ? multiTargetTopN(dedupedA, dedupedB, targetCoords, limit, minDist, delusionalFindTopMidpoints)
+            : delusionalFindTopMidpoints(dedupedA, dedupedB, t!, limit, minDist);
+          setResultsData(topResults);
+          setAllMidpointsData(null);
+          computeTimer.stop({ mode: 'delusional_top_n', combinations, results: topResults.length, limit });
+          return;
+        }
+
+        // GPU fast path
+        if (hasTarget && useGpu && !filter && useTopN) {
+          const version = ++currentComputeVersion;
+          if (isMultiTarget) {
+            // For multi-target GPU, run per-target and merge
+            Promise.all(targetCoords.map((tc) => gpuFindTopMidpoints(dedupedA, dedupedB, tc, Math.min(limit * 2, combinations), minDist)))
+              .then((perTargetResults) => {
+                if (version !== currentComputeVersion) return;
+                const seen = new Set<string>();
+                const merged: CombinationResult[] = [];
+                for (const results of perTargetResults) {
+                  for (const r of results) {
+                    const key = `${r.pointA.lat},${r.pointA.lng}|${r.pointB.lat},${r.pointB.lng}`;
+                    if (!seen.has(key)) {
+                      seen.add(key);
+                      const { distance, matchedIndex } = minDistToTargets(r.midpoint, targetCoords);
+                      merged.push({ ...r, distanceToTarget: distance, matchedTargetIndex: matchedIndex });
+                    }
                   }
                 }
-              }
-              merged.sort((a, b) => a.distanceToTarget! - b.distanceToTarget!);
-              setResultsData(merged.slice(0, limit));
-              setAllMidpointsData(null);
-              computeTimer.stop({ mode: 'gpu_top_n_multi', combinations, results: merged.length, limit });
-            })
-            .catch((err) => {
-              console.warn('[GPU] failed, falling back to WASM:', err);
-              if (version === currentComputeVersion && wasmReady) {
-                const results = multiTargetTopN(dedupedA, dedupedB, targetCoords, limit, minDist, wasmFindTopMidpoints);
-                setResultsData(results);
+                merged.sort((a, b) => a.distanceToTarget! - b.distanceToTarget!);
+                setResultsData(merged.slice(0, limit));
                 setAllMidpointsData(null);
-                computeTimer.stop({ mode: 'gpu_fallback_wasm_multi', combinations, results: results.length, limit });
-              }
-            });
-        } else {
-          gpuFindTopMidpoints(dedupedA, dedupedB, t!, limit, minDist)
-            .then((results) => {
-              if (version === currentComputeVersion) {
-                setResultsData(results);
-                setAllMidpointsData(null);
-                computeTimer.stop({ mode: 'gpu_top_n', combinations, results: results.length, limit });
-              }
-            })
-            .catch((err) => {
-              console.warn('[GPU] failed, falling back to WASM:', err);
-              if (version === currentComputeVersion && wasmReady) {
-                const fallbackResults = wasmFindTopMidpoints(dedupedA, dedupedB, t!, limit, minDist);
-                setResultsData(fallbackResults);
-                setAllMidpointsData(null);
-                computeTimer.stop({ mode: 'gpu_fallback_wasm', combinations, results: fallbackResults.length, limit });
-              }
-            });
+                computeTimer.stop({ mode: 'gpu_top_n_multi', combinations, results: merged.length, limit });
+              })
+              .catch((err) => {
+                console.warn('[GPU] failed, falling back to WASM:', err);
+                if (version === currentComputeVersion && wasmReady) {
+                  const results = multiTargetTopN(dedupedA, dedupedB, targetCoords, limit, minDist, wasmFindTopMidpoints);
+                  setResultsData(results);
+                  setAllMidpointsData(null);
+                  computeTimer.stop({ mode: 'gpu_fallback_wasm_multi', combinations, results: results.length, limit });
+                }
+              });
+          } else {
+            gpuFindTopMidpoints(dedupedA, dedupedB, t!, limit, minDist)
+              .then((results) => {
+                if (version === currentComputeVersion) {
+                  setResultsData(results);
+                  setAllMidpointsData(null);
+                  computeTimer.stop({ mode: 'gpu_top_n', combinations, results: results.length, limit });
+                }
+              })
+              .catch((err) => {
+                console.warn('[GPU] failed, falling back to WASM:', err);
+                if (version === currentComputeVersion && wasmReady) {
+                  const fallbackResults = wasmFindTopMidpoints(dedupedA, dedupedB, t!, limit, minDist);
+                  setResultsData(fallbackResults);
+                  setAllMidpointsData(null);
+                  computeTimer.stop({ mode: 'gpu_fallback_wasm', combinations, results: fallbackResults.length, limit });
+                }
+              });
+          }
+          return;
         }
-        return;
-      }
 
-      // WASM fast path: top N
-      if (hasTarget && wasmReady && !filter && useTopN) {
-        if (isMultiTarget) {
-          const results = multiTargetTopN(dedupedA, dedupedB, targetCoords, limit, minDist, wasmFindTopMidpoints);
-          setResultsData(results);
-        } else {
-          const topResults = wasmFindTopMidpoints(dedupedA, dedupedB, t!, limit, minDist);
+        // WASM fast path: top N
+        if (hasTarget && wasmReady && !filter && useTopN) {
+          const topResults = isMultiTarget
+            ? multiTargetTopN(dedupedA, dedupedB, targetCoords, limit, minDist, wasmFindTopMidpoints)
+            : wasmFindTopMidpoints(dedupedA, dedupedB, t!, limit, minDist);
           setResultsData(topResults);
+          setAllMidpointsData(null);
+          computeTimer.stop({ mode: 'wasm_top_n', combinations, results: topResults.length, limit });
+          return;
         }
-        setAllMidpointsData(null);
-        computeTimer.stop({ mode: 'wasm_top_n', combinations, results: resultsData().length, limit });
-        return;
-      }
 
-      // Bulk path: compute all midpoints and sort by min distance to any target
-      if (hasTarget && wasmReady && !filter) {
-        const midpointsView = wasmComputeAllMidpointsFast(dedupedA, dedupedB);
-        setAllMidpointsData(midpointsView);
+        // Bulk path: compute all midpoints and sort by min distance to any target
+        if (hasTarget && wasmReady && !filter) {
+          const midpointsView = wasmComputeAllMidpointsFast(dedupedA, dedupedB);
+          setAllMidpointsData(midpointsView);
 
-        const computedResults: CombinationResult[] = [];
-        for (let i = 0; i < midpointsView.length; i++) {
-          const result = midpointsView.getResult(i);
-          const { distance, matchedIndex } = minDistToTargets(result.midpoint, targetCoords);
-          computedResults.push({
-            ...result,
-            distanceToTarget: distance,
-            matchedTargetIndex: matchedIndex,
-          });
-        }
-        computedResults.sort((a, b) => a.distanceToTarget! - b.distanceToTarget!);
-        setResultsData(limit > 0 ? computedResults.slice(0, limit) : computedResults);
-        computeTimer.stop({ mode: 'wasm_all', combinations, results: computedResults.length, limit });
-        return;
-      }
-
-      // Filter path
-      if (wasmReady && filter && hasTarget) {
-        const midpointsView = wasmComputeAllMidpointsFast(dedupedA, dedupedB);
-        setAllMidpointsData(midpointsView);
-
-        const filterKey = getPointKey(filter.point);
-        const computedResults: CombinationResult[] = [];
-
-        // Collect every match before sorting — matches are bounded by the
-        // opposite list's size, and truncating earlier would keep the first
-        // N in combination order instead of the N closest to the target
-        for (let i = 0; i < midpointsView.length; i++) {
-          const result = midpointsView.getResult(i);
-          const pointToMatch = filter.listType === 'A' ? result.pointA : result.pointB;
-          if (getPointKey(pointToMatch) === filterKey) {
+          const computedResults: CombinationResult[] = [];
+          for (let i = 0; i < midpointsView.length; i++) {
+            const result = midpointsView.getResult(i);
             const { distance, matchedIndex } = minDistToTargets(result.midpoint, targetCoords);
             computedResults.push({
               ...result,
@@ -815,83 +790,122 @@ export function MidpointSingle() {
               matchedTargetIndex: matchedIndex,
             });
           }
+          computedResults.sort((a, b) => a.distanceToTarget! - b.distanceToTarget!);
+          setResultsData(limit > 0 ? computedResults.slice(0, limit) : computedResults);
+          computeTimer.stop({ mode: 'wasm_all', combinations, results: computedResults.length, limit });
+          return;
         }
 
-        computedResults.sort((a, b) => a.distanceToTarget! - b.distanceToTarget!);
-        setResultsData(limit > 0 ? computedResults.slice(0, limit) : computedResults);
-        computeTimer.stop({ mode: 'wasm_filtered', combinations: midpointsView.length, results: computedResults.length });
-        return;
-      }
+        // Filter path
+        if (wasmReady && filter && hasTarget) {
+          const midpointsView = wasmComputeAllMidpointsFast(dedupedA, dedupedB);
+          setAllMidpointsData(midpointsView);
 
-      // No target
-      if (!hasTarget) {
-        setAllMidpointsData(null);
-        setResultsData([]);
-        computeTimer.stop({ mode: 'no_target' });
-        return;
-      }
+          const filterKey = getPointKey(filter.point);
+          const computedResults: CombinationResult[] = [];
 
-      // JS fallback
-      if (!wasmReady) {
-        const results: CombinationResult[] = [];
-        const seenCombinations = new Set<string>();
-
-        for (const pointA of dedupedA) {
-          for (const pointB of dedupedB) {
-            const combKey = `${pointA.lat},${pointA.lng}|${pointB.lat},${pointB.lng}`;
-            if (seenCombinations.has(combKey)) continue;
-            seenCombinations.add(combKey);
-
-            if (minDist > 0 && getDistance(pointA, pointB) < minDist) continue;
-
-            const midpoint = getMidpoint(pointA, pointB);
-            const distanceAB = getDistance(pointA, pointB);
-            results.push({
-              pointA,
-              pointB,
-              midpoint,
-              distanceAB,
-            });
+          // Collect every match before sorting — matches are bounded by the
+          // opposite list's size, and truncating earlier would keep the first
+          // N in combination order instead of the N closest to the target
+          for (let i = 0; i < midpointsView.length; i++) {
+            const result = midpointsView.getResult(i);
+            const pointToMatch = filter.listType === 'A' ? result.pointA : result.pointB;
+            if (getPointKey(pointToMatch) === filterKey) {
+              const { distance, matchedIndex } = minDistToTargets(result.midpoint, targetCoords);
+              computedResults.push({
+                ...result,
+                distanceToTarget: distance,
+                matchedTargetIndex: matchedIndex,
+              });
+            }
           }
+
+          computedResults.sort((a, b) => a.distanceToTarget! - b.distanceToTarget!);
+          setResultsData(limit > 0 ? computedResults.slice(0, limit) : computedResults);
+          computeTimer.stop({ mode: 'wasm_filtered', combinations: midpointsView.length, results: computedResults.length });
+          return;
         }
 
-        const jsView = {
-          length: results.length,
-          getResult: (i: number) => results[i],
-          getMidpoint: (i: number) => results[i].midpoint,
-          getAllMidpoints: () => results.map((r) => r.midpoint),
-          map: <T,>(fn: (r: CombinationResult, i: number) => T) => results.map(fn),
-          slice: (start: number, end?: number) => results.slice(start, end),
-        } as MidpointDataView;
-        setAllMidpointsData(jsView);
-
-        if (hasTarget) {
-          let computedResults = results
-            .map((r) => {
-              const { distance, matchedIndex } = minDistToTargets(r.midpoint, targetCoords);
-              return { ...r, distanceToTarget: distance, matchedTargetIndex: matchedIndex };
-            })
-            .sort((a, b) => a.distanceToTarget! - b.distanceToTarget!);
-
-          if (filter) {
-            const filterKey = getPointKey(filter.point);
-            computedResults = computedResults.filter((r) => {
-              const pointToMatch = filter.listType === 'A' ? r.pointA : r.pointB;
-              return getPointKey(pointToMatch) === filterKey;
-            });
-          }
-
-          setResultsData(computedResults.slice(0, limit));
-        } else {
+        // No target
+        if (!hasTarget) {
+          setAllMidpointsData(null);
           setResultsData([]);
+          computeTimer.stop({ mode: 'no_target' });
+          return;
         }
 
-        computeTimer.stop({ mode: 'js_fallback', combinations: results.length, limit });
-      }
-    }, 50);
-  });
+        // JS fallback
+        if (!wasmReady) {
+          const results: CombinationResult[] = [];
+          const seenCombinations = new Set<string>();
+
+          for (const pointA of dedupedA) {
+            for (const pointB of dedupedB) {
+              const combKey = `${pointA.lat},${pointA.lng}|${pointB.lat},${pointB.lng}`;
+              if (seenCombinations.has(combKey)) continue;
+              seenCombinations.add(combKey);
+
+              if (minDist > 0 && getDistance(pointA, pointB) < minDist) continue;
+
+              const midpoint = getMidpoint(pointA, pointB);
+              const distanceAB = getDistance(pointA, pointB);
+              results.push({
+                pointA,
+                pointB,
+                midpoint,
+                distanceAB,
+              });
+            }
+          }
+
+          const jsView = {
+            length: results.length,
+            getResult: (i: number) => results[i],
+            getMidpoint: (i: number) => results[i].midpoint,
+            getAllMidpoints: () => results.map((r) => r.midpoint),
+            map: <T,>(fn: (r: CombinationResult, i: number) => T) => results.map(fn),
+            slice: (start: number, end?: number) => results.slice(start, end),
+          } as MidpointDataView;
+          setAllMidpointsData(jsView);
+
+          if (hasTarget) {
+            let computedResults = results
+              .map((r) => {
+                const { distance, matchedIndex } = minDistToTargets(r.midpoint, targetCoords);
+                return { ...r, distanceToTarget: distance, matchedTargetIndex: matchedIndex };
+              })
+              .sort((a, b) => a.distanceToTarget! - b.distanceToTarget!);
+
+            if (filter) {
+              const filterKey = getPointKey(filter.point);
+              computedResults = computedResults.filter((r) => {
+                const pointToMatch = filter.listType === 'A' ? r.pointA : r.pointB;
+                return getPointKey(pointToMatch) === filterKey;
+              });
+            }
+
+            setResultsData(computedResults.slice(0, limit));
+          } else {
+            setResultsData([]);
+          }
+
+          computeTimer.stop({ mode: 'js_fallback', combinations: results.length, limit });
+        }
+      }, 50);
+      return () => clearTimeout(midpointsDebounceTimer);
+    },
+  );
 
   const results = () => resultsData();
+
+  // Batch load locations for results when they change
+  createEffect(
+    () => results(),
+    (currentResults) => {
+      if (currentResults.length === 0) return;
+      prefetchResultLocations(currentResults, 20);
+    },
+  );
 
   const displayMidpointCoords = createMemo((): Coordinate[] => {
     // Results already respects the limit and filter
@@ -1148,24 +1162,6 @@ export function MidpointSingle() {
   const effectiveClickMode = createMemo((): 'target' | 'pointA' | 'pointB' | null => {
     if (pickingTargetId()) return 'target';
     return clickMode();
-  });
-
-  // Stats for results
-  const uniqueListA = createMemo(() => deduplicatePoints(activeSourcePoints()));
-  const uniqueListB = createMemo(() => deduplicatePoints(activeSecondaryPoints()));
-
-  const totalCombinations = createMemo(() => {
-    return uniqueListA().length * uniqueListB().length;
-  });
-
-  const showBackendSuggestion = createMemo(
-    () => computeBackend() === 'wasm' && totalCombinations() > BACKEND_SUGGESTION_THRESHOLD && !backendSuggestionDismissed(),
-  );
-
-  // Reset dismissed state when combination count changes
-  createEffect(() => {
-    totalCombinations(); // track
-    setBackendSuggestionDismissed(false);
   });
 
   const ignoredCount = createMemo(() => excludedPointsA().size + excludedPointsB().size);

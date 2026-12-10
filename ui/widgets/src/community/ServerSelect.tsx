@@ -14,7 +14,7 @@
 // it through the registry, and hands `onChange` the whole server for the caller
 // to store its own way.
 
-import { For, Show, createEffect, onMount } from 'solid-js';
+import { createEffect, For, onSettled, Show } from 'solid-js';
 import { type TpgServer, useServices } from '../services';
 
 interface ServerSelectProps {
@@ -36,7 +36,9 @@ export function ServerSelect(props: ServerSelectProps) {
   } = useServices();
   // Membership decides what's offered; ask for it once so a page that only
   // shows this picker still gets it.
-  onMount(() => void ensureGuilds());
+  onSettled(() => {
+    void ensureGuilds();
+  });
 
   const shown = () => myTpgServers();
 
@@ -50,11 +52,15 @@ export function ServerSelect(props: ServerSelectProps) {
   // value does: the list fills in once guild data lands, and a <select> whose
   // options move underneath it can otherwise fall back to the first entry.
   let el: HTMLSelectElement | undefined;
-  createEffect(() => {
-    shown();
-    const want = selected();
-    if (el && el.value !== want) el.value = want;
-  });
+  createEffect(
+    () => {
+      shown();
+      return selected();
+    },
+    (want) => {
+      if (el && el.value !== want) el.value = want;
+    },
+  );
 
   return (
     <select

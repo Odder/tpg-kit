@@ -11,7 +11,7 @@
 
 import type { CommunitySessionUser } from '@tpg-kit/client';
 import type { MockUser } from '@tpg-kit/client/mock';
-import { createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, For, Loading, onSettled, Show } from 'solid-js';
 import { siteMockBackend } from '../api/site-api';
 import { mockLogin } from '../auth/community-auth';
 
@@ -36,16 +36,15 @@ const asSession = (u: MockUser): CommunitySessionUser => ({
 });
 
 export function MockLoginForm(props: MockLoginFormProps) {
-  // undefined while the mock loads; null where there's none (a Worker site) or it couldn't load.
-  const [cast, setCast] = createSignal<Member[] | null | undefined>(undefined);
+  // The mock's cast, once the mock has loaded (the <Loading> below waits for it); null where there's
+  // no mock (a Worker site) or it couldn't load.
+  const cast = createMemo((): Promise<Member[] | null> | null => {
+    const loading = siteMockBackend();
+    return loading ? loading.then((backend) => (backend ? Object.entries(backend.module.CAST).map(([role, user]) => ({ role, user })) : null)) : null;
+  });
   const [username, setUsername] = createSignal('');
   const [globalName, setGlobalName] = createSignal('');
   const [error, setError] = createSignal<string | null>(null);
-
-  const loading = siteMockBackend();
-  if (loading) {
-    void loading.then((backend) => setCast(backend ? Object.entries(backend.module.CAST).map(([role, user]) => ({ role, user })) : null));
-  } else setCast(null);
 
   const signIn = async (who: CommunitySessionUser) => {
     setError(null);
@@ -57,7 +56,10 @@ export function MockLoginForm(props: MockLoginFormProps) {
     } catch (e) {
       return setError(e instanceof Error ? e.message : String(e));
     }
-    props.onLogin?.();
+    // Once the sign-in shows: the session's signals have it at Solid's next flush, and onLogin may read them.
+    onSettled(() => {
+      props.onLogin?.();
+    });
   };
 
   const submitNew = (e: Event) => {
@@ -70,7 +72,7 @@ export function MockLoginForm(props: MockLoginFormProps) {
   return (
     <div class="p-4 rounded-lg border border-white/10 bg-bg-primary/50 space-y-3">
       <div class="text-xs text-text-muted">Mock login (dev only). Sign in as one of the mock's cast, or as a new account — no real auth happens.</div>
-      <Show when={cast() !== undefined} fallback={<div class="text-xs text-text-muted">Loading the mock…</div>}>
+      <Loading fallback={<div class="text-xs text-text-muted">Loading the mock…</div>}>
         <Show when={cast()} fallback={<p class="text-xs text-accent-red">{FAILED}</p>}>
           {(members) => (
             <div class="space-y-1">
@@ -91,7 +93,7 @@ export function MockLoginForm(props: MockLoginFormProps) {
             </div>
           )}
         </Show>
-      </Show>
+      </Loading>
       <form class="pt-3 border-t border-white/10 space-y-2" onSubmit={submitNew}>
         <div class="text-[11px] font-medium text-text-secondary">A new account</div>
         <input

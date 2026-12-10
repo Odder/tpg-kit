@@ -42,3 +42,4 @@ export {
   type FetchBeaconOptions,
 } from './contract';
 export { describeContract } from './describe';
+export { workOutContract } from './work-out';

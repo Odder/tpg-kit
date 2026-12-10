@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/postcss';
 import { defineConfig, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
-import solid from 'vite-plugin-solid';
+import solid from '@solidjs/vite-plugin';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 

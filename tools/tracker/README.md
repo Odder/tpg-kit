@@ -60,6 +60,19 @@ The pages keep no stored keys of their own: the Game State sidebar's and cards' 
   with synthetic people (D24).
 - `explorer.links.test.tsx`: the Explorer's three hand-offs on a site without Proximity: the recorded
   frames, less the buttons.
+- `explorer.behaviour.test.tsx` and `game-state.behaviour.test.tsx`: state that starts over when what
+  it follows changes, and only then, which no golden shows. The Explorer: the submission picked ends
+  with another import (its rows numbered anew), the camera frames a new import as the page opens on
+  it, a highlight ends when the query changes under it, and the countries are worked out again,
+  "working out" meanwhile, for a new index but not for an alias change. Game State: the game picked
+  stays while the documents rendered again still hold it, and the first shows once they don't.
+- `lists.test.tsx`: the lists keep their rows when the data is built anew (an alias change builds the
+  Explorer's table and Connections' people again; the alias map that arrives after the page opens is
+  the common path). With Solid's attribution engine on, every Explorer view with its lists open, and
+  My list, through an alias change that brings nothing new (every row the element it was) and one
+  that merges two players (the page still standing), and no Solid diagnostic; and the players list's
+  rows through an alias change, the same element for the same person, with the name the person's
+  group now goes by.
 - `tiles.worker.test.ts`: the Worker entry and the client against the recorded worker and client, by
   the digests `packages/explorer`'s and `packages/maplibre`'s golden tests pin: the worker script
   through the entry, the three client scripts through the client. It runs in the node environment,
@@ -67,6 +80,14 @@ The pages keep no stored keys of their own: the Game State sidebar's and cards' 
   window).
 - `tile-client.test.ts`: the client claims `tpgexplorer://` on its first call, not when its
   module loads, and a second evaluation of the module (a dev server's hot reload) loads.
+- `layers.test.tsx`: the four layers that call MapLibre themselves (the Explorer's `SubmissionLayer`
+  and `HighlightLayer`, Connections' `PeopleLayer` and `ChainLayer`) stand where they are written
+  among `@tpg-kit/map`'s layers, through its `createLayerPlace`: one that arrives late goes under
+  the layers written after it, and a layer written before it goes under it. On the pages every layer
+  arrives in the written order, so the goldens show no placing; this test makes them arrive out of it.
+  And they keep ui/map's rules for what they make (`src/made.ts`): after two style reloads (a basemap
+  or projection change) one click runs the handler once, a layer unmounted while the style reloads
+  leaves no listener, and what a layer made comes down under the id it was made under.
 
 The data is synthetic (D24, D60): tracker indexes from `@tpg-kit/explorer`'s golden generator
 (players `player-<letters>`, games "Game <LETTERS>") and one of made-up handles for the alias scan,
@@ -81,7 +102,7 @@ redirects, route names, nav, flags and Storage tab rules; `src/routes.test.ts` o
 ### Known limits
 
 - **On a mock site the trackers are the mock's.** Settings reads the trackers sheet as soon as it
-  opens (`TrackerSettings.tsx`'s `onMount` → `loadFacets`), and Import reads it and every map. Both
+  opens (`TrackerSettings.tsx`'s `onSettled` → `loadFacets`), and Import reads it and every map. Both
   go through the site's fetch (`siteFetch()`), so on Cellery's dev server (the mock backend) they reach
   only the mock's network: its synthetic trackers sheet, served at the site's sheet URL, and its My Maps
   maps, which hold the mock's cast (`player-a` to `player-f`). Only that sheet is the mock's: another
@@ -142,6 +163,28 @@ value out of range falls back to the default. The manifest's Storage tab rule `c
   (`map-probe.test-utils.tsx`, `picker-probe.test-utils.tsx`): what the page hands them goes into the
   frames, the map layers' calls into the log; the network's canvas draws go into the log as digests
   with the labels drawn. The engine runs on the page's thread (jsdom has no Worker).
+- `attribution.test.tsx`: the Connections and Aliases pages with Solid's attribution engine on (the
+  file switches it on itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)),
+  on the cases that drew a diagnostic, and none may draw one: five of Connections' (one that opens
+  without a link, the two that open on one, the path's and the connectors') and Aliases' removals. A
+  link's view and players are still what the page opens on and what its URL keeps. It looks at the rows
+  themselves too: a pin leaves the chain explorer's chips the elements they were, the focus on the
+  one pinned (a chip is kept by its person, a chain's row by its rank); an alias removed leaves every
+  group's card, and a scan that finds the same suggestions again their cards and handles (kept by
+  their primary handle, a handle by itself).
+- `connections.link.test.tsx`: a shared Connections link opened before the tracker data is in, as on a
+  fresh tab, where the page mounts before the stored data loads: a link with a view only, one with
+  the radius, the minimum and both players (kept through an alias change after), the data and an alias
+  change in one tick, players the data doesn't have, and a tab picked before the data lands (My list
+  with tracker players shows the tabs that early). Each logs every address the page has, so the link's
+  players are never written over, and none may draw a Solid diagnostic.
+- `connections.behaviour.test.tsx`: Connections' state that starts over when what it follows
+  changes, and only then: a pin dropped when everyone is numbered anew, the analysis tabs on the
+  island of the player explored, a hover ended by a change of tab, the connector taken out ended by
+  a new ranking (and the network not focused on it again when only who it strands is worked out
+  anew), the chains' list paged to the chain on show, a hop's place named only by its own lookup
+  (on the page and handed straight a new hop), and the minimum's field showing what's typed, then
+  the value taken, also when that is the value it had.
 - `connections.worker.test.ts`: the Worker entry and the client against the recorded worker and
   client, by the digests `packages/connections`' golden tests pin, over the same
   synthetic people: people loaded, graphs built, meetings, distance statistics and the connector

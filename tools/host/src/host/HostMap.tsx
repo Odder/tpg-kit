@@ -1,4 +1,4 @@
-import { createSignal, createMemo, createEffect, onCleanup, on, Show, For, type Accessor } from 'solid-js';
+import { type Accessor, createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { Map as MapComponent, MapDisplayOptions, LayerIcons, type TargetLabel, type ClickedPoint, type ContextMenuExtraOption, type CoordinateStat, type LayerOption } from '@tpg-kit/map';
 import {
   MarkerLayer,
@@ -198,27 +198,27 @@ export function HostMap(props: HostMapProps) {
   const hasSim = () => simRounds().length > 0;
   const hasPreview = () => sampleTargets().length > 0 || sampleCloud().length > 0 || hasSim();
 
-  const [simStep, setSimStep] = createSignal(0);
-  const [simPlaying, setSimPlaying] = createSignal(false);
-
   // A fresh simulation rewinds and plays itself — the first thing you see is
-  // the story, not a control you have to discover.
-  createEffect(on(() => sim(), s => {
-    setSimStep(0);
-    setSimPlaying((s?.rounds.length ?? 0) > 1);
-  }));
-
-  createEffect(() => {
-    if (!simPlaying()) return;
-    const timer = setInterval(() => {
-      setSimStep(s => {
-        const next = s + 1;
-        if (next >= simRounds().length) { setSimPlaying(false); return s; }
-        return next;
-      });
-    }, SIM_FRAME_MS);
-    onCleanup(() => clearInterval(timer));
+  // the story, not a control you have to discover. Both start over with each simulation.
+  const [simStep, setSimStep] = createSignal<number>(() => {
+    sim();
+    return 0;
   });
+  const [simPlaying, setSimPlaying] = createSignal<boolean>(() => (sim()?.rounds.length ?? 0) > 1);
+
+  createEffect(
+    () => simPlaying(),
+    playing => {
+      if (!playing) return;
+      // The timer runs outside Solid: each tick reads the step the last one left.
+      const timer = setInterval(() => {
+        const next = simStep() + 1;
+        if (next >= simRounds().length) setSimPlaying(false);
+        else setSimStep(next);
+      }, SIM_FRAME_MS);
+      return () => clearInterval(timer);
+    },
+  );
 
   const stepAt = () => Math.min(simStep(), Math.max(0, simRounds().length - 1));
   const atEnd = () => stepAt() >= simRounds().length - 1;
@@ -702,7 +702,7 @@ function SimTransport(props: {
         <button
           class="p-1.5 rounded-lg bg-accent-blue/15 text-accent-blue hover:bg-accent-blue/25 transition-colors"
           title={props.playing ? 'Pause' : 'Play the season'}
-          onClick={props.onTogglePlay}
+          onClick={() => props.onTogglePlay()}
         >
           <Show
             when={props.playing}

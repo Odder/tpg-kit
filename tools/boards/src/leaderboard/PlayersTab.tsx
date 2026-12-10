@@ -1,7 +1,7 @@
 // Players — individual stats plus the World-Cup strength + coverage analysis
 // (shared `field` analysis is computed once at the page level and passed in).
 
-import { createSignal, createMemo, createEffect, For, Show, type Accessor } from 'solid-js';
+import { type Accessor, createMemo, createSignal, For, Show } from 'solid-js';
 import type { LeaderboardSnapshot } from '@tpg-kit/board';
 import { territoryFor, matchupsFor, strengthOf, poolBounds, type FieldState, type FieldStrength } from '@tpg-kit/board';
 import { TerritoryMap, fmtStrength } from '@tpg-kit/widgets';
@@ -19,9 +19,10 @@ export function PlayersTab(props: { snapshot: LeaderboardSnapshot; field: Access
   const rows = () => st()?.rows ?? [];
   // Players cut only in the in-progress round are in the hot seat, not out.
   const live = createMemo(() => { const s = st(); return s ? gauntletLive(props.snapshot, s) : null; });
-  const [selected, setSelected] = createSignal<string>(rows()[0]?.key ?? '');
-  // Deep-link: when another tab requests a player, select them here.
-  createEffect(() => { const k = props.focusKey(); if (k) setSelected(k); });
+  // The player picked here. Deep-link: when another tab requests a player, they are the pick the tab
+  // opens with. With nobody picked, the profile is the leader's.
+  const [picked, setSelected] = createSignal<string | null>(() => props.focusKey() || null);
+  const selected = createMemo(() => picked() ?? rows()[0]?.key ?? '');
   const selectedRow = createMemo(() => rows().find(r => r.key === selected()) ?? rows()[0]);
   const nameByKey = createMemo(() => new Map(props.snapshot.competitors.map(c => [c.key, c.name])));
 
@@ -160,15 +161,16 @@ export function PlayersTab(props: { snapshot: LeaderboardSnapshot; field: Access
               <div class="lb-panel p-4">
                 <SectionLabel class="mb-2.5">Round history <span class="lb-label-soft lb-map-jump">· tap to view on map</span></SectionLabel>
                 <div class="space-y-0.5">
-                  <For each={history()}>
+                  {/* The lines are worked out anew for every snapshot and every player: a row is kept by its round. */}
+                  <For each={history()} keyed={h => h.index}>
                     {h => (
-                      <button class="lb-roundrow w-full flex items-center gap-2.5 text-sm py-1.5 px-1.5 -mx-0.5 rounded-lg text-left" onClick={() => props.onRoundClick(h.index)}>
-                        <span class="lb-rank lb-rank-sm">{h.index}</span>
-                        <span class="flex-1 truncate text-text-secondary">{h.name}</span>
-                        <span class="text-[11px] text-text-muted">#{h.rank}/{h.fieldSize}</span>
-                        <Show when={is5K(h.distanceKm, props.snapshot.fiveKMeters)}><FiveKBadge /></Show>
-                        <span class="text-text-muted tabular-nums text-xs w-24 text-right inline-flex items-center justify-end gap-1"><UnverifiedMark row={h} /><ScoreAsMark row={h} />{fmtDist(h.distanceKm)}</span>
-                        <Show when={!isGauntlet(props.snapshot) && !h.distanceOnly}><PointChip value={h.points} breakdown={breakdownFor(props.snapshot, h.index, selected(), BOARD_SCORING)} /></Show>
+                      <button class="lb-roundrow w-full flex items-center gap-2.5 text-sm py-1.5 px-1.5 -mx-0.5 rounded-lg text-left" onClick={() => props.onRoundClick(h().index)}>
+                        <span class="lb-rank lb-rank-sm">{h().index}</span>
+                        <span class="flex-1 truncate text-text-secondary">{h().name}</span>
+                        <span class="text-[11px] text-text-muted">#{h().rank}/{h().fieldSize}</span>
+                        <Show when={is5K(h().distanceKm, props.snapshot.fiveKMeters)}><FiveKBadge /></Show>
+                        <span class="text-text-muted tabular-nums text-xs w-24 text-right inline-flex items-center justify-end gap-1"><UnverifiedMark row={h()} /><ScoreAsMark row={h()} />{fmtDist(h().distanceKm)}</span>
+                        <Show when={!isGauntlet(props.snapshot) && !h().distanceOnly}><PointChip value={h().points} breakdown={breakdownFor(props.snapshot, h().index, selected(), BOARD_SCORING)} /></Show>
                         <svg class="w-3.5 h-3.5 text-text-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
                       </button>
                     )}
@@ -205,7 +207,7 @@ function Ladder(props: { title: string; entries: { key: string; win: number }[];
           {e => (
             <div class="flex items-center gap-2 text-xs">
               <span class="flex-1 truncate text-text-secondary lb-name-link" onClick={() => props.onPick(e.key)}><FlagName text={props.nameByKey.get(e.key) ?? e.key} /></span>
-              <span class="tabular-nums font-mono" classList={{ 'text-accent-green': props.tone === 'green', 'text-accent-red': props.tone === 'red' }}>
+              <span class={['tabular-nums font-mono', { 'text-accent-green': props.tone === 'green', 'text-accent-red': props.tone === 'red' }]}>
                 {Math.round(e.win * 100)}%
               </span>
             </div>

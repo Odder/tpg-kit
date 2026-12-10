@@ -188,12 +188,16 @@ describe('silent token refresh', () => {
     seedSession(5 * MIN);
     const auth = await openTab();
 
+    // What another tab did shows in this tab's signals at Solid's next flush.
+    const { flush } = await import('solid-js');
     seedSession(WEEK_S * 1000, 'a2', 'r2');
     storageListeners.forEach((fn) => fn({ key: STORAGE_KEY }));
+    flush();
     expect(auth.accessToken()).toBe('a2');
 
     store.delete(STORAGE_KEY);
     storageListeners.forEach((fn) => fn({ key: STORAGE_KEY }));
+    flush();
     expect(auth.isAuthenticated()).toBe(false);
   });
 });

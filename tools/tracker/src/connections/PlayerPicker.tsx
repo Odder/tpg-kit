@@ -1,7 +1,7 @@
 // Pick a player for one end of a chain. Built on the shared SmartInput: type to
 // search (exact → starts with → contains → fuzzy), or take a suggestion.
 
-import { Show } from 'solid-js';
+import { createMemo, Show } from 'solid-js';
 import { SmartInput, type SmartInputRow } from '@tpg-kit/ui';
 import { normalizeHandle } from '@tpg-kit/tracker';
 import { searchTracker } from '@tpg-kit/shell/tracker';
@@ -72,11 +72,14 @@ export function PlayerPicker(props: Props) {
     return out;
   }
 
+  // The player picked, as something a Show can hand its content (player 0 is somebody).
+  const picked = createMemo(() => (props.value === null ? null : { p: props.value }));
+
   return (
     <div>
       <div class="text-[10px] font-semibold uppercase tracking-wider text-text-muted mb-1">{props.label}</div>
       <Show
-        when={props.value !== null}
+        when={picked()}
         fallback={
           <SmartInput
             placeholder="Search a player…"
@@ -85,18 +88,20 @@ export function PlayerPicker(props: Props) {
           />
         }
       >
-        <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-bg-tertiary/60 border border-white/10">
-          <span class="w-2.5 h-2.5 rounded-full shrink-0" style={{ 'background-color': props.color }} />
-          <div class="min-w-0 flex-1">
-            <div class="text-sm text-text-primary truncate">{c.nameOf(props.value!)}</div>
-            <div class="text-[11px] text-text-muted truncate">{sub(props.value!)}</div>
+        {(one) => (
+          <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-bg-tertiary/60 border border-white/10">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style={{ 'background-color': props.color }} />
+            <div class="min-w-0 flex-1">
+              <div class="text-sm text-text-primary truncate">{c.nameOf(one().p)}</div>
+              <div class="text-[11px] text-text-muted truncate">{sub(one().p)}</div>
+            </div>
+            <button class="text-text-muted hover:text-text-primary p-1 -mr-1" title="Clear" onClick={() => props.onChange(null)}>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
           </div>
-          <button class="text-text-muted hover:text-text-primary p-1 -mr-1" title="Clear" onClick={() => props.onChange(null)}>
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+        )}
       </Show>
     </div>
   );

@@ -1,4 +1,5 @@
-import { createSignal, createMemo, createEffect, onCleanup, Show, For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
 import { useSearchParams } from '@solidjs/router';
 import { Map } from '@tpg-kit/map';
 import { BatchedMarkerLayer, type MarkerDefinition } from '@tpg-kit/map';
@@ -18,7 +19,7 @@ import {
 } from '@tpg-kit/fairdraw';
 import { canonicalize } from '@tpg-kit/fairdraw';
 import { bytesToHex } from '@tpg-kit/fairdraw';
-import { describeContract } from '@tpg-kit/fairdraw';
+import { describeContract, workOutContract } from '@tpg-kit/fairdraw';
 import { ManualBeacon } from '@tpg-kit/widgets';
 import { AirgapBadge } from '@tpg-kit/widgets';
 import { EntropyProgress } from '@tpg-kit/widgets';
@@ -39,6 +40,43 @@ function boundariesUrl(): string {
 
 type StepStatus = 'pending' | 'ok' | 'fail';
 interface Step { label: string; status: StepStatus; }
+const NO_STEPS: Step[] = [];
+
+/** A verification's raw values, for the proof. */
+interface Beacon { round: number; randomness: string[]; relays: string[]; derivedSeed: string; }
+
+/**
+ * Everything the page works out for one draw: its run and checklist, its verdict and targets, its
+ * example draw and where the map flies. The page makes one for each contract it takes, by link or by
+ * paste, so a new draw starts from nothing, and nothing worked out for one draw shows under another.
+ */
+function drawState(contract: FairDrawContract) {
+  const [steps, setSteps] = createSignal<Step[]>([]);
+  const [verifying, setVerifying] = createSignal(false);
+  const [fetchProgress, setFetchProgress] = createSignal<{ done: number; total: number } | null>(null);
+  const [targets, setTargets] = createSignal<GeneratedTarget[] | null>(null);
+  const [beacon, setBeacon] = createSignal<Beacon | null>(null);
+  const [failReason, setFailReason] = createSignal<string | null>(null);
+  // Try-it-out (example, watermarked) state
+  const [exampleTargets, setExampleTargets] = createSignal<GeneratedTarget[] | null>(null);
+  const [flyBounds, setFlyBounds] = createSignal<[Coordinate, Coordinate] | null>(null);
+  return {
+    contract,
+    steps, setSteps,
+    verifying, setVerifying,
+    fetchProgress, setFetchProgress,
+    targets, setTargets,
+    beacon, setBeacon,
+    failReason, setFailReason,
+    exampleTargets, setExampleTargets,
+    flyBounds, setFlyBounds,
+    /** The page has run this draw by itself: once, the first time automatic mode is on for it. */
+    autoRan: false,
+    /** The page has moved on to another draw, or gone: a run for this one changes nothing of the page's own. */
+    gone: false,
+  };
+}
+type DrawState = ReturnType<typeof drawState>;
 
 const TARGET_RED = '#ef4444';
 const EXAMPLE_BLUE = '#3b82f6';
@@ -74,27 +112,27 @@ function Section(props: { children: JSX.Element; class?: string }) {
 
 export function Verify() {
   const [params] = useSearchParams();
-  const [contract, setContract] = createSignal<FairDrawContract | null>(null);
-  const [loadError, setLoadError] = createSignal<string | null>(null);
+  /** The link's draw code (`?c=`), followed while the page stays. */
+  const code = () => (params.c ? String(params.c) : null);
+  // The draw the page shows: the link's, once its read answers, or a paste. A new code is another
+  // draw: the page starts from nothing, and from no line about the old one, until it answers.
+  const [contract, setContract] = createSignal<FairDrawContract | null>(() => {
+    code();
+    return null;
+  });
+  const [loadError, setLoadError] = createSignal<string | null>(() => {
+    code();
+    return null;
+  });
   const [pasteOpen, setPasteOpen] = createSignal(false);
   const [pasteText, setPasteText] = createSignal('');
   const [copied, setCopied] = createSignal<string | null>(null);
 
   const [nowMs, setNowMs] = createSignal(Date.now());
-  const clock = setInterval(() => setNowMs(Date.now()), 1000);
-  onCleanup(() => clearInterval(clock));
-
-  // Verification run state
-  const [steps, setSteps] = createSignal<Step[]>([]);
-  const [verifying, setVerifying] = createSignal(false);
-  const [fetchProgress, setFetchProgress] = createSignal<{ done: number; total: number } | null>(null);
-  const [targets, setTargets] = createSignal<GeneratedTarget[] | null>(null);
-  const [beacon, setBeacon] = createSignal<{ round: number; randomness: string[]; relays: string[]; derivedSeed: string } | null>(null);
-  const [failReason, setFailReason] = createSignal<string | null>(null);
-
-  // Try-it-out (example, watermarked) state
-  const [exampleTargets, setExampleTargets] = createSignal<GeneratedTarget[] | null>(null);
-  const [flyBounds, setFlyBounds] = createSignal<[Coordinate, Coordinate] | null>(null);
+  onSettled(() => {
+    const clock = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(clock);
+  });
 
   // Offline awareness — no connection → the manual "paste the round" flow. The
   // AirgapBadge shows immediately whenever we're offline, however far off the draw.
@@ -102,9 +140,11 @@ export function Verify() {
   const [manualMode, setManualMode] = createSignal(!navigator.onLine);
   const goOnline = () => setOnline(true);
   const goOffline = () => { setOnline(false); setManualMode(true); };
-  window.addEventListener('online', goOnline);
-  window.addEventListener('offline', goOffline);
-  onCleanup(() => { window.removeEventListener('online', goOnline); window.removeEventListener('offline', goOffline); });
+  onSettled(() => {
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => { window.removeEventListener('online', goOnline); window.removeEventListener('offline', goOffline); };
+  });
 
   function flashCopy(what: string, text: string) {
     void copyToClipboard(text).then(ok => {
@@ -115,22 +155,41 @@ export function Verify() {
   }
 
   // ── Load the contract (by code, or pasted) ──
-  (async () => {
-    const code = params.c;
-    if (!code) return;
+  // The code is the link's `?c=`. The last question asked, by link or by paste, is the one whose answer
+  // lands: `asked` counts them, and a code's read that answers after a newer one (the link changed
+  // while it loaded, or the page took a paste) is dropped, whatever it answers.
+  let asked = 0;
+  async function loadByCode(code: string) {
+    const question = ++asked;
     try {
-      const c = await siteApi().fairdraw.get(String(code));
+      const c = await siteApi().fairdraw.get(code);
+      if (asked !== question) return;
       if (!c) { setLoadError(`No draw found for code "${code}".`); return; }
+      // Worked out before it's taken (as a paste is, below): a stored draw that isn't a contract ends
+      // in the catch, and the page says it couldn't load the draw.
+      workOutContract(c);
       setContract(c);
+      // A paste refused while the draw loaded asked nothing: its line goes with the draw's arrival.
+      setLoadError(null);
     } catch (e) {
-      setLoadError(`Couldn't load the draw: ${(e as Error).message}`);
+      if (asked === question) setLoadError(`Couldn't load the draw: ${(e as Error).message}`);
     }
-  })();
+  }
+  createEffect(code, (asking) => {
+    if (asking) void loadByCode(asking);
+  });
 
   function loadPasted() {
     try {
       const c = JSON.parse(pasteText()) as FairDrawContract;
       if (!c?.generation || !c?.target?.drawTimeUtc) throw new Error('Not a Fair Draw contract.');
+      // What the page works out from a contract as it shows it, once, before the contract is taken: a
+      // text with a contract's first fields that isn't one throws here, in this try, where the page
+      // says so. Thrown while the page renders, it would end in the shell's error notice (and, with
+      // nothing above it, stop Solid for good).
+      workOutContract(c);
+      // Taken: a newer question than a link's draw still on its way.
+      asked++;
       setContract(c);
       setLoadError(null);
       setPasteOpen(false);
@@ -160,14 +219,33 @@ export function Verify() {
     return d > 0 ? `${d}d ${p(h)}:${p(m)}:${p(sec)}` : `${p(h)}:${p(m)}:${p(sec)}`;
   };
 
-  function setStep(i: number, patch: Partial<Step>) {
-    setSteps(prev => prev.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
-  }
+  // ── What the page works out for the draw it shows ──
+  // Made anew for each contract the page takes. The page follows `?c=`, so a new draw can arrive while
+  // it stays: everything worked out for the old one (a run, a verdict, the latch) stays with the old
+  // one. A run holds the state it started with, so a run that ends after its draw has gone writes
+  // there, where nothing reads it.
+  const draw = createMemo(() => {
+    const c = contract();
+    if (!c) return null;
+    const d = drawState(c);
+    onCleanup(() => {
+      d.gone = true;
+    });
+    return d;
+  });
+  const steps = () => draw()?.steps() ?? NO_STEPS;
+  const verifying = () => draw()?.verifying() ?? false;
+  const fetchProgress = () => draw()?.fetchProgress() ?? null;
+  const targets = () => draw()?.targets() ?? null;
+  const beacon = () => draw()?.beacon() ?? null;
+  const failReason = () => draw()?.failReason() ?? null;
+  const exampleTargets = () => draw()?.exampleTargets() ?? null;
+  const flyBounds = () => draw()?.flyBounds() ?? null;
 
   // ── The real verification: recompute the draw from the beacon ──
-  async function runVerification(manualRandomness?: string[]) {
-    const c = contract();
-    if (!c) return;
+  async function runVerification(d: DrawState, manualRandomness?: string[]) {
+    const { contract: c, setSteps, setVerifying, setFetchProgress, setTargets, setBeacon, setFailReason, setExampleTargets, setFlyBounds } = d;
+    const setStep = (i: number, patch: Partial<Step>) => setSteps(prev => prev.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
     const useManual = manualRandomness != null;
     setVerifying(true);
     setTargets(null);
@@ -203,9 +281,10 @@ export function Verify() {
           randomness = res.randomness;
           relays = res.relays;
         } catch {
-          // Relays unreachable (offline / blocked) → fall back to the manual flow.
+          // Relays unreachable (offline / blocked) → fall back to the manual flow, unless the page
+          // has moved on to another draw: then this run's draw is gone, and so is what it says.
           setStep(1, { status: 'fail', label: "Couldn't reach drand — enter the randomness manually below" });
-          setManualMode(true);
+          if (!d.gone) setManualMode(true);
           setVerifying(false);
           setFetchProgress(null);
           return;
@@ -238,25 +317,31 @@ export function Verify() {
     }
   }
 
-  // Auto-run once the draw time passes — only when online and not in manual mode.
-  let autoRan = false;
-  createEffect(() => {
-    if (contract() && ready() && online() && !manualMode() && !autoRan && !verifying() && !targets()) {
-      autoRan = true;
-      void runVerification();
+  // Automatic mode: the draw time has passed, there's a connection, and the randomness isn't being
+  // entered by hand. The memo holds the draw's state while it's on (and null otherwise), so the
+  // clock's ticks don't reach the effect.
+  const automatic = createMemo(() => (ready() && online() && !manualMode() ? draw() : null));
+  // The first time automatic mode is on for a draw, the page runs its verification itself, once:
+  // autoRan, a plain flag on the draw's own state, is the latch, so a new draw runs once in its turn.
+  // What a run writes (verifying, the targets) is not asked here: the effect would run again for its
+  // own run's writes. And it has nothing to say at that moment: before a draw's first automatic run
+  // only a run by hand can be going or done for it, a run by hand needs manual mode, and "back to
+  // automatic" is offered only while nothing runs and nothing is drawn.
+  createEffect(automatic, (d) => {
+    if (d && !d.autoRan) {
+      d.autoRan = true;
+      void runVerification(d);
     }
   });
 
   // ── Try it out (example distribution, watermarked) ──
-  async function runExample() {
-    const c = contract();
-    if (!c) return;
+  async function runExample(d: DrawState) {
     // Fake beacons — one random 32-byte value per round, clearly NOT the real draw.
-    const randomBeacons = rounds().map(() => bytesToHex(crypto.getRandomValues(new Uint8Array(32))));
-    const ex = await runContract(c, randomBeacons);
-    setTargets(null);
-    setExampleTargets(ex);
-    setFlyBounds(boundsOf(ex));
+    const randomBeacons = contractRounds(d.contract).map(() => bytesToHex(crypto.getRandomValues(new Uint8Array(32))));
+    const ex = await runContract(d.contract, randomBeacons);
+    d.setTargets(null);
+    d.setExampleTargets(ex);
+    d.setFlyBounds(boundsOf(ex));
   }
 
   const shownTargets = () => targets() ?? exampleTargets();
@@ -292,12 +377,14 @@ export function Verify() {
   }
 
   async function downloadVerifier() {
+    // The draw on screen at the click, and its code: the file is that draw's, whatever the link says by the time it's ready.
+    const c = contract();
+    const linkCode = code();
     setPreparingDownload(true);
     try {
       const res = await fetch('/verify.html');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       let html = await res.text();
-      const c = contract();
       let name = 'verify.html';
       if (c) {
         html = injectJson(html, 'fairdraw-contract', JSON.stringify(c));
@@ -308,7 +395,7 @@ export function Verify() {
           if (!data.ok) throw new Error(`couldn't fetch the boundaries dataset (HTTP ${data.status})`);
           html = injectJson(html, 'fairdraw-dataset', await data.text());
         }
-        name = `fair-draw-${params.c ?? contractHash(c).hex.slice(0, 8)}.html`;
+        name = `fair-draw-${linkCode ?? contractHash(c).hex.slice(0, 8)}.html`;
       }
       const blob = new Blob([html], { type: 'text/html' });
       const url = URL.createObjectURL(blob);
@@ -386,8 +473,10 @@ export function Verify() {
           </Section>
         </Show>
 
-        <Show when={contract()}>
-          {c => (
+        <Show when={draw()}>
+          {d => {
+            const c = () => d().contract;
+            return (
             <>
               {/* ── STATUS HERO — the one thing a non-technical visitor needs ── */}
               <Section class={targets() ? '!border-accent-green/40 !bg-accent-green/5' : failed() ? '!border-accent-red/40 !bg-accent-red/5' : ''}>
@@ -409,6 +498,7 @@ export function Verify() {
                 >
                   {/* Verified */}
                   <Show when={targets()}>
+                    {(drawn) => (
                     <div class="flex items-start gap-3">
                       <div class="w-10 h-10 rounded-full bg-accent-green/15 flex items-center justify-center flex-shrink-0">
                         <svg class="w-6 h-6 text-accent-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -418,11 +508,12 @@ export function Verify() {
                       <div class="space-y-0.5">
                         <div class="text-sm font-semibold text-accent-green">Verified fair</div>
                         <p class="text-[11px] text-text-secondary">
-                          Your device just recomputed all {targets()!.length} target{targets()!.length === 1 ? '' : 's'} from the
+                          Your device just recomputed all {drawn().length} target{drawn().length === 1 ? '' : 's'} from the
                           public randomness — they match exactly what the committed rules dictate.
                         </p>
                       </div>
                     </div>
+                    )}
                   </Show>
 
                   {/* Verifying (live progress) */}
@@ -444,7 +535,7 @@ export function Verify() {
                         <span class="text-sm font-semibold text-accent-red">Something doesn't add up</span>
                       </div>
                       <p class="text-[11px] text-text-secondary">{failReason() ?? 'A verification step failed — see the full proof below.'}</p>
-                      <Button size="sm" variant="secondary" fullWidth onClick={() => { setSteps([]); setFailReason(null); }}>
+                      <Button size="sm" variant="secondary" fullWidth onClick={() => { d().setSteps([]); d().setFailReason(null); }}>
                         Try again
                       </Button>
                     </div>
@@ -456,16 +547,16 @@ export function Verify() {
                       when={manualMode()}
                       fallback={
                         <div class="space-y-1.5">
-                          <Button fullWidth onClick={() => runVerification()}>Verify the draw</Button>
+                          <Button fullWidth onClick={() => runVerification(d())}>Verify the draw</Button>
                           <button class="w-full text-[11px] text-text-muted hover:text-accent-blue" onClick={() => setManualMode(true)}>
                             No connection? Enter the randomness yourself
                           </button>
                         </div>
                       }
                     >
-                      <ManualBeacon rounds={rounds()} chainHash={c().beacon.chainHash} offline={!online()} busy={verifying()} onVerify={r => runVerification(r)} />
+                      <ManualBeacon rounds={rounds()} chainHash={c().beacon.chainHash} offline={!online()} busy={verifying()} onVerify={r => runVerification(d(), r)} />
                       <Show when={online()}>
-                        <button class="w-full text-[11px] text-text-muted hover:text-accent-blue pt-1" onClick={() => { setManualMode(false); setSteps([]); }}>
+                        <button class="w-full text-[11px] text-text-muted hover:text-accent-blue pt-1" onClick={() => { setManualMode(false); d().setSteps([]); }}>
                           ← back to automatic
                         </button>
                       </Show>
@@ -508,7 +599,7 @@ export function Verify() {
                     Run the same rules with made-up randomness to feel the distribution. The map gets a big
                     "example" watermark — it's never the real round.
                   </p>
-                  <Button size="sm" variant="secondary" fullWidth onClick={() => void runExample()}>Show an example draw</Button>
+                  <Button size="sm" variant="secondary" fullWidth onClick={() => void runExample(d())}>Show an example draw</Button>
                 </div>
               </Section>
 
@@ -562,13 +653,14 @@ export function Verify() {
                     <div class="space-y-1">
                       <div class="text-text-secondary font-medium">Verification steps</div>
                       <ul class="space-y-1">
-                        <For each={steps()}>
+                        {/* A step is its place in the list: a row stays, and its mark and its words follow the step. */}
+                        <For each={steps()} keyed={false}>
                           {s => (
                             <li class="flex items-start gap-2">
-                              <span class={`mt-0.5 ${s.status === 'ok' ? 'text-accent-green' : s.status === 'fail' ? 'text-accent-red' : 'text-text-muted'}`}>
-                                {s.status === 'ok' ? '✓' : s.status === 'fail' ? '✗' : '○'}
+                              <span class={`mt-0.5 ${s().status === 'ok' ? 'text-accent-green' : s().status === 'fail' ? 'text-accent-red' : 'text-text-muted'}`}>
+                                {s().status === 'ok' ? '✓' : s().status === 'fail' ? '✗' : '○'}
                               </span>
-                              <span class="text-text-secondary">{s.label}</span>
+                              <span class="text-text-secondary">{s().label}</span>
                             </li>
                           )}
                         </For>
@@ -649,7 +741,8 @@ export function Verify() {
                 )}
               </Show>
             </>
-          )}
+            );
+          }}
         </Show>
       </div>
 

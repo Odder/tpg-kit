@@ -10,8 +10,7 @@
  * the answer with its honest uncertainty.
  */
 
-import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createEffect, createMemo, createSignal, createStore, For, onSettled, Show } from 'solid-js';
 import { Map } from '@tpg-kit/map';
 import { openPhoto, PhotoLoadError, type OpenedPhoto } from '@tpg-kit/browser/photos';
 import { PHOTO_ACCEPT, isPhotoCandidate } from '@tpg-kit/pinpoint';
@@ -53,9 +52,10 @@ const EARTH_SIDEREAL_DEG_PER_HOUR = 15.041;
 export function StarPinpoint() {
   usePageTitle('Star Pinpoint', installedSite().name);
   const client = new SkyClient(() => new Worker(new URL('./sky.worker.ts', import.meta.url), { type: 'module' }));
-  onCleanup(() => client.dispose());
 
   const [photo, setPhoto] = createSignal<Photo | null>(null);
+  /** The photo on show, for what runs outside Solid (the next load, the page's teardown): its object URL is theirs to revoke. */
+  let shownUrl: string | null = null;
   const [busy, setBusy] = createSignal<string | null>(null);
   const [loadError, setLoadError] = createSignal<string | null>(null);
   const [exif, setExif] = createSignal<PhotoExif | null>(null);
@@ -92,23 +92,24 @@ export function StarPinpoint() {
     setAnalysis(null);
     setAnalysisError(null);
     setFix(null);
-    setVerticals([]);
-    setHorizon([]);
+    setVerticals(() => []);
+    setHorizon(() => []);
     setManualTilt(null);
     setTool('pan');
     setBusy('Opening the photo…');
     try {
       const opened = await openPhoto(file, (m) => setBusy(m), photoDecoder());
-      const prev = photo();
-      if (prev) URL.revokeObjectURL(prev.url);
-      setPhoto({ url: opened.url, width: opened.width, height: opened.height, file });
+      if (shownUrl) URL.revokeObjectURL(shownUrl);
+      shownUrl = opened.url;
+      const next: Photo = { url: opened.url, width: opened.width, height: opened.height, file };
+      setPhoto(next);
       const [ex, sm] = await Promise.all([opened.meta, readSkyMeta(file)]);
       setExif(ex);
       setMeta(sm);
       setLocalTime(sm.localTime ?? '');
       setUtcOffset(sm.utcOffsetMin ?? null);
       setUseAccel(!!sm.accelUp);
-      void analyze();
+      void analyze(next);
     } catch (e) {
       setBusy(null);
       setLoadError(e instanceof PhotoLoadError ? e.message : "I couldn't open that photo.");
@@ -121,18 +122,18 @@ export function StarPinpoint() {
     else setLoadError("That doesn't look like an image file.");
   }
 
-  onMount(() => {
+  onSettled(() => {
     const onPaste = (e: ClipboardEvent) => {
       const item = Array.from(e.clipboardData?.items ?? []).find((i) => i.type.startsWith('image/'));
       const file = item?.getAsFile();
       if (file) void loadPhotoFile(file);
     };
     document.addEventListener('paste', onPaste);
-    onCleanup(() => {
+    return () => {
       document.removeEventListener('paste', onPaste);
-      const p = photo();
-      if (p) URL.revokeObjectURL(p.url);
-    });
+      if (shownUrl) URL.revokeObjectURL(shownUrl);
+      client.dispose();
+    };
   });
 
   const exifHfov = createMemo(() => {
@@ -157,13 +158,14 @@ export function StarPinpoint() {
   });
   const zoneKnown = () => utcOffset() !== null;
 
-  async function analyze() {
-    const p = photo();
+  /** Analyses the photo on show, or the one a load has just set (the signal shows that one a flush later). */
+  async function analyze(p: Photo | null = photo()) {
     if (!p) return;
     setAnalysisError(null);
     setBusy(STAGE_LABEL.decoding);
     try {
       const blob = await fetch(p.url).then((r) => r.blob());
+      // Read after the wait: what the load wrote just before (the EXIF, the time) has landed by now.
       const hint = hfovHint() ?? exifHfov() ?? undefined;
       const res = await client.analyze(
         { blob, dateISO: instant()?.toISOString(), hfovDeg: hint, hfovRelSigma: hfovHint() ? 0.04 : 0.08 },
@@ -190,41 +192,56 @@ export function StarPinpoint() {
   const levelApplies = () => heldLevel() && !sensorRoll() && !manualTilt();
 
   // ── The fix: re-run whenever any clue changes ──
-  let fixTimer: ReturnType<typeof setTimeout> | undefined;
-  createEffect(() => {
-    const a = analysis();
-    const when = instant();
-    const m = meta();
-    const req = {
-      analysisId: a?.id ?? -1,
-      dateISO: (when ?? new Date()).toISOString(),
-      timeSigmaS: m ? timeSigmaS(m) : 60,
-      accel: useAccel() && m?.accelUp ? { up: m.accelUp, sigmaDeg: Math.abs((m.accelMagnitudeG ?? 1) - 1) > 0.05 ? 3 : 1.5 } : undefined,
-      manual: manualTilt() ? { up: upFromTilt(manualTilt()!.pitchDeg, manualTilt()!.rollDeg), sigmaDeg: manualSigma() } : undefined,
-      level: levelApplies() ? { sigmaDeg: LEVEL_SIGMA_DEG } : undefined,
-      verticals: verticals.map((v) => ({ a: { ...v.a }, b: { ...v.b } })),
-      horizon: horizon.length ? { points: horizon.map((p) => ({ ...p })), heightM: eyeHeight() } : undefined,
-      atmosphere: { elevationM: elevation() ?? undefined, temperatureC: temperature() ?? undefined },
-      focalPrior: exifHfov() && a ? { f: focalFromHfov(exifHfov()!, a.width), relSigma: 0.06 } : undefined,
-    } satisfies Omit<FixRequest, 'type' | 'id'>;
-    if (!a?.plate) return;
-    clearTimeout(fixTimer);
-    fixTimer = setTimeout(async () => {
-      setFixing(true);
-      try {
-        const res = await client.fix(req);
-        if (res) {
-          setFix(res.result);
-          setFixMatched(res.matchedDets ?? []);
-        }
-      } catch {
-        setFix(null);
-      } finally {
+  // The work waits 120 ms and runs in the Worker, so it stays an effect: compute reads every clue
+  // (copies of the drawn ones: apply reads no store), apply starts the wait and returns what calls it
+  // off. An answer to a question that's been replaced is dropped.
+  createEffect(
+    () => {
+      const a = analysis();
+      const when = instant();
+      const m = meta();
+      const tilt = manualTilt();
+      const hfov = exifHfov();
+      const req = {
+        analysisId: a?.id ?? -1,
+        dateISO: (when ?? new Date()).toISOString(),
+        timeSigmaS: m ? timeSigmaS(m) : 60,
+        accel: useAccel() && m?.accelUp ? { up: m.accelUp, sigmaDeg: Math.abs((m.accelMagnitudeG ?? 1) - 1) > 0.05 ? 3 : 1.5 } : undefined,
+        manual: tilt ? { up: upFromTilt(tilt.pitchDeg, tilt.rollDeg), sigmaDeg: manualSigma() } : undefined,
+        level: levelApplies() ? { sigmaDeg: LEVEL_SIGMA_DEG } : undefined,
+        verticals: verticals.map((v) => ({ a: { ...v.a }, b: { ...v.b } })),
+        horizon: horizon.length ? { points: horizon.map((p) => ({ ...p })), heightM: eyeHeight() } : undefined,
+        atmosphere: { elevationM: elevation() ?? undefined, temperatureC: temperature() ?? undefined },
+        focalPrior: hfov && a ? { f: focalFromHfov(hfov, a.width), relSigma: 0.06 } : undefined,
+      } satisfies Omit<FixRequest, 'type' | 'id'>;
+      return a?.plate ? req : null;
+    },
+    (req) => {
+      if (!req) {
         setFixing(false);
+        return;
       }
-    }, 120);
-  });
-  onCleanup(() => clearTimeout(fixTimer));
+      let calledOff = false;
+      const timer = setTimeout(async () => {
+        setFixing(true);
+        try {
+          const res = await client.fix(req);
+          if (res && !calledOff) {
+            setFix(res.result);
+            setFixMatched(res.matchedDets ?? []);
+          }
+        } catch {
+          if (!calledOff) setFix(null);
+        } finally {
+          if (!calledOff) setFixing(false);
+        }
+      }, 120);
+      return () => {
+        calledOff = true;
+        clearTimeout(timer);
+      };
+    },
+  );
 
   // ── Tilt by hand ──
   /** The lens to draw with: the fit's once there is one, else the plate solve's. */
@@ -339,19 +356,21 @@ export function StarPinpoint() {
     return out;
   });
 
-  // Frame the answer once per photo; after that the map is the user's.
-  const [flyToBounds, setFlyToBounds] = createSignal<[LatLng, LatLng] | null>(null);
-  let framedFor: string | null = null;
-  createEffect(() => {
+  // Frame the answer once per photo; after that the map is the user's. The memo keeps the frame it
+  // made for a photo (its last value) until another photo has an answer to frame.
+  const framed = createMemo<{ url: string; bounds: [LatLng, LatLng] } | null>((prev) => {
     const f = fix(), ring = outline(), p = photo();
-    if (!f || !ring || !p || framedFor === p.url || f.quality !== 'fix') return;
-    framedFor = p.url;
+    if (!f || !ring || !p || prev?.url === p.url || f.quality !== 'fix') return prev ?? null;
     const lats = ring.map((q) => q.lat), lngs = ring.map((q) => q.lng);
-    setFlyToBounds([
-      { lat: Math.max(-85, Math.min(...lats)), lng: Math.min(...lngs) },
-      { lat: Math.min(85, Math.max(...lats)), lng: Math.max(...lngs) },
-    ]);
+    return {
+      url: p.url,
+      bounds: [
+        { lat: Math.max(-85, Math.min(...lats)), lng: Math.min(...lngs) },
+        { lat: Math.min(85, Math.max(...lats)), lng: Math.max(...lngs) },
+      ],
+    };
   });
+  const flyToBounds = () => framed()?.bounds ?? null;
 
   const plateFov = () => {
     const a = analysis();
@@ -503,93 +522,96 @@ export function StarPinpoint() {
                   : 'Tilt by hand'}
             </button>
             <Show when={openPanel() === 'tilt' && manualTilt()}>
-              <div class="absolute top-full left-0 mt-1 w-80 bg-bg-secondary border border-white/10 rounded-lg p-3 space-y-2.5 shadow-xl text-xs text-text-secondary">
-                <p>
-                  Drag on the photo: <b class="text-text-primary">up/down</b> tilts (the yellow horizon follows your pointer), <b class="text-text-primary">sideways</b> rotates
-                  (Shift for fine). Ctrl/⌘- or right-drag works any time. Put the line where level really is — or, pointing high, put the yellow
-                  cross where straight up was.
-                </p>
-                <div class="grid grid-cols-2 gap-2">
-                  <For each={[['pitchDeg', 'Pitch (90° = straight up)'], ['rollDeg', 'Roll (clockwise +)']] as const}>
-                    {([key, label]) => (
-                      <label class="space-y-1">
-                        <span>{label}</span>
-                        <div class="flex items-center gap-1">
-                          <button class="w-6 h-7 rounded bg-bg-tertiary border border-white/10 text-text-primary" onClick={() => nudge(key, -0.1)}>
-                            −
-                          </button>
-                          <input
-                            type="number"
-                            step="0.1"
-                            class="w-full min-w-0 bg-bg-tertiary border border-white/10 rounded px-1.5 py-1 text-sm text-text-primary"
-                            value={manualTilt()![key].toFixed(2)}
-                            onChange={(e) => {
-                              const v = Number(e.currentTarget.value);
-                              if (Number.isFinite(v)) nudge(key, v - manualTilt()![key]);
-                            }}
-                          />
-                          <button class="w-6 h-7 rounded bg-bg-tertiary border border-white/10 text-text-primary" onClick={() => nudge(key, 0.1)}>
-                            +
-                          </button>
-                        </div>
-                      </label>
-                    )}
-                  </For>
-                </div>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="text-text-muted">Quick:</span>
-                  <button class="px-2 py-0.5 rounded-full border border-white/10 bg-bg-tertiary text-text-primary hover:bg-white/10" onClick={() => setTilt(0, manualTilt()!.rollDeg)}>
-                    Level
-                  </button>
-                  <button
-                    class="px-2 py-0.5 rounded-full border border-white/10 bg-bg-tertiary text-text-primary hover:bg-white/10"
-                    title="Pointing straight overhead — the yellow cross sits in the middle of the photo"
-                    onClick={() => setTilt(90, manualTilt()!.rollDeg)}
-                  >
-                    Straight up
-                  </button>
-                  <span class="text-text-muted">— past 90° means leaning back over your head</span>
-                </div>
-                <div class="space-y-1">
-                  <span>How sure are you?</span>
-                  <div class="grid grid-cols-3 rounded-lg border border-white/10 overflow-hidden text-[11px] font-medium">
-                    <For each={[[0.3, 'Lined up'], [1, 'Eyeballed'], [3, 'Rough']] as const}>
-                      {([sigma, label]) => (
-                        <button
-                          class={`px-1 py-1.5 transition-colors ${manualSigma() === sigma ? 'bg-accent-orange/20 text-accent-orange' : 'text-text-muted hover:text-text-primary hover:bg-white/5'}`}
-                          onClick={() => setManualSigma(sigma)}
-                          title={`Counts as good to ±${sigma}° (1° of tilt ≈ 110 km)`}
-                        >
-                          {label} ±{sigma}°
-                        </button>
+              {(tilt) => (
+                <div class="absolute top-full left-0 mt-1 w-80 bg-bg-secondary border border-white/10 rounded-lg p-3 space-y-2.5 shadow-xl text-xs text-text-secondary">
+                  <p>
+                    Drag on the photo: <b class="text-text-primary">up/down</b> tilts (the yellow horizon follows your pointer), <b class="text-text-primary">sideways</b> rotates
+                    (Shift for fine). Ctrl/⌘- or right-drag works any time. Put the line where level really is — or, pointing high, put the yellow
+                    cross where straight up was.
+                  </p>
+                  <div class="grid grid-cols-2 gap-2">
+                    <For each={[['pitchDeg', 'Pitch (90° = straight up)'], ['rollDeg', 'Roll (clockwise +)']] as const}>
+                      {([key, label]) => (
+                        <label class="space-y-1">
+                          <span>{label}</span>
+                          <div class="flex items-center gap-1">
+                            <button class="w-6 h-7 rounded bg-bg-tertiary border border-white/10 text-text-primary" onClick={() => nudge(key, -0.1)}>
+                              −
+                            </button>
+                            <input
+                              type="number"
+                              step="0.1"
+                              class="w-full min-w-0 bg-bg-tertiary border border-white/10 rounded px-1.5 py-1 text-sm text-text-primary"
+                              value={tilt()[key].toFixed(2)}
+                              onChange={(e) => {
+                                const v = Number(e.currentTarget.value);
+                                const t = manualTilt();
+                                if (t && Number.isFinite(v)) nudge(key, v - t[key]);
+                              }}
+                            />
+                            <button class="w-6 h-7 rounded bg-bg-tertiary border border-white/10 text-text-primary" onClick={() => nudge(key, 0.1)}>
+                              +
+                            </button>
+                          </div>
+                        </label>
                       )}
                     </For>
                   </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-text-muted">Quick:</span>
+                    <button class="px-2 py-0.5 rounded-full border border-white/10 bg-bg-tertiary text-text-primary hover:bg-white/10" onClick={() => setTilt(0, manualTilt()?.rollDeg ?? 0)}>
+                      Level
+                    </button>
+                    <button
+                      class="px-2 py-0.5 rounded-full border border-white/10 bg-bg-tertiary text-text-primary hover:bg-white/10"
+                      title="Pointing straight overhead — the yellow cross sits in the middle of the photo"
+                      onClick={() => setTilt(90, manualTilt()?.rollDeg ?? 0)}
+                    >
+                      Straight up
+                    </button>
+                    <span class="text-text-muted">— past 90° means leaning back over your head</span>
+                  </div>
+                  <div class="space-y-1">
+                    <span>How sure are you?</span>
+                    <div class="grid grid-cols-3 rounded-lg border border-white/10 overflow-hidden text-[11px] font-medium">
+                      <For each={[[0.3, 'Lined up'], [1, 'Eyeballed'], [3, 'Rough']] as const}>
+                        {([sigma, label]) => (
+                          <button
+                            class={`px-1 py-1.5 transition-colors ${manualSigma() === sigma ? 'bg-accent-orange/20 text-accent-orange' : 'text-text-muted hover:text-text-primary hover:bg-white/5'}`}
+                            onClick={() => setManualSigma(sigma)}
+                            title={`Counts as good to ±${sigma}° (1° of tilt ≈ 110 km)`}
+                          >
+                            {label} ±{sigma}°
+                          </button>
+                        )}
+                      </For>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between pt-0.5">
+                    <button
+                      class="text-accent-blue hover:underline disabled:opacity-40"
+                      disabled={!fitTilt()}
+                      onClick={() => {
+                        const t = fitTilt();
+                        if (t) setTilt(t.pitchDeg, t.rollDeg);
+                      }}
+                    >
+                      Snap to the current answer
+                    </button>
+                    <button
+                      class="text-text-muted hover:text-accent-red"
+                      onClick={() => {
+                        setManualTilt(null);
+                        setTool('pan');
+                        setOpenPanel(null);
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <p class="text-text-muted">Over the sea from up high the horizon dips a little below level — the Sea horizon tool corrects for that; this one doesn't.</p>
                 </div>
-                <div class="flex items-center justify-between pt-0.5">
-                  <button
-                    class="text-accent-blue hover:underline disabled:opacity-40"
-                    disabled={!fitTilt()}
-                    onClick={() => {
-                      const t = fitTilt()!;
-                      setTilt(t.pitchDeg, t.rollDeg);
-                    }}
-                  >
-                    Snap to the current answer
-                  </button>
-                  <button
-                    class="text-text-muted hover:text-accent-red"
-                    onClick={() => {
-                      setManualTilt(null);
-                      setTool('pan');
-                      setOpenPanel(null);
-                    }}
-                  >
-                    Remove
-                  </button>
-                </div>
-                <p class="text-text-muted">Over the sea from up high the horizon dips a little below level — the Sea horizon tool corrects for that; this one doesn't.</p>
-              </div>
+              )}
             </Show>
           </div>
           <Show when={meta()?.accelUp}>
@@ -634,7 +656,7 @@ export function StarPinpoint() {
               {tool() === 'vertical' ? 'Drawing verticals — Esc to stop' : `Verticals${verticals.length ? ` (${verticals.length})` : ''}`}
             </button>
             <Show when={verticals.length}>
-              <button class="ml-1 text-[11px] text-text-muted hover:text-accent-red" onClick={() => setVerticals(verticals.slice(0, -1))} title="Remove the last vertical">
+              <button class="ml-1 text-[11px] text-text-muted hover:text-accent-red" onClick={() => setVerticals((v) => { v.pop(); })} title="Remove the last vertical">
                 undo
               </button>
             </Show>
@@ -643,8 +665,10 @@ export function StarPinpoint() {
             <button
               class={chip(tool() === 'horizon' || horizon.length > 0, 'teal')}
               onClick={() => {
-                setTool((t) => (t === 'horizon' ? 'pan' : 'horizon'));
-                setOpenPanel(tool() === 'horizon' ? 'horizon' : null);
+                // The tool as it will be: the signal shows it a flush from now.
+                const next = tool() === 'horizon' ? 'pan' : 'horizon';
+                setTool(next);
+                setOpenPanel(next === 'horizon' ? 'horizon' : null);
               }}
               title="Click points along a SEA horizon (hills and buildings aren't level, so they don't count)"
             >
@@ -654,7 +678,7 @@ export function StarPinpoint() {
               {tool() === 'horizon' ? 'Marking sea horizon — Esc to stop' : `Sea horizon${horizon.length ? ` (${horizon.length})` : ''}`}
             </button>
             <Show when={horizon.length}>
-              <button class="ml-1 text-[11px] text-text-muted hover:text-accent-red" onClick={() => setHorizon(horizon.slice(0, -1))} title="Remove the last point">
+              <button class="ml-1 text-[11px] text-text-muted hover:text-accent-red" onClick={() => setHorizon((h) => { h.pop(); })} title="Remove the last point">
                 undo
               </button>
             </Show>
@@ -725,7 +749,7 @@ export function StarPinpoint() {
                 >
                   {([key, label, hint]) => (
                     <label class="flex items-start gap-2 px-2 py-1.5 rounded hover:bg-white/5 cursor-pointer">
-                      <input type="checkbox" class="mt-0.5 accent-[#3b82f6]" checked={show[key]} onChange={() => setShow(key, (v) => !v)} />
+                      <input type="checkbox" class="mt-0.5 accent-[#3b82f6]" checked={show[key]} onChange={() => setShow((s) => { s[key] = !s[key]; })} />
                       <span class="text-xs">
                         <span class="text-text-primary">{label}</span>
                         <span class="block text-text-muted">{hint}</span>
@@ -759,10 +783,10 @@ export function StarPinpoint() {
             show={show}
             accept={PHOTO_ACCEPT}
             onFiles={handleFiles}
-            onAddVertical={(l) => setVerticals(verticals.length, l)}
-            onRemoveVertical={(i) => setVerticals(verticals.filter((_, k) => k !== i))}
-            onAddHorizon={(p) => setHorizon(horizon.length, p)}
-            onRemoveHorizon={(i) => setHorizon(horizon.filter((_, k) => k !== i))}
+            onAddVertical={(l) => setVerticals((v) => { v.push(l); })}
+            onRemoveVertical={(i) => setVerticals((v) => { v.splice(i, 1); })}
+            onAddHorizon={(p) => setHorizon((h) => { h.push(p); })}
+            onRemoveHorizon={(i) => setHorizon((h) => { h.splice(i, 1); })}
             onExitTool={() => {
               setTool('pan');
               if (openPanel() === 'tilt') setOpenPanel(null);

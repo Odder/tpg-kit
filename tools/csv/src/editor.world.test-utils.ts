@@ -65,8 +65,15 @@ export interface Setup {
 export interface World {
   setup: Setup;
   log: Log;
+  /** Is the tracker in this browser, and when it was imported: signals, for what renders them. */
   ready: () => boolean;
   meta: () => { importedAt: number } | null;
+  /**
+   * The same two as they are now, for the stand-ins' functions (as the shell's own read theirs after
+   * an await): a function is called from handlers and from effects alike, and Solid warns about a
+   * signal read where nothing tracks it.
+   */
+  now: { ready: boolean; importedAt: number };
   /** The tracker is imported (or re-imported) now: `importedAt` moves on. */
   importTracker(at: number): void;
   /** What the sheet's CSV export answers now (null: the sheet isn't shared). */
@@ -106,16 +113,16 @@ export const TRACKER_POINTS: Record<string, Point[]> = {
 
 export async function linkedPoints(link: { playerId: string }): Promise<Point[] | null> {
   w().log(`linkedPoints ${link.playerId}`);
-  if (!w().ready()) return null;
+  if (!w().now.ready) return null;
   return (TRACKER_POINTS[link.playerId] ?? []).map((p) => ({ ...p, occurrences: p.occurrences?.map((o) => ({ ...o })) }));
 }
 export async function linkedRounds(link: { playerId: string }): Promise<Map<string, PointOccurrence[]> | null> {
   w().log(`linkedRounds ${link.playerId}`);
-  if (!w().ready()) return null;
+  if (!w().now.ready) return null;
   return spotOccurrences(TRACKER_POINTS[link.playerId] ?? []);
 }
 export function trackerNewerThan(syncedAt: number): boolean {
-  return (w().meta()?.importedAt ?? 0) > syncedAt;
+  return w().now.importedAt > syncedAt;
 }
 
 // ─── settings (@tpg-kit/shell/settings) ───
@@ -201,8 +208,10 @@ export function install(setup: Setup, log: Log): { world: World; restore: () => 
     log,
     ready,
     meta,
+    now: { ready: setup.tracker === 'ready', importedAt: setup.tracker === 'ready' ? 1 : 0 },
     importTracker(at) {
       log(`tracker imported at ${at}`);
+      world.now = { ready: true, importedAt: at };
       setReady(true);
       setMeta({ importedAt: at });
     },
@@ -426,4 +435,22 @@ export async function settle(opts: { toasts?: boolean } = {}): Promise<void> {
     if (!zeroes.size && !held.some((h) => opts.toasts || h.delay < TOAST_DELAY)) return;
   }
   throw new Error('the page never settled');
+}
+
+/**
+ * Waits for what's already on its way (promises, zero-delay timers, IndexedDB) and fires no held
+ * timer: the page as it is while a slow request (a held timer, with a latency on the mock's network)
+ * hasn't answered.
+ */
+export async function quiet(): Promise<void> {
+  for (let guard = 0; guard < 400; guard++) {
+    for (let k = 0; k < 12; k++) await tick();
+    if (!zeroes.size) return;
+  }
+  throw new Error('the page never went quiet');
+}
+
+/** Fires the timers held now and none that follow: the requests on their way answer. */
+export function release(): void {
+  for (const h of held.splice(0)) h.fn();
 }

@@ -11,12 +11,12 @@
  * row always scrolls into view.
  *
  * The parent keeps ALL state (query, rows, open) — this is chrome only. Grab
- * the input element via `inputRef` and call focus() synchronously inside the
- * opening tap handler: Solid mounts the Portal synchronously, and iOS only
- * shows the keyboard for focus calls made within a user gesture.
+ * the input element via `inputRef` and focus it inside the opening tap handler,
+ * after a `flush()` (the Portal mounts when Solid flushes): iOS only shows the
+ * keyboard for focus calls made within a user gesture.
  */
-import { createSignal, createEffect, onCleanup, Show, type JSX } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { type JSX, Portal } from '@solidjs/web';
+import { createEffect, createSignal, Show } from 'solid-js';
 
 export interface MobileSearchOverlayProps {
   open: boolean;
@@ -42,22 +42,25 @@ export function MobileSearchOverlay(props: MobileSearchOverlayProps) {
   // `position: fixed` elements pinned to the layout viewport, so the keyboard
   // just paints over the bottom of the overlay).
   const [keyboardInset, setKeyboardInset] = createSignal(0);
-  createEffect(() => {
-    if (!props.open) {
-      setKeyboardInset(0);
-      return;
-    }
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const update = () => setKeyboardInset(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
-    update();
-    vv.addEventListener('resize', update);
-    vv.addEventListener('scroll', update);
-    onCleanup(() => {
-      vv.removeEventListener('resize', update);
-      vv.removeEventListener('scroll', update);
-    });
-  });
+  createEffect(
+    () => props.open,
+    (open) => {
+      if (!open) {
+        setKeyboardInset(0);
+        return;
+      }
+      const vv = window.visualViewport;
+      if (!vv) return;
+      const update = () => setKeyboardInset(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
+      update();
+      vv.addEventListener('resize', update);
+      vv.addEventListener('scroll', update);
+      return () => {
+        vv.removeEventListener('resize', update);
+        vv.removeEventListener('scroll', update);
+      };
+    },
+  );
 
   return (
     <Show when={props.open}>

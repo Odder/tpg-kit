@@ -3,9 +3,10 @@
 // person's own trip — both its ends are places they guessed.
 
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, onCleanup } from 'solid-js';
-import { useMapContext } from '@tpg-kit/map';
+import { createEffect, onSettled } from 'solid-js';
+import { createLayerPlace, useMapContext } from '@tpg-kit/map';
 import { greatCircleSegments, type Coordinate } from '@tpg-kit/geo';
+import { createMade } from '../made';
 
 interface Props {
   id: string;
@@ -15,8 +16,11 @@ interface Props {
 
 export function ChainLayer(props: Props) {
   const { map, isReady } = useMapContext();
-  const sourceId = () => `${props.id}-source`;
-  const layers = () => [`${props.id}-arcs`, `${props.id}-stops`, `${props.id}-labels`];
+  // Where this component is written among the map's layers: its three go there, lowest first.
+  const place = createLayerPlace();
+  const namesOf = (id: string) => ({ sources: [`${id}-source`], layers: [`${id}-arcs`, `${id}-stops`, `${id}-labels`] });
+  // What it made, on which map and under which id (../made.ts).
+  const made = createMade(namesOf);
 
   const data = (): GeoJSON.FeatureCollection => {
     const features: GeoJSON.Feature[] = [];
@@ -37,57 +41,68 @@ export function ChainLayer(props: Props) {
     return { type: 'FeatureCollection', features };
   };
 
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    const fc = data();
-    const src = m.getSource(sourceId()) as maplibregl.GeoJSONSource | undefined;
-    if (src) {
-      src.setData(fc);
-      return;
-    }
-    m.addSource(sourceId(), { type: 'geojson', data: fc });
-    const [arcs, stops, labels] = layers();
-    m.addLayer({
-      id: arcs,
-      type: 'line',
-      source: sourceId(),
-      filter: ['==', ['geometry-type'], 'LineString'],
-      paint: { 'line-color': props.color, 'line-width': 2, 'line-opacity': 0.8, 'line-dasharray': [2, 1.5] },
-    });
-    m.addLayer({
-      id: stops,
-      type: 'circle',
-      source: sourceId(),
-      filter: ['==', ['geometry-type'], 'Point'],
-      paint: {
-        'circle-radius': 9,
-        'circle-color': props.color,
-        'circle-stroke-color': '#0f0f1a',
-        'circle-stroke-width': 2,
-      },
-    });
-    m.addLayer({
-      id: labels,
-      type: 'symbol',
-      source: sourceId(),
-      filter: ['==', ['geometry-type'], 'Point'],
-      layout: {
-        'text-field': ['get', 'label'],
-        'text-size': 11,
-        'text-allow-overlap': true,
-        'text-ignore-placement': true,
-      },
-      paint: { 'text-color': '#0f0f1a' },
-    });
-  });
+  // One effect in two halves, as @tpg-kit/map's layers are written: the first reads the map and the
+  // props, the second makes the source and its layers when they aren't there and hands the source
+  // its data when they are. A new id takes down what was made under the old one first. The teardown
+  // is below.
+  createEffect(
+    () => {
+      const m = map();
+      if (!m || !isReady()) return null;
+      const { sources, layers } = namesOf(props.id);
+      return { m, id: props.id, source: sources[0], layers, fc: data(), color: props.color };
+    },
+    (next) => {
+      if (!next) {
+        made.lost();
+        return;
+      }
+      made.claim(next.m, next.id);
+      const { m, source, fc, color } = next;
+      const src = m.getSource(source) as maplibregl.GeoJSONSource | undefined;
+      if (src) {
+        src.setData(fc);
+        return;
+      }
+      m.addSource(source, { type: 'geojson', data: fc });
+      const [arcs, stops, labels] = next.layers;
+      place.add(m, {
+        id: arcs,
+        type: 'line',
+        source,
+        filter: ['==', ['geometry-type'], 'LineString'],
+        paint: { 'line-color': color, 'line-width': 2, 'line-opacity': 0.8, 'line-dasharray': [2, 1.5] },
+      });
+      place.add(m, {
+        id: stops,
+        type: 'circle',
+        source,
+        filter: ['==', ['geometry-type'], 'Point'],
+        paint: {
+          'circle-radius': 9,
+          'circle-color': color,
+          'circle-stroke-color': '#0f0f1a',
+          'circle-stroke-width': 2,
+        },
+      });
+      place.add(m, {
+        id: labels,
+        type: 'symbol',
+        source,
+        filter: ['==', ['geometry-type'], 'Point'],
+        layout: {
+          'text-field': ['get', 'label'],
+          'text-size': 11,
+          'text-allow-overlap': true,
+          'text-ignore-placement': true,
+        },
+        paint: { 'text-color': '#0f0f1a' },
+      });
+    },
+  );
 
-  onCleanup(() => {
-    const m = map();
-    if (!m) return;
-    for (const l of layers()) if (m.getLayer(l)) m.removeLayer(l);
-    if (m.getSource(sourceId())) m.removeSource(sourceId());
-  });
+  // What was made comes down under the id it was made under.
+  onSettled(() => () => made.remove());
 
-  return null;
+  return place.mark;
 }

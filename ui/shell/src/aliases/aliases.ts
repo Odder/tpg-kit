@@ -16,7 +16,7 @@
 
 import { createSignal } from 'solid-js';
 import { siteApi } from '../api/site-api';
-import { ensureFreshToken, isAuthenticated, currentUser } from '../auth/community-auth';
+import { ensureFreshToken, isAuthenticatedNow, currentUser } from '../auth/community-auth';
 import { buildAliasIndex, resolveHandle as resolveInIndex, aliasesForHandle, type AliasIndex, type RedactedAlias } from '@tpg-kit/tracker';
 
 // The Worker's alias map, on the site's client (asked at each call: the client is the install's).
@@ -35,12 +35,16 @@ interface CachedMap {
 const [index, setIndex] = createSignal<AliasIndex | null>(null);
 const [ready, setReady] = createSignal(false);
 
+// Whether a map is loaded, as the store's own functions ask it: ready() shows a write only at
+// Solid's next flush.
+let loaded = false;
 let loadedAt = 0;
 let loadedVersion: string | null = null;
 let inFlight: Promise<void> | null = null;
 
 // Warm the index synchronously from cache at the site install, so lookups work
-// immediately (and offline) before any network refresh.
+// immediately (and offline) before any network refresh. The signals show it at the next flush, which
+// startStores makes once every store has started.
 export function startAliases(): void {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
@@ -49,6 +53,7 @@ export function startAliases(): void {
     if (Array.isArray(c.players)) {
       setIndex(buildAliasIndex(c.players));
       setReady(true);
+      loaded = true;
       loadedAt = c.fetchedAt ?? 0;
       loadedVersion = c.version ?? null;
     }
@@ -66,9 +71,12 @@ export const aliasMapReady = ready;
  * Safe to call repeatedly — concurrent calls share one request.
  */
 export async function ensureAliasMap(): Promise<void> {
-  if (!isAuthenticated()) return;
+  // Asked plainly, as it is now: this is a call, made from handlers and from effects' second halves
+  // alike (where nothing tracks a signal) and straight after a sign-in (where the signal is a flush
+  // behind), not something that renders.
+  if (!isAuthenticatedNow()) return;
   if (inFlight) return inFlight;
-  if (ready() && Date.now() - loadedAt < STALE_MS) return; // fresh enough
+  if (loaded && Date.now() - loadedAt < STALE_MS) return; // fresh enough
 
   inFlight = (async () => {
     try {
@@ -77,11 +85,12 @@ export async function ensureAliasMap(): Promise<void> {
       const payload = await communityBackend.getAliases(token);
       if (!payload || !Array.isArray(payload.players)) return;
       // Skip the rebuild if the server's version matches what we already have.
-      if (payload.version && payload.version === loadedVersion && ready()) {
+      if (payload.version && payload.version === loadedVersion && loaded) {
         loadedAt = Date.now();
       } else {
         setIndex(buildAliasIndex(payload.players));
         setReady(true);
+        loaded = true;
         loadedAt = Date.now();
         loadedVersion = payload.version ?? null;
       }
@@ -102,6 +111,7 @@ export async function ensureAliasMap(): Promise<void> {
 export function clearAliasMap(): void {
   setIndex(null);
   setReady(false);
+  loaded = false;
   loadedAt = 0;
   loadedVersion = null;
   try {

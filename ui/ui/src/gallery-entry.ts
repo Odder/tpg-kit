@@ -6,7 +6,7 @@
 // A package exports `gallery: GalleryEntry[]` from `src/gallery.tsx`, at its `./gallery` subpath,
 // which its main entry never imports (tools/gallery's no-ship test). Each state renders in a document
 // of its own (the gallery's standalone page), so a state wraps its own providers, with fresh mocks.
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 /** The two widths the gallery shows and shoots: 1280 px and 390 px. */
 export type GalleryWidth = 'desktop' | 'phone';

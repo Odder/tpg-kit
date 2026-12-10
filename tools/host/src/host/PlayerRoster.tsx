@@ -1,4 +1,4 @@
-import { createSignal, createMemo, Show, For, batch } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import {
@@ -106,7 +106,7 @@ function Field(props: { value: string; placeholder?: string; onCommit: (v: strin
         value={props.value}
         placeholder={props.placeholder}
         aria-label={props.ariaLabel}
-        spellcheck={false}
+        spellcheck="false"
         onBlur={(e) => {
           props.onCommit(e.currentTarget.value);
           setEditing(false);
@@ -167,7 +167,7 @@ function IconButton(props: { title: string; onClick: () => void; children: any; 
     <button
       class={`p-1 rounded transition-colors flex-shrink-0 ${props.danger ? 'text-text-muted hover:text-accent-red hover:bg-accent-red/10' : 'text-text-muted hover:text-text-primary hover:bg-white/5'}`}
       title={props.title}
-      onClick={props.onClick}
+      onClick={() => props.onClick()}
     >
       {props.children}
     </button>
@@ -229,7 +229,7 @@ function SoloCard(props: { team: HostTeam; selected: boolean; onToggleSelect: ()
       <button
         class={`flex-shrink-0 transition-opacity ${props.selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
         title={props.selected ? 'Deselect' : 'Select to group into a team'}
-        onClick={props.onToggleSelect}
+        onClick={() => props.onToggleSelect()}
       >
         <span
           class={`block w-4 h-4 rounded border ${props.selected ? 'bg-accent-blue border-accent-blue' : 'border-white/30'} flex items-center justify-center`}
@@ -367,13 +367,10 @@ export function PlayerRoster() {
     const v = addDraft().trim();
     if (!v) return;
     // Allow comma/newline-separated quick entry of several players at once.
-    batch(() =>
-      v
-        .split(/[,\n]/)
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .forEach(addRosterPlayer),
-    );
+    v.split(/[,\n]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .forEach(addRosterPlayer);
     setAddDraft('');
   }
 
@@ -429,18 +426,17 @@ export function PlayerRoster() {
       .split('\n')
       .map((l) => l.trim())
       .filter(Boolean);
-    batch(() => {
-      for (const line of lines) {
-        // Split only on the FIRST comma or tab (the deliberate "Name, handle"
-        // separator). Discord names routinely contain ; | and other decorative
-        // characters, so those must NOT chop the name.
-        const sep = line.search(/[,\t]/);
-        const name = (sep === -1 ? line : line.slice(0, sep)).trim();
-        const handle = (sep === -1 ? '' : line.slice(sep + 1)).trim();
-        const id = addRosterPlayer(name);
-        if (id && handle) updatePlayer(id, { username: handle });
-      }
-    });
+    for (const line of lines) {
+      // Split only on the FIRST comma or tab (the deliberate "Name, handle"
+      // separator). Discord names routinely contain ; | and other decorative
+      // characters, so those must NOT chop the name.
+      const sep = line.search(/[,\t]/);
+      const name = (sep === -1 ? line : line.slice(0, sep)).trim();
+      const handle = (sep === -1 ? '' : line.slice(sep + 1)).trim();
+      // The store's actions read the engine, so the player added here is there for the handle.
+      const id = addRosterPlayer(name);
+      if (id && handle) updatePlayer(id, { username: handle });
+    }
     setPasteDraft('');
     setPasting(false);
   }

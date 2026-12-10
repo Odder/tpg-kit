@@ -1,4 +1,5 @@
-import { createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For, onSettled, Show } from 'solid-js';
 import { countCells, hashSpeed, type CellCount, type HashSpeed, type SearchRun } from './hash-client';
 import { CELL_AREA_M2 } from '@tpg-kit/hash';
 import type { Work } from '@tpg-kit/hash';
@@ -77,12 +78,12 @@ export function HashSpeedPanel(props: {
 }) {
   const [snap, setSnap] = createSignal<HashSpeed>(hashSpeed());
   const [now, setNow] = createSignal(performance.now());
-  onMount(() => {
+  onSettled(() => {
     const tick = setInterval(() => {
       setSnap(hashSpeed());
       setNow(performance.now());
     }, 250);
-    onCleanup(() => clearInterval(tick));
+    return () => clearInterval(tick);
   });
 
   const run = () => snap().run;

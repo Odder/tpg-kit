@@ -6,13 +6,33 @@
 //
 // Synthetic data only: "Place 1", "player-a", "Game One", SERVER-A, example.invalid; the places the
 // geocoder labels are public landmarks or made-up open-sea points.
-import { createSignal } from 'solid-js';
-import { $, $$, click, key, mousedown, typeInto } from './equiv.test-utils';
+import { createSignal, flush } from 'solid-js';
+import * as dom from './equiv.test-utils';
+import { $, $$ } from './equiv.test-utils';
 import type { Hit } from './fake-maplibre.test-utils';
 import type { FrameCase, FrameCtx } from './frame.harness.test-utils';
 
 type F = Record<string, unknown>;
 const hit = (layer: string, ...features: F[]): Hit => ({ layer, features });
+
+// A person's click, key or typing is a task of its own, and Solid has flushed before the next one.
+// A step here plays several in a row and looks for the next element straight after each, so these
+// flush once the event has run.
+const flushed =
+  <A extends unknown[]>(event: (...args: A) => unknown) =>
+  (...args: A) => {
+    event(...args);
+    flush();
+  };
+const click = flushed(dom.click);
+const key = flushed(dom.key);
+const mousedown = flushed(dom.mousedown);
+const typeInto = flushed(dom.typeInto);
+/** MapTools' api as <Map> calls it: from a map event, which is a task of its own too. */
+const tools = (c: FrameCtx) => {
+  const api = c.refs.tools;
+  return { handleClick: flushed(api.handleClick), handlePointer: flushed(api.handlePointer), finishOrCancel: flushed(api.finishOrCancel) };
+};
 
 /** The button whose text includes `text`, or null. */
 const button = (text: string) => ($$('button') as HTMLElement[]).find((b) => (b.textContent ?? '').replace(/\s+/g, ' ').includes(text)) ?? null;
@@ -725,19 +745,19 @@ export const frameCases: FrameCase[] = [
     ),
     steps: [
       ['measure from Paris', (c) => c.set({ request: { tool: 'measure', coord: PARIS, id: 1 } })],
-      ['the pointer moves', (c) => c.refs.tools.handlePointer(LYON, 300, 200)],
-      ['a click: a leg', (c) => c.refs.tools.handleClick(LYON)],
-      ['the pointer again', (c) => c.refs.tools.handlePointer(BRUSSELS, 320, 180)],
-      ['another leg', (c) => c.refs.tools.handleClick(BRUSSELS)],
+      ['the pointer moves', (c) => tools(c).handlePointer(LYON, 300, 200)],
+      ['a click: a leg', (c) => tools(c).handleClick(LYON)],
+      ['the pointer again', (c) => tools(c).handlePointer(BRUSSELS, 320, 180)],
+      ['another leg', (c) => tools(c).handleClick(BRUSSELS)],
       [
         'a third, then the pointer',
         (c) => {
-          c.refs.tools.handleClick(PARIS);
-          c.refs.tools.handlePointer({ lat: 48.9, lng: 2.4 }, 330, 170);
+          tools(c).handleClick(PARIS);
+          tools(c).handlePointer({ lat: 48.9, lng: 2.4 }, 330, 170);
         },
       ],
       ['the same request again does nothing', (c) => c.set({ request: { tool: 'measure', coord: PARIS, id: 1 } })],
-      ['finish (right-click)', (c) => c.refs.tools.finishOrCancel()],
+      ['finish (right-click)', (c) => tools(c).finishOrCancel()],
       ['fold the panel', () => press('Map tools')],
       ['unfold it', () => press('Map tools')],
       ['clear', () => press('Clear measurement')],
@@ -752,8 +772,8 @@ export const frameCases: FrameCase[] = [
     ),
     steps: [
       ['a circle at Paris', (c) => c.set({ request: { tool: 'circle', coord: PARIS, id: 2 } })],
-      ['sized by the pointer', (c) => c.refs.tools.handlePointer(BRUSSELS, 300, 200)],
-      ['placed by a click', (c) => c.refs.tools.handleClick(BRUSSELS)],
+      ['sized by the pointer', (c) => tools(c).handlePointer(BRUSSELS, 300, 200)],
+      ['placed by a click', (c) => tools(c).handleClick(BRUSSELS)],
       ['another at Lyon', (c) => c.set({ request: { tool: 'circle', coord: LYON, id: 3 } })],
       [
         'a typed radius, and Enter',
@@ -768,6 +788,7 @@ export const frameCases: FrameCase[] = [
         'another at Lyon, typed: 1,000 km (the ring takes more segments)',
         (c) => {
           c.set({ request: { tool: 'circle', coord: LYON, id: 30 } });
+          flush(); // the tool starts at the flush after the request, before the events below
           const input = $('input[placeholder]') as HTMLInputElement;
           typeInto(input, '1000');
           key(input, 'Enter');
@@ -777,7 +798,8 @@ export const frameCases: FrameCase[] = [
         'a third, cancelled',
         (c) => {
           c.set({ request: { tool: 'circle', coord: SEA, id: 4 } });
-          c.refs.tools.handlePointer(SEA, 1, 1);
+          flush(); // the tool starts at the flush after the request, before the events below
+          tools(c).handlePointer(SEA, 1, 1);
         },
       ],
       ['Escape', () => key(document.body, 'Escape')],
@@ -787,6 +809,7 @@ export const frameCases: FrameCase[] = [
         'a third, placed with the button at 0',
         (c) => {
           c.set({ request: { tool: 'circle', coord: SEA, id: 5 } });
+          flush(); // the tool starts at the flush after the request, before the events below
           press('Place');
         },
       ],
@@ -795,8 +818,9 @@ export const frameCases: FrameCase[] = [
         'one more',
         (c) => {
           c.set({ request: { tool: 'circle', coord: BRUSSELS, id: 6 } });
-          c.refs.tools.handlePointer(PARIS, 2, 2);
-          c.refs.tools.handleClick(PARIS);
+          flush(); // the tool starts at the flush after the request, before the events below
+          tools(c).handlePointer(PARIS, 2, 2);
+          tools(c).handleClick(PARIS);
         },
       ],
       ['clear all', () => press('Clear all circles')],
@@ -819,19 +843,20 @@ export const frameCases: FrameCase[] = [
       [
         'three points and the pointer',
         (c) => {
-          c.refs.tools.handleClick(PARIS);
-          c.refs.tools.handleClick(LYON);
-          c.refs.tools.handlePointer(BRUSSELS, 5, 5);
-          c.refs.tools.handleClick(BRUSSELS);
+          tools(c).handleClick(PARIS);
+          tools(c).handleClick(LYON);
+          tools(c).handlePointer(BRUSSELS, 5, 5);
+          tools(c).handleClick(BRUSSELS);
         },
       ],
-      ['finish', (c) => c.refs.tools.finishOrCancel()],
+      ['finish', (c) => tools(c).finishOrCancel()],
       [
         'exclude, two points',
         (c) => {
           c.set({ request: { tool: 'lasso', tag: 'exclude', id: 7 } });
-          c.refs.tools.handleClick(PARIS);
-          c.refs.tools.handleClick(SEA);
+          flush(); // the tool starts at the flush after the request, before the events below
+          tools(c).handleClick(PARIS);
+          tools(c).handleClick(SEA);
         },
       ],
       ['Escape: too few, dropped', () => key(document.body, 'Escape')],
@@ -859,9 +884,10 @@ export const frameCases: FrameCase[] = [
         'a lasso with three points',
         (c) => {
           c.set({ request: { tool: 'lasso', tag: 'include', id: 3 } });
-          c.refs.tools.handleClick(PARIS);
-          c.refs.tools.handleClick(LYON);
-          c.refs.tools.handleClick(BRUSSELS);
+          flush(); // the tool starts at the flush after the request, before the events below
+          tools(c).handleClick(PARIS);
+          tools(c).handleClick(LYON);
+          tools(c).handleClick(BRUSSELS);
         },
       ],
       ['done', () => press('Done')],
@@ -1021,6 +1047,7 @@ export const frameCases: FrameCase[] = [
         'no bounds, then the same ones again',
         (c) => {
           c.set({ bounds: null });
+          flush(); // two changes: in one flush the map would only see the bounds it has
           c.set({
             bounds: [
               { lat: -95, lng: 0 },
@@ -1035,6 +1062,7 @@ export const frameCases: FrameCase[] = [
         'no target, then it again',
         (c) => {
           c.set({ flyTo: null });
+          flush(); // two changes, as above
           c.set({ flyTo: { center: LYON, zoom: 9 } });
         },
       ],
@@ -1222,7 +1250,7 @@ export const frameCases: FrameCase[] = [
     ),
     steps: [
       ['a circle at Paris: the empty draft', (c) => c.set({ request: { tool: 'circle', coord: PARIS, id: 1 } })],
-      ['sized by the pointer', (c) => c.refs.tools.handlePointer(BRUSSELS, 300, 200)],
+      ['sized by the pointer', (c) => tools(c).handlePointer(BRUSSELS, 300, 200)],
       ['what the radius field reads', (c) => c.note(`radius field: ${($('input[placeholder]') as HTMLInputElement).value}`)],
       ['a typed radius: 10 miles', () => typeInto($('input[placeholder]'), '10')],
       ['what it reads now', (c) => c.note(`radius field: ${($('input[placeholder]') as HTMLInputElement).value}`)],

@@ -1,4 +1,4 @@
-import { Show, For, type Accessor, type Setter, createMemo, createEffect } from 'solid-js';
+import { type Accessor, createEffect, createMemo, For, type Setter, Show } from 'solid-js';
 import { Map as MapComponent, MapDisplayOptions, LayerIcons, type ClickedPoint, type ClickedVoronoiCell, type TargetLabel } from '@tpg-kit/map';
 import {
   MarkerLayer,
@@ -117,8 +117,8 @@ export interface ClosestMapProps {
 
 export function ClosestMap(props: ClosestMapProps) {
   // Use reactive accessors passed from parent (computed from store memos)
-  const validTargetEntries = props.validTargets;
-  const targetCalcEntries = props.targetCalcEntries;
+  const validTargetEntries = () => props.validTargets();
+  const targetCalcEntries = () => props.targetCalcEntries();
 
   // First target for antipode
   const firstTarget = createMemo(() => {
@@ -240,16 +240,16 @@ export function ClosestMap(props: ClosestMapProps) {
   });
 
   // DEBUG: trace reactivity chain — remove after debugging
-  createEffect(() => {
-    const t = targetCalcEntries();
+  createEffect(targetCalcEntries, (t) => {
     console.log('[ClosestMap] targetCalcEntries fired:', t.length, 'entries', t[0]?.coord);
   });
-  createEffect(() => {
-    const r = props.singleResults();
-    console.log('[ClosestMap] singleResults fired:', r.length, 'results');
-  });
-  createEffect(() => {
-    const a = singleArcs();
+  createEffect(
+    () => props.singleResults(),
+    (r) => {
+      console.log('[ClosestMap] singleResults fired:', r.length, 'results');
+    },
+  );
+  createEffect(singleArcs, (a) => {
     console.log('[ClosestMap] singleArcs fired:', a.length, 'arcs', a.length > 0 ? { start: a[0].start, end: a[0].end } : null);
   });
 
@@ -611,22 +611,26 @@ export function ClosestMap(props: ClosestMapProps) {
 
           {/* Best-per-team view: one marker per group (best enabled member) */}
           <Show when={props.groupViewMode() === 'best' && targetCalcEntries().length > 0 && props.groupLeaderboard().length > 0}>
-            <For each={props.groupLeaderboard()}>
+            {/* A marker is a team's, kept by the team's id: the ranking is worked out anew at every
+                change, and a marker rebuilt with it would leave the map and come back. */}
+            <For each={props.groupLeaderboard()} keyed={(result) => result.group.id}>
               {(result, index) => {
                 const isSelected = () => props.selectedIndex() === index();
                 const hasSelection = () => props.selectedIndex() !== null && props.selectedIndex()! >= 0;
                 const opacity = () => (hasSelection() ? (isSelected() ? 1 : 0.2) : 0.8);
 
                 return (
-                  <Show when={result.closestPoint}>
-                    <MarkerLayer
-                      id={`group-closest-${result.group.id}`}
-                      points={[result.closestPoint!]}
-                      color={result.group.color}
-                      size={isSelected() ? 12 : 8}
-                      opacity={opacity()}
-                      onClick={() => props.setSelectedIndex(isSelected() ? null : index())}
-                    />
+                  <Show when={result().closestPoint}>
+                    {(point) => (
+                      <MarkerLayer
+                        id={`group-closest-${result().group.id}`}
+                        points={[point()]}
+                        color={result().group.color}
+                        size={isSelected() ? 12 : 8}
+                        opacity={opacity()}
+                        onClick={() => props.setSelectedIndex(isSelected() ? null : index())}
+                      />
+                    )}
                   </Show>
                 );
               }}
@@ -637,7 +641,8 @@ export function ClosestMap(props: ClosestMapProps) {
               Both views render the same points but indexed by different lists, so the
               selection highlight reads from the currently active list. */}
           <Show when={(props.groupViewMode() === 'all' || props.groupViewMode() === 'grouped') && targetCalcEntries().length > 0}>
-            <For each={props.groupViewMode() === 'all' ? props.allPlayersLeaderboard() : props.groupedLeaderboard()}>
+            {/* A marker is a member's, kept by the member's id (in either list). */}
+            <For each={props.groupViewMode() === 'all' ? props.allPlayersLeaderboard() : props.groupedLeaderboard()} keyed={(result) => result.member.id}>
               {(result, index) => {
                 const isSelected = () => props.selectedIndex() === index();
                 const hasSelection = () => props.selectedIndex() !== null && props.selectedIndex()! >= 0;
@@ -645,9 +650,9 @@ export function ClosestMap(props: ClosestMapProps) {
 
                 return (
                   <MarkerLayer
-                    id={`group-member-closest-${result.member.id}`}
-                    points={[result.closestPoint]}
-                    color={result.group.color}
+                    id={`group-member-closest-${result().member.id}`}
+                    points={[result().closestPoint]}
+                    color={result().group.color}
                     size={isSelected() ? 12 : 8}
                     opacity={opacity()}
                     onClick={() => props.setSelectedIndex(isSelected() ? null : index())}

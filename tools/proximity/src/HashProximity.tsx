@@ -34,7 +34,7 @@
  * setups or share links (those round coordinates to 5 decimals), no midpoint.
  */
 import type * as maplibregl from 'maplibre-gl';
-import { createSignal, createMemo, createEffect, For, Show, onMount, onCleanup } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { TargetCard } from '@tpg-kit/widgets';
 import { DataSourcePicker } from '@tpg-kit/widgets';
 import { AddPointDialog, type AddPointDestination } from './analysis/AddPointDialog';
@@ -56,6 +56,7 @@ import { formatDistance, convertDistance, getDistanceUnitLabel, distanceFormat }
 import { downloadTSV } from '@tpg-kit/browser';
 import { SmartInput, type SmartInputRow } from '@tpg-kit/ui';
 import { Modal } from '@tpg-kit/ui';
+import { createPanels } from './analysis/panels';
 import { createLabRoster, singleCompetitor, nextColor, enabledMembers, memberTargets, type LabCompetitor, type LabMember } from './analysis/roster';
 import { parseCoordinate } from '@tpg-kit/geo';
 import { classifyRosterPaste, searchDatasetSources } from '@tpg-kit/import';
@@ -242,18 +243,23 @@ function groupByLanding<T extends { s: Submission }>(options: readonly T[]): { l
 /** Hands the page the map instance, and remembers where the camera is. */
 function MapBridge(props: { onMap: (m: maplibregl.Map) => void; onCamera: (c: Coordinate) => void }) {
   const { map, isReady } = useMapContext();
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    props.onMap(m);
-    const save = () => {
-      const c = m.getCenter();
-      props.onCamera({ lat: c.lat, lng: c.lng });
-    };
-    save();
-    m.on('moveend', save);
-    onCleanup(() => m.off('moveend', save));
-  });
+  createEffect(
+    () => {
+      const m = map();
+      return m && isReady() ? m : null;
+    },
+    m => {
+      if (!m) return;
+      props.onMap(m);
+      const save = () => {
+        const c = m.getCenter();
+        props.onCamera({ lat: c.lat, lng: c.lng });
+      };
+      save();
+      m.on('moveend', save);
+      return () => m.off('moveend', save);
+    }
+  );
   return null;
 }
 
@@ -288,13 +294,13 @@ export function HashProximity() {
   const PICK_A = 'hash_dataset';
   const store = createTargetStore('tpg_hash', localStorage);
   const roster = createLabRoster('tpg_hash_roster');
-  onMount(() => {
+  onSettled(() => {
     store.loadTargets();
     void roster.load();
   });
 
   // Escape disarms pick mode; P types a point in.
-  onMount(() => {
+  onSettled(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && pickingTargetId()) {
         setPickingTargetId(null);
@@ -314,7 +320,7 @@ export function HashProximity() {
       }
     };
     window.addEventListener('keydown', onKey);
-    onCleanup(() => window.removeEventListener('keydown', onKey));
+    return () => window.removeEventListener('keydown', onKey);
   });
 
   const { getLocation, prefetchLocations } = useLocationCache();
@@ -484,10 +490,8 @@ export function HashProximity() {
   );
   const [showPerfect, setShowPerfect] = createSignal<boolean>(stored.perfect ?? true);
   const [speedOpen, setSpeedOpen] = createSignal<boolean>(stored.speedOpen ?? false);
-  createEffect(() => {
-    try {
-      localStorage.setItem(
-        DISPLAY_KEY,
+  createEffect(
+    () =>
         JSON.stringify({
           points: showPoints(),
           hashed: showHashed(),
@@ -511,10 +515,13 @@ export function HashProximity() {
           fieldOpacity: fieldOpacity(),
           perfect: showPerfect(),
           speedOpen: speedOpen(),
-        })
-      );
-    } catch {}
-  });
+        }),
+    display => {
+      try {
+        localStorage.setItem(DISPLAY_KEY, display);
+      } catch {}
+    }
+  );
 
   // Antipode of the FIRST target — the instant-win zone, judged on the hash.
   const antipode = createMemo(() => {
@@ -674,17 +681,47 @@ export function HashProximity() {
   const leaderKm = () =>
     rosterActive() ? competitorStandings()[0]?.best?.distanceToTarget : closestResults()[0]?.distanceToTarget;
 
-  createEffect(() => {
-    const top = rosterActive()
-      ? competitorStandings().flatMap(s => (s.best ? [s.best] : []))
-      : closestResults().slice(0, 30);
-    if (top.length) prefetchLocations(top.flatMap(r => [r.point, r.hashed]));
-  });
+  // A coordinate as plain data: what an effect's compute hands its apply, which must not read a store.
+  const plain = (c: Coordinate): Coordinate => ({ lat: c.lat, lng: c.lng });
+  createEffect(
+    (): Coordinate[] =>
+      (rosterActive() ? competitorStandings().flatMap(s => (s.best ? [s.best] : [])) : closestResults().slice(0, 30)).flatMap(r => [
+        plain(r.point),
+        plain(r.hashed),
+      ]),
+    coords => {
+      if (coords.length) prefetchLocations(coords);
+    }
+  );
+
+  // The ranking by its content, not its identity.
+  const resultsSig = createMemo(() =>
+    rosterActive()
+      ? 'r|' + competitorStandings().map(s => `${s.competitor.id},${s.best?.distanceToTarget.toFixed(4) ?? 'x'}`).join('|')
+      : 'c|' + closestResults().map(r => `${exactKey(r.point)},${r.distanceToTarget.toFixed(4)}`).join('|')
+  );
+  /** Selection state: cleared when the ranking meaningfully changes, and written by the handlers. */
+  const perRanking = <T,>() =>
+    createSignal<T | null>(() => {
+      resultsSig();
+      return null;
+    });
 
   // ── selection: hover previews, click pins; list clicks fly, map clicks don't ──
-  const [hoverIdx, setHoverIdx] = createSignal<number | null>(null);
-  const [selectedIdx, setSelectedIdx] = createSignal<number | null>(null);
-  const [flyTo, setFlyTo] = createSignal<{ center: Coordinate; zoom: number } | null>(null);
+  const [hoverIdx, setHoverIdx] = perRanking<number>();
+  const [selectedIdx, setSelectedIdx] = perRanking<number>();
+  // Where the map is told to fly. A row or a spot picked sets it, and a change of the target (set)
+  // frames the story: the flight is kept with the targets it was last worked out for, so it moves
+  // when they do, in the flush they do, and is what a click made it in between.
+  const [flight, setFlight] = createSignal<{ to: { center: Coordinate; zoom: number } | null; targets: string }>(held => {
+    const was = held ?? { to: null, targets: '' };
+    const coords = store.validTargets().map(t => plain(t.coord));
+    if (coords.length === 0) return was;
+    const targets = coords.map(c => `${c.lat.toFixed(3)},${c.lng.toFixed(3)}`).join('|');
+    return targets === was.targets ? was : { to: { center: coords[0], zoom: 3 }, targets };
+  });
+  const flyTo = () => flight().to;
+  const setFlyTo = (to: { center: Coordinate; zoom: number } | null) => setFlight(f => ({ to, targets: f.targets }));
   const [flyBounds, setFlyBounds] = createSignal<[Coordinate, Coordinate] | null>(null);
   const boundsOf = (coords: Coordinate[]): [Coordinate, Coordinate] => {
     const lats = coords.map(c => c.lat);
@@ -733,8 +770,13 @@ export function HashProximity() {
   }
 
   // ── competitor selection ──
-  const [selComp, setSelComp] = createSignal<string | null>(null);
-  const [selPlace, setSelPlace] = createSignal<number | null>(null);
+  // A competitor that's gone from the standings drops the selection; a reshuffle keeps it.
+  const [selComp, setSelComp] = createSignal<string | null>(selected => {
+    resultsSig();
+    if (selected == null) return null;
+    return competitorStandings().some(s => s.competitor.id === selected) ? selected : null;
+  });
+  const [selPlace, setSelPlace] = perRanking<number>();
   const [hoverComp, setHoverComp] = createSignal<string | null>(null);
   const compRowEls = new Map<string, HTMLElement>();
 
@@ -764,34 +806,6 @@ export function HashProximity() {
     }
     queueMicrotask(() => compRowEls.get(id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   }
-
-  // Clear the selection when the ranking meaningfully changes.
-  let lastResultsSig = '';
-  createEffect(() => {
-    const sig = rosterActive()
-      ? 'r|' + competitorStandings().map(s => `${s.competitor.id},${s.best?.distanceToTarget.toFixed(4) ?? 'x'}`).join('|')
-      : 'c|' + closestResults().map(r => `${exactKey(r.point)},${r.distanceToTarget.toFixed(4)}`).join('|');
-    if (sig === lastResultsSig) return;
-    lastResultsSig = sig;
-    setSelectedIdx(null);
-    setHoverIdx(null);
-    setSelPlace(null);
-    if (selComp() !== null && !competitorStandings().some(s => s.competitor.id === selComp())) {
-      setSelComp(null);
-      setSelPlace(null);
-    }
-  });
-
-  // Frame the story: when the target (set) changes, fly there.
-  let lastTargetSig = '';
-  createEffect(() => {
-    const targets = store.validTargets();
-    if (targets.length === 0) return;
-    const sig = targets.map(t => `${t.coord.lat.toFixed(3)},${t.coord.lng.toFixed(3)}`).join('|');
-    if (sig === lastTargetSig) return;
-    lastTargetSig = sig;
-    setFlyTo({ center: targets[0].coord, zoom: 3 });
-  });
 
   let pickJustCompleted = false;
 
@@ -868,7 +882,11 @@ export function HashProximity() {
    * nearest max-points spot to a click or to one of your photos.
    */
   type Found = Spot & { where: 'screen' | 'near' | 'from' | 'photo'; from?: Point; fromKm?: number };
-  const [found, setFound] = createSignal<Found | null>(null);
+  // A new target makes an old find meaningless: it starts over with the targets.
+  const [found, setFound] = createSignal<Found | null>(() => {
+    fieldTargets();
+    return null;
+  });
   const [searching, setSearching] = createSignal(false);
   const [searchNote, setSearchNote] = createSignal<string | null>(null);
   function focusSpot(f: Found, fly = true) {
@@ -917,26 +935,28 @@ export function HashProximity() {
     return pointsA().map(point => ({ point }));
   });
   const NEAR_COUNT = 10;
-  const [nearSpots, setNearSpots] = createSignal<(NearSpot & { photoPoint: Point; owner?: string })[]>([]);
-  const [nearBusy, setNearBusy] = createSignal(false);
-  const [nearNote, setNearNote] = createSignal<string | null>(null);
+  // The search waits on a timer (a debounce) and a worker, both outside Solid: an effect starts them,
+  // and only their answer is written. What shows meanwhile is read off the question itself, in the
+  // flush it changes: the last spots stay listed (with the busy mark) while the next are searched for,
+  // none are once there's no target or no photo, and a new search starts without the last one's note.
+  const nearQuery = createMemo(() => ({ targets: fieldTargets(), photos: photoSources(), win: maxKm(), fudge: fudgeKm() }));
+  const nearIdle = () => nearQuery().targets.length === 0 || nearQuery().photos.length === 0;
+  const [nearSpots, setNearSpots] = createSignal<(NearSpot & { photoPoint: Point; owner?: string })[]>((last = []) =>
+    nearIdle() && last.length > 0 ? [] : last
+  );
+  const [nearNote, setNearNote] = createSignal<string | null>(() => {
+    nearQuery();
+    return null;
+  });
+  // The question the search last answered (or failed on): busy until that is the one asked.
+  const [nearAnswered, setNearAnswered] = createSignal<unknown>(null);
+  const nearBusy = () => !nearIdle() && nearAnswered() !== nearQuery();
   let nearRun = 0;
-  let nearTimer: ReturnType<typeof setTimeout> | undefined;
-  createEffect(() => {
-    const targets = fieldTargets();
-    const photos = photoSources();
-    const win = maxKm();
-    const fudge = fudgeKm();
-    clearTimeout(nearTimer);
+  createEffect(nearQuery, query => {
     const run = ++nearRun;
-    setNearNote(null);
-    if (targets.length === 0 || photos.length === 0) {
-      setNearSpots([]);
-      setNearBusy(false);
-      return;
-    }
-    setNearBusy(true);
-    nearTimer = setTimeout(() => {
+    const { targets, photos, win, fudge } = query;
+    if (targets.length === 0 || photos.length === 0) return;
+    const nearTimer = setTimeout(() => {
       findNearSpots(targets, win, photos.map(p => p.point), NEAR_COUNT, fudge)
         .then(res => {
           if (run !== nearRun) return;
@@ -951,11 +971,11 @@ export function HashProximity() {
           setNearNote('The search failed — see the console.');
         })
         .finally(() => {
-          if (run === nearRun) setNearBusy(false);
+          if (run === nearRun) setNearAnswered(query);
         });
     }, 250);
+    return () => clearTimeout(nearTimer);
   });
-  onCleanup(() => clearTimeout(nearTimer));
   const focusNear = (s: NearSpot & { photoPoint: Point }) =>
     focusSpot({ ...s, where: 'photo', from: s.photoPoint, fromKm: s.fromKm });
 
@@ -994,12 +1014,6 @@ export function HashProximity() {
       features: spots.map(s => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [zoneRing(s.cell, fudge)] } })),
     });
     return { cells: spots.length ? shapes(0) : null, patches: spots.length && fudgeKm() > 0 ? shapes(fudgeKm()) : null };
-  });
-
-  // A new target makes an old find meaningless.
-  createEffect(() => {
-    fieldTargets();
-    setFound(null);
   });
 
   // ── hash check: any coordinate, as the sheet would hash it ──
@@ -1061,63 +1075,60 @@ export function HashProximity() {
       return [];
     }
   });
-  const [teamMatches, setTeamMatches] = createSignal<MatchedTeamRow[]>([]);
-  const [teamMatching, setTeamMatching] = createSignal(false);
-  let teamMatchTimer: ReturnType<typeof setTimeout> | undefined;
-  createEffect(() => {
-    const rows = teamRows();
-    clearTimeout(teamMatchTimer);
-    if (rows.length === 0) {
-      setTeamMatches([]);
-      return;
-    }
-    setTeamMatching(true);
-    teamMatchTimer = setTimeout(async () => {
+  // The matching waits on a timer (a debounce) and a request, both outside Solid: an effect starts
+  // them, and only their answer is written. What shows meanwhile is read off the rows themselves, in
+  // the flush they change: the last matches stay listed while the next are worked out, none are once
+  // there are no rows, and the matching is on until the rows asked about are the ones answered.
+  const [teamMatches, setTeamMatches] = createSignal<MatchedTeamRow[]>((last = []) => (teamRows().length === 0 && last.length > 0 ? [] : last));
+  const [teamsMatched, setTeamsMatched] = createSignal<unknown>(null);
+  const teamMatching = () => teamRows().length > 0 && teamsMatched() !== teamRows();
+  createEffect(teamRows, rows => {
+    if (rows.length === 0) return;
+    const teamMatchTimer = setTimeout(async () => {
       try {
         setTeamMatches(await matchTeamsToUsers(rows, { fetchUserList, fetchUserPoints }));
       } catch (e) {
         console.warn('[hash] team matching failed:', e);
         setTeamMatches([]);
       } finally {
-        setTeamMatching(false);
+        setTeamsMatched(rows);
       }
     }, 300);
+    return () => clearTimeout(teamMatchTimer);
   });
-  onCleanup(() => clearTimeout(teamMatchTimer));
 
   const nameLines = createMemo(() => {
     if (threadSubs().length > 0 || teamRows().length > 0) return [];
     const p = paste();
     return p.kind === 'names' ? p.lines : [];
   });
-  const [nameMatches, setNameMatches] = createSignal<MatchedPlayerRow[]>([]);
-  const [nameMatching, setNameMatching] = createSignal(false);
-  let matchTimer: ReturnType<typeof setTimeout> | undefined;
-  createEffect(() => {
-    const text = rosterRaw();
-    const lines = nameLines();
-    clearTimeout(matchTimer);
-    if (lines.length === 0) {
-      setNameMatches([]);
-      return;
-    }
-    setNameMatching(true);
-    matchTimer = setTimeout(async () => {
+  // The names are matched as the team rows are: the question is the pasted text with its lines, a new
+  // one for every change of the text.
+  const nameQuery = createMemo(() => ({ text: rosterRaw(), lines: nameLines() }));
+  const [nameMatches, setNameMatches] = createSignal<MatchedPlayerRow[]>((last = []) => (nameLines().length === 0 && last.length > 0 ? [] : last));
+  const [namesMatched, setNamesMatched] = createSignal<unknown>(null);
+  const nameMatching = () => nameLines().length > 0 && namesMatched() !== nameQuery();
+  createEffect(nameQuery, query => {
+    if (query.lines.length === 0) return;
+    const matchTimer = setTimeout(async () => {
       try {
-        setNameMatches(await matchPlayersToUsers(parseExcelPlayers(text), { fetchUserList, fetchUserPoints }));
+        setNameMatches(await matchPlayersToUsers(parseExcelPlayers(query.text), { fetchUserList, fetchUserPoints }));
       } catch (e) {
         console.warn('[hash] name matching failed:', e);
         setNameMatches([]);
       } finally {
-        setNameMatching(false);
+        setNamesMatched(query);
       }
     }, 300);
+    return () => clearTimeout(matchTimer);
   });
-  onCleanup(() => clearTimeout(matchTimer));
 
   // The loaded solo dataset joins the roster as player #1 when players are added.
-  function absorbSoloDataset() {
-    if (roster.competitors.length !== 0 || rawPointsA().length === 0) return;
+  // Returns the colours taken once it has joined: the roster shows the new player only at
+  // Solid's next flush, and the players added after it in the same click need its colour now.
+  function absorbSoloDataset(): string[] {
+    const taken = takenColors();
+    if (roster.competitors.length !== 0 || rawPointsA().length === 0) return taken;
     let source: LabMember['source'] = 'csv';
     let discordId: string | undefined;
     let communityId: string | undefined;
@@ -1131,13 +1142,14 @@ export function HashProximity() {
         communityId = s.communityId;
       }
     } catch {}
-    roster.addSingle({
+    const solo = roster.addSingle({
       name: (datasetNameA() || 'Dataset').replace(/\.(csv|xlsx?|kml)$/i, ''),
       source,
       discordId,
       communityId,
       points: rawPointsA(),
     });
+    return [...taken, solo.color];
   }
 
   function withColors(entries: (Partial<LabMember> & { name: string })[], taken: string[]): LabCompetitor[] {
@@ -1250,8 +1262,8 @@ export function HashProximity() {
           section: 'Discord thread',
           label: `Add ${n} player${n === 1 ? '' : 's'} from the thread`,
           run: () => {
-            absorbSoloDataset();
-            roster.addMany(playersFromThread(takenColors()));
+            const taken = absorbSoloDataset();
+            roster.addMany(playersFromThread(taken));
           },
         },
         {
@@ -1269,8 +1281,8 @@ export function HashProximity() {
           section: 'Two-column paste',
           label: `Add ${matched} team${matched === 1 ? '' : 's'} of two`,
           run: () => {
-            absorbSoloDataset();
-            void teamsFromMatches(takenColors()).then(list => roster.addMany(list));
+            const taken = absorbSoloDataset();
+            void teamsFromMatches(taken).then(list => roster.addMany(list));
           },
         },
         {
@@ -1288,8 +1300,8 @@ export function HashProximity() {
           section: 'Name list',
           label: `Add ${matched} matched player${matched === 1 ? '' : 's'}`,
           run: () => {
-            absorbSoloDataset();
-            void playersFromNameMatches(takenColors()).then(list => roster.addMany(list));
+            const taken = absorbSoloDataset();
+            void playersFromNameMatches(taken).then(list => roster.addMany(list));
           },
         },
         {
@@ -1636,25 +1648,17 @@ export function HashProximity() {
   const setupComplete = () =>
     store.validTargets().length > 0 &&
     (rosterActive() ? roster.competitors.some(c => competitorPoints(c).length > 0) : pointsA().length > 0);
-  const [setupCollapsed, setSetupCollapsed] = createSignal(false);
-  const [resultsCollapsed, setResultsCollapsed] = createSignal(false);
+  // The setup panel folds once when the setup completes, the standings surface the moment they can be
+  // worked out, and on a phone the sheet gives way to the setup panel and to a pick on the map
+  // (analysis/panels.ts has the rules).
+  const isMobile = useIsMobile();
+  const { setupCollapsed, setSetupCollapsed, resultsCollapsed, setResultsCollapsed, sheetOpen, setSheetOpen } = createPanels({
+    setupComplete,
+    hasResults,
+    isMobile,
+    picking: pickingTargetId,
+  });
   const [reverseOpen, setReverseOpen] = createSignal(false);
-  let autoFolded = false;
-  createEffect(() => {
-    if (!autoFolded && setupComplete()) {
-      autoFolded = true;
-      setSetupCollapsed(true);
-    }
-  });
-  let hadResults = false;
-  createEffect(() => {
-    const has = rankedCount() > 0;
-    if (has && !hadResults) {
-      setResultsCollapsed(false);
-      setSheetOpen(true);
-    }
-    hadResults = has;
-  });
 
   const [copiedKey, setCopiedKey] = createSignal<string | null>(null);
   async function copyText(text: string, key = text) {
@@ -1671,12 +1675,13 @@ export function HashProximity() {
     const first = getLocation(targets[0].coord) ?? formatCoordinate(targets[0].coord.lat, targets[0].coord.lng, 2);
     return targets.length > 1 ? `${first} +${targets.length - 1}` : first;
   };
-  createEffect(() => {
-    const t = store.validTargets();
-    if (t.length) prefetchLocations(t.map(x => x.coord));
-  });
-  createEffect(() => {
-    const p = perfectByCamera();
+  createEffect(
+    () => store.validTargets().map(x => plain(x.coord)),
+    coords => {
+      if (coords.length) prefetchLocations(coords);
+    }
+  );
+  createEffect(perfectByCamera, p => {
     if (p.length) prefetchLocations(p.slice(0, 4).map(s => s.cell));
   });
 
@@ -1718,18 +1723,7 @@ export function HashProximity() {
   });
 
   // ── mobile ──
-  const isMobile = useIsMobile();
-  const [sheetOpen, setSheetOpen] = createSignal(false);
   const [expandAddPlayers, setExpandAddPlayers] = createSignal(false);
-  createEffect(() => {
-    if (isMobile() && !setupCollapsed()) setSheetOpen(false);
-  });
-  createEffect(() => {
-    if (isMobile() && pickingTargetId()) {
-      setSetupCollapsed(true);
-      setSheetOpen(false);
-    }
-  });
 
   // ── layer pill pieces ──
   const autoRingDist = () => {
@@ -2079,7 +2073,8 @@ export function HashProximity() {
    */
   const fudgeControl = () => {
     const small = () => getSmallDistanceUnit();
-    const shown = () => Math.round(fudgeKm() * small().perKm * 10) / 10;
+    const shownOf = (km: number) => Math.round(km * small().perKm * 10) / 10;
+    const shown = () => shownOf(fudgeKm());
     return (
       <div title="The rules let a submission sit this far from where the photo was taken. Each input cell in reach is another hash to try.">
         <div class="text-[10px] text-text-muted mb-1">Fudge a submission up to</div>
@@ -2102,8 +2097,11 @@ export function HashProximity() {
               onChange={e => {
                 const n = Number(e.currentTarget.value);
                 // more than ~50 m would be thousands of cells a photo: not a fudge any more
-                if (Number.isFinite(n) && n >= 0) setFudgeKm(Math.min(0.05, n / small().perKm));
-                e.currentTarget.value = String(shown());
+                const km = Number.isFinite(n) && n >= 0 ? Math.min(0.05, n / small().perKm) : fudgeKm();
+                setFudgeKm(km);
+                // The box says what was taken (capped, or what stood before something that isn't a
+                // fudge), from the value in hand: the signal shows it at the next flush.
+                e.currentTarget.value = String(shownOf(km));
               }}
             />
             <span class="text-[11px] text-text-muted">{small().label}</span>
@@ -2323,7 +2321,7 @@ export function HashProximity() {
     return `${t.lat}, ${t.lng}`;
   };
 
-  const spotRow = (s: Spot, key: string, sub: () => string, onShow?: () => void) => (
+  const spotRow = (s: Spot, key: () => string, sub: () => string, onShow?: () => void) => (
     <div class="flex items-center gap-2 py-1">
       <span class="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: SPOT_COLOR }} />
       <button
@@ -2341,8 +2339,8 @@ export function HashProximity() {
           <FlagText text={sub()} />
         </div>
       </button>
-      <button type="button" class={`${LINK_CLS} shrink-0`} onClick={() => void copyText(spotText(s), key)}>
-        {copyLabel(key)}
+      <button type="button" class={`${LINK_CLS} shrink-0`} onClick={() => void copyText(spotText(s), key())}>
+        {copyLabel(key())}
       </button>
     </div>
   );
@@ -2390,7 +2388,7 @@ export function HashProximity() {
                       </svg>
                     </button>
                   </div>
-                  {spotRow(f(), 'found', () => placeOf(f().cell), () => focusSpot(f()))}
+                  {spotRow(f(), () => 'found', () => placeOf(f().cell), () => focusSpot(f()))}
                   <div class="text-text-muted pl-3.5">
                     lands <span class="text-text-primary font-medium">{formatDistance(f().km)}</span> from the target
                     <Show when={isMax(f().km)}>
@@ -2434,7 +2432,7 @@ export function HashProximity() {
                 </Show>
                 <For each={nearSpots().slice(0, showAllNear() ? undefined : 3)}>
                   {(s, i) =>
-                    spotRow(s, `near-${i()}`, () => nearFrom(s.fromKm, photoName(s.photoPoint, s.owner)), () => focusNear(s))
+                    spotRow(s, () => `near-${i()}`, () => nearFrom(s.fromKm, photoName(s.photoPoint, s.owner)), () => focusNear(s))
                   }
                 </For>
                 <Show when={nearSpots().length > 3}>
@@ -2458,7 +2456,7 @@ export function HashProximity() {
                 {(s, i) =>
                   spotRow(
                     s,
-                    `perfect-${i()}`,
+                    () => `perfect-${i()}`,
                     () => `${placeOf(s.cell)} · ${formatDistance(kmBetween(camera(), s.cell))} from the map’s centre`,
                     () => focusSpot({ ...s, where: 'screen' })
                   )
@@ -2642,23 +2640,23 @@ export function HashProximity() {
     </div>
   );
 
-  const closestRow = (r: Tagged, i: number) => (
-    <div class={rowShell(i)} ref={el => rowEls.set(i, el)}>
+  const closestRow = (r: () => Tagged, i: () => number) => (
+    <div class={rowShell(i())} ref={el => rowEls.set(i(), el)}>
       <button
         class="w-full flex items-center gap-2 px-2 py-2.5 md:py-1.5 text-left"
-        onClick={() => pickFromList(i)}
-        onMouseEnter={() => setHoverIdx(i)}
+        onClick={() => pickFromList(i())}
+        onMouseEnter={() => setHoverIdx(i())}
         onMouseLeave={() => setHoverIdx(null)}
       >
-        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i < 3 ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
-          {i + 1}
+        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i() < 3 ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
+          {i() + 1}
         </span>
         <span class="flex-1 min-w-0 truncate">
           <Show
-            when={titleOf(r.point)}
+            when={titleOf(r().point)}
             fallback={
               <span class="text-xs font-mono text-text-muted pl-5">
-                {r.point.lat.toFixed(3)}, {r.point.lng.toFixed(3)}
+                {r().point.lat.toFixed(3)}, {r().point.lng.toFixed(3)}
               </span>
             }
           >
@@ -2671,27 +2669,27 @@ export function HashProximity() {
               </>
             )}
           </Show>
-          <Show when={r.member?.name && (soloCompetitor()?.members.length ?? 0) > 1}>
-            <span class="text-[9px] text-text-muted"> · {r.member!.name}</span>
+          <Show when={r().member?.name && (soloCompetitor()?.members.length ?? 0) > 1}>
+            <span class="text-[9px] text-text-muted"> · {r().member?.name}</span>
           </Show>
         </span>
-        <Show when={r.isInAntipodeZone}>
+        <Show when={r().isInAntipodeZone}>
           <span class="text-[9px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-accent-purple/20 text-accent-purple shrink-0">
             zone
           </span>
         </Show>
         <Show when={store.validTargets().length > 1}>
-          <span class="text-[10px] text-text-muted font-mono shrink-0">T{r.matchedTargetIndex! + 1}</span>
+          <span class="text-[10px] text-text-muted font-mono shrink-0">T{r().matchedTargetIndex! + 1}</span>
         </Show>
-        <Show when={isMax(r.distanceToTarget)}>
+        <Show when={isMax(r().distanceToTarget)}>
           <span class="text-[9px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-accent-green/20 text-accent-green shrink-0">
             max
           </span>
         </Show>
-        <span class="text-xs text-text-secondary tabular-nums shrink-0">{formatDistance(r.distanceToTarget)}</span>
+        <span class="text-xs text-text-secondary tabular-nums shrink-0">{formatDistance(r().distanceToTarget)}</span>
       </button>
-      <Show when={selectedIdx() === i}>
-        <div class="px-2 pb-2 pl-9 text-[11px]">{resultDetail(r, mapTheme().colorA, `row-${i}`)}</div>
+      <Show when={selectedIdx() === i()}>
+        <div class="px-2 pb-2 pl-9 text-[11px]">{resultDetail(r(), mapTheme().colorA, `row-${i()}`)}</div>
       </Show>
     </div>
   );
@@ -2701,64 +2699,64 @@ export function HashProximity() {
       selComp() === id ? 'bg-accent-green/10 border-accent-green/30' : 'hover:bg-white/5 border-transparent'
     }`;
 
-  const competitorRow = (s: CompetitorStanding, i: number) => (
-    <div class={compRowShell(s.competitor.id)} ref={el => compRowEls.set(s.competitor.id, el)}>
+  const competitorRow = (s: () => CompetitorStanding, i: () => number) => (
+    <div class={compRowShell(s().competitor.id)} ref={el => compRowEls.set(s().competitor.id, el)}>
       <button
         class="w-full flex items-center gap-2 px-2 py-2.5 md:py-1.5 text-left"
-        onClick={() => selectCompetitor(s.competitor.id, { fly: true })}
-        onMouseEnter={() => setHoverComp(s.competitor.id)}
+        onClick={() => selectCompetitor(s().competitor.id, { fly: true })}
+        onMouseEnter={() => setHoverComp(s().competitor.id)}
         onMouseLeave={() => setHoverComp(null)}
       >
-        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i < 3 && s.best ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
-          {s.best ? i + 1 : '–'}
+        <span class={`text-xs font-mono w-7 text-right shrink-0 ${i() < 3 && s().best ? 'text-accent-green font-bold' : 'text-text-secondary'}`}>
+          {s().best ? i() + 1 : '–'}
         </span>
-        <span class="w-2 h-2 rounded-full shrink-0" style={{ background: s.color }} />
-        <span class="flex-1 min-w-0 truncate text-sm text-text-primary">{s.competitor.name || 'Unnamed'}</span>
-        <Show when={s.competitor.members.length > 1}>
+        <span class="w-2 h-2 rounded-full shrink-0" style={{ background: s().color }} />
+        <span class="flex-1 min-w-0 truncate text-sm text-text-primary">{s().competitor.name || 'Unnamed'}</span>
+        <Show when={s().competitor.members.length > 1}>
           <span class="text-[9px] font-semibold px-1 py-0.5 rounded bg-white/10 text-text-muted shrink-0">
-            {enabledMembers(s.competitor).length}/{s.competitor.members.length}
+            {enabledMembers(s().competitor).length}/{s().competitor.members.length}
           </span>
         </Show>
-        <Show when={s.best?.isInAntipodeZone}>
+        <Show when={s().best?.isInAntipodeZone}>
           <span class="text-[9px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-accent-purple/20 text-accent-purple shrink-0">
             zone
           </span>
         </Show>
-        <Show when={isMax(s.best?.distanceToTarget ?? Infinity)}>
+        <Show when={isMax(s().best?.distanceToTarget ?? Infinity)}>
           <span class="text-[9px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-accent-green/20 text-accent-green shrink-0">
             max
           </span>
         </Show>
         <span class="text-xs text-text-secondary tabular-nums shrink-0">
-          {s.best ? formatDistance(s.best.distanceToTarget) : 'no points'}
+          {s().best ? formatDistance(s().best?.distanceToTarget ?? 0) : 'no points'}
         </span>
       </button>
-      <Show when={selComp() === s.competitor.id && s.best}>
+      <Show when={selComp() === s().competitor.id && s().best}>
         <div class="px-2 pb-2 pl-6 space-y-1 text-[11px]">
-          <For each={s.results.slice(0, PLACEMENTS_PER_PLAYER)}>
+          <For each={s().results.slice(0, PLACEMENTS_PER_PLAYER)} keyed={false}>
             {(r, j) => (
               <button
                 class={`w-full flex items-center gap-2 px-1.5 py-2 md:py-1 rounded text-left transition-colors ${
-                  (selPlace() ?? 0) === j() ? 'bg-white/10' : 'hover:bg-white/5'
+                  (selPlace() ?? 0) === j ? 'bg-white/10' : 'hover:bg-white/5'
                 }`}
                 onClick={() => {
-                  setSelPlace(j());
-                  frame(r);
+                  setSelPlace(j);
+                  frame(r());
                 }}
               >
-                <span class="text-[10px] font-mono w-4 text-right shrink-0 text-text-muted">{j() + 1}</span>
+                <span class="text-[10px] font-mono w-4 text-right shrink-0 text-text-muted">{j + 1}</span>
                 <span class="flex-1 min-w-0 truncate">
-                  <FlagText class="text-text-primary" text={titleOf(r.point) ?? `${r.point.lat.toFixed(3)}, ${r.point.lng.toFixed(3)}`} />
-                  <Show when={s.competitor.members.length > 1 && r.member?.name}>
-                    <span class="text-[9px] text-text-muted"> · {r.member!.name}</span>
+                  <FlagText class="text-text-primary" text={titleOf(r().point) ?? `${r().point.lat.toFixed(3)}, ${r().point.lng.toFixed(3)}`} />
+                  <Show when={s().competitor.members.length > 1 && r().member?.name}>
+                    <span class="text-[9px] text-text-muted"> · {r().member?.name}</span>
                   </Show>
                 </span>
-                <span class="text-text-secondary tabular-nums shrink-0">{formatDistance(r.distanceToTarget)}</span>
+                <span class="text-text-secondary tabular-nums shrink-0">{formatDistance(r().distanceToTarget)}</span>
               </button>
             )}
           </For>
           <Show when={selectedPlacement()}>
-            {r => <div class="pl-6 pt-0.5">{resultDetail(r(), s.color, `comp-${s.competitor.id}`)}</div>}
+            {r => <div class="pl-6 pt-0.5">{resultDetail(r(), s().color, `comp-${s().competitor.id}`)}</div>}
           </Show>
         </div>
       </Show>
@@ -2766,8 +2764,20 @@ export function HashProximity() {
   );
 
   const resultRows = () => (
-    <Show when={rosterActive()} fallback={<For each={closestResults()}>{(r, i) => closestRow(r, i())}</For>}>
-      <For each={competitorStandings()}>{(s, i) => competitorRow(s, i())}</For>
+    <Show
+      when={rosterActive()}
+      fallback={
+        // A row of the photos' ranking is a place in it (its number, the selection and the hover go by
+        // position): kept by position, it stays and shows whichever photo holds its place.
+        <For each={closestResults()} keyed={false}>
+          {(r, i) => closestRow(r, () => i)}
+        </For>
+      }
+    >
+      {/* A row of the standings is a player's, kept by its id: the standings are worked out anew at every change. */}
+      <For each={competitorStandings()} keyed={s => s.competitor.id}>
+        {(s, i) => competitorRow(s, i)}
+      </For>
     </Show>
   );
 
@@ -3117,7 +3127,7 @@ export function HashProximity() {
           <div class="w-full shrink-0 pointer-events-auto">
             {/* Mounted while collapsed: the dataset picker loads on mount */}
             <Show when={setupCollapsed()}>{setupPill()}</Show>
-            <div classList={{ hidden: setupCollapsed() }}>{setupPanel('max-h-[56vh]')}</div>
+            <div class={{ hidden: setupCollapsed() }}>{setupPanel('max-h-[56vh]')}</div>
           </div>
           <div class="w-full shrink-0 pointer-events-auto">{reversePanel()}</div>
 
@@ -3221,7 +3231,7 @@ export function HashProximity() {
       <Show when={isMobile()}>
         <div class="absolute left-2 right-2 top-14 z-20">
           <Show when={setupCollapsed()}>{setupPill()}</Show>
-          <div classList={{ hidden: setupCollapsed() }}>{setupPanel('max-h-[60vh]')}</div>
+          <div class={{ hidden: setupCollapsed() }}>{setupPanel('max-h-[60vh]')}</div>
           <Show when={setupCollapsed() && fieldTargets().length > 0}>
             <div class="mt-2">
               <HashSpeedPanel

@@ -10,7 +10,7 @@
  * turns drags into guide lines that solve the tilt exactly.
  */
 
-import { createSignal, createEffect, createMemo, onMount, onCleanup, Show, For } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { rectifyHomography, recenterH, applyH, invertH, cssMatrix3d, tiltFromVerticals, type PhotoSegment } from '@tpg-kit/pinpoint';
 import type { Landmark, LoadedPhoto } from './types';
 import { PHOTO_ACCEPT } from '@tpg-kit/pinpoint';
@@ -116,8 +116,11 @@ export function PhotoPane(props: PhotoPaneProps) {
   let userTouchedView = false;
   let fittedUrl: string | null = null;
 
-  /** Two-verticals guide lines, in original photo px (per photo). */
-  const [guides, setGuides] = createSignal<PhotoSegment[]>([]);
+  /** Two-verticals guide lines, in original photo px. They belong to the photo they were drawn on: a new photo starts with none. */
+  const [guides, setGuides] = createSignal<PhotoSegment[]>(() => {
+    void props.photo?.url;
+    return [];
+  });
   /** Original-px point under a guide end being dragged — feeds the loupe. */
   const [loupeAt, setLoupeAt] = createSignal<{ x: number; y: number } | null>(null);
   const [modHeld, setModHeld] = createSignal(false);
@@ -149,7 +152,7 @@ export function PhotoPane(props: PhotoPaneProps) {
     return { angle: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, midY: (a.y + b.y) / 2 };
   }
 
-  onMount(() => {
+  onSettled(() => {
     const isMod = (e: KeyboardEvent) => e.key === 'Control' || e.key === 'Meta';
     const down = (e: KeyboardEvent) => {
       if (isMod(e)) setModHeld(true);
@@ -162,16 +165,16 @@ export function PhotoPane(props: PhotoPaneProps) {
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', blur);
-    onCleanup(() => {
+    return () => {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', blur);
-    });
+    };
   });
 
-  // The loupe: original pixels around the guide end, 4× and unwarped.
-  createEffect(() => {
-    const at = loupeAt();
+  // The loupe: original pixels around the guide end, 4× and unwarped. Compute reads where the end
+  // is, apply draws.
+  createEffect(loupeAt, (at) => {
     const ctx = loupeRef?.getContext('2d');
     if (!at || !ctx || !imgRef) return;
     ctx.imageSmoothingEnabled = false;
@@ -203,23 +206,23 @@ export function PhotoPane(props: PhotoPaneProps) {
 
   // Fit whenever a new photo arrives; refit on container resize until the
   // user has taken over the view.
-  createEffect(() => {
-    const p = props.photo;
-    if (p && p.url !== fittedUrl) {
-      fittedUrl = p.url;
+  createEffect(
+    () => props.photo?.url ?? null,
+    (url) => {
+      if (!url || url === fittedUrl) return;
+      fittedUrl = url;
       userTouchedView = false;
-      setGuides([]); // guide lines belong to the photo they were drawn on
       // Wait a frame so the container has its final size.
       requestAnimationFrame(fitToContainer);
-    }
-  });
+    },
+  );
 
-  onMount(() => {
+  onSettled(() => {
     const observer = new ResizeObserver(() => {
       if (!userTouchedView) fitToContainer();
     });
     if (containerRef) observer.observe(containerRef);
-    onCleanup(() => observer.disconnect());
+    return () => observer.disconnect();
   });
 
   function clientToImage(clientX: number, clientY: number): { x: number; y: number } {
@@ -440,7 +443,8 @@ export function PhotoPane(props: PhotoPaneProps) {
   }
 
   const pinScreenPos = (lm: Landmark): { x: number; y: number } | null => {
-    const local = toLocal(lm.pixel!.x, lm.pixel!.y);
+    // A pin whose landmark has just lost its place on the photo (another photo's size) has none.
+    const local = lm.pixel ? toLocal(lm.pixel.x, lm.pixel.y) : null;
     if (!local) return null; // rectified off to infinity (steep tilt) — hide it
     const v = view();
     return { x: local.x * v.scale + v.tx, y: local.y * v.scale + v.ty };
@@ -582,7 +586,7 @@ export function PhotoPane(props: PhotoPaneProps) {
                 ref={imgRef}
                 src={photo().url}
                 alt={photo().fileName}
-                draggable={false}
+                draggable="false"
                 class="w-full h-full pointer-events-none will-change-transform"
                 style={imgTransform()}
               />
@@ -592,10 +596,10 @@ export function PhotoPane(props: PhotoPaneProps) {
                 On the leveled surface every position is mapped through H, so
                 the align lines stand vertical and the pins follow the photo. */}
             <div class="absolute inset-0 pointer-events-none overflow-hidden">
-              {/* Solution alignment lines: columns of constant bearing */}
-              <For each={props.alignLines}>
+              {/* Solution alignment lines: columns of constant bearing. Every solve makes them anew: a line is kept by its landmark. */}
+              <For each={props.alignLines} keyed={(line) => line.id}>
                 {(line) => (
-                  <Show when={toLocal(line.px, line.py)}>
+                  <Show when={toLocal(line().px, line().py)}>
                     {(p) => {
                       const v = () => view();
                       return (
@@ -603,7 +607,7 @@ export function PhotoPane(props: PhotoPaneProps) {
                           class="absolute w-px inset-y-0"
                           style={{
                             left: `${p().x * v().scale + v().tx}px`,
-                            background: `repeating-linear-gradient(to bottom, ${line.color} 0 7px, transparent 7px 12px)`,
+                            background: `repeating-linear-gradient(to bottom, ${line().color} 0 7px, transparent 7px 12px)`,
                             opacity: 0.75,
                           }}
                         />

@@ -6,7 +6,7 @@ import { linkSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
 import type { ConfigEnv, Plugin, UserConfig } from 'vite';
 import { afterEach, describe, expect, it } from 'vitest';
 import cellery from '../vite.config';
-import { buildError, makeRepo, type Repo } from './guard.test-utils';
+import { buildError, makeRepo, type Repo, standIn } from './guard.test-utils';
 import { privateTools } from './private-tools';
 
 const repos: Repo[] = [];
@@ -45,28 +45,34 @@ describe('the harness', () => {
 // app's copy. A build shows it: a private tool with a solid-js of its own (private/ installs its own)
 // is a second copy unless the app dedupes it.
 describe("one copy of Solid: a private tool uses the app's, through the app's resolve.dedupe", () => {
+  // private/ installs its own Solid: all three run-time packages, as pnpm lays them out.
   const SECOND_SOLID = {
     'apps/site/src/main.ts': "import tools from 'virtual:tpg-private-tools';\nconsole.log(tools);\n",
-    'private/tools/demo/src/tool.ts': "import { solid } from 'solid-js';\nexport default { id: 'demo', solid };\n",
-    'private/node_modules/solid-js/package.json': JSON.stringify({
-      name: 'solid-js',
-      type: 'module',
-      exports: { '.': './dist/solid.js', './web': './web/dist/web.js' },
-    }),
-    'private/node_modules/solid-js/dist/solid.js': 'export const solid = 2;\n',
-    'private/node_modules/solid-js/web/dist/web.js': 'export const web = 2;\n',
+    'private/tools/demo/src/tool.ts': "import { solid } from 'solid-js';\nimport { web } from '@solidjs/web';\nexport default { id: 'demo', solid, web };\n",
+    ...standIn('private/node_modules', 'solid-js', 2),
+    ...standIn('private/node_modules', '@solidjs/signals', 2),
+    ...standIn('private/node_modules', '@solidjs/web', 2),
   };
   const env: ConfigEnv = { command: 'build', mode: 'labs', isSsrBuild: false, isPreview: false };
   const dedupe = (cellery as (env: ConfigEnv) => UserConfig)(env).resolve?.dedupe;
 
-  it("apps/cellery's Vite config dedupes solid-js and @solidjs/router", () => {
-    expect(dedupe).toEqual(['solid-js', '@solidjs/router']);
+  it("apps/cellery's Vite config dedupes solid-js, @solidjs/web and @solidjs/router", () => {
+    expect(dedupe).toEqual(['solid-js', '@solidjs/web', '@solidjs/router']);
   });
 
-  it('a labs build fails when a private tool gets its own copy of solid-js', async () => {
+  it('a labs build fails when a private tool gets its own copy of Solid: each of its three run-time files twice', async () => {
     const error = await buildError(repo(SECOND_SOLID), { mode: 'labs' });
     expect(error).toMatch(/tpg-private-tools.*Not one copy of Solid/s);
     expect(error).toMatch(/solid-js\/dist\/solid\.js is in the module graph 2 times/);
+    expect(error).toMatch(/@solidjs\/signals\/dist\/prod\/index\.js is in the module graph 2 times/);
+    expect(error).toMatch(/@solidjs\/web\/dist\/web\.js is in the module graph 2 times/);
+  });
+
+  it('deduping solid-js alone is not enough: the DOM runtime is its own package, and would still be there twice', async () => {
+    const error = await buildError(repo(SECOND_SOLID), { mode: 'labs', extra: { resolve: { dedupe: ['solid-js'] } } });
+    expect(error).toMatch(/@solidjs\/web\/dist\/web\.js is in the module graph 2 times/);
+    expect(error).not.toMatch(/solid-js\/dist\/solid\.js is in the module graph/);
+    expect(error).not.toMatch(/@solidjs\/signals\/dist\/prod\/index\.js is in the module graph/);
   });
 
   it("and passes with the app's dedupe: the private tool gets the app's copy", async () => {

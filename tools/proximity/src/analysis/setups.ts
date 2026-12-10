@@ -17,7 +17,7 @@
  * The active setup is per TAB (sessionStorage) — two tabs on different setups
  * never write each other's slots. New tabs open the last-used one.
  */
-import { createSignal, untrack } from 'solid-js';
+import { createSignal } from 'solid-js';
 import { kvGet, kvSet, kvRemove } from '@tpg-kit/browser/storage';
 
 export type SetupMode = 'closest' | 'midpoint';
@@ -139,20 +139,29 @@ export function readIndex(): LabSetupMeta[] {
 
 const nextSeq = (list: LabSetupMeta[]) => Math.max(0, ...list.map((s) => s.seq ?? 0)) + 1;
 
-const [setupsSig, setSetupsSig] = createSignal<LabSetupMeta[]>(readIndex());
+// The index and the active setup are plain values, current as soon as an action returns, and each has
+// a signal that carries it to the page (which shows it at Solid's next flush). The actions decide from
+// the plain values: a signal read straight after a write would still give the one before.
+let index = readIndex();
+const [setupsSig, setSetupsSig] = createSignal<LabSetupMeta[]>(index);
 /** All setups, most recently used first. */
 export const setups = () => [...setupsSig()].sort((a, b) => b.usedAt - a.usedAt);
+
+function setIndex(next: LabSetupMeta[]) {
+  index = next;
+  setSetupsSig(next);
+}
 
 /** Read-modify-write against STORAGE, not memory — another tab may have written. */
 function mutateIndex(fn: (list: LabSetupMeta[]) => LabSetupMeta[]) {
   const next = fn(readIndex());
   lsSet(INDEX_KEY, JSON.stringify(next));
-  setSetupsSig(next);
+  setIndex(next);
 }
 
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
-    if (e.key === INDEX_KEY) setSetupsSig(readIndex());
+    if (e.key === INDEX_KEY) setIndex(readIndex());
   });
 }
 
@@ -166,7 +175,8 @@ function initialActive(): string {
   return [...list].sort((a, b) => b.usedAt - a.usedAt)[0].id;
 }
 
-const [activeId, setActiveId] = createSignal(initialActive());
+let active = initialActive();
+const [activeId, setActiveId] = createSignal(active);
 export const activeSetupId = activeId;
 
 let entry: SetupEntry = 'load';
@@ -207,13 +217,14 @@ function activate(id: string, how: SetupEntry) {
     return list.map((s) => (s.id === id ? { ...s, usedAt: at } : s));
   });
   entry = how;
+  active = id;
   setActiveId(id);
 }
 
 // ── actions ──
 
 export function switchSetup(id: string) {
-  if (id === activeId()) return;
+  if (id === active) return;
   if (!readIndex().some((s) => s.id === id)) return;
   activate(id, 'switch');
 }
@@ -262,9 +273,10 @@ export function renameSetup(id: string, name: string) {
 export function deleteSetup(id: string) {
   const list = readIndex();
   if (list.length <= 1 || !list.some((s) => s.id === id)) return;
-  // Leave first: the mounted page is torn down before its slots vanish, so
-  // nothing it still runs can write them back.
-  if (activeId() === id) {
+  // Leave first: from here the active setup is the next one. The page mounted on this one is taken
+  // down at Solid's next flush, after the slots below are gone, and nothing of it runs before then
+  // (this function doesn't yield), so nothing it still holds is written back.
+  if (active === id) {
     const next = [...list].filter((s) => s.id !== id).sort((a, b) => b.usedAt - a.usedAt)[0];
     activate(next.id, 'switch');
   }
@@ -273,10 +285,10 @@ export function deleteSetup(id: string) {
   mutateIndex((l) => l.filter((s) => s.id !== id));
 }
 
-/** Called from the page's effect — reads the index UNTRACKED, or the effect
- *  would re-run on its own write. Unknown ids (just deleted) are ignored. */
+/** Called from the page's effect, with the index as it is now (the plain value, so the effect
+ *  doesn't follow its own write). Unknown ids (just deleted) are ignored. */
 export function updateSetupSummary(id: string, summary: LabSetupSummary) {
-  const meta = untrack(setupsSig).find((s) => s.id === id);
+  const meta = index.find((s) => s.id === id);
   if (!meta) return;
   const cur = meta.summary;
   if (cur && cur.mode === summary.mode && cur.target === summary.target && cur.data === summary.data && cur.game === summary.game) return;
@@ -326,8 +338,9 @@ export function takeQueued<T>(): T | null {
 
 /** Test hook — re-read storage as a fresh page load would. */
 export function __resetForTests() {
-  setSetupsSig(readIndex());
-  setActiveId(initialActive());
+  setIndex(readIndex());
+  active = initialActive();
+  setActiveId(active);
   entry = 'load';
   queuedShare = null;
 }

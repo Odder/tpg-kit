@@ -9,7 +9,7 @@ import { frameCases } from './frame.cases.test-utils';
 import { playFrame } from './frame.harness.test-utils';
 import { installGeocoder } from './geodata.test-utils';
 import { dump, fileOrder, LINES, setTouch } from './layers.harness.test-utils';
-import { goldenRecorder } from './equiv.test-utils';
+import { goldenRecorder, RECORDED_WITH } from './equiv.test-utils';
 
 vi.mock('maplibre-gl', async () => await import('./fake-maplibre.test-utils'));
 
@@ -23,6 +23,7 @@ const recorder = goldenRecorder(import.meta.url, './__fixtures__/frame-goldens.j
   ids: mine.map((c) => c.id),
   shared: fileOrder(frameCases),
   format: LINES,
+  recordedWith: RECORDED_WITH,
 });
 
 beforeAll(() => installGeocoder(join(dirname(fileURLToPath(import.meta.url)), '../node_modules/@tpg-kit/geodata/data')), 120_000);

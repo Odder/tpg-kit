@@ -1,4 +1,5 @@
-import { Show, For, type Accessor, type Setter, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createSignal, For, type Setter, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { ExportButtons } from '@tpg-kit/ui';
 import { useServices } from '../../services';
@@ -78,6 +79,11 @@ export function SimulatorContent(props: SimulatorContentProps) {
   const currentTypeConfig = () =>
     props.simulationTypes.find(t => t.id === props.simulationType()) ?? props.simulationTypes[0];
 
+  // What the field shows: the value, until something is typed. The typed text stays while it reads
+  // as the value there already is (a digit on the way to a number in range), and gives way to the
+  // value when that changes. Kept in a signal, so another attribute changing can't write over it.
+  const [inputText, setInputText] = createSignal(() => String(props.inputValue()));
+
   const accentClasses = () => {
     const color = currentTypeConfig()?.accentColor ?? 'green';
     if (color === 'blue') {
@@ -138,10 +144,11 @@ export function SimulatorContent(props: SimulatorContentProps) {
           min={currentTypeConfig()?.inputMin}
           max={currentTypeConfig()?.inputMax}
           step={currentTypeConfig()?.inputStep}
-          value={props.inputValue()}
+          value={inputText()}
           onInput={e => {
             const config = currentTypeConfig();
-            const val = parseInt((e.target as HTMLInputElement).value) || config?.defaultValue || 100;
+            setInputText(e.currentTarget.value);
+            const val = parseInt(e.currentTarget.value) || config?.defaultValue || 100;
             props.setInputValue(Math.max(config?.inputMin || 10, Math.min(config?.inputMax || 1000000, val)));
           }}
           disabled={props.isSimulating()}
@@ -157,7 +164,7 @@ export function SimulatorContent(props: SimulatorContentProps) {
           ${props.isSimulating()
             ? 'bg-bg-tertiary text-text-muted cursor-not-allowed'
             : accentClasses().button}`}
-        onClick={props.runSimulation}
+        onClick={() => props.runSimulation()}
         disabled={props.isSimulating()}
       >
         <Show when={props.isSimulating()} fallback={

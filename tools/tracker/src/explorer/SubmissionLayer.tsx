@@ -7,11 +7,12 @@
 // clears a vector source's tiles the moment its URL changes).
 
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, onCleanup } from 'solid-js';
-import { useMapContext } from '@tpg-kit/map';
+import { createEffect, onSettled } from 'solid-js';
+import { createLayerPlace, useMapContext } from '@tpg-kit/map';
 import { setSubmissionPaint, setSubmissionPoints, submissionTileUrl } from './tile-client';
 import { TILE_LAYER } from '@tpg-kit/explorer';
 import type { RowPaint, Table } from '@tpg-kit/explorer';
+import { createMade } from '../made';
 
 interface Props {
   table: Table | null;
@@ -30,6 +31,8 @@ type Slot = 'a' | 'b';
 const SLOTS: Slot[] = ['a', 'b'];
 const sourceId = (s: Slot) => `explorer-submissions-${s}`;
 const layerId = (s: Slot) => `explorer-submissions-${s}-layer`;
+/** The one id the two slots are made under. */
+const ID = 'explorer-submissions';
 const RADIUS = ['interpolate', ['linear'], ['zoom'], 0, 2.2, 4, 3, 10, 5, 16, 7] as maplibregl.ExpressionSpecification;
 /** Give up waiting for a version's tiles after this long and show it anyway. */
 const SWAP_TIMEOUT_MS = 2500;
@@ -39,6 +42,11 @@ let versionSeq = 0;
 
 export function SubmissionLayer(props: Props) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the map's layers: its two slots go there, under the
+  // layers written after it (the highlight rings).
+  const place = createLayerPlace();
+  // What it made, on which map, with its listeners (../made.ts).
+  const made = createMade(() => ({ sources: SLOTS.map(sourceId), layers: SLOTS.map(layerId) }));
   let active: Slot = 'a';
   let shown = 0;
   let latest = 0;
@@ -46,69 +54,92 @@ export function SubmissionLayer(props: Props) {
   let pointsReady: Promise<void> = Promise.resolve();
   let cancelSwap: (() => void) | null = null;
 
-  const opacity = () => (props.dense ? 0.6 : 0.9);
-  const setSlotOpacity = (m: maplibregl.Map, s: Slot, on: boolean) => {
-    m.setPaintProperty(layerId(s), 'circle-opacity', on ? opacity() : 0);
+  const opacity = (dense: boolean) => (dense ? 0.6 : 0.9);
+  const setSlotOpacity = (m: maplibregl.Map, s: Slot, on: boolean, dense: boolean) => {
+    m.setPaintProperty(layerId(s), 'circle-opacity', on ? opacity(dense) : 0);
     m.setPaintProperty(layerId(s), 'circle-stroke-opacity', on ? 1 : 0);
   };
 
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    for (const s of SLOTS) {
-      if (m.getSource(sourceId(s))) continue;
-      // After a style reload the active slot comes back on the version on screen.
-      m.addSource(sourceId(s), { type: 'vector', tiles: [submissionTileUrl(s === active ? shown : 0)], maxzoom: 12 });
-      // Under the highlight rings, whichever mounted first.
-      const below = m.getLayer('explorer-highlight-ring') ? 'explorer-highlight-ring' : undefined;
-      m.addLayer(
-        {
-          id: layerId(s),
-          type: 'circle',
-          source: sourceId(s),
-          'source-layer': TILE_LAYER,
-          layout: { 'circle-sort-key': ['get', 's'], visibility: props.visible ? 'visible' : 'none' },
-          paint: {
-            'circle-color': ['get', 'c'],
-            'circle-radius': RADIUS,
-            'circle-opacity': s === active ? opacity() : 0,
-            'circle-opacity-transition': { duration: 150, delay: 0 },
-            'circle-stroke-color': 'rgba(0,0,0,0.55)',
-            'circle-stroke-width': 0.6,
-            'circle-stroke-opacity': s === active ? 1 : 0,
-            'circle-stroke-opacity-transition': { duration: 150, delay: 0 },
-          },
-        },
-        below,
-      );
-      m.on('click', layerId(s), onClick);
-      m.on('contextmenu', layerId(s), onContext);
-      m.on('mousemove', layerId(s), onMove);
-      m.on('mouseleave', layerId(s), onLeave);
-    }
-  });
+  // The two slots on the map, one effect in two halves, as @tpg-kit/map's layers are written: the
+  // first reads the map and the props, the second makes the sources and layers when they aren't
+  // there, then gives them the look the props ask for, each part when it's new or the slots are.
+  // Their listeners go on once a run, with each slot made or found, and come off when the run ends
+  // (the map gone, or its style reloading).
+  createEffect(
+    () => {
+      const m = map();
+      return m && isReady() ? { m, dense: props.dense, visible: props.visible } : null;
+    },
+    (next, before) => {
+      if (!next) {
+        made.lost();
+        return;
+      }
+      const { m, dense, visible } = next;
+      const fresh = !before || before.m !== m;
+      const listen = made.claim(m, ID);
+      for (const s of SLOTS) {
+        if (!m.getSource(sourceId(s))) addSlot(m, s, dense, visible);
+        if (!listen) continue;
+        made.on('click', layerId(s), onClick);
+        made.on('contextmenu', layerId(s), onContext);
+        made.on('mousemove', layerId(s), onMove);
+        made.on('mouseleave', layerId(s), onLeave);
+      }
+      // Many dots read as a cloud: the slot on screen draws fainter.
+      if ((fresh || before?.dense !== dense) && m.getLayer(layerId(active))) setSlotOpacity(m, active, true, dense);
+      if (fresh || before?.visible !== visible) {
+        for (const s of SLOTS) if (m.getLayer(layerId(s))) m.setLayoutProperty(layerId(s), 'visibility', visible ? 'visible' : 'none');
+      }
+    },
+  );
 
-  // The points, once per table.
-  createEffect(() => {
-    const t = props.table;
-    if (!t || t === pointsFor) return;
-    pointsFor = t;
-    pointsReady = setSubmissionPoints(t.lat, t.lng);
-  });
+  /** A slot's source and layer. After a style reload the active slot comes back on the version on screen. */
+  function addSlot(m: maplibregl.Map, s: Slot, dense: boolean, visible: boolean) {
+    m.addSource(sourceId(s), { type: 'vector', tiles: [submissionTileUrl(s === active ? shown : 0)], maxzoom: 12 });
+    place.add(m, {
+      id: layerId(s),
+      type: 'circle',
+      source: sourceId(s),
+      'source-layer': TILE_LAYER,
+      layout: { 'circle-sort-key': ['get', 's'], visibility: visible ? 'visible' : 'none' },
+      paint: {
+        'circle-color': ['get', 'c'],
+        'circle-radius': RADIUS,
+        'circle-opacity': s === active ? opacity(dense) : 0,
+        'circle-opacity-transition': { duration: 150, delay: 0 },
+        'circle-stroke-color': 'rgba(0,0,0,0.55)',
+        'circle-stroke-width': 0.6,
+        'circle-stroke-opacity': s === active ? 1 : 0,
+        'circle-stroke-opacity-transition': { duration: 150, delay: 0 },
+      },
+    });
+  }
 
-  // A new paint → a new version, shown once its tiles are in.
-  createEffect(() => {
-    const p = props.paint;
-    const m = map();
-    if (!p || !m || !isReady()) return;
-    const version = ++versionSeq;
-    latest = version;
-    void (async () => {
-      await pointsReady;
-      await setSubmissionPaint(version, p);
-      if (version === latest) show(m, version);
-    })().catch((err) => console.warn('[explorer] paint failed', err));
-  });
+  // What the tiler is told, one effect as well: the points, once per table, then a version for each
+  // new paint, shown once its tiles are in. In that order, so a paint waits for the points it colours.
+  createEffect(
+    () => {
+      const m = map();
+      return { m: m && isReady() ? m : null, table: props.table, paint: props.paint };
+    },
+    (next, before) => {
+      const { m, table: t, paint: p } = next;
+      if (t && t !== pointsFor) {
+        pointsFor = t;
+        pointsReady = setSubmissionPoints(t.lat, t.lng);
+      }
+      // A version for a new paint, or for the one there is once the map is ready: not for new points alone.
+      if (!p || !m || (before?.m === m && before.paint === p)) return;
+      const version = ++versionSeq;
+      latest = version;
+      void (async () => {
+        await pointsReady;
+        await setSubmissionPaint(version, p);
+        if (version === latest) show(m, version);
+      })().catch((err) => console.warn('[explorer] paint failed', err));
+    },
+  );
 
   function show(m: maplibregl.Map, version: number) {
     cancelSwap?.();
@@ -120,8 +151,9 @@ export function SubmissionLayer(props: Props) {
     const done = () => {
       stop();
       if (version !== latest) return;
-      setSlotOpacity(m, next, true);
-      setSlotOpacity(m, active, false);
+      // From a MapLibre callback or a timer: the props as they are now.
+      setSlotOpacity(m, next, true, props.dense);
+      setSlotOpacity(m, active, false, props.dense);
       active = next;
       shown = version;
     };
@@ -137,21 +169,6 @@ export function SubmissionLayer(props: Props) {
     timer = setTimeout(done, SWAP_TIMEOUT_MS);
     cancelSwap = stop;
   }
-
-  createEffect(() => {
-    const m = map();
-    const dense = props.dense;
-    if (!m || !isReady() || !m.getLayer(layerId(active))) return;
-    void dense;
-    setSlotOpacity(m, active, true);
-  });
-
-  createEffect(() => {
-    const m = map();
-    const on = props.visible;
-    if (!m || !isReady()) return;
-    for (const s of SLOTS) if (m.getLayer(layerId(s))) m.setLayoutProperty(layerId(s), 'visibility', on ? 'visible' : 'none');
-  });
 
   // Only the slot on screen answers the mouse; the other holds stale dots.
   const rowAt = (e: maplibregl.MapLayerMouseEvent): number | null => {
@@ -192,20 +209,12 @@ export function SubmissionLayer(props: Props) {
     props.onHover?.(null, null);
   }
 
-  onCleanup(() => {
+  // What was made comes down on the map it was made on.
+  onSettled(() => () => {
     cancelSwap?.();
     if (frame) cancelAnimationFrame(frame);
-    const m = map();
-    if (!m) return;
-    for (const s of SLOTS) {
-      m.off('click', layerId(s), onClick);
-      m.off('contextmenu', layerId(s), onContext);
-      m.off('mousemove', layerId(s), onMove);
-      m.off('mouseleave', layerId(s), onLeave);
-      if (m.getLayer(layerId(s))) m.removeLayer(layerId(s));
-      if (m.getSource(sourceId(s))) m.removeSource(sourceId(s));
-    }
+    made.remove();
   });
 
-  return null;
+  return place.mark;
 }

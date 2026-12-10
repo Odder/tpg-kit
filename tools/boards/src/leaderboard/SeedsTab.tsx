@@ -3,7 +3,7 @@
 // curve; gauntlet projects the average finishing position from a survival
 // simulation. (Strength, shown alongside, is a single round vs the field.)
 
-import { createMemo, For, Show, type Accessor } from 'solid-js';
+import { type Accessor, createMemo, For, Show } from 'solid-js';
 import type { LeaderboardSnapshot } from '@tpg-kit/board';
 import { strengthOf, type FieldState, type FieldStrength } from '@tpg-kit/board';
 import { fmtStrength } from '@tpg-kit/widgets';
@@ -81,40 +81,42 @@ export function SeedsTab(props: { snapshot: LeaderboardSnapshot; field: Accessor
             <span class="text-right">{isGauntlet() ? 'Status' : 'Now'}</span>
           </div>
           <div class="space-y-0.5">
-            <For each={ordered()}>
+            {/* The rows are worked out anew with the board (a post that lands on a live board): a row is kept by
+                its player. */}
+            <For each={ordered()} keyed={(r) => r.key}>
               {(row) => (
                 <div class="grid grid-cols-[2rem_1fr_minmax(7rem,9rem)_5rem_4rem] items-center gap-3 px-1 py-1.5 rounded-lg hover:bg-white/[0.03]">
-                  <span class="lb-rank" classList={{ 'lb-rank-1': row.seed === 1, 'lb-rank-2': row.seed === 2, 'lb-rank-3': row.seed === 3 }}>
-                    {row.seed}
-                  </span>
-                  <span class="truncate text-sm font-medium text-text-primary lb-name-link" onClick={() => props.onPlayerClick(row.key)}>
-                    <FlagName text={row.name} />
+                  <span class={['lb-rank', { 'lb-rank-1': row().seed === 1, 'lb-rank-2': row().seed === 2, 'lb-rank-3': row().seed === 3 }]}>{row().seed}</span>
+                  <span class="truncate text-sm font-medium text-text-primary lb-name-link" onClick={() => props.onPlayerClick(row().key)}>
+                    <FlagName text={row().name} />
                   </span>
                   <div class="hidden sm:flex items-center gap-2">
-                    <StrengthBar value={row.strength} />
-                    <span class="text-[10px] text-text-muted tabular-nums w-7 text-right">{fmtStrength(row.strength)}</span>
+                    <StrengthBar value={row().strength} />
+                    <span class="text-[10px] text-text-muted tabular-nums w-7 text-right">{fmtStrength(row().strength)}</span>
                   </div>
-                  <span class="text-right text-sm tabular-nums text-text-secondary">{fmtMetric(row.metric)}</span>
+                  <span class="text-right text-sm tabular-nums text-text-secondary">{fmtMetric(row().metric)}</span>
                   <span class="text-right text-xs tabular-nums">
                     <Show
                       when={statusByKey()}
                       fallback={
-                        <Show when={row.rank} fallback={<span class="text-text-muted">—</span>}>
-                          {(r) => <SeedDelta seed={row.seed} rank={r()} />}
+                        <Show when={row().rank} fallback={<span class="text-text-muted">—</span>}>
+                          {(r) => <SeedDelta seed={row().seed} rank={r()} />}
                         </Show>
                       }
                     >
                       {(sb) => {
-                        const s = () => sb().get(row.key) ?? 'safe';
+                        const s = () => sb().get(row().key) ?? 'safe';
                         return (
                           <span
-                            class="lb-tag"
-                            classList={{
-                              'lb-tag-safe': s() === 'safe',
-                              'lb-tag-risk': s() === 'at-risk',
-                              'lb-tag-wait': s() === 'not-submitted',
-                              'lb-tag-out': s() === 'eliminated',
-                            }}
+                            class={[
+                              'lb-tag',
+                              {
+                                'lb-tag-safe': s() === 'safe',
+                                'lb-tag-risk': s() === 'at-risk',
+                                'lb-tag-wait': s() === 'not-submitted',
+                                'lb-tag-out': s() === 'eliminated',
+                              },
+                            ]}
                           >
                             {survivalLabel(props.snapshot, s())}
                           </span>
@@ -135,5 +137,5 @@ export function SeedsTab(props: { snapshot: LeaderboardSnapshot; field: Accessor
 /** Current standings rank, tinted by how it compares to the projected seed. */
 function SeedDelta(props: { seed: number; rank: number }) {
   const diff = () => props.seed - props.rank; // positive = doing better than seeded
-  return <span classList={{ 'text-accent-green': diff() > 0, 'text-accent-red': diff() < 0, 'text-text-muted': diff() === 0 }}>#{props.rank}</span>;
+  return <span class={{ 'text-accent-green': diff() > 0, 'text-accent-red': diff() < 0, 'text-text-muted': diff() === 0 }}>#{props.rank}</span>;
 }

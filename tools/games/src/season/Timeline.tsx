@@ -1,4 +1,4 @@
-import { For, Show, createMemo } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import { CONTINENTS, continentColor, isTopQuarter, placementPct } from '@tpg-kit/board';
 import type { SeasonFile } from '@tpg-kit/board';
 import { type ExplorerView, FINDER_COLOR, SUBMISSION_COLOR, BEST_COLOR } from './state';
@@ -168,29 +168,30 @@ export function Timeline(props: {
         style={{ height: `${BAR_MAX + 18}px` }}
         onKeyDown={onKeyDown}
       >
-        <For each={columns()}>
+        {/* The columns are made anew whenever the view or the player changes: a column is kept by its round, so its button stays (and the focus on it). */}
+        <For each={columns()} keyed={(c) => c.n}>
           {(c) => {
-            const selected = () => c.n === props.roundN;
+            const selected = () => c().n === props.roundN;
             return (
               <button
                 type="button"
-                aria-label={c.aria}
+                aria-label={c().aria}
                 aria-current={selected() ? 'true' : undefined}
-                title={`R${c.n} · ${c.label}`}
-                tabIndex={selected() ? 0 : -1}
-                onClick={() => props.onPick(c.n)}
+                title={`R${c().n} · ${c().label}`}
+                tabindex={selected() ? 0 : -1}
+                onClick={() => props.onPick(c().n)}
                 class="group flex-1 min-w-0 h-full flex flex-col items-center justify-end gap-[3px] rounded-sm pt-0.5 hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-yellow"
               >
-                <span class="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: c.topDot ? FINDER_COLOR : 'transparent' }} />
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: c().topDot ? FINDER_COLOR : 'transparent' }} />
                 <span
                   class="w-full rounded-t-[2px] shrink-0"
                   style={{
-                    height: `${Math.round(c.height * BAR_MAX)}px`,
-                    background: selected() && props.view !== 'player' ? 'rgba(234,179,8,0.65)' : c.barColor,
+                    height: `${Math.round(c().height * BAR_MAX)}px`,
+                    background: selected() && props.view !== 'player' ? 'rgba(234,179,8,0.65)' : c().barColor,
                     'box-shadow': selected() ? '0 0 0 1.5px #eab308' : 'none',
                   }}
                 />
-                <span class="w-2 h-2 rounded-full shrink-0" style={{ background: c.outMark ? '#ef4444' : (c.dotColor ?? 'transparent') }} />
+                <span class="w-2 h-2 rounded-full shrink-0" style={{ background: c().outMark ? '#ef4444' : (c().dotColor ?? 'transparent') }} />
               </button>
             );
           }}

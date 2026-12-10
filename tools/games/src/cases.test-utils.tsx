@@ -2,8 +2,9 @@
 // with the Games section's routes over a fresh world (games.world.test-utils.ts), and finding things
 // the way a person does, by their words. A case file uses only DOM events, the world and these; the
 // equivalence tests play them on the pages.
-import { createMemoryHistory, MemoryRouter, Route } from '@solidjs/router';
-import { ErrorBoundary, type JSX, onCleanup } from 'solid-js';
+import { createRouter, type MemoryHistoryAdapter, memoryHistory, useLocation } from '@solidjs/router';
+import type { JSX } from '@solidjs/web';
+import { Errored, flush, onCleanup } from 'solid-js';
 import type { Case, Log, Run, Step } from '../../../tooling/vitest/equiv.test-utils';
 import { resetTrace } from '../../../ui/map/src/fake-maplibre.test-utils';
 import { install, newRequests, quietly, type Setup, settle, type World } from './games.world.test-utils';
@@ -28,10 +29,21 @@ export interface Kit {
   Frame: (props: { children: JSX.Element }) => JSX.Element;
 }
 
-/** Where the router is, for a step that logs it. */
+/** Where the router is, for a step that logs it: the last case's location, set inside its router. */
 let where: () => string = () => '';
 export const logLocation = (name = 'where the page is'): Step => ({ name, act: (log: Log) => log(`location ${where()}`) });
 export const logTitle = (): Step => ({ name: 'the title', act: (log) => log(`document.title ${document.title}`) });
+
+/** The case's history, for a step that moves through it. */
+let memory: MemoryHistoryAdapter | null = null;
+/**
+ * Back or forward through the case's history, by so many entries: the browser's Back button (-1), or an
+ * entry further away picked from its history menu.
+ */
+export function travel(delta: number): void {
+  if (!memory) throw new Error('no case is running');
+  memory.go(delta);
+}
 
 const SEASON = 'mystery-gauntlet-season-1';
 
@@ -40,8 +52,9 @@ const Elsewhere = () => <div data-probe="elsewhere">{where()}</div>;
 
 /**
  * A case: the Games section's routes (the manifest's) in a router at the case's URL, over the case's
- * world. Its first step, "open", lets the page start (its reads answered, held timers fired). A page
- * that throws shows its error in the case's own boundary (an errored resource read throws).
+ * world, one router a case. Its first step, "open", lets the page start (its reads answered, held timers
+ * fired). A page that throws shows its error in the case's own boundary; the pages catch their own
+ * requests' failures, so none of the cases gets there.
  */
 export function pageCase(k: Kit, id: string, setup: Setup, steps: (world: () => World) => Step[], extra: Partial<Case> = {}): Case {
   let world: World | null = null;
@@ -58,29 +71,35 @@ export function pageCase(k: Kit, id: string, setup: Setup, steps: (world: () => 
         for (const line of newTrace()) log(`map: ${line}`);
         installed.restore();
       });
-      const history = createMemoryHistory();
-      history.set({ value: setup.url, replace: true, scroll: false });
-      where = () => history.get();
       const { game, player } = k.params;
+      const history = memoryHistory(setup.url);
+      memory = history;
+      const Router = createRouter({
+        routes: [
+          { path: '/games', component: k.GamesOverview },
+          { path: '/games/mine', component: k.GamesOverview },
+          { path: `/games/players/:${player}`, component: k.PlayerPage },
+          { path: `/games/${SEASON}`, component: () => <k.SeasonExplorer seasonId={SEASON} /> },
+          { path: `/games/${SEASON}/stats`, component: () => <k.SeasonStats seasonId={SEASON} /> },
+          { path: `/games/:${game}`, component: k.GamePage },
+          { path: `/games/:${game}/seasons/:season`, component: k.SeasonPage },
+          { path: '/admin', component: k.Admin },
+          { path: '*all', component: Elsewhere },
+        ],
+        history,
+      });
       return (
-        <MemoryRouter
-          history={history}
-          root={(p) => (
-            <k.Frame>
-              <ErrorBoundary fallback={(e) => <div data-probe="error">{String(e)}</div>}>{p.children}</ErrorBoundary>
-            </k.Frame>
-          )}
-        >
-          <Route path="/games" component={k.GamesOverview} />
-          <Route path="/games/mine" component={k.GamesOverview} />
-          <Route path={`/games/players/:${player}`} component={k.PlayerPage} />
-          <Route path={`/games/${SEASON}`} component={() => <k.SeasonExplorer seasonId={SEASON} />} />
-          <Route path={`/games/${SEASON}/stats`} component={() => <k.SeasonStats seasonId={SEASON} />} />
-          <Route path={`/games/:${game}`} component={k.GamePage} />
-          <Route path={`/games/:${game}/seasons/:season`} component={k.SeasonPage} />
-          <Route path="/admin" component={k.Admin} />
-          <Route path="*" component={Elsewhere} />
-        </MemoryRouter>
+        <Router>
+          {(p) => {
+            const location = useLocation();
+            where = () => `${location.pathname}${location.search}${location.hash}`;
+            return (
+              <k.Frame>
+                <Errored fallback={(e) => <div data-probe="error">{String(e())}</div>}>{p.children}</Errored>
+              </k.Frame>
+            );
+          }}
+        </Router>
       );
     },
     steps: [step('open', () => {}), ...steps(() => world!)],
@@ -136,10 +155,16 @@ export const switchFor = (text: string) => find('label', text, { prefix: true })
 export function press(e: Element): void {
   e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
 }
-/** Type into an input, as a person does: its value, then the input event. */
+/**
+ * Type into an input, as a person does: its value, then the input event. Solid shows the write at its
+ * next flush, and a click in the same step would find the page as it was before the typing (a button the
+ * text enables still disabled): a person's typing and click are two events, with a flush between them,
+ * so this flushes too.
+ */
 export function typeIn(e: Element, value: string): void {
   (e as HTMLInputElement).value = value;
   e.dispatchEvent(new Event('input', { bubbles: true }));
+  flush();
 }
 /** A key on an element. */
 export function keyOn(e: Element, key: string): void {

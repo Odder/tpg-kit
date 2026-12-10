@@ -5,10 +5,10 @@
 // A sign-in before the mock has loaded, the form on a Worker site, and the user chip's signed-out
 // menu on each kind of site (D52: the form there only on the mock), run in a module graph of their
 // own (a site installs once per graph).
-import { MemoryRouter } from '@solidjs/router';
+import { createRouter, memoryHistory } from '@solidjs/router';
 import { CAST, MOCK_IDS } from '@tpg-kit/client/mock';
-import type { JSX } from 'solid-js';
-import { render } from 'solid-js/web';
+import { type JSX, render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setViewport } from '../../../../tooling/vitest/jsdom.test-utils';
 import { siteMockBackend } from '../api/site-api';
@@ -29,7 +29,9 @@ let dispose: (() => void) | null = null;
 function mount(view: () => JSX.Element): void {
   const root = document.createElement('div');
   document.body.append(root);
-  dispose = render(() => <MemoryRouter root={() => view()} />, root);
+  // The nav and the user chip read the router: a router of its own, with one route that renders nothing.
+  const Router = createRouter({ routes: [{ path: '*all', component: () => null }], history: memoryHistory('/') });
+  dispose = render(() => <Router>{() => view()}</Router>, root);
 }
 afterEach(() => {
   dispose?.();
@@ -47,9 +49,11 @@ const until = (check: () => unknown) =>
     if (!check()) throw new Error('not yet');
   });
 const castButton = (name: string) => until(() => byText(name)).then(() => byText(name) as HTMLButtonElement);
-const typeInto = (input: Element | null, value: string) => {
+/** Typing is a task of its own in a browser: what was typed is there (flushed, by the page's own Solid) before the next event. */
+const typeInto = (input: Element | null, value: string, flushNow: () => void = flush) => {
   (input as HTMLInputElement).value = value;
   input?.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  flushNow();
 };
 
 describe('the mock login form', () => {
@@ -175,7 +179,7 @@ describe('in a module graph of its own', () => {
   async function fresh(site: ReturnType<typeof frameSite>, onLogin?: () => void) {
     vi.resetModules();
     const solid = await import('solid-js');
-    const web = await import('solid-js/web');
+    const web = await import('@solidjs/web');
     const { installSite: install } = await import('../site');
     install(site);
     const { MockLoginForm: Form } = await import('./MockLoginForm');
@@ -184,7 +188,7 @@ describe('in a module graph of its own', () => {
     const root = document.createElement('div');
     document.body.append(root);
     const done = web.render(() => solid.createComponent(Form, onLogin ? { onLogin } : {}), root);
-    return { auth, api, done };
+    return { auth, api, done, flush: solid.flush };
   }
 
   it('a new account asked for before the mock has loaded waits for it, signs in, and only then calls onLogin', async () => {
@@ -193,10 +197,10 @@ describe('in a module graph of its own', () => {
     const states: string[] = [];
     let authNow: (() => string) | null = null;
     try {
-      const { auth, api, done } = await fresh(frameSite('mock'), () => states.push(authNow?.() ?? '?'));
+      const { auth, api, done, flush: flushFresh } = await fresh(frameSite('mock'), () => states.push(authNow?.() ?? '?'));
       authNow = auth.authState;
       const [username] = [...document.querySelectorAll('input')];
-      typeInto(username ?? null, 'early-player');
+      typeInto(username ?? null, 'early-player', flushFresh);
       byText('Sign in as a new account')?.click();
       expect(auth.authState()).toBe('idle');
       expect(await api.siteMockBackend()).not.toBeNull();
@@ -233,7 +237,8 @@ describe('in a module graph of its own', () => {
     /** The user chip's menu after a step, its lines from the panel's own. */
     const menuAfter = (step: string) => {
       const dom = run.frames.find((f) => f.step === step)?.dom ?? '';
-      const lines = dom.split('\n');
+      // Without Solid's comment markers: they say where something could render, not what does.
+      const lines = dom.split('\n').filter((l) => !l.trim().startsWith('<!--'));
       const at = lines.findIndex((l) => l.trim().startsWith('<div class="absolute right-0 top-full mt-1 z-50 w-72 '));
       if (at < 0) return null;
       const depth = (l: string) => l.length - l.trimStart().length;

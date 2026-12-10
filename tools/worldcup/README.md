@@ -97,6 +97,20 @@ The stored keys: `tpg_tt_poolsize` and `tpg_tt_redraws` (the two settings),
   over `tournament.world.test-utils.ts`; the golden, `src/__fixtures__/tournament-goldens.json`,
   holds the synthetic D24 pair, never the real one. The worker test runs `@tpg-kit/bracket`'s five
   worker scripts and its client script through the tool's entry and client.
+- `tournament.seasons.test.tsx`: a season switched on each of the six tabs, and back. The switch takes
+  the bracket away until the other season's is in, so each tab passes through "no bracket" with its
+  pieces mounted: nothing is thrown, and each switch reads the season switched to (the goldens switch
+  on the Overview only).
+- `worldcup.attribution.test.tsx` and `tournament.attribution.test.tsx` (their shared parts in
+  `attribution.test-utils.ts`): the pages with Solid's attribution engine on (each file switches it on
+  itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and no
+  Solid diagnostic. They play the cases that drew one, then what the cases don't: each of the
+  Tournament's six tabs while the bracket is read again from Challonge, and the World Cup's Overview and
+  Players tabs, at both stages, while the live data is read again. Every pass of a simulation makes a
+  list's entries anew, so a list keeps a row by its record (a player, a match, a stage). The tests
+  look at the rows themselves too: the odds table through a sort and a search, the overviews' lists
+  through a pass, the Tournament's field table and its selects of players through a read of the
+  bracket, and the matchup's two rows when another player is picked.
 
 The data is synthetic (D24, D60): the mock's World Cup config and CSV (a whole cup in its group
 stage, 17 groups of four, `player-a` to `player-bp`) and its two Challonge brackets

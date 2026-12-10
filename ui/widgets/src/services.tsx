@@ -16,7 +16,8 @@
 //
 // One member is new, `link` (D45's amendment): the widgets' links to other tools' pages ask it for
 // the path, and show their content without the link where the site doesn't ship that tool.
-import { type Accessor, createContext, type JSX, useContext } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createContext, useContext } from 'solid-js';
 import type { DatasetRecentEntry, EDITOR_FILES_KEY, EditorFile } from '@tpg-kit/browser/datasets';
 import type { ApiClient } from '@tpg-kit/client';
 import type { DistanceFormatOptions, Point } from '@tpg-kit/geo';
@@ -175,20 +176,18 @@ export interface WidgetStorage {
   removeItem(key: string): void;
 }
 
-const ServicesContext = createContext<Services>();
+// No default: a read with no provider above it throws, and Solid's error carries this name, which
+// says what to mount.
+const ServicesContext = createContext<Services>(undefined, {
+  name: "@tpg-kit/widgets' services: the shell's <ServicesProvider> provides them; tests and the gallery use createMockServices() from @tpg-kit/widgets/mock",
+});
 
 /** Provides the site's services to everything under it. */
 export function ServicesProvider(props: { services: Services; children: JSX.Element }): JSX.Element {
-  return <ServicesContext.Provider value={props.services}>{props.children}</ServicesContext.Provider>;
+  return <ServicesContext value={props.services}>{props.children}</ServicesContext>;
 }
 
 /** The site's services. Call it at a component's or hook's setup; it throws without a provider. */
 export function useServices(): Services {
-  const services = useContext(ServicesContext);
-  if (!services) {
-    throw new Error(
-      '@tpg-kit/widgets: useServices() found no <ServicesProvider> above this component. The shell provides one; tests and the gallery use createMockServices() from @tpg-kit/widgets/mock.',
-    );
-  }
-  return services;
+  return useContext(ServicesContext);
 }

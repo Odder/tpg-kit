@@ -12,83 +12,104 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { goldenRecorder, recording, withoutMeta } from '../../../tooling/vitest/goldens.test-utils';
 import goldenFile from './__fixtures__/submissions-goldens.json';
-import { expand, type FrameGoldens, type FrameModules } from './frame.cases.test-utils';
+import { button, click, expand, type FrameGoldens, type FrameModules, typeInto, words } from './frame.cases.test-utils';
 import { connectSite } from './site-cases.test-utils';
-import { caseMapsKey, playSubmissions, submissionsCases } from './submissions.cases.test-utils';
+import {
+  caseMapsKey,
+  coordField,
+  cup,
+  keyIn,
+  PART_1,
+  PART_2,
+  paste,
+  playSubmissions,
+  press,
+  recorders,
+  ROSTER as PLAYERS,
+  submissionsCases,
+  withContext,
+} from './submissions.cases.test-utils';
 
-vi.mock('../../../ui/shell/src/api/site-api', async (importOriginal) => {
-  const { caseSite } = await import('./frame.site.test-utils');
-  return {
+// The mocks, declared again for every tab (load, after vi.resetModules): vitest keeps a mocked module
+// across a reset, so one declared once would stay the first tab's, with the first tab's Solid under the
+// shell's components and stores. Solid 2 doesn't mix copies: a tab's page inside another copy's gate is
+// built again at every change the gate hears of.
+function mockTheSite(): void {
+  vi.doMock('../../../ui/shell/src/api/site-api', async (importOriginal) => {
+    const { caseSite } = await import('./frame.site.test-utils');
+    return {
+      ...(await importOriginal<object>()),
+      siteApi: () => caseSite().api,
+      siteServers: () => caseSite().servers,
+      siteOrigin: () => 'https://tpg.odder.dev',
+    };
+  });
+  vi.doMock('../../../ui/shell/src/auth/community-auth', async (importOriginal) => {
+    const s = await import('./frame.site.test-utils');
+    return {
+      ...(await importOriginal<object>()),
+      isAuthenticated: s.isAuthenticated,
+      currentUser: s.currentUser,
+      authError: s.authError,
+      hasGuildData: s.hasGuildData,
+      ensureFreshToken: s.ensureFreshToken,
+      login: s.login,
+      userGuildIds: s.userGuildIds,
+      isInServer: s.isInServer,
+      memberServerLabel: s.memberServerLabel,
+      myTpgServers: s.myTpgServers,
+      ensureGuilds: s.ensureGuilds,
+    };
+  });
+  vi.doMock('@tpg-kit/shell/flags', async (importOriginal) => {
+    const { caseSite } = await import('./frame.site.test-utils');
+    return { ...(await importOriginal<object>()), flagEnabled: (name: string) => caseSite().flags[name] ?? false };
+  });
+  vi.doMock('@tpg-kit/shell/settings', async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    siteApi: () => caseSite().api,
-    siteServers: () => caseSite().servers,
-    siteOrigin: () => 'https://tpg.odder.dev',
-  };
-});
-vi.mock('../../../ui/shell/src/auth/community-auth', async (importOriginal) => {
-  const s = await import('./frame.site.test-utils');
-  return {
+    isPointOnLand: (lat: number, _lng: number) => lat >= 0,
+  }));
+  vi.doMock('@tpg-kit/shell/aliases', async (importOriginal) => {
+    const s = await import('./frame.site.test-utils');
+    return { ...(await importOriginal<object>()), aliasMapReady: s.aliasMapReady, resolveHandle: s.resolveHandle, ensureAliasMap: s.ensureAliasMap };
+  });
+  vi.doMock('@tpg-kit/shell', async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    isAuthenticated: s.isAuthenticated,
-    currentUser: s.currentUser,
-    authError: s.authError,
-    hasGuildData: s.hasGuildData,
-    ensureFreshToken: s.ensureFreshToken,
-    login: s.login,
-    userGuildIds: s.userGuildIds,
-    isInServer: s.isInServer,
-    memberServerLabel: s.memberServerLabel,
-    myTpgServers: s.myTpgServers,
-    ensureGuilds: s.ensureGuilds,
-  };
-});
-vi.mock('@tpg-kit/shell/flags', async (importOriginal) => {
-  const { caseSite } = await import('./frame.site.test-utils');
-  return { ...(await importOriginal<object>()), flagEnabled: (name: string) => caseSite().flags[name] ?? false };
-});
-vi.mock('@tpg-kit/shell/settings', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  isPointOnLand: (lat: number, _lng: number) => lat >= 0,
-}));
-vi.mock('@tpg-kit/shell/aliases', async (importOriginal) => {
-  const s = await import('./frame.site.test-utils');
-  return { ...(await importOriginal<object>()), aliasMapReady: s.aliasMapReady, resolveHandle: s.resolveHandle, ensureAliasMap: s.ensureAliasMap };
-});
-vi.mock('@tpg-kit/shell', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  installedSite: () => ({ name: "Cellery's TPG Tools" }),
-}));
-vi.mock('@tpg-kit/import', async (importOriginal) => {
-  const s = await import('./frame.site.test-utils');
-  return { ...(await importOriginal<object>()), preloadBoundaries: s.preloadBoundaries, identifyLocationsBatch: s.identifyLocationsBatch };
-});
-vi.mock('@tpg-kit/targets', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@tpg-kit/targets')>();
-  const { countryLoader } = await import('./frame.site.test-utils');
-  return { ...real, loadCountryAreas: countryLoader(real.registerCountryAreas) };
-});
+    installedSite: () => ({ name: "Cellery's TPG Tools" }),
+  }));
+  vi.doMock('@tpg-kit/import', async (importOriginal) => {
+    const s = await import('./frame.site.test-utils');
+    return { ...(await importOriginal<object>()), preloadBoundaries: s.preloadBoundaries, identifyLocationsBatch: s.identifyLocationsBatch };
+  });
+  vi.doMock('@tpg-kit/targets', async (importOriginal) => {
+    const real = await importOriginal<typeof import('@tpg-kit/targets')>();
+    const { countryLoader } = await import('./frame.site.test-utils');
+    return { ...real, loadCountryAreas: countryLoader(real.registerCountryAreas) };
+  });
 
-// The Round page, the round bar, the map and the roster card: placeholders (round.equivalence.test.tsx plays the real ones).
-vi.mock('./host/RoundMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/NextStepBar', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/HostMap', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/PlayerRoster', async () => await import('./frame.placeholders.test-utils'));
-// The Communications page and the Discord preview: placeholders (communications.equivalence.test.tsx plays the real ones).
-vi.mock('./host/CommunicationsMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/DiscordPreview', async () => await import('./frame.placeholders.test-utils'));
-// The Leaderboard, Standings and Contexts pages, the drift bar and the live board's button: placeholders
-// (publishing.equivalence.test.tsx plays the real ones).
-vi.mock('./host/LeaderboardMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/ConfigurationsMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/ScoreboardMode', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/LeaderboardDriftBar', async () => await import('./frame.placeholders.test-utils'));
-vi.mock('./host/LiveBoardUpdateButton', async () => await import('./frame.placeholders.test-utils'));
+  // The Round page, the round bar, the map and the roster card: placeholders (round.equivalence.test.tsx plays the real ones).
+  vi.doMock('./host/RoundMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/NextStepBar', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/HostMap', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/PlayerRoster', async () => await import('./frame.placeholders.test-utils'));
+  // The Communications page and the Discord preview: placeholders (communications.equivalence.test.tsx plays the real ones).
+  vi.doMock('./host/CommunicationsMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/DiscordPreview', async () => await import('./frame.placeholders.test-utils'));
+  // The Leaderboard, Standings and Contexts pages, the drift bar and the live board's button: placeholders
+  // (publishing.equivalence.test.tsx plays the real ones).
+  vi.doMock('./host/LeaderboardMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/ConfigurationsMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/ScoreboardMode', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/LeaderboardDriftBar', async () => await import('./frame.placeholders.test-utils'));
+  vi.doMock('./host/LiveBoardUpdateButton', async () => await import('./frame.placeholders.test-utils'));
+}
 
 const goldens = goldenFile as unknown as FrameGoldens;
 const cases = submissionsCases();
 
 async function load(): Promise<FrameModules> {
   vi.resetModules();
+  mockTheSite();
   connectSite(await import('@tpg-kit/client'));
   // Review's map: the probe over @tpg-kit/map's MapContext, drawing on ui/map's recording fake. Mocked per
   // tab (vi.doMock after the reset), as a hoisted vi.mock's module outlives vi.resetModules: the tab's map,
@@ -122,7 +143,7 @@ let played: FrameGoldens;
 const recorder = goldenRecorder(import.meta.url, './__fixtures__/submissions-goldens.json', {
   ids: cases.map((c) => c.name),
   format: { build: (recorded, p) => ({ ...p, bodies: played.bodies, ...Object.fromEntries(recorded) }) },
-  recordedWith: ['solid-js', 'jsdom', 'vite-plugin-solid', 'vitest', 'babel-preset-solid', '@solidjs/router'],
+  recordedWith: ['solid-js', 'jsdom', '@solidjs/vite-plugin', 'vitest', '@solidjs/web', '@solidjs/router'],
 });
 beforeAll(async () => {
   played = await playSubmissions(load);
@@ -230,4 +251,72 @@ describe('the pages give the recorded lines', () => {
     const at = i === -1 && want.length !== got.length ? Math.min(want.length, got.length) : i;
     expect(at === -1 ? null : { line: at + 1, old: want[at], port: got[at], before: want.slice(Math.max(0, at - 3), at) }).toBeNull();
   });
+});
+
+// Cases of their own, off the recording: what each checks, it checks as it goes.
+describe.skipIf(recording())('beyond the recording', () => {
+  it("a coordinate corrected with Enter, the field in focus: the field losing the focus right after doesn't send it a second time", async () => {
+    let corrections = -1;
+    await playSubmissions(load, [
+      {
+        name: 'a coordinate corrected from the keyboard',
+        url: '/host/submissions',
+        before: withContext(() => cup('Enter Cup'), PLAYERS),
+        ...recorders(),
+        run: async ({ step, tab }) => {
+          await step('the thread', () => paste(`${PART_1}\n${PART_2}`));
+          await step('open review', () => click(button('Review · 4 new')));
+          const edits = vi.spyOn(tab.host, 'updateThreadMessage');
+          try {
+            const field = coordField(0);
+            let left = 0;
+            field.addEventListener('blur', () => left++);
+            // As a host does it: into the field, the coordinate typed, Enter. Enter commits and then lets the
+            // field go, and the commit of a field that loses the focus runs before Solid has shown the first one.
+            field.focus();
+            expect(document.activeElement).toBe(field);
+            typeInto(field, '45.15, 10.05');
+            keyIn(field, 'Enter');
+            expect(left).toBe(1);
+            corrections = edits.mock.calls.filter(([, change]) => 'entries' in change).length;
+          } finally {
+            edits.mockRestore();
+          }
+          await step('corrected');
+          expect(tab.host.threadMessages()[0].entries[0]).toMatchObject({ coord: { lat: 45.15, lng: 10.05 }, corrected: true });
+          expect(coordField(0).value).toBe('45.150000, 10.050000');
+        },
+      },
+    ]);
+    expect(corrections).toBe(1);
+  }, 120_000);
+
+  it('Review asked for while it is open stays on the submission it shows; closed and asked for, it opens on the first to review', async () => {
+    /** Review's place in the queue, as its header writes it. */
+    const place = () => [...document.body.querySelectorAll('span, div, p')].map(words).find((w) => /^\d+ \/ \d+ · \d+ reviewed$/.test(w));
+    await playSubmissions(load, [
+      {
+        name: 'review open on a submission, and asked for again',
+        url: '/host/submissions',
+        before: withContext(() => cup('Ask Cup'), PLAYERS),
+        ...recorders(),
+        run: async ({ step, tab }) => {
+          await step('the thread', () => paste(`${PART_1}\n${PART_2}`));
+          // south-owl's is the second of the four, and the first is still to review.
+          await step("open south-owl's submission, from the list", () => {
+            const row = [...document.body.querySelectorAll('div.group')].filter((d) => words(d).startsWith('south-owl'));
+            expect(row).toHaveLength(1);
+            click(row[0].querySelector('button[title="Open in review"]') as HTMLElement);
+          });
+          expect(place()).toBe('2 / 4 · 0 reviewed');
+          await step('the round bar asks for Review', () => tab.askForReview?.());
+          expect(place()).toBe('2 / 4 · 0 reviewed');
+          await step('closed', () => press('Escape'));
+          expect(place()).toBeUndefined();
+          await step('asked for again', () => tab.askForReview?.());
+          expect(place()).toBe('1 / 4 · 0 reviewed');
+        },
+      },
+    ]);
+  }, 120_000);
 });

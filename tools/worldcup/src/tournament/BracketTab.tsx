@@ -5,8 +5,7 @@
 // Each slot shows what's actually known — the two names when a match is set
 // (with the odds for it), the likeliest occupants when it isn't.
 
-import { For, Show, createEffect, createMemo } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createEffect, createMemo, For, Show } from 'solid-js';
 import type { Bracket, Forecast, TMatch } from '@tpg-kit/bracket';
 import { knownEntrants } from '@tpg-kit/bracket';
 import { Panel, PlayerName, SlotCandidates, fmtPct, type TTNav, type TTViewProps } from './shared';
@@ -46,15 +45,19 @@ export function BracketTab(props: BracketTabProps) {
 
   // Tracing a player is useless if you then have to hunt for their quarter —
   // bring it on screen.
-  createEffect(() => {
-    const b = props.bracket();
-    const idx = props.highlight();
-    if (!b || idx === null) return;
-    const pid = b.participants[idx]?.id;
-    const quarter = b.quadrants.findIndex((q) => q.participants.some((p) => p.id === pid));
-    if (quarter < 0) return;
-    queueMicrotask(() => quarterEls[quarter]?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  });
+  createEffect(
+    () => {
+      const b = props.bracket();
+      const idx = props.highlight();
+      if (!b || idx === null) return -1;
+      const pid = b.participants[idx]?.id;
+      return b.quadrants.findIndex((q) => q.participants.some((p) => p.id === pid));
+    },
+    (quarter) => {
+      if (quarter < 0) return;
+      queueMicrotask(() => quarterEls[quarter]?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    },
+  );
 
   return (
     <div class="space-y-4">
@@ -80,10 +83,11 @@ export function BracketTab(props: BracketTabProps) {
                 onChange={(e) => props.setHighlight(e.currentTarget.value === '' ? null : Number(e.currentTarget.value))}
               >
                 <option value="">Trace a player's route…</option>
-                <For each={props.bracket()!.participants}>
+                {/* An option is kept by its player: the bracket read again is new objects for the same players. */}
+                <For each={props.bracket()!.participants} keyed={(p) => p.id}>
                   {(p, i) => (
                     <option value={i()}>
-                      {p.seed}. {p.name}
+                      {p().seed}. {p().name}
                     </option>
                   )}
                 </For>
@@ -121,16 +125,16 @@ export function BracketTab(props: BracketTabProps) {
               <ColumnHeader label={decided() ? 'Champion' : 'Title odds'} gold />
               <div class="flex-1 flex flex-col justify-center">
                 <div class="tt-crown bg-gradient-to-br from-accent-yellow/15 to-accent-orange/5 border border-accent-yellow/40 rounded-lg p-3 space-y-1.5">
-                  <For each={champions()}>
+                  <For each={champions()} keyed={(c) => c.index}>
                     {(c, i) => (
                       <div class="flex justify-between gap-2 text-xs">
                         <PlayerName
                           bracket={props.bracket()!}
-                          index={c.index}
+                          index={c().index}
                           nav={props.nav}
                           class={i() === 0 ? 'tt-gold-text font-bold' : 'text-text-secondary'}
                         />
-                        <span class="font-mono tabular-nums text-text-primary shrink-0">{fmtPct(c.p)}</span>
+                        <span class="font-mono tabular-nums text-text-primary shrink-0">{fmtPct(c().p)}</span>
                       </div>
                     )}
                   </For>
@@ -264,13 +268,15 @@ function MatchBox(props: { match: TMatch; bracket: Bracket; forecast: Forecast; 
 
   return (
     <div
-      class="tt-box p-1.5 cursor-pointer"
-      classList={{
-        'tt-box-done': props.match.state === 'complete',
-        'tt-box-open': ready(),
-        'tt-box-path': props.onPath,
-        'tt-box-final': props.final,
-      }}
+      class={[
+        'tt-box p-1.5 cursor-pointer',
+        {
+          'tt-box-done': props.match.state === 'complete',
+          'tt-box-open': ready(),
+          'tt-box-path': props.onPath,
+          'tt-box-final': props.final,
+        },
+      ]}
       onClick={() => props.nav.toMatch(props.match.id)}
       title="Open in Matches"
     >

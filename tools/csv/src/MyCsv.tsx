@@ -16,7 +16,7 @@
 // to old editor files (`editorFileId`) follow that file's dataset copy.
 // Arriving with ?dataset=<id> opens the picker with that dataset first.
 
-import { Show, createSignal, onMount, onCleanup, createEffect } from 'solid-js';
+import { createEffect, createSignal, onSettled, Show } from 'solid-js';
 import { isAuthenticated, currentUser, accessToken, ensureFreshToken, refreshAccessToken, logout, myTpgServers } from '@tpg-kit/shell/auth';
 import { ServerSelect } from '@tpg-kit/widgets';
 import { siteApi, siteFetch } from '@tpg-kit/shell/api';
@@ -33,6 +33,7 @@ import { ShareLinkButton } from '@tpg-kit/widgets';
 import { parseCSV } from '@tpg-kit/import';
 import type { Point } from '@tpg-kit/geo';
 import { useNavigate, useSearchParams } from '@solidjs/router';
+import { cell } from '@tpg-kit/solid';
 import { handToEditor } from './handoff';
 import { refreshSavedFromSheet } from '@tpg-kit/browser/datasets';
 import { pointsToPublishCsv } from '@tpg-kit/import';
@@ -99,12 +100,26 @@ export function MyCsv() {
   const { community: communityBackend, withAuth } = siteApi();
   const [ownMeta, setOwnMeta] = createSignal<CommunityCsvMeta | null>(null);
   const [ownPoints, setOwnPoints] = createSignal<Point[]>([]);
+  // What an action of this page just did to the CSV (published, deleted, re-shared) is newer than
+  // anything the Worker was asked before it: `told` counts those, for the card and for the points,
+  // and the page's own read of the CSV (below) drops an answer that one of them overtook. A renewed
+  // token starts that read again, often in the middle of the very action that needed the renewal.
+  const told = { meta: 0, points: 0 };
+  const tellOwn = (meta: CommunityCsvMeta | null, points?: Point[]) => {
+    told.meta++;
+    setOwnMeta(meta);
+    if (!points) return;
+    told.points++;
+    setOwnPoints(points);
+  };
   const [previewOpen, setPreviewOpen] = createSignal(false);
   const [isPickingSource, setIsPickingSource] = createSignal(false);
   const [uploadStatus, setUploadStatus] = createSignal<'idle' | 'working' | 'error'>('idle');
   const [statusMessage, setStatusMessage] = createSignal<string | null>(null);
-  const [editorLink, setEditorLink] = createSignal<EditorLink | null>(loadLink());
-  const [syncState, setSyncState] = createSignal<SyncState>(INITIAL_SYNC_STATE);
+  // The live link, the sync's state and the sheet's "reading" mark are cells (@tpg-kit/solid's): the page
+  // shows them, and the sync's own steps ask how they are now, a line after writing them.
+  const [editorLink, setEditorLink, linkNow] = cell<EditorLink | null>(loadLink());
+  const [syncState, setSyncState, syncNow] = cell<SyncState>(INITIAL_SYNC_STATE);
   // Wall-clock signal that ticks with the sync poll. Drives "X ago"
   // labels so they update without a manual refresh.
   const [now, setNow] = createSignal(Date.now());
@@ -117,7 +132,7 @@ export function MyCsv() {
   // The editor is where data comes in; this page is where it's shared. Files
   // and sheets are handed to the editor (its column check), never uploaded raw.
   const navigate = useNavigate();
-  onMount(() => {
+  onSettled(() => {
     // Back from the editor's "Publish to My CSV": publish it, no picker.
     const toPublish = searchParams.publish ? highlightDatasetId() : null;
     if (toPublish) {
@@ -126,8 +141,8 @@ export function MyCsv() {
     } else if (highlightDatasetId()) setIsPickingSource(true);
     // Old editor files become datasets; a live link to one follows its copy.
     void migrateLegacyFiles().then(() => {
-      const upgraded = upgradeLegacyLink(editorLink());
-      if (upgraded !== editorLink()) {
+      const upgraded = upgradeLegacyLink(linkNow());
+      if (upgraded !== linkNow()) {
         setEditorLink(upgraded);
         saveLink(upgraded);
       }
@@ -137,17 +152,21 @@ export function MyCsv() {
     });
   });
 
+  /** The dataset a link follows on this device. */
+  const metaOf = (link: EditorLink | null) => {
+    const id = link?.datasetId;
+    return id ? (loadDatasetIndex().find((m) => m.id === id) ?? null) : null;
+  };
   /** The dataset this CSV follows on this device, re-read as the clock ticks. */
   const linkedMeta = () => {
     now();
-    const id = editorLink()?.datasetId;
-    return id ? (loadDatasetIndex().find((m) => m.id === id) ?? null) : null;
+    return metaOf(editorLink());
   };
 
-  const [sheetRefreshing, setSheetRefreshing] = createSignal(false);
+  const [sheetRefreshing, setSheetRefreshing, sheetRefreshingNow] = cell(false);
   async function refreshFromSheet(quiet = false) {
-    const meta = linkedMeta();
-    if (!meta?.sheet || sheetRefreshing()) return;
+    const meta = metaOf(linkNow());
+    if (!meta?.sheet || sheetRefreshingNow()) return;
     setSheetRefreshing(true);
     try {
       const out = await refreshSavedFromSheet(meta.id, siteFetch());
@@ -267,40 +286,47 @@ export function MyCsv() {
   // Load the user's existing CSV when they're authenticated.
   // Token is required so the Worker returns the user's own private/list
   // CSVs (anonymous reads only see public).
-  createEffect(() => {
-    if (!isAuthenticated()) {
-      setOwnMeta(null);
-      setOwnPoints([]);
-      return;
-    }
-    const user = currentUser();
-    // Read accessToken() so this effect re-runs when a refresh swaps the token.
-    if (!user || !accessToken()) return;
-    void (async () => {
-      const token = await ensureFreshToken();
-      if (!token) return;
-      const meta = await communityBackend.getMeta(user.discord_id, token);
-      setOwnMeta(meta);
-      if (meta) {
-        const csv = await communityBackend.getCsv(user.discord_id, token);
-        if (csv) setOwnPoints(parseCSV(csv));
+  // The request starts with each sign-in and each token (a refresh swaps the token, and asks
+  // again); an answer that was overtaken is dropped. What it brings is the page's to change after
+  // (a publish, a delete, new sharing), so it lands in signals.
+  createEffect(
+    () => (isAuthenticated() ? { id: currentUser()?.discord_id, signedIn: !!accessToken() } : null),
+    (who) => {
+      if (!who) {
+        setOwnMeta(null);
+        setOwnPoints([]);
+        return;
       }
-    })();
-  });
+      const id = who.id;
+      if (!id || !who.signedIn) return;
+      let live = true;
+      const asked = { ...told };
+      void (async () => {
+        const token = await ensureFreshToken();
+        if (!token) return;
+        const meta = await communityBackend.getMeta(id, token);
+        if (!live) return;
+        if (asked.meta === told.meta) setOwnMeta(meta);
+        if (!meta || asked.points !== told.points) return;
+        const csv = await communityBackend.getCsv(id, token);
+        if (live && asked.points === told.points && csv) setOwnPoints(parseCSV(csv));
+      })().catch((e) => console.warn('[my-csv] your CSV failed to load', e));
+      return () => {
+        live = false;
+      };
+    },
+  );
 
   // Live-link sync poller. The state machine + debounce + retry logic lives
   // in `tickSync()`. The interval also drives the `now` signal so any
   // "X seconds ago" labels in the UI re-render automatically.
-  let pollHandle: number | null = null;
   let trackerSyncRunning = false;
-  onMount(() => {
-    pollHandle = window.setInterval(() => {
+  onSettled(() => {
+    const poll = window.setInterval(() => {
       setNow(Date.now());
       void tickSync();
     }, SYNC_POLL_INTERVAL_MS);
-  });
-  onCleanup(() => {
-    if (pollHandle) window.clearInterval(pollHandle);
+    return () => window.clearInterval(poll);
   });
 
   /**
@@ -309,8 +335,8 @@ export function MyCsv() {
    * to do.
    */
   async function tickSync(): Promise<void> {
-    const link = editorLink();
-    if (!link || !isAuthenticated() || syncState().isSyncing) return;
+    const link = linkNow();
+    if (!link || !isAuthenticated() || syncNow().isSyncing) return;
 
     // A tracker-linked dataset follows the tracker: when the tracker has been
     // re-imported since its last sync, bring the dataset up to date first. Its
@@ -335,43 +361,43 @@ export function MyCsv() {
     if (!file) {
       // Linked file was deleted in the Editor. Leave the link in place
       // (re-creating the file will resume sync) but clear pending state.
-      if (syncState().pendingModTime !== null) {
-        setSyncState({ ...INITIAL_SYNC_STATE, lastSyncedAt: syncState().lastSyncedAt });
+      if (syncNow().pendingModTime !== null) {
+        setSyncState({ ...INITIAL_SYNC_STATE, lastSyncedAt: syncNow().lastSyncedAt });
       }
       return;
     }
 
     if (file.modifiedAt <= link.lastSyncedModTime) {
       // Cloud is up to date. Drop any pending state.
-      if (syncState().pendingModTime !== null) {
-        setSyncState((s) => ({
-          ...s,
+      if (syncNow().pendingModTime !== null) {
+        setSyncState({
+          ...syncNow(),
           pendingModTime: null,
           pendingFirstSeenAt: null,
           lastErrorMessage: null,
           // Keep nextRetryAt cleared too — fresh slate.
           nextRetryAt: null,
           failureCount: 0,
-        }));
+        });
       }
       return;
     }
 
     // There's a change waiting to upload.
     const tickNow = Date.now();
-    const state = syncState();
+    const state = syncNow();
 
     // New change relative to what we were tracking → reset the debounce
     // timer (and any retry backoff — fresh edits get a fresh chance).
     if (state.pendingModTime !== file.modifiedAt) {
-      setSyncState((s) => ({
-        ...s,
+      setSyncState({
+        ...state,
         pendingModTime: file.modifiedAt,
         pendingFirstSeenAt: tickNow,
         nextRetryAt: null,
         failureCount: 0,
         lastErrorMessage: null,
-      }));
+      });
       return;
     }
 
@@ -396,7 +422,7 @@ export function MyCsv() {
     const token = await ensureFreshToken();
     if (!token) return;
 
-    setSyncState((s) => ({ ...s, isSyncing: true }));
+    setSyncState({ ...syncNow(), isSyncing: true });
 
     try {
       const points = await file.points();
@@ -404,8 +430,7 @@ export function MyCsv() {
       const meta = await performUpload(points, token);
 
       // Success → update everything atomically.
-      setOwnMeta(meta);
-      setOwnPoints(points);
+      tellOwn(meta, points);
       const newLink: EditorLink = { ...link, lastSyncedModTime: file.modifiedAt };
       setEditorLink(newLink);
       saveLink(newLink);
@@ -426,13 +451,14 @@ export function MyCsv() {
       if (isApiErr && e.status === 401) {
         const recovered = await refreshAccessToken(token);
         if (recovered || !isAuthenticated()) {
-          setSyncState((s) => ({
+          const s = syncNow();
+          setSyncState({
             ...s,
             isSyncing: false,
             nextRetryAt: recovered ? Date.now() : null,
             failureCount: recovered ? 0 : s.failureCount,
             lastErrorMessage: recovered ? null : 'Session expired — please sign in again.',
-          }));
+          });
           return;
         }
       }
@@ -440,19 +466,18 @@ export function MyCsv() {
       const isRateLimit = isApiErr && e.status === 429;
       const explicitRetryMs = isApiErr ? e.retryAfterMs : undefined;
 
-      setSyncState((s) => {
-        const failureCount = s.failureCount + 1;
-        // Exponential backoff: 5s, 10s, 20s, 40s, capped at 60s. Server's
-        // Retry-After (if present, e.g. on 429) overrides the schedule.
-        const computedBackoff = Math.min(SYNC_BACKOFF_MAX_MS, 5_000 * Math.pow(2, failureCount - 1));
-        const backoffMs = explicitRetryMs ?? computedBackoff;
-        return {
-          ...s,
-          isSyncing: false,
-          failureCount,
-          nextRetryAt: Date.now() + backoffMs,
-          lastErrorMessage: isRateLimit ? 'Rate limited — will retry' : e instanceof Error ? e.message : String(e),
-        };
+      const s = syncNow();
+      const failureCount = s.failureCount + 1;
+      // Exponential backoff: 5s, 10s, 20s, 40s, capped at 60s. Server's
+      // Retry-After (if present, e.g. on 429) overrides the schedule.
+      const computedBackoff = Math.min(SYNC_BACKOFF_MAX_MS, 5_000 * Math.pow(2, failureCount - 1));
+      const backoffMs = explicitRetryMs ?? computedBackoff;
+      setSyncState({
+        ...s,
+        isSyncing: false,
+        failureCount,
+        nextRetryAt: Date.now() + backoffMs,
+        lastErrorMessage: isRateLimit ? 'Rate limited — will retry' : e instanceof Error ? e.message : String(e),
       });
     }
   }
@@ -489,8 +514,7 @@ export function MyCsv() {
         setStatusMessage('Your session expired — please sign in again.');
         return;
       }
-      setOwnMeta(meta);
-      setOwnPoints(points);
+      tellOwn(meta, points);
 
       // Set or clear the editor link.
       if (pick.datasetId) {
@@ -528,8 +552,7 @@ export function MyCsv() {
         setStatusMessage('Your session expired — please sign in again.');
         return;
       }
-      setOwnMeta(null);
-      setOwnPoints([]);
+      tellOwn(null, []);
       setEditorLink(null);
       saveLink(null);
       setSyncState(INITIAL_SYNC_STATE);
@@ -550,8 +573,7 @@ export function MyCsv() {
     try {
       await withAuth((token) => communityBackend.deleteCsv(token));
     } catch {}
-    setOwnMeta(null);
-    setOwnPoints([]);
+    tellOwn(null, []);
     setEditorLink(null);
     saveLink(null);
     setSyncState(INITIAL_SYNC_STATE);
@@ -575,7 +597,7 @@ export function MyCsv() {
         setPermissionsError('Your session expired — please sign in again.');
         return;
       }
-      setOwnMeta(updated);
+      tellOwn(updated);
     } catch (e) {
       setPermissionsError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -586,7 +608,7 @@ export function MyCsv() {
   const handleSaveServer = async (server: string | null) => {
     try {
       const updated = await withAuth((token) => communityBackend.patchMeta({ server }, token));
-      if (updated) setOwnMeta(updated);
+      if (updated) tellOwn(updated);
     } catch (e) {
       setStatusMessage(`Couldn't update the server tag: ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -650,156 +672,158 @@ export function MyCsv() {
           }
         >
           {/* Published CSV view */}
-          <div class="space-y-4">
-            <CommunityCsvCard meta={ownMeta()!} isOwn onView={() => setPreviewOpen(true)} />
+          {(meta) => (
+            <div class="space-y-4">
+              <CommunityCsvCard meta={meta()} isOwn onView={() => setPreviewOpen(true)} />
 
-            {/* Where it comes from: the editor dataset, and the sheet behind
-                  it — or a way into the editor when there's none. */}
-            <div class="p-4 rounded-lg border border-white/10 bg-bg-secondary space-y-3">
-              <Show
-                when={linkedMeta()}
-                fallback={
-                  <div class="flex items-center gap-3">
-                    <div class="min-w-0 flex-1">
-                      <div class="text-sm text-text-primary">Published from a file</div>
-                      <div class="text-xs text-text-muted">
-                        Or from a dataset on another device. To change it — or fix which column names each point — bring it into the editor.
-                      </div>
-                    </div>
-                    <button
-                      class="shrink-0 px-3 py-1.5 rounded-md text-xs font-semibold bg-accent-green/20 hover:bg-accent-green/30 text-accent-green border border-accent-green/30"
-                      onClick={editPublishedInEditor}
-                    >
-                      Edit in the editor
-                    </button>
-                  </div>
-                }
-              >
-                {(m) => (
-                  <>
+              {/* Where it comes from: the editor dataset, and the sheet behind
+                      it — or a way into the editor when there's none. */}
+              <div class="p-4 rounded-lg border border-white/10 bg-bg-secondary space-y-3">
+                <Show
+                  when={linkedMeta()}
+                  fallback={
                     <div class="flex items-center gap-3">
                       <div class="min-w-0 flex-1">
-                        <div class="text-sm text-text-primary truncate">From “{m().name}” in the editor</div>
-                        <div class="text-xs text-text-muted">Edits there publish here while this page is open.</div>
+                        <div class="text-sm text-text-primary">Published from a file</div>
+                        <div class="text-xs text-text-muted">
+                          Or from a dataset on another device. To change it — or fix which column names each point — bring it into the editor.
+                        </div>
                       </div>
                       <button
                         class="shrink-0 px-3 py-1.5 rounded-md text-xs font-semibold bg-accent-green/20 hover:bg-accent-green/30 text-accent-green border border-accent-green/30"
-                        onClick={() => navigate(`/csv/editor?dataset=${m().id}`)}
+                        onClick={editPublishedInEditor}
                       >
-                        Open in the editor
+                        Edit in the editor
                       </button>
                     </div>
-                    <Show when={m().sheet}>
-                      {(sheet) => (
-                        <div class="flex items-center gap-3 rounded-md bg-bg-primary/60 border border-white/5 px-3 py-2">
-                          <svg
-                            class="w-4 h-4 text-accent-green shrink-0"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            aria-hidden="true"
-                          >
-                            <rect x="4" y="3" width="16" height="18" rx="1" />
-                            <path d="M4 9h16M4 15h16M10 3v18" />
-                          </svg>
-                          <div class="min-w-0 flex-1">
-                            <div class="text-xs text-text-primary">That dataset follows a Google Sheet</div>
-                            <div class="text-[11px] text-text-muted">
-                              Read {formatRelativeShort(now() - sheet().readAt)} · re-read whenever you open this page
-                            </div>
-                          </div>
-                          <button
-                            class="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-white/5 hover:bg-white/10 text-text-primary border border-white/15 disabled:opacity-50"
-                            disabled={sheetRefreshing()}
-                            onClick={() => void refreshFromSheet()}
-                          >
-                            {sheetRefreshing() ? 'Reading…' : 'Refresh from sheet'}
-                          </button>
+                  }
+                >
+                  {(m) => (
+                    <>
+                      <div class="flex items-center gap-3">
+                        <div class="min-w-0 flex-1">
+                          <div class="text-sm text-text-primary truncate">From “{m().name}” in the editor</div>
+                          <div class="text-xs text-text-muted">Edits there publish here while this page is open.</div>
                         </div>
-                      )}
-                    </Show>
-                  </>
-                )}
+                        <button
+                          class="shrink-0 px-3 py-1.5 rounded-md text-xs font-semibold bg-accent-green/20 hover:bg-accent-green/30 text-accent-green border border-accent-green/30"
+                          onClick={() => navigate(`/csv/editor?dataset=${m().id}`)}
+                        >
+                          Open in the editor
+                        </button>
+                      </div>
+                      <Show when={m().sheet}>
+                        {(sheet) => (
+                          <div class="flex items-center gap-3 rounded-md bg-bg-primary/60 border border-white/5 px-3 py-2">
+                            <svg
+                              class="w-4 h-4 text-accent-green shrink-0"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2"
+                              aria-hidden="true"
+                            >
+                              <rect x="4" y="3" width="16" height="18" rx="1" />
+                              <path d="M4 9h16M4 15h16M10 3v18" />
+                            </svg>
+                            <div class="min-w-0 flex-1">
+                              <div class="text-xs text-text-primary">That dataset follows a Google Sheet</div>
+                              <div class="text-[11px] text-text-muted">
+                                Read {formatRelativeShort(now() - sheet().readAt)} · re-read whenever you open this page
+                              </div>
+                            </div>
+                            <button
+                              class="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-white/5 hover:bg-white/10 text-text-primary border border-white/15 disabled:opacity-50"
+                              disabled={sheetRefreshing()}
+                              onClick={() => void refreshFromSheet()}
+                            >
+                              {sheetRefreshing() ? 'Reading…' : 'Refresh from sheet'}
+                            </button>
+                          </div>
+                        )}
+                      </Show>
+                    </>
+                  )}
+                </Show>
+              </div>
+
+              {/* Share link — right under the card so it's always within reach */}
+              <ShareLinkButton class="w-full" url={shareUrl()} title={`${meta().display_name}'s CSV`} label="Share my CSV" />
+
+              <Show when={editorLink()}>
+                <SyncStatusBadge state={syncState()} now={now()} />
               </Show>
-            </div>
 
-            {/* Share link — right under the card so it's always within reach */}
-            <ShareLinkButton class="w-full" url={shareUrl()} title={`${ownMeta()!.display_name}'s CSV`} label="Share my CSV" />
-
-            <Show when={editorLink()}>
-              <SyncStatusBadge state={syncState()} now={now()} />
-            </Show>
-
-            <Show
-              when={isPickingSource()}
-              fallback={
-                // Switching source is a first-class choice, not a footnote.
-                <div class="p-4 rounded-lg border border-white/10 bg-bg-secondary">
-                  <h2 class="text-sm font-semibold text-text-primary">Publish something else</h2>
-                  <p class="text-xs text-text-muted mt-0.5 mb-3">Replaces what's published. Your link and your sharing settings stay the same.</p>
-                  {sourceChoices()}
+              <Show
+                when={isPickingSource()}
+                fallback={
+                  // Switching source is a first-class choice, not a footnote.
+                  <div class="p-4 rounded-lg border border-white/10 bg-bg-secondary">
+                    <h2 class="text-sm font-semibold text-text-primary">Publish something else</h2>
+                    <p class="text-xs text-text-muted mt-0.5 mb-3">Replaces what's published. Your link and your sharing settings stay the same.</p>
+                    {sourceChoices()}
+                  </div>
+                }
+              >
+                <div class="p-5 rounded-lg border border-white/10 bg-bg-secondary">
+                  <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-base font-semibold text-text-primary">Pick a dataset from the editor</h2>
+                    <button class="text-xs text-text-muted hover:text-text-primary" onClick={() => setIsPickingSource(false)}>
+                      Cancel
+                    </button>
+                  </div>
+                  <PublishFromEditorPicker onPick={handleSourcePick} highlightDatasetId={highlightDatasetId()} />
                 </div>
-              }
-            >
-              <div class="p-5 rounded-lg border border-white/10 bg-bg-secondary">
-                <div class="flex items-center justify-between mb-4">
-                  <h2 class="text-base font-semibold text-text-primary">Pick a dataset from the editor</h2>
-                  <button class="text-xs text-text-muted hover:text-text-primary" onClick={() => setIsPickingSource(false)}>
-                    Cancel
+              </Show>
+
+              {/* Inline map preview */}
+              <Show when={ownPoints().length > 0}>
+                <CommunityMap points={ownPoints()} class="h-80 w-full" showCountBadge />
+              </Show>
+
+              {/* Visibility / allow-list controls — collapsed by default */}
+              <VisibilityPanel
+                initialVisibility={meta().visibility ?? 'public'}
+                initialAllowedUsers={meta().allowed_users ?? []}
+                isSaving={savingPermissions()}
+                saveError={permissionsError()}
+                onSave={handleSavePermissions}
+              />
+
+              {/* Server tag — which Discord community this CSV belongs to. Only
+                      offered when you're in a known TPG server; purely for the
+                      library's "yours first" grouping, never restricts access. */}
+              <Show when={myTpgServers().length > 0}>
+                <div class="flex items-center justify-between gap-3 text-xs">
+                  <div class="min-w-0">
+                    <span class="text-text-secondary font-medium">Server</span>
+                    <span class="text-text-muted"> · tags which community this CSV is for</span>
+                  </div>
+                  <ServerSelect
+                    class="shrink-0 bg-bg-tertiary border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:border-accent-blue/50"
+                    value={meta().server}
+                    noneLabel="No server"
+                    onChange={(s) => handleSaveServer(s?.id ?? null)}
+                  />
+                </div>
+              </Show>
+
+              {/* Compact danger zone */}
+              <div class="pt-3 mt-2 border-t border-white/5 flex items-center justify-between gap-3 text-xs">
+                <span class="text-text-muted">
+                  Done with it? You can{' '}
+                  <button class="text-accent-red hover:underline" onClick={handleDeleteCsv}>
+                    delete your CSV
+                  </button>{' '}
+                  or{' '}
+                  <button class="text-accent-red hover:underline" onClick={handleDeleteData}>
+                    wipe everything
                   </button>
-                </div>
-                <PublishFromEditorPicker onPick={handleSourcePick} highlightDatasetId={highlightDatasetId()} />
+                  .
+                </span>
               </div>
-            </Show>
-
-            {/* Inline map preview */}
-            <Show when={ownPoints().length > 0}>
-              <CommunityMap points={ownPoints()} class="h-80 w-full" showCountBadge />
-            </Show>
-
-            {/* Visibility / allow-list controls — collapsed by default */}
-            <VisibilityPanel
-              initialVisibility={ownMeta()!.visibility ?? 'public'}
-              initialAllowedUsers={ownMeta()!.allowed_users ?? []}
-              isSaving={savingPermissions()}
-              saveError={permissionsError()}
-              onSave={handleSavePermissions}
-            />
-
-            {/* Server tag — which Discord community this CSV belongs to. Only
-                  offered when you're in a known TPG server; purely for the
-                  library's "yours first" grouping, never restricts access. */}
-            <Show when={myTpgServers().length > 0}>
-              <div class="flex items-center justify-between gap-3 text-xs">
-                <div class="min-w-0">
-                  <span class="text-text-secondary font-medium">Server</span>
-                  <span class="text-text-muted"> · tags which community this CSV is for</span>
-                </div>
-                <ServerSelect
-                  class="shrink-0 bg-bg-tertiary border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:border-accent-blue/50"
-                  value={ownMeta()!.server}
-                  noneLabel="No server"
-                  onChange={(s) => handleSaveServer(s?.id ?? null)}
-                />
-              </div>
-            </Show>
-
-            {/* Compact danger zone */}
-            <div class="pt-3 mt-2 border-t border-white/5 flex items-center justify-between gap-3 text-xs">
-              <span class="text-text-muted">
-                Done with it? You can{' '}
-                <button class="text-accent-red hover:underline" onClick={handleDeleteCsv}>
-                  delete your CSV
-                </button>{' '}
-                or{' '}
-                <button class="text-accent-red hover:underline" onClick={handleDeleteData}>
-                  wipe everything
-                </button>
-                .
-              </span>
             </div>
-          </div>
+          )}
         </Show>
       </div>
 

@@ -1,5 +1,5 @@
-import { type JSX, Show, createEffect, onCleanup } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { type JSX, Portal } from '@solidjs/web';
+import { createEffect, Show } from 'solid-js';
 import { useIsMobile } from '@tpg-kit/solid';
 
 interface ModalProps {
@@ -22,30 +22,33 @@ export function Modal(props: ModalProps) {
   const isMobile = useIsMobile();
 
   // Handle escape key
-  createEffect(() => {
-    if (!props.isOpen) return;
+  createEffect(
+    () => props.isOpen,
+    (isOpen) => {
+      if (!isOpen) return;
 
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        props.onClose();
-      }
-    };
+      const handleEscape = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          props.onClose();
+        }
+      };
 
-    document.addEventListener('keydown', handleEscape);
-    document.body.style.overflow = 'hidden';
+      document.addEventListener('keydown', handleEscape);
+      document.body.style.overflow = 'hidden';
 
-    onCleanup(() => {
-      document.removeEventListener('keydown', handleEscape);
-      document.body.style.overflow = '';
-    });
-  });
+      return () => {
+        document.removeEventListener('keydown', handleEscape);
+        document.body.style.overflow = '';
+      };
+    },
+  );
 
   return (
     <Show when={props.isOpen}>
       <Portal>
         <div class="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4">
           {/* Backdrop */}
-          <div class="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in" onClick={props.onClose} />
+          <div class="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in" onClick={() => props.onClose()} />
 
           {/* Modal content — full-width bottom sheet on mobile, centered dialog on desktop */}
           <div
@@ -62,7 +65,7 @@ export function Modal(props: ModalProps) {
             <Show when={props.title}>
               <div class="flex items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-white/10">
                 <h2 class="text-base md:text-lg font-semibold text-text-primary">{props.title}</h2>
-                <button class="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors" onClick={props.onClose}>
+                <button class="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors" onClick={() => props.onClose()}>
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                   </svg>

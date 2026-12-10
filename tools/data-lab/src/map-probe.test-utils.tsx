@@ -10,7 +10,8 @@
 // menu is a button per layer (clicking it toggles that layer, as the menu's switch does), and each
 // circle group a button per point (clicking it is a click on that target).
 import { createHash } from 'node:crypto';
-import { For, type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, omit } from 'solid-js';
 
 const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
 const json = (props: object) => JSON.stringify(props);
@@ -19,10 +20,10 @@ const json = (props: object) => JSON.stringify(props);
 export const LayerIcons = { points: 'icon:points', paths: 'icon:paths', voronoi: 'icon:voronoi', heatmap: 'icon:heatmap' };
 
 export function Map(props: { children?: JSX.Element; [prop: string]: unknown }) {
-  const [own, rest] = splitProps(props, ['children']);
+  const rest = omit(props, 'children');
   return (
     <div data-probe="Map" data-props={json(rest)}>
-      {own.children}
+      {props.children}
     </div>
   );
 }
@@ -36,10 +37,10 @@ interface LayerOption {
 }
 
 export function MapDisplayOptions(props: { layers: LayerOption[]; [prop: string]: unknown }) {
-  const [own, rest] = splitProps(props, ['layers']);
+  const rest = omit(props, 'layers');
   return (
     <div data-probe="MapDisplayOptions" data-props={json(rest)}>
-      <For each={own.layers}>
+      <For each={props.layers}>
         {(l) => (
           <button type="button" data-probe-layer={l.id} data-props={json({ ...l, onChange: undefined })} onClick={() => l.onChange(!l.checked)}>
             {l.label}
@@ -51,8 +52,8 @@ export function MapDisplayOptions(props: { layers: LayerOption[]; [prop: string]
 }
 
 export function GeoJsonAreaLayer(props: { data: { features: unknown[] }; [prop: string]: unknown }) {
-  const [own, rest] = splitProps(props, ['data']);
-  return <div data-probe="GeoJsonAreaLayer" data-props={json(rest)} data-features={`${own.data.features.length} ${digest(own.data)}`} />;
+  const rest = omit(props, 'data');
+  return <div data-probe="GeoJsonAreaLayer" data-props={json(rest)} data-features={`${props.data.features.length} ${digest(props.data)}`} />;
 }
 
 export function BatchedArcLayer(props: Record<string, unknown>) {
@@ -66,15 +67,15 @@ interface Group {
 }
 
 export function BatchedCircleLayer(props: { groups: Group[]; onClick?: (p: Group['points'][number]) => void; [prop: string]: unknown }) {
-  const [own, rest] = splitProps(props, ['groups', 'onClick']);
+  const rest = omit(props, 'groups', 'onClick');
   return (
     <div data-probe="BatchedCircleLayer" data-props={json(rest)}>
-      <For each={own.groups}>
+      <For each={props.groups}>
         {(g) => (
           <div data-probe-group={g.id} data-props={json({ ...g, points: undefined })} data-points={`${g.points.length} ${digest(g.points)}`}>
             <For each={g.points}>
               {(p) => (
-                <button type="button" data-probe-point={p.description ?? ''} onClick={() => own.onClick?.(p)}>
+                <button type="button" data-probe-point={p.description ?? ''} onClick={() => props.onClick?.(p)}>
                   {`${p.lat},${p.lng}`}
                 </button>
               )}

@@ -2,7 +2,7 @@
 // out in turn and every pair is re-measured; the list ranks people by how much
 // further apart everyone else would end up. Exact, streamed as it settles.
 
-import { For, Show, createMemo } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { CONNECTOR_TOP, useConnections } from './state';
 import { IslandPicker } from './IslandPicker';
@@ -31,15 +31,17 @@ export function ConnectorsPanel() {
         </p>
         <div class="mt-2 text-[11px] text-text-muted">
           <Show
-            when={progress()?.phase === 'ranking'}
+            when={progress()?.phase === 'ranking' ? progress() : null}
             fallback={<span class="animate-pulse">Counting who sits on whose chains…</span>}
           >
-            <Show
-              when={progress()!.done}
-              fallback={<span class="animate-pulse">Re-measured {progress()!.evaluated} players so far…</span>}
-            >
-              Exact — only {progress()!.evaluated} of {progress()!.candidates.toLocaleString()} could have made the top {CONNECTOR_TOP}, so those were all I had to re-measure.
-            </Show>
+            {ranking => (
+              <Show
+                when={ranking().done}
+                fallback={<span class="animate-pulse">Re-measured {ranking().evaluated} players so far…</span>}
+              >
+                Exact — only {ranking().evaluated} of {ranking().candidates.toLocaleString()} could have made the top {CONNECTOR_TOP}, so those were all I had to re-measure.
+              </Show>
+            )}
           </Show>
         </div>
       </Card>
@@ -47,27 +49,29 @@ export function ConnectorsPanel() {
       <Show when={ranked().length}>
         <Card title="Key connectors">
           <div class="space-y-0.5 -mx-1">
-            <For each={ranked()}>
+            {/* The ranking arrives anew as it settles, several times a second: a row is kept by its person, so
+                the one under the pointer stays the element it was. */}
+            <For each={ranked()} keyed={(r) => r.person}>
               {(r, i) => {
-                const delta = () => r.after - r.before;
-                const active = () => c.connector() === r.person;
+                const delta = () => r().after - r().before;
+                const active = () => c.connector() === r().person;
                 return (
                   <button
                     class={`w-full text-left px-2 py-1.5 rounded-md transition-colors ${active() ? 'bg-white/10' : 'hover:bg-white/5'}`}
-                    onClick={() => c.setConnector(active() ? null : r.person)}
-                    onMouseEnter={() => c.setHovered(r.person)}
+                    onClick={() => c.setConnector(active() ? null : r().person)}
+                    onMouseEnter={() => c.setHovered(r().person)}
                     onMouseLeave={() => c.setHovered(null)}
                   >
                     <div class="flex items-center gap-2">
                       <span class="w-4 text-[11px] text-text-muted tabular-nums shrink-0">{i() + 1}</span>
-                      <span class="text-sm text-text-primary truncate flex-1">{c.nameOf(r.person)}</span>
-                      <Show when={r.cutOff > 0}>
+                      <span class="text-sm text-text-primary truncate flex-1">{c.nameOf(r().person)}</span>
+                      <Show when={r().cutOff > 0}>
                         <span
                           class="px-1.5 py-px rounded text-[10px] shrink-0"
                           style={{ color: STRANDED_COLOR, 'background-color': `${STRANDED_COLOR}22` }}
                           title="Players who'd lose touch with the rest of the island"
                         >
-                          cuts off {r.cutOff}
+                          cuts off {r().cutOff}
                         </span>
                       </Show>
                       <span class="text-xs text-text-secondary tabular-nums shrink-0 w-12 text-right">{fmtDelta(delta())}</span>

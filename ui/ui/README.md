@@ -53,8 +53,9 @@ setUiPlatform({ storage: localStorage, twemojiBaseUrl: 'https://cdn.jsdelivr.net
    CC-BY 4.0, so a site that shows them credits them; a site that would rather not load them leaves
    `twemojiBaseUrl` out.
 5. **Room for the layers.** Modal, SmartInput's dropdown and MobileSearchOverlay render through a
-   Solid `Portal` into `document.body`. The stacking: the phone bottom sheet is `z-40`, Modal
-   `z-50`, SmartInput's dropdown and MobileSearchOverlay `z-[9999]`.
+   Solid `Portal` into `document.body` (as its direct children: Solid 2's Portal adds no wrapper).
+   The stacking: the phone bottom sheet is `z-40`, Modal `z-50`, SmartInput's dropdown and
+   MobileSearchOverlay `z-[9999]`.
 
 ## The platform: `setUiPlatform`
 
@@ -72,9 +73,12 @@ setUiPlatform(platform: UiPlatform | null): void;  // null removes it
 - **`storage`**: where Card and CollapsibleSidebar remember whether they're collapsed, under the
   keys `tpg_collapse_<storageKey>` and `tpg_sidebar_<storageKey>`, the strings `'true'` and
   `'false'`. A site that passes `localStorage` keeps everyone's remembered states, and the Storage
-  tab's "Panels & layout" rule (`@tpg-kit/browser/storage`) still finds them. Calls go straight
-  through: Card swallows a storage error; CollapsibleSidebar doesn't (it has no try/catch), so a
-  storage that throws makes it throw.
+  tab's "Panels & layout" rule (`@tpg-kit/browser/storage`) still finds them. A storage
+  that throws (a browser that refuses site data, a full one) never breaks a component: the read
+  answers null, the write is dropped, and Card and CollapsibleSidebar carry on from their default.
+- **`onStorageError`**: called each time the storage throws, with `{ op, key, error }`, so the site
+  can tell the person that nothing is being remembered (the shell shows a notice). Without it the
+  failure goes to `console.error`.
 - **`twemojiBaseUrl`**: where the flag components load images on Windows, which draws no flag
   emoji. A flag becomes `<img src="<base>/<codepoints>.svg">` (`🇳🇴` → `<base>/1f1f3-1f1f4.svg`).
 
@@ -98,8 +102,8 @@ Each one's props. Defaults in brackets.
 |---|---|
 | `Button` | `variant` (`'primary'` · `'secondary'` · `'ghost'` · `'danger'`) [primary], `size` (`'sm'` · `'md'` · `'lg'`) [md], `fullWidth`, `class`, `children`, and every `<button>` attribute (spread on it; no default `type`) |
 | `Badge` | `variant` (`'default'` · `'success'` · `'warning'` · `'danger'` · `'info'`) [default], `class`, `children` |
-| `Card` | `title`, `icon`, `headerRight`, `collapsible`, `defaultCollapsed`, `storageKey` (remembered through the platform), `keepMounted` (hide instead of unmount), `collapsedContent` (shown while folded), `level` (`1` · `2`) [2 with an `icon`, else 1], `standalone` (own border and rounding; the default is the sidebar look, full-bleed with `-mx-4`), `class`, `children`. Also `setCardCollapsed(storageKey, collapsed)`: fold or open a remembered card before its page mounts |
-| `CollapsibleSidebar` | `children`, `storageKey`, `defaultCollapsed`. Desktop: a 23rem rail with a collapse tab. Phone (`useIsMobile`): a bottom sheet with a drag handle and three snap points (8, 45 and 85 vh) |
+| `Card` | `title`, `icon`, `headerRight`, `collapsible`, `defaultCollapsed` (read once, as the card is made: a later change folds nothing), `storageKey` (remembered through the platform; a new key takes what it holds), `keepMounted` (hide instead of unmount), `collapsedContent` (shown while folded), `level` (`1` · `2`) [2 with an `icon`, else 1], `standalone` (own border and rounding; the default is the sidebar look, full-bleed with `-mx-4`), `class`, `children`. Also `setCardCollapsed(storageKey, collapsed)`: fold or open a remembered card before its page mounts |
+| `CollapsibleSidebar` | `children`, `storageKey`, `defaultCollapsed` (read once, as for Card). Desktop: a 23rem rail with a collapse tab. Phone (`useIsMobile`): a bottom sheet with a drag handle and three snap points (8, 45 and 85 vh) |
 | `ExportButtons` | `onCopy: () => Promise<boolean>` (a tick for 2 s when it resolves true), `onDownload: () => void`. Both clicks stop propagating |
 | `FlagText` | `text`, `class`: a leading flag (or a run of them) as images on Windows (platform) |
 | `FlagName` | `text`, `class`, `style`: flags anywhere in the text. Also `splitFlags`, `stripFlagEmojis`, `countryCodeToTwemojiUrl`, `isWindows` |
@@ -127,7 +131,7 @@ ScoreAsIcon). There are no image files and no icon library.
 ## Tests
 
 Every test runs in vitest's **jsdom** environment (jsdom 31.0.1) on Solid's **browser** build,
-through vite-plugin-solid, with Solid's own `render` and plain DOM events ([D44](../../docs/decisions.md)).
+through @solidjs/vite-plugin, with Solid's own `render` and plain DOM events ([D44](../../docs/decisions.md)).
 The ui packages' shared vitest preset (`tooling/vitest/solid.ts`) sets up what jsdom lacks before
 every test file (`tooling/vitest/jsdom.test-utils.ts`; `src/viewport.test-utils.ts` hands its
 controls to the tests): `matchMedia` (driven by a viewport width, so a test can switch a mounted

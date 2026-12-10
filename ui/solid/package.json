@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@solidjs/web": "catalog:",
     "@tpg-kit/base": "workspace:*",
     "@tpg-kit/host-db": "workspace:*",
     "solid-js": "catalog:"

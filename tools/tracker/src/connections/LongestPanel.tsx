@@ -2,7 +2,7 @@
 // shortest chains (its diameter), the spread of separations across every pair,
 // and who sits at the centre and at the edges.
 
-import { For, Show, createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { useConnections } from './state';
 import { IslandPicker } from './IslandPicker';

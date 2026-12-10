@@ -18,8 +18,9 @@
 // and Deadzones through the radius Worker in every style, AddPointDialog, the redirects, every stored
 // choice read back, and a phone.
 import { encodeURLState } from '@tpg-kit/links';
-import { createMemoryHistory, MemoryRouter, Route, useLocation } from '@solidjs/router';
-import { createEffect, type JSX, onCleanup } from 'solid-js';
+import { createRouter, memoryHistory, useLocation } from '@solidjs/router';
+import type { JSX } from '@solidjs/web';
+import { type Component, createEffect, flush as flushSolid, onCleanup } from 'solid-js';
 import {
   $,
   $$,
@@ -48,7 +49,7 @@ export interface Kit {
   /** The old addresses that land on the page: from → to. */
   redirects: Record<string, string>;
   /** A redirect: the shell's. */
-  Redirect: (props: { to: string }) => JSX.Element;
+  redirectTo: (to: string) => Component;
   stores: { polygonFilter: Any; kmlOverlay: Any; setups: Any };
 }
 
@@ -142,7 +143,12 @@ const setupMenu = (nth = 0) => byTitle('Switch setup', nth);
 /** Logs where the router is whenever it moves. */
 function Where(props: { log: Log }) {
   const location = useLocation();
-  createEffect(() => props.log(`location ${location.pathname}${location.search}`));
+  createEffect(
+    () => `${location.pathname}${location.search}`,
+    (at) => {
+      props.log(`location ${at}`);
+    },
+  );
   return null;
 }
 
@@ -156,7 +162,8 @@ interface CaseOpts {
   quietOpen?: boolean;
 }
 
-function pageCase(k: Kit, id: string, url: string, steps: Step[], opts: CaseOpts = {}): Case {
+/** The page at `url`, opened, then the steps: what every case here is, and what a test of its own plays. */
+export function pageCase(k: Kit, id: string, url: string, steps: Step[], opts: CaseOpts = {}): Case {
   return {
     id,
     seed: opts.seed,
@@ -165,29 +172,29 @@ function pageCase(k: Kit, id: string, url: string, steps: Step[], opts: CaseOpts
       sessionStorage.clear();
       for (const [key, v] of Object.entries(opts.session ?? {})) sessionStorage.setItem(key, v);
       k.stores.setups.__resetForTests();
+      // the page mounts next and must find the setups read: a write shows at Solid's flush
+      flushSolid();
     },
     view: (log: Log) => {
       const world = install(opts.setup ?? {}, log);
       onCleanup(() => world.restore());
-      const history = createMemoryHistory();
-      history.set({ value: url, replace: true, scroll: false });
-      const Page = k.Analysis;
+      const Router = createRouter({
+        routes: [
+          ...Object.entries(k.redirects).map(([from, to]) => ({ path: from, component: k.redirectTo(to) })),
+          { path: '/analysis/proximity', component: k.Analysis },
+          { path: '*all', component: () => <p>elsewhere</p> },
+        ],
+        history: memoryHistory(url),
+      });
       return (
-        <MemoryRouter
-          history={history}
-          root={(p) => (
+        <Router>
+          {(p) => (
             <k.Frame>
               <Where log={log} />
               {p.children}
             </k.Frame>
           )}
-        >
-          {Object.entries(k.redirects).map(([from, to]) => (
-            <Route path={from} component={() => <k.Redirect to={to} />} />
-          ))}
-          <Route path="/analysis/proximity" component={Page} />
-          <Route path="*" component={() => <p>elsewhere</p>} />
-        </MemoryRouter>
+        </Router>
       );
     },
     steps: [step('open', () => {}, opts.quietOpen), ...steps],
@@ -251,7 +258,8 @@ const ROUND_LINK = encodeURLState({
   layers: { voronoi: true },
   filter: { mode: 'o', mid: AREA_MID },
 });
-const TARGET_LINK = encodeURLState({ targets: { type: 'c', entries: [[41.9028, 12.4964, 300]] }, scoring: 'midpoint' });
+/** A classic link with a target and nothing else: a circle around the second target, scored as Midpoint. */
+export const TARGET_LINK = encodeURLState({ targets: { type: 'c', entries: [[41.9028, 12.4964, 300]] }, scoring: 'midpoint' });
 const MISSING_LINK = encodeURLState({ playerNames: ['player-y'], targets: { type: 'p', entries: [[48.8566, 2.3522]] } });
 
 /** A Discord thread: two players' submissions, one posting twice (the last one counts). */
@@ -367,7 +375,8 @@ export function cases(k: Kit): Case[] {
         layerSwitch('voronoi'),
         press('click lab-roster-voronoi cell 1'),
         byTitle('Edit player', 1),
-        step('rename', () => choose($('input[type="text"][class*="text-sm"]'), 'player-l2')),
+        // the editor's own name field (the add-players box above it is a text-sm input too, and came first)
+        step('rename', () => choose($('input[type="text"][class*="mt-1"][class*="text-sm"]'), 'player-l2')),
         load('member', 'player-n'),
         byTitle('Playing — click to bench'),
         press('Done'),
@@ -559,13 +568,16 @@ export function cases(k: Kit): Case[] {
       row(1),
     ]),
     // Two datasets in a row, the second before the Worker has answered for the first: the first's
-    // deadzones are superseded and never land.
+    // deadzones are superseded and never land. Two clicks are two events, and Solid flushes between
+    // them (the first's request goes out). In one tick they would be one flush, and the first dataset
+    // would never be asked about: the flush between the clicks is what makes it a race.
     pageCase(k, 'deadzones: the points change again before their answer: only the newest land', '/analysis/proximity', [
       typeTarget(TARGET),
       load('a', 'dataset-b'),
       layerSwitch('deadzones'),
       step('picker a: dataset-c, then dataset-b again, at once', () => {
         click(loader('a', 'dataset-c'));
+        flushSolid();
         click(loader('a', 'dataset-b'));
       }),
     ]),

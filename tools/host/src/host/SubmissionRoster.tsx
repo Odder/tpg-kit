@@ -1,4 +1,4 @@
-import { Show, For, createMemo, type Accessor } from 'solid-js';
+import { type Accessor, createMemo, For, Show } from 'solid-js';
 import { Button } from '@tpg-kit/ui';
 import { teams, playerName, activeMembers } from '../stores/host';
 import { FlagName } from '@tpg-kit/ui';

@@ -1,4 +1,5 @@
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 
 interface SwitchProps {
   checked: boolean;
@@ -22,7 +23,7 @@ export function Switch(props: SwitchProps) {
       <button
         type="button"
         role="switch"
-        aria-checked={props.checked}
+        aria-checked={props.checked ? 'true' : 'false'}
         disabled={props.disabled}
         onClick={() => props.onChange(!props.checked)}
         class={`

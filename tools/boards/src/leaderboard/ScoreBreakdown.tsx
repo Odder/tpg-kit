@@ -7,8 +7,8 @@
 // The numbers come from lib/leaderboard/breakdown (a replay through the real
 // engine). No data → the score renders exactly as before.
 
-import { createEffect, createSignal, For, onCleanup, Show, type JSX } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { type JSX, Portal } from '@solidjs/web';
+import { createEffect, createSignal, For, onSettled, Show } from 'solid-js';
 import { useNavigate, useParams } from '@solidjs/router';
 import type { Breakdown } from '@tpg-kit/board';
 import { fmtNum, signed } from '@tpg-kit/scoring';
@@ -21,9 +21,13 @@ const touchFirst = () => typeof window !== 'undefined' && !!window.matchMedia?.(
 export function BreakdownUnderline(props: { data: Breakdown }) {
   const parts = () => props.data.lines.filter((l) => l.points > 0);
   const sum = () => parts().reduce((s, l) => s + l.points, 0) || 1;
+  // The lines are worked out anew with the board (a post that lands on a live board): a segment is kept by
+  // its place in the line.
   return (
     <span class="lb-bd-under" aria-hidden="true">
-      <For each={parts()}>{(l) => <span style={{ width: `${(l.points / sum()) * 100}%`, background: l.color }} />}</For>
+      <For each={parts()} keyed={false}>
+        {(l) => <span style={{ width: `${(l().points / sum()) * 100}%`, background: l().color }} />}
+      </For>
     </span>
   );
 }
@@ -110,8 +114,8 @@ function Trigger(props: { data: Breakdown; underline: boolean; class?: string; c
   };
 
   // While open: Escape, a press elsewhere, or (hover card) any scroll closes it.
-  createEffect(() => {
-    if (!open()) return;
+  createEffect(open, (mode) => {
+    if (!mode) return;
     const onDown = (e: PointerEvent) => {
       const t = e.target as Node;
       if (el.contains(t) || card?.contains(t)) return;
@@ -121,33 +125,39 @@ function Trigger(props: { data: Breakdown; underline: boolean; class?: string; c
       if (e.key === 'Escape') hide();
     };
     const onScroll = (e: Event) => {
-      if (open() === 'pop' && !card?.contains(e.target as Node)) hide();
+      if (mode === 'pop' && !card?.contains(e.target as Node)) hide();
     };
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('keydown', onKey);
     window.addEventListener('scroll', onScroll, true);
-    onCleanup(() => {
+    return () => {
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('keydown', onKey);
       window.removeEventListener('scroll', onScroll, true);
-    });
+    };
   });
-  onCleanup(clearTimers);
+  onSettled(() => clearTimers);
 
-  const explain = () => {
+  // A click in the card that closes it ends there. The card is in a Portal, so its events go on to the
+  // trigger, and the trigger's own click would find the card still open (the write shows at the next
+  // flush) and pin it open again.
+  const close = (e: MouseEvent) => {
+    e.stopPropagation();
     hide();
+  };
+  const explain = (e: MouseEvent) => {
+    close(e);
     navigate(`/leaderboard/${params.slug}/scoring`);
   };
 
   return (
     <span
       ref={el}
-      class={`lb-bd-trigger ${props.class ?? ''}`}
-      classList={{ 'lb-bd-open': !!open() }}
+      class={[`lb-bd-trigger ${props.class ?? ''}`, { 'lb-bd-open': !!open() }]}
       role="button"
       tabindex="0"
       aria-haspopup="dialog"
-      aria-expanded={!!open()}
+      aria-expanded={open() ? 'true' : 'false'}
       aria-label={`${props.data.title}: ${fmtNum(props.data.total)} points — where they come from`}
       onPointerEnter={hoverIn}
       onPointerLeave={hoverOut}
@@ -176,7 +186,7 @@ function Trigger(props: { data: Breakdown; underline: boolean; class?: string; c
               </div>
             }
           >
-            <div class="lb-bd-scrim" onClick={hide} />
+            <div class="lb-bd-scrim" onClick={close} />
             <div ref={card} class="lb-bd-sheet" role="dialog" aria-label={props.data.title}>
               <div class="lb-bd-handle" />
               <BreakdownCard data={props.data} onExplain={explain} large />
@@ -189,11 +199,11 @@ function Trigger(props: { data: Breakdown; underline: boolean; class?: string; c
 }
 
 /** The receipt itself: one score, and only the rules that made it. */
-export function BreakdownCard(props: { data: Breakdown; onExplain?: () => void; large?: boolean }) {
+export function BreakdownCard(props: { data: Breakdown; onExplain?: (e: MouseEvent) => void; large?: boolean }) {
   const parts = () => props.data.lines.filter((l) => l.points > 0);
   const sum = () => parts().reduce((s, l) => s + l.points, 0) || 1;
   return (
-    <div class="lb-bd-card" classList={{ 'lb-bd-card-lg': props.large }}>
+    <div class={['lb-bd-card', { 'lb-bd-card-lg': props.large }]}>
       <div class="lb-bd-head">
         <span class="truncate">{props.data.title}</span>
         <b>{fmtNum(props.data.total)}</b>
@@ -223,7 +233,7 @@ export function BreakdownCard(props: { data: Breakdown; onExplain?: () => void; 
         </For>
       </div>
       <Show when={props.onExplain}>
-        <button class="lb-bd-explain" onClick={() => props.onExplain!()}>
+        <button class="lb-bd-explain" onClick={(e) => props.onExplain?.(e)}>
           How scoring works →
         </button>
       </Show>

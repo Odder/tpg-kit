@@ -7,7 +7,7 @@
 // The shell's own route at exactly /auth/callback (D47). Its inputs are the shell's sign-in
 // (../auth); with no page to return to it lands on the site's `auth.home` (else its home).
 
-import { Show, createSignal, onMount } from 'solid-js';
+import { createSignal, onSettled, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { authState, authError, handleCallback, consumeReturnTo, login } from '../auth/community-auth';
 import { installedSite } from '../site';
@@ -19,7 +19,7 @@ export function AuthCallback() {
   // the exchange so an error screen's "Try again" can restart toward it.
   const [returnTo, setReturnTo] = createSignal('/');
 
-  onMount(() => {
+  onSettled(() => {
     const url = new URL(window.location.href);
     const code = url.searchParams.get('code');
     const state = url.searchParams.get('state');
@@ -42,8 +42,11 @@ export function AuthCallback() {
     // Strip the params immediately so a reload during the exchange doesn't
     // double-process the one-time code. The exchange itself runs async.
     history.replaceState(null, '', url.pathname);
-    void handleCallback(code, state).then(() => {
-      if (authState() === 'authenticated') navigate(dest, { replace: true });
+    // By the call's own answer, not by authState(): the signal shows a sign-in a flush later, and
+    // later still while something on screen holds it. Anything but a sign-in stays here, on the
+    // failure the page renders from the session's state.
+    void handleCallback(code, state).then((outcome) => {
+      if (outcome === 'signed-in') navigate(dest, { replace: true });
     });
   });
 

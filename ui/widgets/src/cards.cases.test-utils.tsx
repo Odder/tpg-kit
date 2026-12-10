@@ -10,8 +10,9 @@
 // case's own stand-ins (a slow or failing dataset, a migration that copies a file) wrap the services
 // the components read.
 //
-// The cards link with <A>, so every case renders in a MemoryRouter (the same @solidjs/router on both
-// sides; following a link never leaves the page, and `where` logs where the router went). Before any
+// The cards link with a plain <a href>, whose click the router takes, so every case renders inside a
+// router of its own on a memory history (`routed`, router.test-utils.tsx: following a link never
+// leaves the page, and `where` logs where the router went). Before any
 // case, each side's test file freezes Date at CLOCK, the mock's epoch (the cards' relative times and
 // the live rounds read it). Timers stay real: only the publish picker's 2 s poll and the share
 // button's 2 s "Link copied" are waited for. The count-up animates on requestAnimationFrame, which a
@@ -21,9 +22,11 @@
 //
 // All synthetic (D24): the mock's cast, ids, servers and datasets; public landmarks;
 // example.invalid. No number shown through toLocaleString() reaches 1,000.
-import { MemoryRouter, useLocation } from '@solidjs/router';
+import { useLocation } from '@solidjs/router';
+import { routed } from './router.test-utils';
 import type { Game, Round, ScoredSubmission, SeasonStanding } from '@tpg-kit/board';
-import { createSignal, type JSX, onCleanup, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, onCleanup, Show } from 'solid-js';
 import { $, $$, type Case, click, key, type Log, typeInto } from './equiv.test-utils';
 import type { createMockServices as CreateMockServices, MockDataset, MockServicesControl, MockServicesOptions } from './mock';
 import type { Services } from './services';
@@ -336,16 +339,12 @@ export function cases(k: Kit): Case[] {
     (view: (log: Log) => JSX.Element, options: MockServicesOptions = {}, setup?: (c: Control) => void, wrap?: (s: Services) => Services) =>
     (log: Log) => {
       const s = services(k, options, setup, wrap);
-      return (
-        <MemoryRouter
-          root={() => (
-            <k.Provide services={s}>
-              <Where />
-              {view(log)}
-            </k.Provide>
-          )}
-        />
-      );
+      return routed(() => (
+        <k.Provide services={s}>
+          <Where />
+          {view(log)}
+        </k.Provide>
+      ));
     };
 
   // ─── VisibilityBadge ───

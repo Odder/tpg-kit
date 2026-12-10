@@ -6,7 +6,7 @@
 // every case of tool-link.cases.test-utils.ts with the flag off and on
 // (__fixtures__/tool-link-goldens.json).
 import { toolPath as pureToolPath } from '@tpg-kit/links';
-import { createMemo, createRoot } from 'solid-js';
+import { createMemo, createRoot, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 import { goldenRecorder, recording, withoutMeta } from '../../../tooling/vitest/goldens.test-utils';
 import goldens from './__fixtures__/tool-link-goldens.json';
@@ -114,15 +114,20 @@ describe('toolPath: the analysisLinks flag over the pure toolPath, as recorded',
   });
 
   it.each(TOOL_LINK_CASES.map((c) => [c.name, c] as const))('%s', (name, c) => {
+    // A flag's change shows at Solid's next flush: each read here comes after one.
     setFlagOverride('analysisLinks', null);
+    flush();
     expect(toolLinkOptions()).toEqual({ analysisLinks: false });
     const off = toolPath(c.state, c.shape);
     setFlagOverride('analysisLinks', true);
+    flush();
     expect(toolLinkOptions()).toEqual({ analysisLinks: true });
     const on = toolPath(c.state, c.shape);
     setFlagOverride('analysisLinks', false);
+    flush();
     const offAgain = toolPath(c.state, c.shape);
     setFlagOverride('analysisLinks', null);
+    flush();
     expect(offAgain).toBe(off);
     if (recorder.record(name, { off, on })) return;
     expect(off).toBe(recorded.cases[name]?.off);
@@ -132,14 +137,16 @@ describe('toolPath: the analysisLinks flag over the pure toolPath, as recorded',
   it('is the pure one with the flag passed in, and follows the flag reactively', () => {
     const [c] = TOOL_LINK_CASES;
     if (!c) throw new Error('no case');
-    createRoot((dispose) => {
-      const path = createMemo(() => toolPath(c.state, c.shape));
-      expect(path()).toBe(pureToolPath(c.state, c.shape, { analysisLinks: false }));
-      setFlagOverride('analysisLinks', true);
-      expect(path()).toBe(pureToolPath(c.state, c.shape, { analysisLinks: true }));
-      setFlagOverride('analysisLinks', null);
-      expect(path()).toBe(pureToolPath(c.state, c.shape));
-      dispose();
-    });
+    // The memo is made under a root; the flag is flipped outside it (a scope may not write), and the
+    // memo follows at the flush.
+    const { path, dispose } = createRoot((dispose) => ({ path: createMemo(() => toolPath(c.state, c.shape)), dispose }));
+    expect(path()).toBe(pureToolPath(c.state, c.shape, { analysisLinks: false }));
+    setFlagOverride('analysisLinks', true);
+    flush();
+    expect(path()).toBe(pureToolPath(c.state, c.shape, { analysisLinks: true }));
+    setFlagOverride('analysisLinks', null);
+    flush();
+    expect(path()).toBe(pureToolPath(c.state, c.shape));
+    dispose();
   });
 });

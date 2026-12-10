@@ -15,8 +15,9 @@
 // a click), the good spots' field tiles through the hash Worker, the hash-speed readout and its cell
 // counts, rosters built by the search and by pastes, the hash check, a reload restoring the stored
 // roster, targets and choices, and a phone in miles.
-import { createMemoryHistory, MemoryRouter, Route, useLocation } from '@solidjs/router';
-import { createEffect, type JSX, onCleanup } from 'solid-js';
+import { createRouter, memoryHistory, useLocation } from '@solidjs/router';
+import type { JSX } from '@solidjs/web';
+import { createEffect, onCleanup } from 'solid-js';
 import {
   $,
   $$,
@@ -155,7 +156,12 @@ const precision = (value: string) =>
 /** Logs where the router is whenever it moves. */
 function Where(props: { log: Log }) {
   const location = useLocation();
-  createEffect(() => props.log(`location ${location.pathname}${location.search}`));
+  createEffect(
+    () => `${location.pathname}${location.search}`,
+    (at) => {
+      props.log(`location ${at}`);
+    },
+  );
   return null;
 }
 
@@ -165,7 +171,8 @@ interface CaseOpts {
   viewport?: 'desktop' | 'phone';
 }
 
-function pageCase(k: Kit, id: string, steps: Step[], opts: CaseOpts = {}): Case {
+/** The page at /analysis/hash, opened, then the steps: what every case here is, and what a test of its own plays. */
+export function pageCase(k: Kit, id: string, steps: Step[], opts: CaseOpts = {}): Case {
   return {
     id,
     seed: opts.seed,
@@ -173,22 +180,22 @@ function pageCase(k: Kit, id: string, steps: Step[], opts: CaseOpts = {}): Case 
     view: (log: Log) => {
       const world = install(opts.setup ?? {}, log);
       onCleanup(() => world.restore());
-      const history = createMemoryHistory();
-      history.set({ value: '/analysis/hash', replace: true, scroll: false });
-      const Page = k.Hash;
+      const Router = createRouter({
+        routes: [
+          { path: '/analysis/hash', component: k.Hash },
+          { path: '*all', component: () => <p>elsewhere</p> },
+        ],
+        history: memoryHistory('/analysis/hash'),
+      });
       return (
-        <MemoryRouter
-          history={history}
-          root={(p) => (
+        <Router>
+          {(p) => (
             <k.Frame>
               <Where log={log} />
               {p.children}
             </k.Frame>
           )}
-        >
-          <Route path="/analysis/hash" component={Page} />
-          <Route path="*" component={() => <p>elsewhere</p>} />
-        </MemoryRouter>
+        </Router>
       );
     },
     steps: [step('open', () => {}), ...steps],

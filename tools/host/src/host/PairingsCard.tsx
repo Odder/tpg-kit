@@ -1,4 +1,4 @@
-import { Show, For, createMemo } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { competitionFormat, currentPairings, pairingProgress, viewedRound, teams, working } from '../stores/host';
 import { isPairingMode } from '@tpg-kit/scoring';
@@ -30,9 +30,11 @@ export function PairingsCard(props: { standalone?: boolean }) {
         <Show when={matches().length > 0} fallback={<div class="text-xs text-text-muted">This format has concluded — see the standings.</div>}>
           <div class="space-y-2">
             <Show when={progress()}>
-              <div class="text-[11px] text-text-muted">
-                Round {progress()!.current} of {progress()!.total}
-              </div>
+              {(at) => (
+                <div class="text-[11px] text-text-muted">
+                  Round {at().current} of {at().total}
+                </div>
+              )}
             </Show>
             <div class="space-y-1">
               <For each={matches()}>

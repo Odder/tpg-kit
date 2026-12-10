@@ -5,7 +5,6 @@
 // what *it* needs the data for.
 
 import { createMemo, Show } from 'solid-js';
-import { A } from '@solidjs/router';
 import { Button } from '@tpg-kit/ui';
 import { link } from '@tpg-kit/shell';
 import { startImport, trackerImporting, trackerProgress, trackerReady } from '@tpg-kit/shell/tracker';
@@ -91,9 +90,9 @@ export function ImportGate(props: { onImported: () => void; title?: string; blur
               Want to pick specific servers or games first?{' '}
               <Show when={link('tracker:settings')} fallback="Tracker settings →">
                 {(href) => (
-                  <A href={href()} class="text-accent-purple hover:underline">
+                  <a href={href()} class="text-accent-purple hover:underline">
                     Tracker settings →
-                  </A>
+                  </a>
                 )}
               </Show>
             </p>

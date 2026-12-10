@@ -4,8 +4,8 @@
 // to highlight them in both places. Each round links out to the TPG analysis
 // tools via the standard share-URL format.
 
-import { createSignal, createMemo, createEffect, on, For, Show, onCleanup, type Accessor } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
+import { type Accessor, createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import type { LeaderboardSnapshot, SnapshotRound } from '@tpg-kit/board';
 import { rowKey } from '@tpg-kit/board';
 import { analyseRoundUrl, type AnalyseLinkOptions } from '@tpg-kit/board';
@@ -29,6 +29,13 @@ function targetsText(round: SnapshotRound): string {
   return round.targets.map((t) => (t.lineEnd ? `${fmt(t.coord)} to ${fmt(t.lineEnd)}` : fmt(t.coord))).join('\n');
 }
 
+/** The Map tab's round: its index, and what the latest round and the linked round were when it was set. */
+interface RoundView {
+  index: number;
+  latest: number;
+  asked: number | null;
+}
+
 export function MapTab(props: {
   snapshot: LeaderboardSnapshot;
   focusRound?: Accessor<number | null>;
@@ -38,19 +45,18 @@ export function MapTab(props: {
 }) {
   const rounds = () => props.snapshot.rounds;
   const latestIndex = () => (rounds().length ? rounds()[rounds().length - 1].index : 0);
-  const [scope, setScope] = createSignal<number>(latestIndex());
-  // Whoever is on "Current" stays there when a live round lands after this tab opened.
-  createEffect(
-    on(latestIndex, (latest, previous) => {
-      if (previous != null && scope() === previous) setScope(latest);
-    }),
-  );
-  const [hover, setHover] = createSignal<string | null>(null);
-  // Deep-link: jump to a round requested from elsewhere (e.g. player history).
-  createEffect(() => {
-    const r = props.focusRound?.();
-    if (r != null && rounds().some((rr) => rr.index === r)) setScope(r);
+  // The round on the map, with the latest round and the link's round as they stood when it was set. It
+  // opens on the latest. Whoever is on "Current" stays there when a live round lands after this tab opened.
+  // Deep-link: a round requested from elsewhere (e.g. player history) is jumped to as the link is followed.
+  const [view, setView] = createSignal<RoundView>((was: RoundView | undefined) => {
+    const latest = latestIndex();
+    const asked = props.focusRound?.() ?? null;
+    const linked = asked != null && asked !== was?.asked && rounds().some((rr) => rr.index === asked);
+    return { index: linked ? asked : !was || was.index === was.latest ? latest : was.index, latest, asked };
   });
+  const scope = createMemo(() => view().index);
+  const setScope = (index: number) => setView((was) => ({ ...was, index }));
+  const [hover, setHover] = createSignal<string | null>(null);
   const [selected, setSelected] = createSignal<string | null>(null);
   const [copiedTargets, setCopiedTargets] = createSignal(false);
 
@@ -60,21 +66,22 @@ export function MapTab(props: {
   // window resize, so nudge it after the container jumps size.
   const expandedMap = () => props.expanded?.() ?? false;
   const setExpandedMap = (full: boolean) => props.onExpandedChange?.(full);
-  createEffect(() => {
-    expandedMap();
+  createEffect(expandedMap, () => {
     setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
   });
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && expandedMap()) setExpandedMap(false);
   };
-  window.addEventListener('keydown', onKey);
-  onCleanup(() => window.removeEventListener('keydown', onKey));
+  onSettled(() => {
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   // Keep the active round chip visible — with 20+ rounds the switcher scrolls
   // horizontally and the default selection (the current round) sits at the end.
   const segEls = new Map<number, HTMLElement>();
-  createEffect(() => {
-    segEls.get(scope())?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  createEffect(scope, (index) => {
+    segEls.get(index)?.scrollIntoView({ inline: 'center', block: 'nearest' });
   });
   async function copyTargets(round: SnapshotRound) {
     if (await copyToClipboard(targetsText(round))) {
@@ -138,12 +145,14 @@ export function MapTab(props: {
         const key = rowKey(row);
         return (
           <button
-            class="lb-fieldrow"
-            classList={{
-              'lb-fieldrow-on': selected() === key,
-              'lb-fieldrow-hover': hover() === key && selected() !== key,
-              'opacity-50': statusOf(key) === 'eliminated',
-            }}
+            class={[
+              'lb-fieldrow',
+              {
+                'lb-fieldrow-on': selected() === key,
+                'lb-fieldrow-hover': hover() === key && selected() !== key,
+                'opacity-50': statusOf(key) === 'eliminated',
+              },
+            ]}
             ref={(el) => {
               if (registerEls) rowEls.set(key, el);
             }}
@@ -158,13 +167,15 @@ export function MapTab(props: {
             <Show when={statusOf(key)}>
               {(s) => (
                 <span
-                  class="lb-tag"
-                  classList={{
-                    'lb-tag-safe': s() === 'safe',
-                    'lb-tag-risk': s() === 'at-risk',
-                    'lb-tag-wait': s() === 'not-submitted',
-                    'lb-tag-out': s() === 'eliminated',
-                  }}
+                  class={[
+                    'lb-tag',
+                    {
+                      'lb-tag-safe': s() === 'safe',
+                      'lb-tag-risk': s() === 'at-risk',
+                      'lb-tag-wait': s() === 'not-submitted',
+                      'lb-tag-out': s() === 'eliminated',
+                    },
+                  ]}
                 >
                   {survivalLabel(props.snapshot, s())}
                 </span>
@@ -186,18 +197,13 @@ export function MapTab(props: {
   );
 
   const mapPanel = () => (
-    <div class="lb-panel overflow-hidden flex flex-col" classList={{ 'lb-map-fs': expandedMap() }}>
+    <div class={['lb-panel overflow-hidden flex flex-col', { 'lb-map-fs': expandedMap() }]}>
       {/* Round switcher */}
       <div class="flex items-center gap-1.5 p-2.5 border-b border-white/5">
         <div class="flex items-center gap-1.5 overflow-x-auto min-w-0 flex-1">
           <For each={rounds()}>
             {(r, i) => (
-              <button
-                class="lb-seg shrink-0"
-                classList={{ 'lb-seg-on': scope() === r.index }}
-                ref={(el) => segEls.set(r.index, el)}
-                onClick={() => setScope(r.index)}
-              >
+              <button class={['lb-seg shrink-0', { 'lb-seg-on': scope() === r.index }]} ref={(el) => segEls.set(r.index, el)} onClick={() => setScope(r.index)}>
                 {i() === rounds().length - 1 ? 'Current' : `R${r.index}`}
               </button>
             )}

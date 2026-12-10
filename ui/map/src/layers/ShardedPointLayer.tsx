@@ -1,6 +1,7 @@
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect, onSettled, untrack } from 'solid-js';
 import type * as maplibregl from 'maplibre-gl';
 import { useMapContext } from '../MapContext';
+import { createLayerPlace } from '../place';
 
 /**
  * Many editable points (200k+) on plain GeoJSON sources.
@@ -56,6 +57,8 @@ export function ShardedPointLayer(props: {
   onContextMenu?: (id: number, screen: { x: number; y: number }) => void;
 }) {
   const { map, isReady } = useMapContext();
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
   let shards = 0; // shards currently on the map
   let loading = false;
   let dirty = false;
@@ -65,31 +68,35 @@ export function ShardedPointLayer(props: {
   const urls: string[] = [];
   let dense = false; // big datasets get smaller dots so they read as a surface, not a blob
 
-  const sourceId = (s: number) => `${props.id}-src-${s}`;
-  const layerId = (s: number) => `${props.id}-lyr-${s}`;
-  const layerIds = () => Array.from({ length: shards }, (_, s) => layerId(s)).filter((l) => map()?.getLayer(l));
+  // The api is the page's to call, from a handler, an effect or its own setup, and each call works
+  // on the map and the look as they are at that moment: a one-time read that follows nothing.
+  const current = () => untrack(() => ({ m: map(), ready: isReady(), id: props.id, color: props.color, opacity: props.opacity }));
 
-  function paint(): maplibregl.CircleLayerSpecification['paint'] {
+  const sourceId = (id: string, s: number) => `${id}-src-${s}`;
+  const layerId = (id: string, s: number) => `${id}-lyr-${s}`;
+  const layerIds = (m: maplibregl.Map, id: string) => Array.from({ length: shards }, (_, s) => layerId(id, s)).filter((l) => m.getLayer(l));
+
+  function paint(color: string, opacity: number | undefined): maplibregl.CircleLayerSpecification['paint'] {
     return {
       'circle-radius': dense
         ? ['interpolate', ['linear'], ['zoom'], 0, 2, 5, 2.6, 10, 4.5, 16, 7]
         : ['interpolate', ['linear'], ['zoom'], 0, 3.5, 5, 4.5, 10, 6, 16, 8],
-      'circle-color': props.color,
-      'circle-opacity': props.opacity ?? 0.85,
+      'circle-color': color,
+      'circle-opacity': opacity ?? 0.85,
       'circle-stroke-color': '#0b0b14',
       'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 0, 0, 6, 0.5, 12, 1],
     };
   }
 
-  function removeShard(m: maplibregl.Map, s: number) {
-    if (m.getLayer(layerId(s))) m.removeLayer(layerId(s));
-    if (m.getSource(sourceId(s))) m.removeSource(sourceId(s));
+  function removeShard(m: maplibregl.Map, id: string, s: number) {
+    if (m.getLayer(layerId(id, s))) m.removeLayer(layerId(id, s));
+    if (m.getSource(sourceId(id, s))) m.removeSource(sourceId(id, s));
   }
 
   function reset(src: PointSource) {
     last = src;
-    const m = map();
-    if (!m || !isReady()) return;
+    const { m, ready, id, color, opacity } = current();
+    if (!m || !ready) return;
     const gen = ++generation;
     loading = true;
     dirty = false;
@@ -99,13 +106,13 @@ export function ShardedPointLayer(props: {
     const count = Math.min(MAX_SHARDS, Math.max(1, Math.ceil(placed / PER_SHARD)));
     const wasDense = dense;
     dense = placed > 20_000;
-    if (dense !== wasDense) for (const l of layerIds()) m.setPaintProperty(l, 'circle-radius', paint()!['circle-radius']);
+    if (dense !== wasDense) for (const l of layerIds(m, id)) m.setPaintProperty(l, 'circle-radius', paint(color, opacity)!['circle-radius']);
     // bucket row indices now; features are built in the frame that uploads them
     const buckets: number[][] = Array.from({ length: count }, () => []);
     for (let r = 0; r < src.ids.length; r++) {
       if (src.lat[r] === src.lat[r]) buckets[src.ids[r] % count].push(r);
     }
-    for (let s = count; s < shards; s++) removeShard(m, s);
+    for (let s = count; s < shards; s++) removeShard(m, id, s);
     const dropped = urls.splice(count);
     if (dropped.length) setTimeout(() => dropped.forEach((u) => u && URL.revokeObjectURL(u)), 10_000);
     shards = count;
@@ -113,7 +120,8 @@ export function ShardedPointLayer(props: {
     let s = 0;
     const step = () => {
       if (gen !== generation) return;
-      const mm = map();
+      const now = current();
+      const mm = now.m;
       if (!mm) return;
       // Hand MapLibre a URL, not an object: its worker messaging walks
       // objects in JS (~45 ms per 12k features on the main thread), while a
@@ -132,11 +140,11 @@ export function ShardedPointLayer(props: {
       const old = urls[s];
       if (old) setTimeout(() => URL.revokeObjectURL(old), 10_000);
       urls[s] = data;
-      const existing = mm.getSource(sourceId(s)) as maplibregl.GeoJSONSource | undefined;
+      const existing = mm.getSource(sourceId(now.id, s)) as maplibregl.GeoJSONSource | undefined;
       if (existing) existing.setData(data);
       else {
-        mm.addSource(sourceId(s), { type: 'geojson', data });
-        mm.addLayer({ id: layerId(s), type: 'circle', source: sourceId(s), paint: paint() });
+        mm.addSource(sourceId(now.id, s), { type: 'geojson', data });
+        place.add(mm, { id: layerId(now.id, s), type: 'circle', source: sourceId(now.id, s), paint: paint(now.color, now.opacity) });
       }
       s++;
       if (s < count) requestAnimationFrame(step);
@@ -150,8 +158,8 @@ export function ShardedPointLayer(props: {
 
   function patch(src: PointSource, p: PointPatch, indexOf: (id: number) => number) {
     last = src;
-    const m = map();
-    if (!m || !isReady()) return;
+    const { m, ready, id: layer } = current();
+    if (!m || !ready) return;
     if (loading) {
       dirty = true;
       return;
@@ -185,38 +193,60 @@ export function ShardedPointLayer(props: {
     // The first point of an empty dataset needs a shard to land in.
     if (shards === 0 && diffs.size) return reset(src);
     for (const [s, d] of diffs) {
-      const source = m.getSource(sourceId(s)) as maplibregl.GeoJSONSource | undefined;
+      const source = m.getSource(sourceId(layer, s)) as maplibregl.GeoJSONSource | undefined;
       source?.updateData({ add: d.add, update: d.update, remove: d.remove });
     }
   }
 
   props.ref({ reset, patch });
 
-  // Style reloads wipe sources — rebuild from the last data.
-  createEffect(() => {
+  // Made before the effects, so on unmount it runs after their cleanups: the listeners go, then the shards.
+  onSettled(() => () => {
+    generation++;
+    // revoke after MapLibre has let go of the sources
+    setTimeout(() => urls.forEach((u) => u && URL.revokeObjectURL(u)), 5000);
     const m = map();
-    if (!m || !isReady()) return;
-    shards = 0;
-    if (last) reset(last);
-  });
-
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    const p = paint();
-    for (const l of layerIds()) {
-      m.setPaintProperty(l, 'circle-color', p!['circle-color']);
-      m.setPaintProperty(l, 'circle-opacity', p!['circle-opacity']);
+    if (!m) return;
+    try {
+      for (let s = 0; s < shards; s++) removeShard(m, props.id, s);
+    } catch {
+      // map already torn down
     }
   });
 
+  // Style reloads wipe sources — rebuild from the last data.
+  createEffect(
+    () => !!map() && isReady(),
+    (on) => {
+      if (!on) return;
+      shards = 0;
+      if (last) reset(last);
+    },
+  );
+
+  createEffect(
+    () => {
+      const m = map();
+      if (!m || !isReady()) return null;
+      return { m, id: props.id, color: props.color, opacity: props.opacity };
+    },
+    (next) => {
+      if (!next) return;
+      const { m } = next;
+      const p = paint(next.color, next.opacity);
+      for (const l of layerIds(m, next.id)) {
+        m.setPaintProperty(l, 'circle-color', p!['circle-color']);
+        m.setPaintProperty(l, 'circle-opacity', p!['circle-opacity']);
+      }
+    },
+  );
+
   // One map-wide hit test for click, right-click and hover.
-  createEffect(() => {
-    const m = map();
+  createEffect(map, (m) => {
     if (!m) return;
     const pad = isTouch ? 14 : 7;
     const nearest = (pt: maplibregl.Point): number | null => {
-      const layers = layerIds();
+      const layers = layerIds(m, props.id);
       if (layers.length === 0) return null;
       const hits = m.queryRenderedFeatures(
         [
@@ -261,26 +291,13 @@ export function ShardedPointLayer(props: {
     m.on('click', onClick);
     m.on('contextmenu', onContext);
     if (!isTouch) m.on('mousemove', onMove);
-    onCleanup(() => {
+    return () => {
       m.off('click', onClick);
       m.off('contextmenu', onContext);
       m.off('mousemove', onMove);
       if (raf) cancelAnimationFrame(raf);
-    });
+    };
   });
 
-  onCleanup(() => {
-    generation++;
-    // revoke after MapLibre has let go of the sources
-    setTimeout(() => urls.forEach((u) => u && URL.revokeObjectURL(u)), 5000);
-    const m = map();
-    if (!m) return;
-    try {
-      for (let s = 0; s < shards; s++) removeShard(m, s);
-    } catch {
-      // map already torn down
-    }
-  });
-
-  return null;
+  return place.mark;
 }

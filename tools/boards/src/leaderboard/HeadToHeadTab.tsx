@@ -4,7 +4,7 @@
 // wins where. The coverage parts reuse the shared field analysis; the record
 // works even when no coverage data matched.
 
-import { createMemo, createSignal, For, Show, type Accessor } from 'solid-js';
+import { type Accessor, createMemo, createSignal, For, Show } from 'solid-js';
 import { rowKey, type LeaderboardSnapshot } from '@tpg-kit/board';
 import { rowOf, poolBounds, type FieldState, type FieldStrength } from '@tpg-kit/board';
 import { computeMatchupStats, percentileDistance } from '@tpg-kit/worldcup';
@@ -129,19 +129,20 @@ export function HeadToHeadTab(props: { snapshot: LeaderboardSnapshot; field: Acc
                 </span>
               </span>
             </div>
-            {/* One chip per shared round, colored by who took it */}
+            {/* One chip per shared round, colored by who took it. The record is worked out anew for every
+                snapshot and every pair: a chip is kept by its round. */}
             <div class="flex flex-wrap gap-1.5">
-              <For each={record().rounds}>
+              <For each={record().rounds} keyed={(rr) => rr.index}>
                 {(rr) => (
                   <span
                     class="lb-h2h-round"
                     style={{
-                      'border-color': rr.winner === 'tie' ? COLOR_DRAW : rr.winner === 'a' ? colorA() : colorB(),
-                      color: rr.winner === 'tie' ? COLOR_DRAW : rr.winner === 'a' ? colorA() : colorB(),
+                      'border-color': rr().winner === 'tie' ? COLOR_DRAW : rr().winner === 'a' ? colorA() : colorB(),
+                      color: rr().winner === 'tie' ? COLOR_DRAW : rr().winner === 'a' ? colorA() : colorB(),
                     }}
-                    title={rr.label}
+                    title={rr().label}
                   >
-                    R{rr.index}
+                    R{rr().index}
                   </span>
                 )}
               </For>

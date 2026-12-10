@@ -1,7 +1,7 @@
-import { createEffect, createSignal, createMemo, on, Show, For } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show, untrack } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
-import { botLink, competitionFormat, liveTeams as teams, playerName, players, lockedRounds, liveCurrentRound, working, setContextPublished, updateContextPublished, ensureBoardSalt, pendingFairDraw, currentBoardContentHash, claimContext, pushHostNotice } from '../stores/host';
+import { botLink, hostNow, lockedRounds, liveCurrentRound, working, setContextPublished, updateContextPublished, ensureBoardSalt, claimContext, pushHostNotice } from '../stores/host';
 import { buildSnapshot } from '@tpg-kit/board';
 import { bakePoolSeeds } from '@tpg-kit/board';
 import { bakeTargetLocator } from '../lib/leaderboard/target-locations';
@@ -36,13 +36,31 @@ const VISIBILITIES: { id: Visibility; label: string; hint: string }[] = [
 export function PublishModal(props: { isOpen: boolean; onClose: () => void }) {
   const already = () => working.published;
 
-  const [title, setTitle] = createSignal(working.name || 'TPG Leaderboard');
-  const [slug, setSlug] = createSignal(already()?.slug ?? slugify(working.name || 'leaderboard'));
-  const [slugTouched, setSlugTouched] = createSignal(!!already());
+  // The form starts from the competition and its board as they are when the page mounts (the dialog
+  // stays mounted with it): the name as the title, the board's own URL, photos and live/final. From
+  // there it's the host's, so the seeds are read once and never follow their source (untrack). As
+  // derived signals they took the source's value again at every change of it, after the host had
+  // typed too: a name changed in another tab, or a late answer about the board's status, replaced
+  // what was in the form, and publish() reads the form after its awaits.
+  type BoardRead = 'reading' | 'known' | 'failed';
+  const seed = untrack(() => {
+    const pub = already();
+    return {
+      title: working.name || 'TPG Leaderboard',
+      slug: pub?.slug ?? slugify(working.name || 'leaderboard'),
+      slugTouched: !!pub,
+      includeImages: !!pub?.includeImages,
+      status: pub?.status ?? ('live' as const),
+      boardRead: (pub ? 'reading' : 'known') as BoardRead,
+    };
+  });
+  const [title, setTitle] = createSignal(seed.title);
+  const [slug, setSlug] = createSignal(seed.slug);
+  const [slugTouched, setSlugTouched] = createSignal(seed.slugTouched);
   const [visibility, setVisibility] = createSignal<Visibility>('public');
   const [allowList, setAllowList] = createSignal('');
-  const [includeImages, setIncludeImages] = createSignal(!!already()?.includeImages);
-  const [status, setStatus] = createSignal<'live' | 'final'>(already()?.status ?? 'live');
+  const [includeImages, setIncludeImages] = createSignal(seed.includeImages);
+  const [status, setStatus] = createSignal<'live' | 'final'>(seed.status);
   // An admin can end a game from the Admin page. Start from what the server
   // says, so this dialog never offers to quietly reopen it.
   const [adminEnded, setAdminEnded] = createSignal(false);
@@ -55,12 +73,12 @@ export function PublishModal(props: { isOpen: boolean; onClose: () => void }) {
   // The board as the server has it: who can see it, whether it's finished, the
   // community it's listed under. Until that's known, an existing board's button
   // stays off, or it would send the form's defaults over the board's own settings.
-  type BoardRead = 'reading' | 'known' | 'failed';
-  const [boardRead, setBoardRead] = createSignal<BoardRead>(already() ? 'reading' : 'known');
+  const [boardRead, setBoardRead] = createSignal<BoardRead>(seed.boardRead);
   let existing: Promise<PublishedBoardState> = Promise.resolve({ known: true, meta: null });
 
   function readExisting() {
-    const pub = already();
+    // The board's pointer as the engine has it now: this runs from the effect below, where nothing tracks.
+    const pub = hostNow.published();
     setBoardRead(pub ? 'reading' : 'known');
     setLiveChoice(null);
     setIncludeImages(!!pub?.includeImages);
@@ -74,7 +92,7 @@ export function PublishModal(props: { isOpen: boolean; onClose: () => void }) {
       }
       setBoardRead('known');
       const meta = state.meta;
-      if (!meta || meta.slug !== already()?.slug) return;
+      if (!meta || meta.slug !== hostNow.published()?.slug) return;
       if (meta.status === 'final') setStatus('final');
       setAdminEnded(!!meta.admin_final);
       const seeded = seededVisibility(meta);
@@ -85,22 +103,19 @@ export function PublishModal(props: { isOpen: boolean; onClose: () => void }) {
 
   // Every time it opens, and again once signing in makes the read possible.
   createEffect(
-    on(
-      () => (props.isOpen ? `${already()?.slug ?? ''}␟${isAuthenticated()}` : null),
-      opened => {
-        if (opened !== null) readExisting();
-      },
-    ),
+    () => (props.isOpen ? `${already()?.slug ?? ''}␟${isAuthenticated()}` : null),
+    opened => {
+      if (opened !== null) readExisting();
+    },
   );
 
   const [publishing, setPublishing] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
-  const [result, setResult] = createSignal<LeaderboardMeta | null>(null);
-  const [liveProblem, setLiveProblem] = createSignal<string | null>(null);
-
   // The dialog stays mounted, so the success panel has to go when it closes or
-  // the form could never be reached again without reloading the page.
-  createEffect(on(() => props.isOpen, open => { if (!open) setResult(null); }, { defer: true }));
+  // the form could never be reached again without reloading the page. Only closing clears it: a
+  // publish that finishes while the dialog is closed shows its panel when it opens again.
+  const [result, setResult] = createSignal<LeaderboardMeta | null>((shown) => (props.isOpen ? (shown ?? null) : null));
+  const [liveProblem, setLiveProblem] = createSignal<string | null>(null);
 
   // A game on the TPG bot belongs to its server, and the board with it.
   const link = () => (flagEnabled('botHook') ? botLink() : undefined);
@@ -153,12 +168,13 @@ export function PublishModal(props: { isOpen: boolean; onClose: () => void }) {
     // the first await. The context switcher lives in the global nav, and these
     // stores are swapped wholesale on a switch — read them after the upload
     // round-trip and this board gets another competition's rounds. See the
-    // note on republishLiveBoard.
+    // note on republishLiveBoard: as there, it's all read from the engine as
+    // it is now (hostNow), which has every edit made so far.
     const claim = claimContext();
-    // Read fresh, not through the memo: posts that came in after this dialog mounted change nothing it tracks.
-    const inPlay = liveCurrentRound();
-    const locked = lockedRounds();
-    const upcoming = pendingFairDraw();
+    const working = hostNow.working();
+    const inPlay = hostNow.liveCurrentRound();
+    const locked = hostNow.lockedRounds();
+    const upcoming = hostNow.pendingFairDraw();
     const previous: PublishedLeaderboard | undefined = working.published ? JSON.parse(JSON.stringify(working.published)) : undefined;
     const gameLink = link();
     const rule = boardServerRule(gameLink);
@@ -166,10 +182,10 @@ export function PublishModal(props: { isOpen: boolean; onClose: () => void }) {
     const wantLive = liveSwitchOn && status() === 'live';
     // A box left as it opened only carries on what's saved: another tab may have switched it off since.
     const setUpLive = liveTicked() ? ensureBoardLive : renewBoardLive;
-    const roster =players().map(({ id, discordUserId, username }) => ({ id, discordUserId, username }));
+    const roster = hostNow.players().map(({ id, discordUserId, username }) => ({ id, discordUserId, username }));
     const board = {
-      format: competitionFormat(),
-      teams: teams(),
+      format: hostNow.format(),
+      teams: hostNow.teams(),
       scorer: working.scoring.scorer,
       lowerWins: working.scoring.lowerWins ?? false,
       season: working.season,
@@ -184,8 +200,8 @@ export function PublishModal(props: { isOpen: boolean; onClose: () => void }) {
     };
     // Matches what we're publishing, so later edits register as drift. Both ways
     // now, as whether the live round goes on is only known after the awaits.
-    const hashWithFeed = currentBoardContentHash({ feedOn: true });
-    const hashWithoutFeed = currentBoardContentHash({ feedOn: false });
+    const hashWithFeed = hostNow.boardContentHash({ feedOn: true });
+    const hashWithoutFeed = hostNow.boardContentHash({ feedOn: false });
     try {
       if (rule.kind === 'refused') {
         setError(rule.message);
@@ -252,7 +268,7 @@ export function PublishModal(props: { isOpen: boolean; onClose: () => void }) {
         rounds,
         format: board.format,
         teams: board.teams,
-        nameOf: playerName, // the player registry is global, not per-context
+        nameOf: hostNow.playerName, // the player registry is global, not per-context
         scorer: board.scorer,
         lowerWins: board.lowerWins,
         status: status(),
@@ -503,7 +519,7 @@ export function PublishModal(props: { isOpen: boolean; onClose: () => void }) {
                   <span class="text-[11px] text-accent-orange">2–49 chars: lowercase letters, digits, hyphens; must start with a letter or digit.</span>
                 </Show>
                 <Show when={slugChanged()}>
-                  <span class="text-[11px] text-text-muted">Renaming moves the board from <span class="font-mono">/{already()!.slug}</span> to the new URL — the old link stops working.</span>
+                  <span class="text-[11px] text-text-muted">Renaming moves the board from <span class="font-mono">/{already()?.slug}</span> to the new URL — the old link stops working.</span>
                 </Show>
               </label>
 

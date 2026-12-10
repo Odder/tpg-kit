@@ -41,12 +41,25 @@ end with the installed site's name (`installedSite().name`), "Cellery's TPG Tool
     are compared call by call. The map itself is goldened in ui/map.
   - The maths renderer is a probe (`markdown-probe.test-utils.ts`) that hands back the derivation's
     Markdown, so the derivation is compared as text; the renderer is goldened in ui/shell.
+- `pinpoint.loading.test.tsx`: what the page shows while it waits, which the golden can't say (over
+  the cases' platform every read answers within a step). The photo's metadata and the maths renderer
+  are held back and let go: the photo info modal's "Reading…" line, the maths modal's "Typesetting…"
+  line, and a renderer that can't load (a warning, the numbers still there). And two things the
+  synthetic photos don't reach: a photo with a GPS tag sends the map there, again when it's opened
+  again, and one with a heading too frames its compass guess the same way; and the FOV popover's
+  sensor question goes when a photo with no camera info replaces it. Last, a saved session of eight
+  landmarks seen through a lens with k₁ = 0.08: the calibration finds the correction, and once it's
+  applied the same photo opened again starts with it (the lens profile keeps the value applied).
 - `photo-decoder.test.tsx`: a HEIC goes through the site's decoder and shows; without one, the page
   says it couldn't decode it.
 - `storage.test.ts`: the two stored keys, what the page leaves in them, and the manifest's rule.
 - `pinpoint.site-name.test.tsx`: the saved session solved, then PNG, on a site with another name: the
   footer ends with that name; and the maths case's report, copied there, signs with it. The equivalence
   test's site is Cellery's by name.
+- `attribution.test.tsx`: the pins case with Solid's attribution engine on (the file switches it on
+  itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and no Solid
+  diagnostic. It looks at the photo's alignment lines too: every solve works them out anew, and a line
+  is kept by its landmark, so a fourth pin leaves the three lines the elements they were.
 
 `apps/cellery`'s `src/site.test.ts` checks the manifest against recorded lists: its routes and
 redirects, route names, nav, flags and Storage tab rules.

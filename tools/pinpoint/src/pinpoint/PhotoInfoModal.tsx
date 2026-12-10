@@ -4,7 +4,7 @@
  * reads are marked, so a surprising FOV can be traced back to its source.
  */
 
-import { For, Show, createMemo, createResource, createSignal } from 'solid-js';
+import { createMemo, createSignal, For, Loading, Show } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import { formatLabel } from '@tpg-kit/pinpoint';
@@ -23,6 +23,9 @@ function formatBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/** No photo, or the modal closed: nothing to read. */
+const NO_GROUPS: MetadataGroup[] = [];
+
 // Read once per photo, however often the modal is reopened.
 const cache = new WeakMap<LoadedPhoto, Promise<MetadataGroup[]>>();
 function metadataOf(photo: LoadedPhoto): Promise<MetadataGroup[]> {
@@ -35,7 +38,12 @@ function metadataOf(photo: LoadedPhoto): Promise<MetadataGroup[]> {
 }
 
 export function PhotoInfoModal(props: PhotoInfoModalProps) {
-  const [groups] = createResource(() => (props.isOpen ? props.photo : null), metadataOf);
+  // Asked for only while the modal is open, and waited for under the <Loading> where the tags show.
+  // A file that can't be read answers with no groups (metadataOf), so there is nothing to catch here.
+  const groups = createMemo(() => {
+    const photo = props.isOpen ? props.photo : null;
+    return photo ? metadataOf(photo) : NO_GROUPS;
+  });
   const [query, setQuery] = createSignal('');
   /** Groups the user opened or closed; the rest follow their default. */
   const [toggled, setToggled] = createSignal<Record<string, boolean>>({});
@@ -43,7 +51,7 @@ export function PhotoInfoModal(props: PhotoInfoModalProps) {
 
   const visible = createMemo(() => {
     const q = query().trim().toLowerCase();
-    const all = groups() ?? [];
+    const all = groups();
     if (!q) return all;
     return all
       .map((g) => ({
@@ -53,7 +61,7 @@ export function PhotoInfoModal(props: PhotoInfoModalProps) {
       .filter((g) => g.entries.length > 0);
   });
   const isOpen = (g: MetadataGroup) => query().trim() !== '' || (toggled()[g.id] ?? !g.collapsed);
-  const tagCount = () => (groups() ?? []).reduce((n, g) => n + g.entries.length, 0);
+  const tagCount = () => groups().reduce((n, g) => n + g.entries.length, 0);
 
   const fileLines = () => {
     const p = props.photo;
@@ -65,7 +73,7 @@ export function PhotoInfoModal(props: PhotoInfoModalProps) {
   };
 
   function copyAll() {
-    void navigator.clipboard.writeText(metadataReport(fileLines(), groups() ?? [])).then(() => {
+    void navigator.clipboard.writeText(metadataReport(fileLines(), groups())).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     });
@@ -94,9 +102,9 @@ export function PhotoInfoModal(props: PhotoInfoModalProps) {
           )}
         </Show>
 
-        <Show when={!groups.loading} fallback={<p class="text-xs text-text-muted animate-pulse">Reading the photo’s metadata…</p>}>
+        <Loading fallback={<p class="text-xs text-text-muted animate-pulse">Reading the photo’s metadata…</p>}>
           <Show
-            when={(groups() ?? []).length > 0}
+            when={groups().length > 0}
             fallback={
               <p class="text-xs">
                 This file carries no EXIF or other metadata. Screenshots, and photos saved from chat apps or social media, usually have it stripped — the
@@ -129,7 +137,7 @@ export function PhotoInfoModal(props: PhotoInfoModalProps) {
                       <button
                         class="w-full flex items-center gap-2 px-3 py-2 text-left bg-white/[0.03] hover:bg-white/[0.06] transition-colors"
                         onClick={() => setToggled((t) => ({ ...t, [group.id]: !isOpen(group) }))}
-                        aria-expanded={isOpen(group)}
+                        aria-expanded={isOpen(group) ? 'true' : 'false'}
                       >
                         <svg
                           class={`w-3.5 h-3.5 text-text-muted transition-transform ${isOpen(group) ? 'rotate-90' : ''}`}
@@ -173,7 +181,7 @@ export function PhotoInfoModal(props: PhotoInfoModalProps) {
               </div>
             </Show>
           </Show>
-        </Show>
+        </Loading>
       </div>
     </Modal>
   );

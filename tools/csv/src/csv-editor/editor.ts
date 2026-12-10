@@ -5,18 +5,25 @@
  *
  * Big arrays live in plain objects (`Working`), not Solid stores — edits bump
  * `version` (anything changed) and `posVersion` (positions or rows changed).
+ *
+ * The views read the signals; the actions read plain values. Solid shows a write
+ * at its next flush, and an action often needs what was written a line before
+ * (the dataset just opened, the point just selected), so what the actions ask
+ * about is kept as a cell (@tpg-kit/solid's): the open dataset, the index, the
+ * selection, the map's zoom, the two "busy" marks and the pasted old files.
  */
-import { batch, createEffect, createMemo, createSignal, on } from 'solid-js';
+import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
 import type { PointLayerApi, PointSource } from '@tpg-kit/map';
 import { identifyLocationsBatch, type LocationInfo } from '@tpg-kit/import';
 import { coordinateQuery, parseCoordCell } from '@tpg-kit/import';
 import { nearestIndices } from '@tpg-kit/import';
 import { toCsv } from '@tpg-kit/import';
 import { settleOrder } from '@tpg-kit/import';
+import { cell } from '@tpg-kit/solid';
 import { parseInBackground } from '../parse-client';
 import { CHUNKY_ROWS } from '@tpg-kit/import';
 import { rowSpotKey, syncWithTracker, trackerKeyColumn } from '@tpg-kit/import';
-import { linkedPoints, linkedRounds, trackerNewerThan } from '@tpg-kit/shell/sources';
+import { linkedPoints, linkedRounds } from '@tpg-kit/shell/sources';
 import { fetchSheet, mergeSheet, newSheetSource, prepareRefresh, rowSheetKey, sheetKeyColumn } from '@tpg-kit/import';
 import { siteFetch } from '@tpg-kit/shell/api';
 import { trackerMeta } from '@tpg-kit/shell/tracker';
@@ -98,15 +105,45 @@ export function describeRoles(ds: Dataset): string {
   return `${pos}, ${name}`;
 }
 
+/**
+ * A field the page asks to take the focus (a new point's name, the add-point bar on P). The view that
+ * shows the field gives it `ref()` and so says how; `ask()` focuses it once this turn's changes are
+ * on the page, because the field may only come to be with them (a point selected and its editor
+ * mounted in one flush). Asked while nothing shows the field, the request is dropped.
+ */
+function focusTarget() {
+  let focus: (() => void) | null = null;
+  return {
+    /** The field's ref, as a directive: called in the view's setup, it forgets the field with the view. `select` marks its text too. */
+    ref(opts: { select?: boolean } = {}) {
+      let mine: (() => void) | null = null;
+      onCleanup(() => {
+        if (focus === mine) focus = null;
+      });
+      return (el: HTMLInputElement) => {
+        mine = () => {
+          el.focus();
+          if (opts.select) el.select();
+        };
+        focus = mine;
+      };
+    },
+    ask() {
+      // After the flush this turn's writes started (it was queued first).
+      queueMicrotask(() => focus?.());
+    },
+  };
+}
+
 export function createDatasetEditor() {
-  const [index, setIndex] = createSignal<DatasetMeta[]>(loadIndex());
-  const [current, setCurrent] = createSignal<Working | null>(null, { equals: false });
+  const [index, setIndex, indexNow] = cell<DatasetMeta[]>(loadIndex());
+  const [current, setCurrent, currentNow] = cell<Working | null>(null, { equals: false });
   const [version, setVersion] = createSignal(0);
   const [posVersion, setPosVersion] = createSignal(0);
   const [opening, setOpening] = createSignal(false);
   const [busy, setBusy] = createSignal<string | null>(null);
   const [saveState, setSaveState] = createSignal<'saved' | 'saving' | 'failed'>('saved');
-  const [selectedId, setSelectedId] = createSignal<number | null>(null);
+  const [selectedId, setSelectedId, selectedIdNow] = cell<number | null>(null);
   const [query, setQueryNow] = createSignal('');
   const [search, setSearch] = createSignal('');
   const [filter, setFilter] = createSignal<Filter>('all');
@@ -114,22 +151,24 @@ export function createDatasetEditor() {
   const [columnsOpen, setColumnsOpen] = createSignal(false);
   const [lastImport, setLastImport] = createSignal<ImportSummary | null>(null);
   const [toast, setToast] = createSignal<{ text: string; undo: boolean; id: number } | null>(null);
-  const [focusName, setFocusName] = createSignal(0);
-  const [focusAdd, setFocusAdd] = createSignal(0);
+  /** The two fields the page asks to take the focus: the selected point's name, the add-point bar. */
+  const nameField = focusTarget();
+  const addField = focusTarget();
   const [fly, setFly] = createSignal<{ center: Coordinate; zoom: number } | null>(null);
   const [fitBounds, setFitBounds] = createSignal<[Coordinate, Coordinate] | null>(null);
   const [places, setPlaces] = createSignal(new Map<string, LocationInfo | null>());
   const [renaming, setRenaming] = createSignal(false);
-  const [mapZoom, setMapZoom] = createSignal(0);
+  // only the actions ask how close the map is; no view shows it
+  const [, setMapZoom, mapZoomNow] = cell(0);
   const [legacyOpen, setLegacyOpen] = createSignal(false);
   // old-editor files pasted in from another site (merged with this site's by id)
-  const [legacyBundle, setLegacyBundle] = createSignal<LegacyFile[]>([]);
+  const [legacyBundle, setLegacyBundle, legacyBundleNow] = cell<LegacyFile[]>([]);
   const [legacyVersion, setLegacyVersion] = createSignal(0);
   const [linkOpen, setLinkOpen] = createSignal<null | 'link' | 'new'>(null);
-  const [syncing, setSyncing] = createSignal(false);
+  const [syncing, setSyncing, syncingNow] = cell(false);
   /** The "Google Sheet, kept in sync" dialog. */
   const [sheetLinkOpen, setSheetLinkOpen] = createSignal(false);
-  const [sheetBusy, setSheetBusy] = createSignal(false);
+  const [sheetBusy, setSheetBusy, sheetBusyNow] = cell(false);
 
   let layer: PointLayerApi | null = null;
   const cache = new Map<string, Working>();
@@ -147,7 +186,7 @@ export function createDatasetEditor() {
 
   function bindLayer(api: PointLayerApi) {
     layer = api;
-    const w = current();
+    const w = currentNow();
     if (w) api.reset(src(w));
   }
 
@@ -187,13 +226,11 @@ export function createDatasetEditor() {
 
   /** Every mutation ends here: map, reactive views, save. */
   function afterEdit(w: Working, patch?: Patch, opts: { positions?: boolean; reset?: boolean } = {}) {
-    if (w === current()) {
+    if (w === currentNow()) {
       if (opts.reset) layer?.reset(src(w));
       else if (hasPatch(patch)) layer?.patch(src(w), patch!, (id) => indexOfId(w, id));
-      batch(() => {
-        setVersion((v) => v + 1);
-        if (opts.positions || opts.reset || hasPatch(patch)) setPosVersion((v) => v + 1);
-      });
+      setVersion((v) => v + 1);
+      if (opts.positions || opts.reset || hasPatch(patch)) setPosVersion((v) => v + 1);
     }
     scheduleSave(w);
   }
@@ -202,7 +239,7 @@ export function createDatasetEditor() {
     const id = w.ds.id;
     clearTimeout(saveTimers.get(id));
     pendingSaves.set(id, w);
-    if (w === current()) setSaveState('saving');
+    if (w === currentNow()) setSaveState('saving');
     saveTimers.set(
       id,
       setTimeout(() => void saveNow(id), SAVE_DELAY),
@@ -219,7 +256,7 @@ export function createDatasetEditor() {
     const run = (inflight.get(id) ?? Promise.resolve()).then(async () => {
       const ok = await saveDataset(w.ds, placedCount(w), { lat: w.lat, lng: w.lng });
       if (ok) setIndex(loadIndex());
-      if (w === current()) setSaveState(ok ? (pendingSaves.has(id) ? 'saving' : 'saved') : 'failed');
+      if (w === currentNow()) setSaveState(ok ? (pendingSaves.has(id) ? 'saving' : 'saved') : 'failed');
     });
     inflight.set(id, run);
     await run;
@@ -231,7 +268,7 @@ export function createDatasetEditor() {
   }
 
   function uniqueName(base: string): string {
-    const taken = new Set(index().map((m) => m.name.toLowerCase()));
+    const taken = new Set(indexNow().map((m) => m.name.toLowerCase()));
     if (!taken.has(base.toLowerCase())) return base;
     for (let k = 2; ; k++) if (!taken.has(`${base} ${k}`.toLowerCase())) return `${base} ${k}`;
   }
@@ -242,7 +279,7 @@ export function createDatasetEditor() {
    */
   function flyToPoint(c: Coordinate) {
     // the jitter keeps the map from ignoring a repeat of the same camera
-    setFly({ center: c, zoom: Math.max(mapZoom(), DETAIL_ZOOM) + Math.random() * 1e-6 });
+    setFly({ center: c, zoom: Math.max(mapZoomNow(), DETAIL_ZOOM) + Math.random() * 1e-6 });
   }
 
   function fitTo(w: Working) {
@@ -284,12 +321,12 @@ export function createDatasetEditor() {
       showToast(`Brought over ${moved.files} file${moved.files === 1 ? '' : 's'} (${moved.points.toLocaleString()} points) from the old editor`);
     }
     const last = opts.datasetId ?? localStorage.getItem(OPEN_KEY);
-    const first = index().find((m) => m.id === last) ?? index()[0];
+    const first = indexNow().find((m) => m.id === last) ?? indexNow()[0];
     if (first) await open(first.id);
   }
 
   async function open(id: string, opts: { fit?: boolean } = {}) {
-    if (current()?.ds.id === id) return;
+    if (currentNow()?.ds.id === id) return;
     let w = cache.get(id);
     if (!w) {
       setOpening(true);
@@ -302,18 +339,16 @@ export function createDatasetEditor() {
       w = openWorking(loaded.ds, loaded.lat, loaded.lng);
     }
     remember(w);
-    batch(() => {
-      setSelectedId(null);
-      setColumnsOpen(false);
-      setQueryNow('');
-      setSearch('');
-      setFilter('all');
-      setRenaming(false);
-      setCurrent(w!);
-      setSaveState(pendingSaves.has(id) ? 'saving' : 'saved');
-      setVersion((v) => v + 1);
-      setPosVersion((v) => v + 1);
-    });
+    setSelectedId(null);
+    setColumnsOpen(false);
+    setQueryNow('');
+    setSearch('');
+    setFilter('all');
+    setRenaming(false);
+    setCurrent(w);
+    setSaveState(pendingSaves.has(id) ? 'saving' : 'saved');
+    setVersion((v) => v + 1);
+    setPosVersion((v) => v + 1);
     try {
       localStorage.setItem(OPEN_KEY, id);
     } catch {}
@@ -325,11 +360,9 @@ export function createDatasetEditor() {
   }
 
   function close() {
-    batch(() => {
-      setCurrent(null);
-      setSelectedId(null);
-      setColumnsOpen(false);
-    });
+    setCurrent(null);
+    setSelectedId(null);
+    setColumnsOpen(false);
     layer?.reset({ ids: [], lat: [], lng: [] });
   }
 
@@ -355,9 +388,10 @@ export function createDatasetEditor() {
     cache.delete(id);
     await inflight.get(id); // a save finishing after the delete would resurrect it
     await deleteDatasetContent(id);
-    setIndex(removeMeta(id));
-    if (current()?.ds.id === id) {
-      const next = index()[0];
+    const left = removeMeta(id);
+    setIndex(left);
+    if (currentNow()?.ds.id === id) {
+      const next = left[0];
       if (next) await open(next.id);
       else close();
     }
@@ -385,7 +419,7 @@ export function createDatasetEditor() {
   }
 
   function rename(name: string) {
-    const w = current();
+    const w = currentNow();
     const next = name.trim();
     setRenaming(false);
     if (!w || !next || next === w.ds.name) return;
@@ -401,7 +435,7 @@ export function createDatasetEditor() {
   }
 
   async function duplicate() {
-    const w = current();
+    const w = currentNow();
     if (!w) return;
     const now = Date.now();
     const ds: Dataset = {
@@ -420,7 +454,7 @@ export function createDatasetEditor() {
   }
 
   function exportCsv() {
-    const w = current();
+    const w = currentNow();
     if (!w) return;
     const blob = new Blob([toCsv(w.ds.headers, w.ds.cols)], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -435,20 +469,26 @@ export function createDatasetEditor() {
 
   // ── the old editor ─────────────────────────────────────────────────
 
-  const legacy = createMemo(() => {
-    legacyVersion();
+  /** The old editor's files (this site's and the pasted ones, by id) and what became of each. */
+  const legacyOf = (bundle: LegacyFile[], datasets: DatasetMeta[]) => {
     const byId = new Map<string, LegacyFile>();
     for (const f of loadLegacyFiles()) byId.set(f.id, f);
-    for (const f of legacyBundle()) byId.set(f.id, f);
-    return legacyStatuses([...byId.values()], index());
+    for (const f of bundle) byId.set(f.id, f);
+    return legacyStatuses([...byId.values()], datasets);
+  };
+  const legacy = createMemo(() => {
+    legacyVersion();
+    return legacyOf(legacyBundle(), index());
   });
+  /** The same list as it is now: a copy the last line recorded is in it. */
+  const legacyNow = () => legacyOf(legacyBundleNow(), indexNow());
 
   /**
    * Copy one old-editor file into a dataset. If it was copied before and that
    * copy still exists, the copy is replaced in place (same dataset, undoable).
    */
   async function copyLegacy(file: LegacyFile, opts: { quiet?: boolean; open?: boolean } = {}) {
-    const status = legacy().find((l) => l.file.id === file.id);
+    const status = legacyNow().find((l) => l.file.id === file.id);
     const ds = datasetFromLegacy(file);
     const replacing = status?.state === 'changed' || status?.state === 'copied' ? status.datasetId : undefined;
     let previous: Working | null = null;
@@ -467,7 +507,7 @@ export function createDatasetEditor() {
     recordCopy(file, ds.id);
     setIndex(loadIndex());
     setLegacyVersion((v) => v + 1);
-    if (replacing && current()?.ds.id === replacing) swapCurrent(w);
+    if (replacing && currentNow()?.ds.id === replacing) swapCurrent(w);
     if (opts.open) await open(ds.id);
     if (opts.quiet) return;
     if (previous) {
@@ -476,7 +516,7 @@ export function createDatasetEditor() {
         remember(prev);
         await saveDataset(prev.ds, placedCount(prev), { lat: prev.lat, lng: prev.lng });
         setIndex(loadIndex());
-        if (current()?.ds.id === prev.ds.id) swapCurrent(prev);
+        if (currentNow()?.ds.id === prev.ds.id) swapCurrent(prev);
       });
     } else {
       showToast(`Copied ${file.name} (${file.points.length.toLocaleString()} points)`);
@@ -484,32 +524,28 @@ export function createDatasetEditor() {
   }
 
   function swapCurrent(w: Working) {
-    batch(() => {
-      setSelectedId(null);
-      setCurrent(w);
-      setVersion((v) => v + 1);
-      setPosVersion((v) => v + 1);
-    });
+    setSelectedId(null);
+    setCurrent(w);
+    setVersion((v) => v + 1);
+    setPosVersion((v) => v + 1);
     layer?.reset(src(w));
   }
 
   async function copyAllLegacy() {
-    const todo = legacy().filter((l) => l.state === 'new' || l.state === 'copy-deleted');
+    const todo = legacyNow().filter((l) => l.state === 'new' || l.state === 'copy-deleted');
     for (const l of todo) await copyLegacy(l.file, { quiet: true });
     if (todo.length) showToast(`Copied ${todo.length} file${todo.length === 1 ? '' : 's'} from the old editor`);
   }
 
   /** The old editor's raw storage JSON, brought in from another site. */
   async function importLegacyBundle(files: LegacyFile[]) {
-    setLegacyBundle((prev) => {
-      const byId = new Map(prev.map((f) => [f.id, f]));
-      for (const f of files) byId.set(f.id, f);
-      return [...byId.values()];
-    });
-    const fresh = legacy().filter((l) => l.state === 'new' && files.some((f) => f.id === l.file.id));
+    const byId = new Map(legacyBundleNow().map((f) => [f.id, f]));
+    for (const f of files) byId.set(f.id, f);
+    setLegacyBundle([...byId.values()]);
+    const fresh = legacyNow().filter((l) => l.state === 'new' && files.some((f) => f.id === l.file.id));
     for (const l of fresh) await copyLegacy(l.file, { quiet: true });
-    if (fresh[0] && !current()) {
-      const first = legacy().find((l) => l.file.id === fresh[0].file.id);
+    if (fresh[0] && !currentNow()) {
+      const first = legacyNow().find((l) => l.file.id === fresh[0].file.id);
       if (first?.datasetId) await open(first.datasetId);
     }
     showToast(
@@ -573,8 +609,9 @@ export function createDatasetEditor() {
       const summary: ImportSummary = { datasetId: ds.id, filename: label, report, text };
       setLastImport(summary);
       // Headed for My CSV: always show the column check — the title column is
-      // what goes wrong when nobody looks.
-      setColumnsOpen(report.confidence === 'unsure' || !!opts.checkColumns);
+      // what goes wrong when nobody looks. The check is this dataset's: with
+      // another one open by now (two files read at once), its panel is left alone.
+      if (currentNow()?.ds.id === ds.id) setColumnsOpen(report.confidence === 'unsure' || !!opts.checkColumns);
       const extra = report.skipped ? ` · ${report.skipped} non-point feature${report.skipped === 1 ? '' : 's'} left out` : '';
       pushUndo(`Imported ${label}`, () => removeDataset(ds.id, { undoable: false }), `Imported ${rows.toLocaleString()} rows from ${label}${extra}`);
     } catch (e) {
@@ -656,7 +693,7 @@ export function createDatasetEditor() {
     const lines = trimmed.split(/\r?\n/).filter((l) => l.trim());
     // JSON (the old editor's data, GeoJSON) is never "one coordinate", however it's laid out
     const json = /^"?[[{]/.test(trimmed);
-    if (lines.length === 1 && lines[0].length <= 300 && !json && current()) {
+    if (lines.length === 1 && lines[0].length <= 300 && !json && currentNow()) {
       const cell = parseCoordCell(lines[0]);
       const c = cell ? { lat: cell[0], lng: cell[1] } : parseCoordinate(lines[0]);
       if (c) {
@@ -672,15 +709,15 @@ export function createDatasetEditor() {
 
   function select(id: number | null, opts: { fly?: boolean; focusName?: boolean } = {}) {
     setSelectedId(id);
-    const w = current();
+    const w = currentNow();
     if (id === null || !w) return;
     const r = indexOfId(w, id);
     if (opts.fly && r !== -1 && isPlaced(w, r)) flyToPoint({ lat: w.lat[r], lng: w.lng[r] });
-    if (opts.focusName) setFocusName((n) => n + 1);
+    if (opts.focusName) nameField.ask();
   }
 
   function editCell(id: number, c: number, value: string) {
-    const w = current();
+    const w = currentNow();
     if (!w) return;
     const r = indexOfId(w, id);
     if (r === -1 || w.ds.cols[c][r] === value.trim()) return;
@@ -690,7 +727,7 @@ export function createDatasetEditor() {
   }
 
   function setName(id: number, raw: string) {
-    const w = current();
+    const w = currentNow();
     if (!w) return;
     const value = oneLine(raw);
     if (w.ds.roles.name !== null) {
@@ -713,7 +750,7 @@ export function createDatasetEditor() {
   }
 
   function moveTo(id: number, c: Coordinate) {
-    const w = current();
+    const w = currentNow();
     if (!w) return;
     const headerCount = w.ds.headers.length;
     const rolesBefore = { ...w.ds.roles };
@@ -738,7 +775,7 @@ export function createDatasetEditor() {
    * type; several are added in one go (one undo) and framed on the map.
    */
   function addPoints(coords: Coordinate[], opts: { fly?: boolean } = {}) {
-    const w = current();
+    const w = currentNow();
     if (!w || coords.length === 0) return;
     const headerCount = w.ds.headers.length;
     const rolesBefore = { ...w.ds.roles };
@@ -746,11 +783,9 @@ export function createDatasetEditor() {
     const changes = coords.flatMap((c, k) => positionChanges(w, ids[k], c.lat, c.lng));
     const { patch } = setCells(w, changes);
     afterEdit(w, patch);
-    batch(() => {
-      if (filter() !== 'all') setFilter('all');
-      setQueryNow('');
-      setSearch('');
-    });
+    setFilter('all');
+    setQueryNow('');
+    setSearch('');
     if (ids.length === 1) {
       select(ids[0], { focusName: true });
       if (opts.fly) flyToPoint(coords[0]);
@@ -778,13 +813,14 @@ export function createDatasetEditor() {
       afterEdit(w, deleteRows(w, ids).patch);
       while (w.ds.headers.length > headerCount) popColumn(w);
       w.ds.roles = rolesBefore;
-      if (selectedId() !== null && ids.includes(selectedId()!)) setSelectedId(null);
+      const sel = selectedIdNow();
+      if (sel !== null && ids.includes(sel)) setSelectedId(null);
       afterEdit(w);
     });
   }
 
   function deletePoints(ids: number[], label: string) {
-    const w = current();
+    const w = currentNow();
     if (!w || ids.length === 0) return;
     // tracker spots you delete stay deleted on the next sync
     const link = w.ds.link;
@@ -807,7 +843,8 @@ export function createDatasetEditor() {
       }
     }
     const { removed, patch } = deleteRows(w, ids);
-    if (selectedId() !== null && ids.includes(selectedId()!)) setSelectedId(null);
+    const sel = selectedIdNow();
+    if (sel !== null && ids.includes(sel)) setSelectedId(null);
     afterEdit(w, patch, { positions: true });
     pushUndo(label, () => {
       if (link) link.hidden = hiddenBefore;
@@ -821,25 +858,26 @@ export function createDatasetEditor() {
 
   /** Drag a point to another place in the file's order: it becomes row `to`. */
   function reorderPoint(id: number, to: number) {
-    const w = current();
+    const w = currentNow();
     if (!w) return;
     const from = moveRow(w, id, to);
     if (from === -1 || indexOfId(w, id) === from) return;
-    afterEdit(w);
+    // A move changes which row every point between the two places is: what's kept by row (the
+    // duplicates) is worked out again.
+    afterEdit(w, undefined, { positions: true });
     pushUndo('Moved a point', () => {
       moveRow(w, id, from);
-      afterEdit(w);
+      afterEdit(w, undefined, { positions: true });
     });
   }
 
   function changeRoles(roles: Roles) {
-    const w = current();
+    const w = currentNow();
     if (!w) return;
     const before = { ...w.ds.roles };
     setRoles(w, roles);
     afterEdit(w, undefined, { reset: true });
-    const imp = lastImport();
-    if (imp?.datasetId === w.ds.id) setLastImport({ ...imp, text: describeRoles(w.ds) });
+    setLastImport((imp) => (imp?.datasetId === w.ds.id ? { ...imp, text: describeRoles(w.ds) } : imp));
     pushUndo('Changed columns', () => {
       setRoles(w, before);
       afterEdit(w, undefined, { reset: true });
@@ -847,7 +885,7 @@ export function createDatasetEditor() {
   }
 
   function renameColumn(c: number, name: string) {
-    const w = current();
+    const w = currentNow();
     const next = name.trim();
     if (!w || !next || w.ds.headers[c] === next) return;
     const before = w.ds.headers[c];
@@ -871,7 +909,7 @@ export function createDatasetEditor() {
       await importSource(text, '', { name: title ?? 'Google Sheet', label: 'the sheet', sheet: newSheetSource(link), ...opts });
       // Mark what came from the sheet (and leave out its rows without a
       // location). Part of the import: its Undo removes the whole dataset.
-      const w = current();
+      const w = currentNow();
       if (!w?.ds.sheet || w.ds.sheet.url !== link || w.ds.sheet.readAt) return false;
       const out = mergeSheet(w, prepareRefresh(text, w.ds.headers, w.ds.roles), w.ds.sheet);
       afterEdit(w, undefined, { reset: true });
@@ -896,7 +934,7 @@ export function createDatasetEditor() {
    */
   async function refreshSheet(w: Working, why: 'open' | 'manual'): Promise<void> {
     const sheet = w.ds.sheet;
-    if (!sheet || sheetBusy()) return;
+    if (!sheet || sheetBusyNow()) return;
     setSheetBusy(true);
     try {
       const { text } = await fetchSheet(sheet.url, siteFetch());
@@ -908,8 +946,7 @@ export function createDatasetEditor() {
         if (why === 'manual') showToast('Already up to date with the sheet');
         return;
       }
-      const sel = selectedId();
-      if (sel !== null && indexOfId(w, sel) === -1) setSelectedId(null);
+      dropLostSelection(w);
       afterEdit(w, undefined, { reset: true });
       const bits = [
         out.added ? `${out.added.toLocaleString()} new` : '',
@@ -922,8 +959,7 @@ export function createDatasetEditor() {
         'Refreshed from the sheet',
         () => {
           out.undo();
-          const s = selectedId();
-          if (s !== null && indexOfId(w, s) === -1) setSelectedId(null);
+          dropLostSelection(w);
           afterEdit(w, undefined, { reset: true });
         },
         bits.length ? `Sheet: ${bits.join(', ')}` : 'Refreshed from the sheet',
@@ -937,9 +973,18 @@ export function createDatasetEditor() {
     }
   }
 
+  /**
+   * The selected point went with a change to `w`'s rows: nothing is selected then. Only for the open
+   * dataset: a sheet read that comes back after another dataset was opened leaves that one's selection.
+   */
+  function dropLostSelection(w: Working) {
+    const sel = selectedIdNow();
+    if (w === currentNow() && sel !== null && indexOfId(w, sel) === -1) setSelectedId(null);
+  }
+
   /** Keep the rows, stop following the sheet. */
   function unlinkSheet() {
-    const w = current();
+    const w = currentNow();
     const sheet = w?.ds.sheet;
     if (!w || !sheet) return;
     delete w.ds.sheet;
@@ -958,7 +1003,7 @@ export function createDatasetEditor() {
    */
   async function syncLink(w: Working, why: 'open' | 'update' | 'manual'): Promise<boolean> {
     const link = w.ds.link;
-    if (!link || syncing()) return false;
+    if (!link || syncingNow()) return false;
     setSyncing(true);
     try {
       const points = await linkedPoints(link);
@@ -997,7 +1042,7 @@ export function createDatasetEditor() {
   /** Keep a dataset in sync with a tracker player: the open one, or a new one. */
   async function linkPlayer(user: User, mode: 'link' | 'new') {
     setLinkOpen(null);
-    if (mode === 'new' || !current()) {
+    if (mode === 'new' || !currentNow()) {
       const now = Date.now();
       await adopt({
         id: newDatasetId(),
@@ -1009,7 +1054,7 @@ export function createDatasetEditor() {
         modifiedAt: now,
       });
     }
-    const w = current();
+    const w = currentNow();
     if (!w) return;
     const previous = w.ds.link;
     const link = { playerId: user.discord_id, playerName: user.name, syncedAt: 0, hidden: [] as string[] };
@@ -1019,7 +1064,8 @@ export function createDatasetEditor() {
     const out = syncWithTracker(w, points, new Set());
     link.syncedAt = Date.now();
     afterEdit(w, out.patch, { positions: true });
-    fitTo(w);
+    // the map frames the open dataset: one opened while the tracker answered keeps its view
+    if (w === currentNow()) fitTo(w);
     pushUndo(
       `Linked to ${user.name}`,
       () => {
@@ -1034,7 +1080,7 @@ export function createDatasetEditor() {
   }
 
   function unlinkPlayer() {
-    const w = current();
+    const w = currentNow();
     const link = w?.ds.link;
     if (!w || !link) return;
     w.ds.link = undefined;
@@ -1046,39 +1092,52 @@ export function createDatasetEditor() {
     });
   }
 
-  // The tracker was re-imported (daily refresh, or by hand): bring the open dataset along.
+  // The tracker was re-imported (daily refresh, or by hand): bring the open dataset along, when the
+  // import is newer than its last sync.
   createEffect(
-    on(
-      trackerMeta,
-      () => {
-        const w = current();
-        if (w?.ds.link && trackerNewerThan(w.ds.link.syncedAt)) void syncLink(w, 'update');
-      },
-      { defer: true },
-    ),
+    () => trackerMeta()?.importedAt ?? 0,
+    (importedAt) => {
+      const w = currentNow();
+      if (w?.ds.link && importedAt > w.ds.link.syncedAt) void syncLink(w, 'update');
+    },
+    { defer: true },
   );
 
   // The linked player's rounds per spot, straight from the tracker (servers
   // and all) — what the point panel and the map menu list. Null until they're
   // in, or with no tracker in this browser: the rounds cell stands in then.
-  const [trackerRounds, setTrackerRounds] = createSignal<ReadonlyMap<string, PointOccurrence[]> | null>(null);
+  const roundsPlayer = createMemo(() => {
+    version();
+    return current()?.ds.link?.playerId ?? '';
+  });
   const roundsKey = createMemo(() => {
     version();
     const link = current()?.ds.link;
     return link ? `${link.playerId}\u0000${link.syncedAt}` : '';
   });
-  let roundsPlayer = '';
+  // They start over, empty, with the player: a re-sync keeps the old rounds up until the new ones
+  // land; another player doesn't.
+  const [trackerRounds, setTrackerRounds] = createSignal<ReadonlyMap<string, PointOccurrence[]> | null>(() => {
+    roundsPlayer();
+    return null;
+  });
+  // The lookup itself: started for each player and each sync, and an answer that was overtaken is dropped.
   createEffect(
-    on(roundsKey, (key) => {
-      const link = current()?.ds.link;
-      // a re-sync keeps the old rounds up until the new ones land; another player doesn't
-      if (link?.playerId !== roundsPlayer) setTrackerRounds(null);
-      roundsPlayer = link?.playerId ?? '';
+    () => roundsKey(),
+    (key) => {
+      const link = currentNow()?.ds.link;
       if (!key || !link) return;
-      void linkedRounds(link).then((found) => {
-        if (roundsKey() === key) setTrackerRounds(found);
-      });
-    }),
+      let live = true;
+      void linkedRounds(link).then(
+        (found) => {
+          if (live) setTrackerRounds(found);
+        },
+        (e) => console.warn('[datasets] the tracker rounds failed to load', e),
+      );
+      return () => {
+        live = false;
+      };
+    },
   );
 
   // ── views ──────────────────────────────────────────────────────────
@@ -1092,21 +1151,32 @@ export function createDatasetEditor() {
   // Duplicates need a pass over every position — on big datasets that runs
   // just after the change lands, not in the same frame. Row indices go stale
   // on any row change, so the old result is dropped immediately.
-  const NO_DUPES = { extras: [] as number[], members: new Set<number>() };
-  const [dupesState, setDupes] = createSignal<ReturnType<typeof duplicates> | null>(NO_DUPES);
-  let dupTimer: ReturnType<typeof setTimeout> | undefined;
+  type Dupes = ReturnType<typeof duplicates>;
+  const NO_DUPES: Dupes = { extras: [] as number[], members: new Set<number>() };
+  // A big dataset's pass, when it's done: for which dataset and which positions.
+  const [lateDupes, setLateDupes] = createSignal<{ of: Working; at: number; dupes: Dupes } | null>(null);
+  // Null while a big dataset's pass is on its way. A memo, so a result for other rows is gone in the
+  // same flush as the change.
+  const dupesState = createMemo<Dupes | null>(() => {
+    const at = posVersion();
+    const w = current();
+    if (!w) return NO_DUPES;
+    if (w.ids.length <= CHUNKY_ROWS) return duplicates(w);
+    const late = lateDupes();
+    return late && late.of === w && late.at === at ? late.dupes : null;
+  });
+  // The big pass itself: started a moment after each change, and dropped when another change comes first.
   createEffect(
-    on(posVersion, () => {
-      clearTimeout(dupTimer);
+    () => {
+      const at = posVersion();
       const w = current();
-      if (!w) return setDupes(NO_DUPES);
-      if (w.ids.length <= CHUNKY_ROWS) return setDupes(duplicates(w));
-      setDupes(null);
-      dupTimer = setTimeout(() => {
-        const cur = current();
-        setDupes(cur ? duplicates(cur) : NO_DUPES);
-      }, 150);
-    }),
+      return w && w.ids.length > CHUNKY_ROWS ? { w, at } : null;
+    },
+    (job) => {
+      if (!job) return;
+      const timer = setTimeout(() => setLateDupes({ of: job.w, at: job.at, dupes: duplicates(job.w) }), 150);
+      return () => clearTimeout(timer);
+    },
   );
   const dupes = () => dupesState() ?? NO_DUPES;
   const dupesReady = () => dupesState() !== null;
@@ -1234,37 +1304,55 @@ export function createDatasetEditor() {
     return { ids: v.map((r) => w.ids[r]), label: `Delete these ${v.length.toLocaleString()}` };
   });
 
-  function stepSelection(delta: number, opts: { fly?: boolean } = {}) {
+  /**
+   * Move the selection `delta` rows along the list. Answers the point that's selected after it (the
+   * same one at the list's end, or with nothing listed): the caller has it without reading it back.
+   */
+  function stepSelection(delta: number, opts: { fly?: boolean } = {}): number | null {
     const v = view();
-    if (v.length === 0) return;
-    const w = current()!;
+    const w = currentNow();
+    if (!w || v.length === 0) return selectedIdNow();
     const i = selectedViewIndex();
     const next = i === -1 ? (delta > 0 ? 0 : v.length - 1) : Math.max(0, Math.min(v.length - 1, i + delta));
-    select(w.ids[v[next]], { fly: opts.fly ?? true });
+    const id = w.ids[v[next]];
+    select(id, { fly: opts.fly ?? true });
+    return id;
   }
 
-  // Country flags/names for the rows on screen only.
+  // Country flags/names for the rows on screen only: the list says which of its rows those are
+  // (`start` to `end`), and the rows are read when the pause is over, with the dataset as it is then.
   let placeTimer: ReturnType<typeof setTimeout> | undefined;
-  function requestPlaces(rows: number[]) {
+  function requestPlaces(start: number, end: number) {
     clearTimeout(placeTimer);
     placeTimer = setTimeout(async () => {
-      const w = current();
+      const w = currentNow();
       if (!w) return;
       const have = places();
       const coords: Coordinate[] = [];
-      for (const r of rows) {
+      for (const r of view().slice(start, end)) {
         if (r >= w.ids.length || w.lat[r] !== w.lat[r]) continue;
         if (!have.has(placeKey(w.lat[r], w.lng[r]))) coords.push({ lat: w.lat[r], lng: w.lng[r] });
       }
       if (coords.length === 0) return;
-      const found = await identifyLocationsBatch(coords);
-      setPlaces((prev) => {
-        const next = new Map(prev);
-        for (const [k, v] of found) next.set(k, v);
-        return next;
-      });
+      try {
+        const found = await identifyLocationsBatch(coords);
+        setPlaces((prev) => {
+          const next = new Map(prev);
+          for (const [k, v] of found) next.set(k, v);
+          return next;
+        });
+      } catch (e) {
+        console.warn('[datasets] the places failed to load', e);
+      }
     }, 80);
   }
+
+  // The two pauses read the list and write the search: neither outlives the page. (A save that's
+  // waiting does: the page asks for it as it goes, flushSaves.)
+  onCleanup(() => {
+    clearTimeout(placeTimer);
+    clearTimeout(searchTimer);
+  });
 
   function placeOf(lat: number, lng: number): LocationInfo | null | undefined {
     if (lat !== lat) return null;
@@ -1295,8 +1383,8 @@ export function createDatasetEditor() {
     linkOpen,
     syncing,
     trackerRounds,
-    focusName,
-    focusAdd,
+    nameField,
+    addField,
     fly,
     fitBounds,
     renaming,
@@ -1313,7 +1401,6 @@ export function createDatasetEditor() {
     setColumnsOpen,
     setMapZoom,
     setLegacyOpen,
-    setFocusAdd,
     setLinkOpen,
     setLastImport,
     setToast,
@@ -1324,7 +1411,7 @@ export function createDatasetEditor() {
     importSheet,
     unlinkSheet,
     refreshSheetNow: () => {
-      const w = current();
+      const w = currentNow();
       if (w) void refreshSheet(w, 'manual');
     },
     // actions
@@ -1336,7 +1423,7 @@ export function createDatasetEditor() {
     linkPlayer,
     unlinkPlayer,
     syncNow: () => {
-      const w = current();
+      const w = currentNow();
       if (w) void syncLink(w, 'manual');
     },
     createEmpty,

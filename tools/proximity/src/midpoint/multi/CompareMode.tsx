@@ -1,4 +1,4 @@
-import { Show, For, createSignal, createEffect, type Accessor, type Setter } from 'solid-js';
+import { type Accessor, createSignal, For, type Setter, Show, untrack } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { SimulatorCard, SIMULATION_CONFIGS, type TPGResult, type CoverageResult, type DistanceResult, type GauntletResult } from '@tpg-kit/widgets';
 import { ExportButtons } from '@tpg-kit/ui';
@@ -63,32 +63,28 @@ export function CompareMode(props: CompareModeProps) {
 
   // Min distance local UI state. Defaults to the global unit; this field only
   // supports km/mi, so a global smoots setting falls back to km here.
-  const [minDistUnit, setMinDistUnit] = createSignal<'km' | 'mi'>(distanceUnit() === 'miles' ? 'mi' : 'km');
-  const [minDistInput, setMinDistInput] = createSignal(props.minDistanceKm() > 0 ? String(props.minDistanceKm()) : '');
-
-  createEffect(() => {
+  // Seeded from the setting when the page opens, and the page's own from then on: it mustn't follow a
+  // later change of the setting, hence untrack.
+  const [minDistUnit, setMinDistUnit] = createSignal<'km' | 'mi'>(untrack(distanceUnit) === 'miles' ? 'mi' : 'km');
+  // A switch of unit shows whole numbers, until a value is next applied.
+  const [wholeKm, setWholeKm] = createSignal(false);
+  // The field shows the minimum in the unit picked, started over when either changes, and typing writes over it.
+  const [minDistInput, setMinDistInput] = createSignal(() => {
     const km = props.minDistanceKm();
-    const unit = minDistUnit();
-    if (km > 0) {
-      setMinDistInput(String(unit === 'mi' ? Math.round(km * KM_TO_MILES) : km));
-    } else {
-      setMinDistInput('');
-    }
+    if (!(km > 0)) return '';
+    return String(minDistUnit() === 'mi' ? Math.round(km * KM_TO_MILES) : wholeKm() ? Math.round(km) : km);
   });
 
   function applyMinDistValue() {
     const val = parseFloat(minDistInput()) || 0;
     const km = minDistUnit() === 'mi' ? val * MILES_TO_KM : val;
     props.setMinDistanceKm(Math.max(0, km));
+    setWholeKm(false);
   }
 
   function toggleMinDistUnit() {
-    const currentKm = props.minDistanceKm();
-    const newUnit = minDistUnit() === 'km' ? 'mi' : 'km';
-    setMinDistUnit(newUnit);
-    if (currentKm > 0) {
-      setMinDistInput(String(Math.round(newUnit === 'mi' ? currentKm * KM_TO_MILES : currentKm)));
-    }
+    setMinDistUnit(minDistUnit() === 'km' ? 'mi' : 'km');
+    setWholeKm(true);
   }
 
   return (
@@ -155,18 +151,19 @@ export function CompareMode(props: CompareModeProps) {
             visibleCount={pagination.visibleCount()}
             onShowMore={pagination.showMore}
           >
-            <For each={pagination.slice(props.leaderboard())}>
+            {/* A row is a team's, kept by the team's id: the comparison is worked out anew at every change. */}
+            <For each={pagination.slice(props.leaderboard())} keyed={(result) => result.team.id}>
               {(result, index) => (
                 <LeaderboardItemMidpoint
                   index={index()}
-                  pointA={result.pointA}
-                  pointB={result.pointB}
-                  midpoint={result.midpoint}
-                  distance={result.distanceToTarget}
-                  distanceAB={result.distanceAB}
+                  pointA={result().pointA}
+                  pointB={result().pointB}
+                  midpoint={result().midpoint}
+                  distance={result().distanceToTarget}
+                  distanceAB={result().distanceAB}
                   getCachedLocation={props.getCachedLocation}
-                  entity={{ name: result.team.name, color: result.team.color }}
-                  matchedTargetIndex={result.matchedTargetIndex}
+                  entity={{ name: result().team.name, color: result().team.color }}
+                  matchedTargetIndex={result().matchedTargetIndex}
                   isMultiTarget={props.isMultiTarget}
                 />
               )}

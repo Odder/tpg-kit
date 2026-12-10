@@ -1,4 +1,5 @@
-import { onCleanup, onMount, Show, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { onSettled, Show } from 'solid-js';
 
 /** The Analysis Lab's glass panel and micro-caps label — same look, same numbers. */
 export const PANEL = 'bg-bg-secondary/90 backdrop-blur-md border border-white/10 rounded-xl shadow-2xl';
@@ -80,7 +81,7 @@ export function IconButton(props: {
  */
 export function Popover(props: { open: boolean; onClose: () => void; class?: string; children: JSX.Element }) {
   let el: HTMLDivElement | undefined;
-  onMount(() => {
+  onSettled(() => {
     const down = (e: PointerEvent) => {
       const scope = el?.parentElement ?? el;
       if (props.open && scope && !scope.contains(e.target as Node)) props.onClose();
@@ -94,10 +95,10 @@ export function Popover(props: { open: boolean; onClose: () => void; class?: str
     // capture so the click that opened it (bubbling) has already happened
     document.addEventListener('pointerdown', down, true);
     document.addEventListener('keydown', key, true);
-    onCleanup(() => {
+    return () => {
       document.removeEventListener('pointerdown', down, true);
       document.removeEventListener('keydown', key, true);
-    });
+    };
   });
   return (
     <Show when={props.open}>
@@ -117,9 +118,7 @@ export function MenuItem(props: { icon?: IconName; label: string; hint?: string;
       }`}
       onClick={() => props.onClick()}
     >
-      <Show when={props.icon}>
-        <Icon name={props.icon!} class="w-3.5 h-3.5 text-text-muted shrink-0" />
-      </Show>
+      <Show when={props.icon}>{(icon) => <Icon name={icon()} class="w-3.5 h-3.5 text-text-muted shrink-0" />}</Show>
       <span class="flex-1 min-w-0 truncate">{props.label}</span>
       <Show when={props.hint}>
         <span class="text-[11px] text-text-muted shrink-0">{props.hint}</span>

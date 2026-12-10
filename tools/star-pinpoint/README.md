@@ -33,6 +33,19 @@ its route, name and status.
   typed, and an analysis that fails. The star Worker there is the cases' fake: it logs every message
   the page's client posts and answers an analysis by script. The map is a probe over ui/map's
   recording MapLibre fake (`map-probe.test-utils.tsx`).
+- `star-pinpoint.solved.test.tsx`: the page once the sky is recognised, where the golden's cases stop.
+  The cases' Worker answers an analysis with a plate and each fix with a made-up result: the answer
+  and its rows, the map framed once a photo, the hand tilt's panel coming and going, a line answer
+  turning into a place, a vertical drawn over three pointer events (and one let go of after Escape,
+  which adds nothing), and another photo opened over a solved one. A fix can be held back (the cases'
+  Worker takes a promise as an answer): the last photo's fix that answers after another photo is open
+  is dropped, and "working out where you were" goes with the photo it was for. Its made-up answers
+  and the steps to one are in `star-pinpoint.solved.test-utils.ts`.
+- `attribution.test.tsx`: a sky that solves twice, with Solid's attribution engine on (the file switches
+  it on itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and no
+  Solid diagnostic. It looks at the answer bar's chips too ("Each clue on its own"): every fix brings
+  new objects for the same clues, and a chip is kept by its clue, so the second fix leaves the chips
+  the elements they were.
 - `sky-worker.equivalence.test.ts`: the Worker's message round trip against its golden,
   `src/__fixtures__/sky-worker-goldens.json`. `src/sky.worker.ts`, loaded fresh as a Worker loads it,
   gets the messages of four of `@tpg-kit/browser`'s star-worker stories over their synthetic skies (a

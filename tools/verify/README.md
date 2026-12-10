@@ -27,12 +27,19 @@ it says. The page knows every generation algorithm `@tpg-kit/fairdraw` knows, v1
 hand, another round's page is refused for a one-round draw, saying which round it needs (D62,
 `@tpg-kit/widgets`' ManualBeacon).
 
+The page follows its link's `?c=` while it stays, so a new code is another draw. What the page works
+out for a draw (its run and checklist, its verdict and targets, the example, where the map flies, the
+latch of its automatic run) is that draw's own, made anew for each contract the page takes, by link or
+by paste: a new draw starts from nothing and runs by itself once, and a run whose draw has gone ends
+where nothing reads it.
+
 ## Tests
 
 `verify.equivalence.test.tsx` plays every case of `verify.cases.test-utils.tsx` on the page and compares
 it with its golden (`src/__fixtures__/verify-goldens.json`). The proofs are synthetic: one draw that verifies, one edited after
 its fingerprint was shared, one draw under each generation algorithm id (v1 to v5, and one nobody
-knows), three rounds mixed, drand unreachable or offline (the randomness by hand), a draw still to come
+knows), three rounds mixed, drand unreachable or offline (the randomness by hand, and back to
+automatic, which offers the button and doesn't run the draw again), a draw still to come
 (the countdown, the example draw), and the offline verifier's download. The relays answer with made-up
 signatures (nothing checks a BLS signature), and the map is a probe
 (`map-probe.test-utils.tsx`) that writes what the page hands it into the DOM: the map itself is
@@ -46,6 +53,29 @@ the shell's URL, wherever the shell puts it.
 `verify.site.test.tsx` runs the page on an installed mock site: the mock backend's seeded draw
 (`?c=MockDraw1`) verifies on the mock's fake relays, through `siteFetch()`, while the global fetch
 fails every request and records it, and records none.
+
+`paste.test.tsx`: a text with a contract's first fields that isn't one, pasted or stored under a
+code, is refused in the page's own words ("Invalid contract JSON: …", "Couldn't load the draw: …"),
+and the page goes on working. The page works a contract out before it takes it
+(`@tpg-kit/fairdraw`'s `workOutContract`): found later, while the page renders, the same error would
+end in the shell's error notice. The test mounts the page under a boundary standing in for the
+shell's, and nothing reaches it.
+
+`link.test.tsx`: a draw verified, then another by link, then back: each shows its own fingerprint,
+note, rows and map markers, from a run of its own, and nothing of the old draw shows while the new
+one loads. Followed while the first run waits for drand, the new draw runs, and the first run, ending
+after it (or failing late), changes nothing on the page. A paste the page takes while the link's draw
+is on its way is the newer question: what the link's read answers after it (a draw, none, a failure)
+doesn't land. A paste it refuses asks nothing, and the link's draw lands when it comes.
+
+`clock.test.tsx`: the page's one-second clock, on vitest's clock. The countdown ticks while the page is
+up, and the clock stops with the page.
+
+`attribution.test.tsx` plays the equivalence cases with Solid's attribution engine on (it switches it
+on itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and no
+case may draw a Solid diagnostic. Two things it keeps: the automatic run's effect doesn't follow what
+the run writes (`verifying`, the targets), and the checklist's rows stay as their steps change, which
+one more test checks on the rows themselves.
 
 ## Known limits
 

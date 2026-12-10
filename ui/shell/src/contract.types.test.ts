@@ -9,7 +9,7 @@
 // - The UI platform the shell installs is D44's.
 // - MapTheme is one type in the shell, the map and the widgets.
 import type { MapSettings, MapStorage, MapTheme as MapsMapTheme } from '@tpg-kit/map';
-import type { setUiPlatform, UiPlatform, UiStorage } from '@tpg-kit/ui';
+import type { setUiPlatform, UiPlatform, UiStorage, UiStorageFailure } from '@tpg-kit/ui';
 import type {
   AliasService,
   AuthService,
@@ -56,7 +56,10 @@ describe('the built Services (D45)', () => {
 
   it('auth: exactly widgets’ AuthService, member for member, from the sign-in’s exports', () => {
     expectTypeOf<keyof Built['auth']>().toEqualTypeOf<keyof AuthService>();
-    expectTypeOf<Built['auth']['accessToken']>().toEqualTypeOf<AuthService['accessToken']>();
+    // A signal's accessor is Solid 2's source accessor (an Accessor one can also refresh): it's the
+    // contract's Accessor, with the same value.
+    expectTypeOf<Built['auth']['accessToken']>().toMatchTypeOf<AuthService['accessToken']>();
+    expectTypeOf<ReturnType<Built['auth']['accessToken']>>().toEqualTypeOf<ReturnType<AuthService['accessToken']>>();
     expectTypeOf<Built['auth']['isInServer']>().toEqualTypeOf<AuthService['isInServer']>();
     expectTypeOf<Built['auth']['login']>().toEqualTypeOf<AuthService['login']>();
     // The sign-in's guild and server types are @tpg-kit/base's, structurally the widgets' own.
@@ -109,9 +112,9 @@ describe('the built MapSettings (D46)', () => {
 });
 
 describe('the UI platform (D44)', () => {
-  it('is what setUiPlatform takes: optional storage and Twemoji folder; localStorage is a storage', () => {
+  it('is what setUiPlatform takes: optional storage, what to tell when it fails, and Twemoji folder; localStorage is a storage', () => {
     expectTypeOf<Parameters<typeof setUiPlatform>>().toEqualTypeOf<[platform: UiPlatform | null]>();
-    expectTypeOf<UiPlatform>().toEqualTypeOf<{ storage?: UiStorage; twemojiBaseUrl?: string }>();
+    expectTypeOf<UiPlatform>().toEqualTypeOf<{ storage?: UiStorage; onStorageError?: (failure: UiStorageFailure) => void; twemojiBaseUrl?: string }>();
     expectTypeOf<ReturnType<typeof uiPlatformFor>>().toEqualTypeOf<UiPlatform>();
     expectTypeOf<Storage>().toMatchTypeOf<UiStorage>();
   });
@@ -143,7 +146,8 @@ describe('every built member is exactly the contract’s type', () => {
   });
 
   it('Services.auth', () => {
-    expectTypeOf<Built['auth']['accessToken']>().toEqualTypeOf<AuthService['accessToken']>();
+    expectTypeOf<Built['auth']['accessToken']>().toMatchTypeOf<AuthService['accessToken']>();
+    expectTypeOf<ReturnType<Built['auth']['accessToken']>>().toEqualTypeOf<ReturnType<AuthService['accessToken']>>();
     expectTypeOf<Built['auth']['isInServer']>().toEqualTypeOf<AuthService['isInServer']>();
     expectTypeOf<Built['auth']['myTpgServers']>().toEqualTypeOf<AuthService['myTpgServers']>();
     expectTypeOf<Built['auth']['ensureGuilds']>().toEqualTypeOf<AuthService['ensureGuilds']>();

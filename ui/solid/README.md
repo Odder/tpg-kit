@@ -14,6 +14,12 @@ a React fork knows what to write instead).
   signal, in the shape the host tool reads (below).
 - `appMemo(fn, …)`: `createMemo` for derived state at the top of a module, living as long as the
   app, in a root of its own (no "never be disposed" warning).
+- `cell(initial)`: a value kept twice, `[read, set, now]`. `read` is a signal, for what renders the
+  value; `now` is the same value plainly, current as soon as it's set, for the functions of the
+  store or the page that owns it, which write and then read back (a signal shows a write at the
+  next flush: [docs/solid.md](../../docs/solid.md#a-write-shows-at-the-next-flush)). A view never
+  reads the plain side: nothing tracks it, so the view wouldn't follow. `{ equals: false }` tells
+  the views about every write. The shell's stores and the CSV tool's editor keep theirs this way.
 - `usePageShare(fn)` and `pageShareHandler()`: a page takes over the nav's Share button while it's
   mounted.
 - `usePageTitle(title, siteName)`: titles the tab `<page> · <siteName>` while the calling component

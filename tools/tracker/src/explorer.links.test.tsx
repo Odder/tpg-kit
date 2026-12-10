@@ -64,10 +64,9 @@ describe('on a site without Proximity', () => {
         if (f.dom !== old) changed++;
       });
       expect(changed).toBeGreaterThan(0);
-      // The same calls; their order may differ. Since solid-js 1.9.13 a computation that reads a signal
-      // twice in a row subscribes once, so the order its effects rerun in depends on what else reads the
-      // same signals, and here the missing link is one of those readers.
-      expect(versionless(got.log).sort()).toEqual(versionless(want.log).sort());
+      // The same calls in the same order: on Solid 2 the missing link moves none of them (on Solid 1
+      // the order the effects reran in depended on what else read the same signals, the link among it).
+      expect(versionless(got.log)).toEqual(versionless(want.log));
       expect(got.storage).toEqual(want.storage);
     });
 

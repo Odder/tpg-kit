@@ -11,8 +11,8 @@
  * when the query is empty. Uploads are excluded from recents because their
  * content is persisted per-picker and can't reliably reload elsewhere.
  */
-import { createSignal, createEffect, createMemo, For, Show, onCleanup, onMount, type JSX } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { type JSX, Portal } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, flush, For, onSettled, Show } from 'solid-js';
 import { InternalLink } from '../InternalLink';
 import { useIsMobile } from '@tpg-kit/solid';
 import { MobileSearchOverlay } from '@tpg-kit/ui';
@@ -203,8 +203,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
 
   // Re-fetch the community list whenever auth state changes — anonymous
   // and authenticated users see different sets (own private + list-allowed).
-  createEffect(() => {
-    const token = accessToken();
+  createEffect(accessToken, (token) => {
     void (async () => {
       try {
         const list = await communityBackend.listCsvs(token);
@@ -215,8 +214,12 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
     })();
   });
 
+  // Whether the players are being asked for, outside Solid: two opens in one task (a focus and its
+  // click) both get here before `usersLoading` shows the first one's write.
+  let usersRequested = false;
   async function loadUsers() {
-    if (users().length > 0 || usersLoading()) return;
+    if (users().length > 0 || usersRequested) return;
+    usersRequested = true;
     setUsersLoading(true);
     setUsersError(null);
     // Warm the Discord alias map (offline-first) so aliases of one person
@@ -238,6 +241,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
         setUsersError('Failed to load players.');
       }
     } finally {
+      usersRequested = false;
       setUsersLoading(false);
     }
   }
@@ -294,11 +298,20 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
 
   // ------------------------------------------------------------ load flows
 
-  async function loadPlayer(discordId: string, fallbackName?: string, opts: { recent?: boolean } = {}) {
+  // A requested user (`userRequest`) beats the restored selection, whenever it arrives: once a request
+  // is taken the restore doesn't start, and one still on its way drops its answer, a failure too
+  // (a restored file's goes with the link the request's load clears, in selectEditorFile).
+  // Kept outside Solid: it is read in the tick it is written, and nothing renders from it.
+  let requestTaken = false;
+  /** For a load the restore began (`restore`): whether a request took the picker over meanwhile. */
+  const overtaken = (opts: { restore?: boolean }) => !!opts.restore && requestTaken;
+
+  async function loadPlayer(discordId: string, fallbackName?: string, opts: { recent?: boolean; restore?: boolean } = {}) {
     beginLoad();
     clearEditorLink();
     try {
       const data = await fetchPlayerData(discordId);
+      if (overtaken(opts)) return;
       const name = data.name || data.username || fallbackName || discordId;
       saveSelection({ mode: 'user', discordId, userName: name });
       const points = notifyDataLoaded(data.points, 'user', name, discordId);
@@ -307,16 +320,17 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
       if (opts.recent) setRecents(pushRecent({ kind: 'player', id: discordId, name }));
     } catch (error) {
       console.error('Failed to load player points:', error);
-      failLoad('generic');
+      if (!overtaken(opts)) failLoad('generic');
     }
   }
 
-  async function loadCommunityCsv(communityId: string, cachedName?: string, opts: { recent?: boolean } = {}) {
+  async function loadCommunityCsv(communityId: string, cachedName?: string, opts: { recent?: boolean; restore?: boolean } = {}) {
     beginLoad();
     clearEditorLink();
     try {
       const token = accessToken();
       const [meta, csv] = await Promise.all([communityBackend.getMeta(communityId, token), communityBackend.getCsv(communityId, token)]);
+      if (overtaken(opts)) return;
       if (!meta || !csv) {
         // CSV was deleted by the uploader OR went private/restricted since
         // the user last linked it. Either way: can no longer load it.
@@ -331,7 +345,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
       if (opts.recent) setRecents(pushRecent({ kind: 'community', id: communityId, name }));
     } catch (e) {
       console.error('Failed to load community CSV:', e);
-      failLoad('generic');
+      if (!overtaken(opts)) failLoad('generic');
     }
   }
 
@@ -342,7 +356,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
     setSelectedEditorFileId(file.id);
     lastEditorFileModTime = file.modifiedAt;
     const raw = await loadEditorFilePoints(file.id);
-    if (selectedEditorFileId() !== file.id) return; // another pick landed meanwhile
+    if (selectedEditorFileId() !== file.id) return; // another pick landed meanwhile (a request over a restore too)
     if (!raw) return failLoad('generic');
     saveSelection({ mode: 'csv', csvSourceType: 'editor', editorFileId: opts.storedId ?? file.id, filename: file.name });
     const points = notifyDataLoaded(raw, 'csv', file.name);
@@ -400,24 +414,27 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
 
   // ------------------------------------------------------------ restore
 
-  onMount(() => {
+  onSettled(() => {
     // Preload location boundaries in background
     preloadBoundaries();
 
     if (!props.storageKey) return;
+    // A request that was there at mount is taken already (effects run before this): it stands.
+    if (requestTaken) return;
 
     const stored = loadSelection(props.storageKey);
     if (!stored) return;
 
     if (stored.mode === 'user' && stored.discordId) {
-      void loadPlayer(stored.discordId, stored.userName);
+      void loadPlayer(stored.discordId, stored.userName, { restore: true });
     } else if (stored.mode === 'community' && stored.communityId) {
-      void loadCommunityCsv(stored.communityId, stored.communityName);
+      void loadCommunityCsv(stored.communityId, stored.communityName, { restore: true });
     } else if (stored.mode === 'csv') {
       if (stored.csvSourceType === 'editor' && stored.editorFileId) {
         // Selections saved before the editor moved to datasets carry old file ids.
         const storedId = stored.editorFileId;
         void migrateLegacyFiles().then(() => {
+          if (requestTaken) return;
           const id = resolveEditorFileId(storedId);
           const file = loadEditorFiles().find((f) => f.id === id);
           if (file) void selectEditorFile(file, { storedId });
@@ -433,10 +450,17 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
   });
 
   // Load an externally-requested user (e.g. an imported deep link) and reflect
-  // it in the control. Runs after mount, so it overrides any restored selection.
-  createEffect(() => {
-    const req = props.userRequest;
+  // it in the control. It overrides the restored selection whichever comes first: at mount this
+  // effect runs before the restore above, which then stands down, and a request that arrives while
+  // the restore is still loading has it drop its answer (`requestTaken`).
+  //
+  // A request is one object, and the page makes a new one for each. The memo keeps the last one while
+  // the page takes it away again (what onUserRequestConsumed asks of it), so the effect runs once a
+  // request, and not a second time for the clearing it asked for itself.
+  const userRequest = createMemo<{ id: string; name: string } | null>((last) => props.userRequest ?? last ?? null);
+  createEffect(userRequest, (req) => {
     if (!req) return;
+    requestTaken = true;
     void loadPlayer(req.id, req.name, { recent: true });
     props.onUserRequestConsumed?.();
   });
@@ -450,7 +474,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
     return files.map((f) => `${f.id}:${f.modifiedAt}:${f.pointCount}`).join('|');
   }
 
-  createEffect(() => {
+  onSettled(() => {
     function refreshEditorFiles(): EditorFile[] {
       const files = loadEditorFiles();
       const signature = getEditorFilesSignature(files);
@@ -484,10 +508,10 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
       }
     }, 2000);
 
-    onCleanup(() => {
+    return () => {
       window.removeEventListener('storage', handleStorageChange);
       clearInterval(interval);
-    });
+    };
   });
 
   // ------------------------------------------------------------ dropdown
@@ -511,10 +535,6 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
     setHighlightIndex(-1);
   }
 
-  createEffect(() => {
-    if (open() && !isMobile()) updateDropdownPosition();
-  });
-
   function handleClickOutside(e: MouseEvent) {
     const target = e.target as Node;
     if (inputRef && !inputRef.contains(target) && dropdownRef && !dropdownRef.contains(target)) {
@@ -522,22 +542,22 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
     }
   }
 
-  createEffect(() => {
-    if (open() && !isMobile()) {
+  // While the anchored dropdown is open: placed under the field, and kept there.
+  createEffect(
+    () => open() && !isMobile(),
+    (anchored) => {
+      if (!anchored) return;
+      updateDropdownPosition();
       document.addEventListener('click', handleClickOutside);
       window.addEventListener('scroll', updateDropdownPosition, true);
       window.addEventListener('resize', updateDropdownPosition);
-    } else {
-      document.removeEventListener('click', handleClickOutside);
-      window.removeEventListener('scroll', updateDropdownPosition, true);
-      window.removeEventListener('resize', updateDropdownPosition);
-    }
-    onCleanup(() => {
-      document.removeEventListener('click', handleClickOutside);
-      window.removeEventListener('scroll', updateDropdownPosition, true);
-      window.removeEventListener('resize', updateDropdownPosition);
-    });
-  });
+      return () => {
+        document.removeEventListener('click', handleClickOutside);
+        window.removeEventListener('scroll', updateDropdownPosition, true);
+        window.removeEventListener('resize', updateDropdownPosition);
+      };
+    },
+  );
 
   // --------------------------------------------------------- result model
 
@@ -684,9 +704,9 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
     setQuery(current?.name ?? '');
     openDropdown();
     if (isMobile()) {
-      // Solid renders the overlay synchronously on setOpen — focusing here
-      // stays inside the tap gesture, which is what makes iOS show the
-      // keyboard for a programmatic focus.
+      // iOS shows the keyboard only for a focus made inside the tap, and the overlay mounts when
+      // Solid flushes: flush now, so its input is there to focus before the tap is over.
+      flush();
       overlayInputRef?.focus();
       overlayInputRef?.select();
     } else {
@@ -700,6 +720,8 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
   /** Mobile: open the full-screen overlay from the (input-less) tap target. */
   function openMobileSearch() {
     openDropdown();
+    // As in startEditing: the overlay's input is there to focus only once Solid has flushed.
+    flush();
     overlayInputRef?.focus();
   }
 
@@ -708,8 +730,8 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
    * overlay. `large` bumps rows to comfortable touch-target heights.
    */
   function ListContent(p: { large?: boolean }) {
-    const rowPad = p.large ? 'px-3 py-2.5 min-h-[44px]' : 'px-3 py-1.5';
-    const uploadPad = p.large ? 'px-3 py-3 min-h-[48px]' : 'px-3 py-2';
+    const rowPad = () => (p.large ? 'px-3 py-2.5 min-h-[44px]' : 'px-3 py-1.5');
+    const uploadPad = () => (p.large ? 'px-3 py-3 min-h-[48px]' : 'px-3 py-2');
     return (
       <>
         {/* Searching players you imported? Say so when that dataset has gone
@@ -757,7 +779,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
                   const flatIdx = () => section.start + i();
                   return (
                     <button
-                      class={`w-full flex items-center gap-2 ${rowPad} text-left transition-colors ${
+                      class={`w-full flex items-center gap-2 ${rowPad()} text-left transition-colors ${
                         highlightIndex() === flatIdx() ? 'bg-accent-blue/15' : 'hover:bg-white/5'
                       }`}
                       onClick={item.select}
@@ -781,7 +803,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
 
         {/* Pinned upload action */}
         <button
-          class={`w-full flex items-center gap-2 ${uploadPad} text-left text-sm font-medium border-t border-white/5 transition-colors ${
+          class={`w-full flex items-center gap-2 ${uploadPad()} text-left text-sm font-medium border-t border-white/5 transition-colors ${
             highlightIndex() === sections().total ? 'bg-accent-blue/15 text-text-primary' : 'text-text-secondary hover:text-text-primary hover:bg-white/5'
           }`}
           onClick={() => {

@@ -3,8 +3,8 @@
 // round" behind a small link, and what's changed on the bot since a round was
 // locked (with the way to act on it). Connecting a game lives on Setup.
 
-import { For, Show, createMemo, createSignal } from 'solid-js';
-import { botLink, botRoundsInUse, claimContext, currentRound, setBotRound, unlockRound, viewedRound } from '../stores/host';
+import { createMemo, createSignal, For, Show } from 'solid-js';
+import { botLink, claimContext, currentRound, rounds, setBotRound, unlockRound, viewedRound } from '../stores/host';
 import { botSeasonRounds, botSyncState, syncBotNow } from '../stores/host-bot';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -15,7 +15,8 @@ export function BotRoundSource() {
   const claimedRound = () => botSeasonRounds().find((round) => round.id === claimed());
   const isCurrent = () => !!viewedRound() && viewedRound()?.id === currentRound()?.id;
   const locked = () => viewedRound()?.status === 'locked';
-  const inUse = createMemo(() => botRoundsInUse(claimContext().id));
+  /** Bot rounds a round of this competition already takes its posts from. */
+  const inUse = createMemo(() => new Set(rounds().flatMap((round) => (round.botRoundId ? [round.botRoundId] : []))));
 
   const source = () => {
     if (claimed()) {

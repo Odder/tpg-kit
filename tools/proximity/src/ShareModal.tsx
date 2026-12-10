@@ -1,6 +1,6 @@
 import type * as maplibregl from 'maplibre-gl';
-import { Show, For, createSignal, createMemo, createEffect, onCleanup } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { useLocation } from '@solidjs/router';
 import { useIsMobile } from '@tpg-kit/solid';
 import { encodeURLState, type URLState } from '@tpg-kit/links';
@@ -117,27 +117,31 @@ interface ShareModalProps {
 
 export function ShareModal(props: ShareModalProps) {
   const location = useLocation();
-  const [checked, setChecked] = createSignal<Set<string>>(new Set());
-  const [copied, setCopied] = createSignal(false);
-  // The shortened URL, once minted. Cleared whenever the underlying link
-  // changes (toggling a section, reopening) so we never show a stale short link.
-  const [shortUrl, setShortUrl] = createSignal('');
-  const [shortening, setShortening] = createSignal(false);
-  const [shortError, setShortError] = createSignal('');
-
   // Determine which target store based on current page path
   const targetStore = () => (location.pathname.startsWith('/closest') ? ('closest' as const) : ('midpoint' as const));
 
   // Gather shareable sections when modal opens
   const sections = createMemo(() => {
     if (!props.isOpen) return [];
-    const s = [...getShareableSections(targetStore(), props.mapRef), ...buildPlayerSections(targetStore())];
-    // Auto-check all available sections on open
-    setChecked(new Set(s.map((sec) => sec.id)));
-    setCopied(false);
-    resetShort();
-    return s;
+    return [...getShareableSections(targetStore(), props.mapRef), ...buildPlayerSections(targetStore())];
   });
+
+  // The modal's own state starts over with the sections (on open, and when what's shareable
+  // changes), and the handlers below write over it.
+  /** A value that starts over as `initial` whenever the sections are gathered again. */
+  const perOpening = <T,>(initial: () => T) =>
+    createSignal<T>(() => {
+      sections();
+      return initial();
+    });
+  // Auto-check all available sections on open
+  const [checked, setChecked] = createSignal<Set<string>>(() => new Set(sections().map((sec) => sec.id)));
+  const [copied, setCopied] = perOpening(() => false);
+  // The shortened URL, once minted. Cleared whenever the underlying link
+  // changes (toggling a section, reopening) so we never show a stale short link.
+  const [shortUrl, setShortUrl] = perOpening(() => '');
+  const [shortening, setShortening] = perOpening(() => false);
+  const [shortError, setShortError] = perOpening(() => '');
 
   // Group sections
   const groups = createMemo(() => {
@@ -225,13 +229,16 @@ export function ShareModal(props: ShareModalProps) {
     if (e.target === e.currentTarget) props.onClose();
   };
 
-  createEffect(() => {
-    if (!props.isOpen) return;
-    document.body.style.overflow = 'hidden';
-    onCleanup(() => {
-      document.body.style.overflow = '';
-    });
-  });
+  createEffect(
+    () => props.isOpen,
+    (open) => {
+      if (!open) return;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = '';
+      };
+    },
+  );
 
   return (
     <Show when={props.isOpen}>
@@ -265,7 +272,7 @@ export function ShareModal(props: ShareModalProps) {
                 </svg>
                 <h2 class="text-lg font-semibold text-text-primary">Share View</h2>
               </div>
-              <button class="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/5 transition-colors" onClick={props.onClose}>
+              <button class="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/5 transition-colors" onClick={() => props.onClose()}>
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -379,7 +386,7 @@ export function ShareModal(props: ShareModalProps) {
                   </div>
                   <button
                     class="px-4 py-2 rounded-lg text-sm text-text-secondary hover:text-text-primary hover:bg-white/5 transition-colors"
-                    onClick={props.onClose}
+                    onClick={() => props.onClose()}
                   >
                     Close
                   </button>

@@ -8,7 +8,7 @@
  * the per-landmark tables. The whole thing copies as a plain-text report.
  */
 
-import { Show, For, createSignal, createMemo, createResource } from 'solid-js';
+import { createMemo, createSignal, For, Loading, Show } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import { formatCoordinate } from '@tpg-kit/geo';
@@ -189,7 +189,23 @@ export function MathsModal(props: MathsModalProps) {
       ? buildDerivation(props, sol, props.explanation)
       : null;
   });
-  const [html] = createResource(derivation, renderMathMarkdown);
+  // The derivation typeset: asked for when there is one, and waited for under the <Loading> where
+  // it's shown. A renderer that can't load (it's fetched with the first derivation) is caught here
+  // and warned about: the numbers below it still show, and an error left in the memo would stop Solid.
+  const html = createMemo(() => {
+    const md = derivation();
+    if (md === null) return '';
+    return renderMathMarkdown(md).catch((e) => {
+      console.warn('[pinpoint] the maths failed to typeset:', e);
+      return '';
+    });
+  });
+  /** The solve and its working, together: what the page's content is made from. */
+  const shown = createMemo(() => {
+    const sol = solved();
+    const ex = props.explanation;
+    return sol && ex ? { sol, ex } : null;
+  });
 
   function copyReport() {
     void navigator.clipboard.writeText(buildReport(props)).then(() => {
@@ -214,12 +230,11 @@ export function MathsModal(props: MathsModalProps) {
     <Modal isOpen={props.isOpen} onClose={props.onClose} title="Show me the maths" size="lg">
       <div class="max-h-[75vh] overflow-y-auto px-4 md:px-6 py-4 space-y-5 text-sm text-text-secondary">
         <Show
-          when={solved() && props.explanation}
+          when={shown()}
+          keyed
           fallback={<p>Solve a position first — then this page walks through exactly how it was found.</p>}
         >
-          {(_) => {
-            const sol = solved()!;
-            const ex = props.explanation!;
+          {({ sol, ex }) => {
             return (
               <>
                 <p>
@@ -259,8 +274,7 @@ export function MathsModal(props: MathsModalProps) {
                 </Show>
 
                 {/* Part A — the derivation, rendered from the solver's own numbers */}
-                <Show
-                  when={!html.loading}
+                <Loading
                   fallback={
                     <div class="flex items-center justify-center py-10 gap-3 text-text-secondary">
                       <div class="animate-spin w-4 h-4 border-2 border-accent-blue border-t-transparent rounded-full" />
@@ -268,8 +282,8 @@ export function MathsModal(props: MathsModalProps) {
                     </div>
                   }
                 >
-                  <div class="pp-prose" innerHTML={html() ?? ''} />
-                </Show>
+                  <div class="pp-prose" innerHTML={html()} />
+                </Loading>
 
                 <hr class="border-white/10" />
 
@@ -370,8 +384,13 @@ export function MathsModal(props: MathsModalProps) {
                     <tbody>
                       <For each={sol.residuals}>
                         {(r) => {
-                          const px = clickedPx(r.id);
-                          const dPx = px !== null && isFinite(r.predictedPx) ? r.predictedPx - px : null;
+                          /** How far the solved column is from the click, as the cell shows it. */
+                          const dPx = () => {
+                            const px = clickedPx(r.id);
+                            if (px === null || !isFinite(r.predictedPx)) return '—';
+                            const d = r.predictedPx - px;
+                            return `${d >= 0 ? '+' : ''}${d.toFixed(1)} px`;
+                          };
                           return (
                             <tr class="border-t border-white/5">
                               <td class="py-1 pr-2">
@@ -379,7 +398,7 @@ export function MathsModal(props: MathsModalProps) {
                               </td>
                               <td class="py-1 pr-2 text-right font-mono">{formatMeters(r.distanceM)}</td>
                               <td class="py-1 pr-2 text-right font-mono">
-                                {dPx === null ? '—' : `${dPx >= 0 ? '+' : ''}${dPx.toFixed(1)} px`}
+                                {dPx()}
                               </td>
                               <td class={`py-1 pr-2 text-right font-mono ${Math.abs(r.errorDeg) > 1 ? 'text-accent-orange' : ''}`}>
                                 {r.errorDeg >= 0 ? '+' : ''}{r.errorDeg.toFixed(3)}°
@@ -404,14 +423,16 @@ export function MathsModal(props: MathsModalProps) {
                 <section class="space-y-2">
                   <h4 class="text-text-primary font-medium">Cross-checks</h4>
                   <ul class="space-y-1.5 list-disc list-inside">
-                    <Show when={props.fovCheck?.reliable}>
-                      <li>
-                        Fitting the FOV itself against the landmarks gives{' '}
-                        {props.fovCheck!.hfovDeg.toFixed(2)}° ± {props.fovCheck!.sigmaHfovDeg.toFixed(2)}°
-                        {' '}— {props.fovCheck!.significant
-                          ? 'suggesting a correction to the value in use.'
-                          : `consistent with the ${props.fovCheck!.currentFov.toFixed(2)}° in use.`}
-                      </li>
+                    <Show when={props.fovCheck?.reliable && props.fovCheck}>
+                      {(check) => (
+                        <li>
+                          Fitting the FOV itself against the landmarks gives{' '}
+                          {check().hfovDeg.toFixed(2)}° ± {check().sigmaHfovDeg.toFixed(2)}°
+                          {' '}— {check().significant
+                            ? 'suggesting a correction to the value in use.'
+                            : `consistent with the ${check().currentFov.toFixed(2)}° in use.`}
+                        </li>
+                      )}
                     </Show>
                     <Show when={props.gpsDeltaM !== null}>
                       <li>

@@ -9,7 +9,7 @@
  * What's said is decided here (the host's messages from Communications); how it goes out is
  * the bot's business. Scores, distances and rulings never go to the bot.
  */
-import { createEffect, createRoot, createSignal, on } from 'solid-js';
+import { createEffect, createRoot, createSignal, runWithOwner } from 'solid-js';
 import { appMemo } from '@tpg-kit/solid';
 import { flagEnabled } from '@tpg-kit/shell/flags';
 import { lockedDifferences, type LockedDifferences } from '../lib/bot/adapter';
@@ -66,11 +66,10 @@ import {
   contextNameOf,
   contexts,
   currentRound,
-  dismissHostNotice,
-  hostNotices,
+  dismissHostNoticeText,
+  hostNow,
   hostTargets,
   importBotRoundSetup,
-  liveTargets,
   lockClaimedRound,
   markBotResultsPosted,
   markBotStartPost,
@@ -253,14 +252,17 @@ async function reportGoneFromLockedRounds(claim: ContextClaim, link: BotLink): P
   }
 }
 
-async function syncOnce(): Promise<void> {
-  const link = botLink();
-  const round = viewedRound();
-  if (!flagEnabled('botHook') || !link || !round) {
+async function syncOnce(hookOn: boolean): Promise<void> {
+  // As the engine has them now: a sync starts from an effect, a timer, or straight after an edit.
+  const link = hostNow.botLink();
+  const viewed = hostNow.viewedRound();
+  if (!hookOn || !link || !viewed) {
     setSyncState({ kind: 'off' });
     return;
   }
   const claim = claimContext();
+  // The round as it is after each wait: it may have been linked, locked or filled meanwhile.
+  const roundNow = () => roundOf(claim.id, viewed.id) ?? viewed;
   let rounds: BotSeason['rounds'];
   try {
     rounds = await loadSeasonRounds(link);
@@ -277,8 +279,9 @@ async function syncOnce(): Promise<void> {
   void reportGoneFromLockedRounds(claim, link).catch(() => scannedContexts.delete(claim.id));
   void keepBoardLiveFresh(claim.id, link);
 
+  let round = roundNow();
   let botRoundId = round.botRoundId;
-  if (!botRoundId && opening === 0 && round.status !== 'locked' && round.id === currentRound()?.id) {
+  if (!botRoundId && opening === 0 && round.status !== 'locked' && round.id === hostNow.currentRound()?.id) {
     botRoundId = autoLink(claim, rounds) ?? undefined;
     if (botRoundId) await pullOpenedRound(claim, link, botRoundId);
   }
@@ -288,13 +291,14 @@ async function syncOnce(): Promise<void> {
   }
 
   const subs = await botApi.submissions(link.guildId, botRoundId);
+  round = roundNow();
   if (round.status === 'locked') {
     if (claim.held()) setSyncState({ kind: 'locked', differences: lockedDifferences(round.snapshot.threadMessages, subs) });
     return;
   }
   const applied = applyBotRound(claim, subs);
   if (applied === 'locked') {
-    if (claim.held()) setSyncState({ kind: 'locked', differences: lockedDifferences(round.snapshot.threadMessages, subs) });
+    if (claim.held()) setSyncState({ kind: 'locked', differences: lockedDifferences(roundNow().snapshot.threadMessages, subs) });
     return;
   }
   if (claim.held())
@@ -309,7 +313,16 @@ async function syncOnce(): Promise<void> {
 const postsIn = (subs: readonly BotSubmission[]) => subs.filter((sub) => sub.status !== 'withdrawn').length;
 
 /** Runs one sync now, or one straight after whichever is running. */
-export async function syncBotNow(): Promise<void> {
+export function syncBotNow(): Promise<void> {
+  return syncWith(flagEnabled('botHook'));
+}
+
+/**
+ * The same, with the botHook flag handed in. The sync's own effect starts it from its second half,
+ * which reads nothing reactive: the flag comes from its first half. Everyone else (a timer, a
+ * handler, the tail of another action) goes through syncBotNow, which reads it.
+ */
+async function syncWith(hookOn: boolean): Promise<void> {
   if (running) {
     again = true;
     return;
@@ -318,7 +331,7 @@ export async function syncBotNow(): Promise<void> {
   running = true;
   setSyncing(true);
   try {
-    await syncOnce();
+    await syncOnce(hookOn);
   } catch (error) {
     if (error instanceof BotApiError && error.retryAfterSeconds) pausedUntil = Date.now() + error.retryAfterSeconds * 1000;
     setSyncState({ kind: 'problem', message: describe(error) });
@@ -347,15 +360,20 @@ export function startBotSync(): void {
     if (document.hidden) void flushBotPushes();
     else void syncBotNow();
   });
-  createRoot(() => {
-    createEffect(
-      on(
+  // With no owner: the sync outlives the page that started it.
+  runWithOwner(null, () =>
+    createRoot(() => {
+      createEffect(
+        // The flag, which the second half is handed, and what else a sync follows.
         () =>
-          `${flagEnabled('botHook')}␟${botLink()?.seasonId ?? ''}␟${viewedRound()?.id ?? ''}␟${viewedRound()?.botRoundId ?? ''}␟${viewedRound()?.status ?? ''}`,
-        () => void syncBotNow(),
-      ),
-    );
-  });
+          [
+            flagEnabled('botHook'),
+            `${botLink()?.seasonId ?? ''}␟${viewedRound()?.id ?? ''}␟${viewedRound()?.botRoundId ?? ''}␟${viewedRound()?.status ?? ''}`,
+          ] as const,
+        ([hookOn]) => void syncWith(hookOn),
+      );
+    }),
+  );
 }
 
 // ─── Linking a context to a game ─────────────────────────────
@@ -558,7 +576,7 @@ function clearStillCloses(ctxId: string, roundId: string): void {
   const text = stillCloses.get(key);
   if (text === undefined) return;
   stillCloses.delete(key);
-  for (const notice of hostNotices()) if (notice.text === text) dismissHostNotice(notice.id);
+  dismissHostNoticeText(text);
 }
 
 /** A datetime-local end and the bot's closing time are the same, to the minute the end is set in. */
@@ -728,7 +746,7 @@ async function send(claim: ContextClaim, link: BotLink, message: ParsedThreadMes
  * which the player is told.
  */
 export function botDecide(message: ParsedThreadMessage, decision: BotDecision, reason?: string): Promise<boolean> {
-  const link = botLink();
+  const link = hostNow.botLink();
   if (!link || !message.bot) return Promise.resolve(false);
   const claim = claimContext();
   if (!botRoundEditable(claim)) return Promise.resolve(false);
@@ -742,7 +760,7 @@ export function botDecide(message: ParsedThreadMessage, decision: BotDecision, r
  * 'accept' makes it count; 'dismiss' keeps the post as it was (the edit stays on Discord).
  */
 export function botSettleEdit(message: ParsedThreadMessage, settle: 'accept' | 'dismiss'): Promise<boolean> {
-  const link = botLink();
+  const link = hostNow.botLink();
   if (!link || !message.bot) return Promise.resolve(false);
   const claim = claimContext();
   if (!botRoundEditable(claim)) return Promise.resolve(false);
@@ -755,7 +773,7 @@ export function botSettleEdit(message: ParsedThreadMessage, settle: 'accept' | '
 
 /** `entryIndex` is null to add the first coordinate to a post that has none. */
 export function botMoveCoordinate(message: ParsedThreadMessage, entryIndex: number | null, coord: Coordinate): Promise<boolean> {
-  const link = botLink();
+  const link = hostNow.botLink();
   if (!link || !message.bot) return Promise.resolve(false);
   const claim = claimContext();
   if (!botRoundEditable(claim)) return Promise.resolve(false);
@@ -792,8 +810,8 @@ async function attempt<T>(work: () => Promise<T>): Promise<T | null> {
  * the bot's own start message.
  */
 export async function botOpenRound(options: { announce?: boolean; text?: string }): Promise<boolean> {
-  const link = botLink();
-  const round = viewedRound();
+  const link = hostNow.botLink();
+  const round = hostNow.viewedRound();
   if (!link || !round) return false;
   const claim = claimContext();
   const lastsMs = lastsMsUntil(round.endTime, Date.now());
@@ -804,7 +822,7 @@ export async function botOpenRound(options: { announce?: boolean; text?: string 
         gameId: link.gameId,
         title: botRoundTitle(round),
         ...(lastsMs ? { lastsMs } : {}),
-        targets: botTargets(liveTargets()),
+        targets: botTargets(targetsOfRound(round)),
         ...(options.text ? { text: options.text } : { quiet: !options.announce }),
       }),
     );
@@ -833,7 +851,7 @@ async function closeOnBot(link: BotLink, text?: string): Promise<void> {
 
 /** Closes the bot's open round, with the host's words if they send some. */
 export async function botCloseRound(text?: string): Promise<boolean> {
-  const link = botLink();
+  const link = hostNow.botLink();
   if (!link) return false;
   return (await attempt(() => closeOnBot(link, text).then(() => true))) ?? false;
 }
@@ -862,14 +880,18 @@ const NO_ROUND_PLAN: BotStartPlan = {
  * "Start round N" moves on to it and opens it on Discord in one go, and shows this first.
  */
 export async function botStartPlan(upcomingId?: string): Promise<BotStartPlan> {
-  const link = botLink();
-  const upcoming = upcomingId ? rounds().find((each) => each.id === upcomingId) : undefined;
+  const link = hostNow.botLink();
+  const upcoming = upcomingId ? hostNow.rounds().find((each) => each.id === upcomingId) : undefined;
   if (upcomingId && !upcoming) return NO_ROUND_PLAN;
-  const round = upcoming ?? viewedRound();
-  if (!round) return NO_ROUND_PLAN;
-  const isCurrent = !!upcoming || round.id === currentRound()?.id;
+  const first = upcoming ?? hostNow.viewedRound();
+  if (!first) return NO_ROUND_PLAN;
+  const ctxId = hostNow.contextId();
+  // The round as it is after each wait below, as the plan is of what starting it would do then.
+  let round = first;
+  const refreshed = () => roundOf(ctxId, first.id) ?? round;
+  const isCurrent = !!upcoming || round.id === hostNow.currentRound()?.id;
   const targets = messageTargetsFor(round);
-  const template = pickAnnouncement(announcements(), 'start');
+  const template = pickAnnouncement(hostNow.announcements(), 'start');
   const text = template ? renderRoundAnnouncement(round, template, { ping: true }) : null;
   const startedAt = Date.now();
 
@@ -881,6 +903,7 @@ export async function botStartPlan(upcomingId?: string): Promise<BotStartPlan> {
     } catch {
       // As of the last sync, then.
     }
+    round = refreshed();
     if (!text?.trim()) {
       const lastsMs = lastsMsUntil(round.endTime, startedAt);
       const point = targets[0];
@@ -895,11 +918,12 @@ export async function botStartPlan(upcomingId?: string): Promise<BotStartPlan> {
       } catch {
         botPost = null;
       }
+      round = refreshed();
     }
   }
   const status = round.botRoundId ? (season.find((each) => each.id === round.botRoundId)?.status ?? null) : null;
   const open = season.find((each) => each.status === 'open' && each.id !== round.botRoundId);
-  const published = working.published;
+  const published = hostNow.published();
   const rule = boardServerRule(flagEnabled('botHook') ? link : undefined);
   return buildStartPlan({
     round,
@@ -947,7 +971,7 @@ async function updateBoardAfterStart(claim: ContextClaim, plan: BotStartPlan, bo
  * time and words, and links it. `plan` is what the host confirmed; without one it's worked out now.
  */
 export async function botStartRound(plan?: BotStartPlan): Promise<boolean> {
-  const link = botLink();
+  const link = hostNow.botLink();
   const claim = claimContext();
   if (!link || !claim.roundId) return false;
   const go = plan ?? (await botStartPlan());
@@ -996,10 +1020,11 @@ export async function botStartRound(plan?: BotStartPlan): Promise<boolean> {
 
 /** Exactly what ending the round on Discord now would do, and with which words. */
 export async function botEndPlan(): Promise<BotEndPlan> {
-  const link = botLink();
-  const round = viewedRound();
-  const template = pickAnnouncement(announcements(), 'end');
-  const text = template ? renderRoundAnnouncement(round, template, { ping: true }) : null;
+  const link = hostNow.botLink();
+  const viewed = hostNow.viewedRound();
+  const ctxId = hostNow.contextId();
+  const template = pickAnnouncement(hostNow.announcements(), 'end');
+  const text = template ? renderRoundAnnouncement(viewed, template, { ping: true }) : null;
   let season = seasonRounds();
   let botPost: BotOwnPost = null;
   if (link) {
@@ -1017,6 +1042,8 @@ export async function botEndPlan(): Promise<BotEndPlan> {
       botPost = null;
     }
   }
+  // The round as it is after the waits above.
+  const round = viewed ? (roundOf(ctxId, viewed.id) ?? viewed) : null;
   return buildEndPlan({
     linked: !!link,
     botRoundId: round?.botRoundId,
@@ -1037,12 +1064,12 @@ const countedByBot = (message: ParsedThreadMessage) =>
  * closing line if the game has it on.
  */
 export async function botEndRound(text?: string): Promise<boolean> {
-  if (!botLink()) return false;
+  if (!hostNow.botLink()) return false;
   await flushBotPushes();
   let words = text;
   if (words === undefined) {
-    const template = pickAnnouncement(announcements(), 'end');
-    words = template ? renderRoundAnnouncement(viewedRound(), template, { ping: true }) : undefined;
+    const template = pickAnnouncement(hostNow.announcements(), 'end');
+    words = template ? renderRoundAnnouncement(hostNow.viewedRound(), template, { ping: true }) : undefined;
   }
   return botCloseRound(words?.trim() ? words : undefined);
 }
@@ -1074,12 +1101,12 @@ const postResultsOnBot = (link: BotLink, botRoundId: string, text: string) => {
 
 /** The round's results, as the host's template wrote them. A round only has one results post. */
 export async function botPostResults(botRoundId: string, text: string): Promise<boolean> {
-  const link = botLink();
+  const link = hostNow.botLink();
   if (!link) return false;
   const ctxId = claimContext().id;
   const posted = await attempt(() => postResultsOnBot(link, botRoundId, text));
   if (!posted) return false;
-  const round = rounds().find((each) => each.botRoundId === botRoundId);
+  const round = hostNow.rounds().find((each) => each.botRoundId === botRoundId);
   if (round) markBotResultsPosted(ctxId, round.id);
   pushHostNotice({ kind: 'info', text: 'Your results are on their way to the thread.' });
   return true;
@@ -1097,9 +1124,10 @@ function waitingIds(round: HostRound): string[] {
 
 /** Exactly what finishing the round on screen would do. */
 export async function botFinishPlan(): Promise<BotFinishPlan> {
-  const link = flagEnabled('botHook') ? botLink() : undefined;
-  const round = viewedRound();
-  if (!round)
+  const link = flagEnabled('botHook') ? hostNow.botLink() : undefined;
+  const viewed = hostNow.viewedRound();
+  const ctxId = hostNow.contextId();
+  if (!viewed)
     return buildFinishPlan({
       round: { id: '', index: 0, status: 'locked' },
       isCurrent: false,
@@ -1111,13 +1139,15 @@ export async function botFinishPlan(): Promise<BotFinishPlan> {
       boardRefusal: null,
     });
   // Fresh from the bot: only this round being open there makes closing it part of this.
-  const endPlan = link && round.botRoundId ? await botEndPlan() : null;
-  const template = pickAnnouncement(announcements(), 'results');
-  const published = working.published;
+  const endPlan = link && viewed.botRoundId ? await botEndPlan() : null;
+  // The round as it is after that wait.
+  const round = roundOf(ctxId, viewed.id) ?? viewed;
+  const template = pickAnnouncement(hostNow.announcements(), 'results');
+  const published = hostNow.published();
   const rule = boardServerRule(link);
   return buildFinishPlan({
     round,
-    isCurrent: round.id === currentRound()?.id,
+    isCurrent: round.id === hostNow.currentRound()?.id,
     linked: !!link,
     close: endPlan?.closes?.id === round.botRoundId ? endPlan : null,
     template: template ? renderRoundAnnouncement(round, template, { ping: true }) : null,
@@ -1184,7 +1214,7 @@ export async function finishRound(plan: BotFinishPlan): Promise<boolean> {
 
   if (plan.results && link && plan.botRoundId) {
     // Exactly the words the host saw: posts or rulings may have moved things since the preview.
-    const template = pickAnnouncement(announcements(), 'results');
+    const template = pickAnnouncement(hostNow.announcements(), 'results');
     const text = template ? renderRoundAnnouncement(roundOf(claim.id, plan.roundId) ?? null, template, { ping: true }) : '';
     if (text.trim() !== plan.results.text.trim()) {
       return stop(`${name} is locked, but its results changed as it closed, so I didn't post them. Look them over, then post them from here.`);
@@ -1218,7 +1248,7 @@ export async function finishRound(plan: BotFinishPlan): Promise<boolean> {
  * latest round's, which may not be the round the host has on screen.
  */
 export async function botEditPost(kind: 'start' | 'end' | 'results', text: string, botRoundId?: string): Promise<boolean> {
-  const link = botLink();
+  const link = hostNow.botLink();
   if (!link) return false;
   const edited = await attempt(() =>
     botApi.action(link.guildId, 'round.edit_post', { gameId: link.gameId, kind, text, ...(botRoundId ? { roundId: botRoundId } : {}) }),
@@ -1275,7 +1305,7 @@ export async function botUpdateStartPost(botRoundId: string, text: string): Prom
 
 /** A reminder in the host's words, pinging these people. The bot leaves out anyone who's turned pings off with it. */
 export async function botRemind(text: string, userIds: readonly string[]): Promise<boolean> {
-  const link = botLink();
+  const link = hostNow.botLink();
   if (!link) return false;
   const sent = await attempt(() => botApi.action<{ pinged: number }>(link.guildId, 'round.remind', { gameId: link.gameId, text, userIds, confirmed: true }));
   if (sent) pushHostNotice({ kind: 'info', text: `Reminder sent, pinging ${sent.pinged === 1 ? '1 person' : `${sent.pinged} people`}.` });
@@ -1284,7 +1314,7 @@ export async function botRemind(text: string, userIds: readonly string[]): Promi
 
 /** Any other message, in the thread. A server admin has to allow these, and the bot says so if they haven't. */
 export async function botAnnounce(text: string): Promise<boolean> {
-  const link = botLink();
+  const link = hostNow.botLink();
   if (!link) return false;
   const posted = await attempt(() => botApi.action(link.guildId, 'round.announce', { gameId: link.gameId, text }));
   if (posted) pushHostNotice({ kind: 'info', text: 'Your message is on its way to the thread.' });

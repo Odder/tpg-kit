@@ -10,15 +10,17 @@
 // case's own stand-ins (a slow or failing player list) wrap the services the components read.
 // PolygonFilter takes the case's polygon filter as its `filter` prop.
 //
-// The pickers link to the tracker import with <A>, so every case renders in a MemoryRouter
-// (following the link never leaves the page). Before any case, the test file loads the country map
+// The pickers link to the tracker import with a plain <a href>, whose click the router takes, so
+// every case renders inside a router of its own on a memory history (`routed`: following the link
+// never leaves the page). Before any case, the test file loads the country map
 // (the picker preloads it) and freezes Date at CLOCK,
 // the mock's epoch. Timers stay real; only the editor link's case lives through the 2 s poll.
 //
 // All synthetic (D24): the mock's cast, datasets and CSVs; public landmarks for coordinates;
 // example.invalid. No number shown through toLocaleString() reaches 1,000.
-import { MemoryRouter } from '@solidjs/router';
-import { createSignal, type JSX, onCleanup } from 'solid-js';
+import { routed } from './router.test-utils';
+import type { JSX } from '@solidjs/web';
+import { createSignal, flush, onCleanup } from 'solid-js';
 import { $, $$, type Case, click, key, type Log, type Step, typeInto } from './equiv.test-utils';
 import type { createMockServices as CreateMockServices, MockDataset, MockPlayer, MockServicesControl, MockServicesOptions } from './mock';
 import type { Services } from './services';
@@ -210,6 +212,11 @@ function polygons(n: number) {
     }),
   };
 }
+/**
+ * Lets the My Maps fetch of the case's filter answer: the mock holds it until a step calls this. A timer
+ * of the mock's own would race the harness's, which takes the frame that must show "loading…".
+ */
+let answerMyMaps: (() => void) | undefined;
 function filterState(log: Log, o: FilterOptions = {}) {
   const [data, setData] = createSignal<ReturnType<typeof polygons> | null>(o.polygons === undefined ? null : polygons(o.polygons));
   const [fileName, setFileName] = createSignal<string | null>(o.fileName ?? (o.polygons === undefined ? null : 'areas.geojson'));
@@ -240,11 +247,14 @@ function filterState(log: Log, o: FilterOptions = {}) {
       setVisible(false);
       setActive(false);
     },
-    // As the store does: loading while it fetches, then the polygons, or the failure thrown.
+    // As the store does: loading while it fetches, then the polygons, or the failure thrown. The fetch
+    // answers when the case's next step says so (answerMyMaps).
     loadPolygonFilterFromMyMaps: async (url: string) => {
       log(`loadPolygonFilterFromMyMaps ${url}`);
       setLoading(true);
-      await settle(5);
+      await new Promise<void>((answer) => {
+        answerMyMaps = answer;
+      });
       setLoading(false);
       if (o.myMaps === 'error') throw new Error('No polygon features found in My Maps data');
       if (o.myMaps === 'string') throw 'offline';
@@ -268,7 +278,7 @@ export function cases(k: Kit): Case[] {
     (view: (log: Log) => JSX.Element, options: MockServicesOptions = {}, setup?: (c: Control) => void, wrap?: (s: Services) => Services) =>
     (log: Log) => {
       const s = services(k, log, options, setup, wrap);
-      return <MemoryRouter root={() => <k.Provide services={s}>{view(log)}</k.Provide>} />;
+      return routed(() => <k.Provide services={s}>{view(log)}</k.Provide>);
     };
 
   // ─── DataSourcePicker ───
@@ -1018,6 +1028,15 @@ export function cases(k: Kit): Case[] {
     };
   const header = () => $('button');
   const urlField = () => $('input[type="text"]');
+  /** The My Maps fetch answers (the mock held it, the frame before showing "loading…"), and what follows lands. */
+  const myMapsAnswers = {
+    name: 'wait',
+    act: async () => {
+      answerMyMaps?.();
+      answerMyMaps = undefined;
+      await settle(30);
+    },
+  };
   const button = (text: string) => byText('button', text);
   add({
     id: 'PolygonFilter off: the row, opened and closed',
@@ -1058,7 +1077,7 @@ export function cases(k: Kit): Case[] {
       { name: 'import', act: () => click(button('Import')) },
       { name: 'type a My Maps link', act: () => typeInto(urlField(), `  ${MY_MAPS_URL} `) },
       { name: 'import', act: () => click(button('Import')) },
-      { name: 'wait', act: () => settle(30) },
+      myMapsAnswers,
       field('the field', urlField),
     ],
   });
@@ -1070,12 +1089,13 @@ export function cases(k: Kit): Case[] {
       { name: 'type a My Maps link', act: () => typeInto(urlField(), MY_MAPS_URL) },
       { name: 'another key', act: () => void key(urlField(), 'a') },
       { name: 'Enter', act: () => void key(urlField(), 'Enter') },
-      { name: 'wait', act: () => settle(30) },
+      myMapsAnswers,
       field('the field', urlField),
       {
         name: 'empty, Enter',
         act: () => {
           typeInto(urlField(), '');
+          flush(); // Enter reads the field as the typing shows it
           key(urlField(), 'Enter');
         },
       },
@@ -1088,7 +1108,7 @@ export function cases(k: Kit): Case[] {
       { name: 'open', act: () => click(header()) },
       { name: 'type a My Maps link', act: () => typeInto(urlField(), MY_MAPS_URL) },
       { name: 'import', act: () => click(button('Import')) },
-      { name: 'wait', act: () => settle(30) },
+      myMapsAnswers,
     ],
   });
 

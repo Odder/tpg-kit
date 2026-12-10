@@ -4,7 +4,7 @@
 // registry (frame.equivalence.test.tsx's load), so its provider is the one the tab's widgets read.
 import { type Services, ServicesProvider } from '@tpg-kit/widgets';
 import { createMockServices } from '@tpg-kit/widgets/mock';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import * as site from './frame.site.test-utils';
 import { caseSite } from './site-cases.test-utils';
 

@@ -1,5 +1,4 @@
-import { For, Show, createMemo, createSignal } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createMemo, createSignal, For, Show } from 'solid-js';
 import type { User } from '@tpg-kit/import';
 import type { PlayerMatch, WCData } from '@tpg-kit/worldcup';
 import { Button } from '@tpg-kit/ui';

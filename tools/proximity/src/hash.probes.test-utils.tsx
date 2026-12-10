@@ -14,7 +14,8 @@
 // draw the field where it flew" the same over where the page last flew the map; its view is a fixed box
 // over Europe until "map: show the world" moves it.
 import { createHash } from 'node:crypto';
-import { createSignal, For, type JSX, Show, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For, Show, omit, untrack } from 'solid-js';
 import { askTile, log, PHOTOS, userPoints } from './hash.world.test-utils';
 
 export {
@@ -86,7 +87,11 @@ function recordingMap() {
   const layers = new Set<string>();
   const handlers = new globalThis.Map<string, Set<Handler>>();
   let view = { ...EUROPE_VIEW };
+  // The map's own element, in none of the page: the field's place asks for it (and finds no layer of
+  // @tpg-kit/map's to go under: here those are the probes below).
+  const element = document.createElement('div');
   const m = {
+    getContainer: () => element,
     getCenter: () => ({ lat: (view.south + view.north) / 2, lng: (view.west + view.east) / 2 }),
     getZoom: () => 3,
     getBounds: () => ({ getWest: () => view.west, getEast: () => view.east, getSouth: () => view.south, getNorth: () => view.north }),
@@ -120,7 +125,7 @@ function recordingMap() {
       log(`map.removeSource ${id}`);
       sources.delete(id);
     },
-    getLayer: (id: string) => (layers.has(id) ? { id } : undefined),
+    getLayer: (id: string) => (layers.has(id) ? { id } : STYLE_LAYERS.find((l) => l.id === id)),
     addLayer: (spec: { id: string }, before?: string) => {
       log(`map.addLayer ${JSON.stringify(spec)} before ${before}`);
       layers.add(spec.id);
@@ -179,7 +184,8 @@ function drawField(at: { lat: number; lng: number }, zooms: number[]): void {
 }
 
 export function Map(props: Props) {
-  const [own, rest] = splitProps(props, ['children']);
+  const own = props;
+  const rest = omit(props, 'children');
   seen.Map = props;
   // The menu open on the map (not on a point): its lines are the page's contextStats for the click.
   const [menuAt, setMenuAt] = createSignal<{ lat: number; lng: number } | null>(null);
@@ -240,7 +246,8 @@ export function Map(props: Props) {
 
 function layer(name: string, actions: (props: Props) => [string, () => void][] = () => []) {
   return (props: Props): JSX.Element => {
-    seen[`${name} ${props.id}`] = props;
+    // a layer's id is its own for good: read once, never followed
+    seen[`${name} ${untrack(() => props.id)}`] = props;
     return (
       <div data-probe={name} data-props={json(props)} data-fns={fns(props)}>
         <For each={actions(props)}>

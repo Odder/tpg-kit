@@ -14,17 +14,18 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@solidjs/web": "catalog:",
     "@tpg-kit/base": "workspace:*",
     "@tpg-kit/solid": "workspace:*",
     "solid-js": "catalog:"
   },
   "devDependencies": {
+    "@solidjs/vite-plugin": "catalog:",
     "@tpg-kit/tokens": "workspace:*",
     "@tpg-kit/tsconfig": "workspace:*",
     "jsdom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vite-plugin-solid": "catalog:",
     "vitest": "catalog:"
   }
 }

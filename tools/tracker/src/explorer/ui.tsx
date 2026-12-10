@@ -2,8 +2,8 @@
 // label, one row style for every list, a view header, a stats line, country
 // and round names, and the small icons.
 
-import { Show, type JSX } from 'solid-js';
-import { A } from '@solidjs/router';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { countryCodeToFlag } from '@tpg-kit/geo';
 import { FlagText } from '@tpg-kit/ui';
 import { formatDistance } from '@tpg-kit/shell/settings';
@@ -87,7 +87,7 @@ export function Section(props: { label: string; right?: JSX.Element; children: J
 export function MoreButton(props: { left: number; onClick: () => void }) {
   return (
     <Show when={props.left > 0}>
-      <button type="button" class="w-full text-[11px] text-text-muted hover:text-text-primary py-2" onClick={props.onClick}>
+      <button type="button" class="w-full text-[11px] text-text-muted hover:text-text-primary py-2" onClick={() => props.onClick()}>
         Show more ({props.left.toLocaleString()} left)
       </button>
     </Show>
@@ -148,9 +148,11 @@ export function IconButton(props: { d: string; title: string; onClick?: () => vo
         </button>
       }
     >
-      <A class={cls} href={props.href!} title={props.title} aria-label={props.title}>
-        <Icon d={props.d} />
-      </A>
+      {(href) => (
+        <a class={cls} href={href()} title={props.title} aria-label={props.title}>
+          <Icon d={props.d} />
+        </a>
+      )}
     </Show>
   );
 }

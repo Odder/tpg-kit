@@ -11,9 +11,9 @@
  * nearest capture nearby, so treat the marker as approximate.
  */
 
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 import * as maplibregl from 'maplibre-gl';
-import { useMapContext } from '@tpg-kit/map';
+import { createLayerPlace, useMapContext } from '@tpg-kit/map';
 import { getBearing, getDestination } from '@tpg-kit/geo';
 import type { Coordinate } from '@tpg-kit/geo';
 
@@ -56,36 +56,41 @@ const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: 
 
 export function StreetViewCone(props: StreetViewConeProps) {
   const { map, isReady } = useMapContext();
+  // Where the cone is written among the map's layers: its two map layers go there, under whatever is
+  // written after it, however late the cone turns on (its two markers are HTML, above them all).
+  const place = createLayerPlace();
   let pegman: maplibregl.Marker | null = null;
   let handle: maplibregl.Marker | null = null;
   let onView: (() => void) | null = null;
   let dragging = false;
-  let currentHeading = props.heading;
+  let currentHeading = 0;
+  // What the cone is drawn from, as the effect below last had it. MapLibre's events and the drag
+  // run outside Solid, and draw from these: the map once it's ready, the camera and the view's width.
+  let shown: { m: maplibregl.Map; coord: Coordinate; fov: number } | null = null;
 
   /** Metres for a ~TARGET_PX cone at the current zoom and camera latitude. */
-  function coneMetres(): number {
-    const m = map();
-    if (!m) return 120;
-    const mPerPx = (156543.03392 * Math.cos((props.coord.lat * Math.PI) / 180)) / Math.pow(2, m.getZoom());
+  function coneMetres(at: NonNullable<typeof shown>): number {
+    const mPerPx = (156543.03392 * Math.cos((at.coord.lat * Math.PI) / 180)) / Math.pow(2, at.m.getZoom());
     return Math.max(20, mPerPx * TARGET_PX);
   }
 
   /** The cone polygon: apex at the camera, a rounded far edge across the FOV. */
-  function wedge(headingDeg: number): Coordinate[] {
-    const km = coneMetres() / 1000;
-    const half = props.fov / 2;
+  function wedge(at: NonNullable<typeof shown>, headingDeg: number): Coordinate[] {
+    const km = coneMetres(at) / 1000;
+    const half = at.fov / 2;
     const steps = 14;
-    const pts: Coordinate[] = [props.coord];
+    const pts: Coordinate[] = [at.coord];
     for (let i = 0; i <= steps; i++) {
-      pts.push(getDestination(props.coord, km, headingDeg - half + (props.fov * i) / steps));
+      pts.push(getDestination(at.coord, km, headingDeg - half + (at.fov * i) / steps));
     }
-    pts.push(props.coord);
+    pts.push(at.coord);
     return pts;
   }
 
   function redraw(headingDeg: number) {
-    const m = map();
-    if (!m || !isReady()) return;
+    const at = shown;
+    if (!at) return;
+    const { m } = at;
     const src = m.getSource(SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
     if (src) {
       src.setData({
@@ -95,16 +100,16 @@ export function StreetViewCone(props: StreetViewConeProps) {
             type: 'Feature',
             geometry: {
               type: 'Polygon',
-              coordinates: [wedge(headingDeg).map((p) => [p.lng, p.lat])],
+              coordinates: [wedge(at, headingDeg).map((p) => [p.lng, p.lat])],
             },
             properties: {},
           },
         ],
       });
     }
-    if (pegman) pegman.setLngLat([props.coord.lng, props.coord.lat]);
+    if (pegman) pegman.setLngLat([at.coord.lng, at.coord.lat]);
     if (handle) {
-      const tip = getDestination(props.coord, coneMetres() / 1000, headingDeg);
+      const tip = getDestination(at.coord, coneMetres(at) / 1000, headingDeg);
       handle.setLngLat([tip.lng, tip.lat]);
     }
   }
@@ -112,7 +117,7 @@ export function StreetViewCone(props: StreetViewConeProps) {
   /** Swing the cone by dragging the tip handle; commit (reload pane) on release. */
   function beginRotate(e: PointerEvent) {
     if (e.button !== 0) return;
-    const m = map();
+    const m = shown?.m;
     if (!m) return;
     e.preventDefault();
     e.stopPropagation();
@@ -121,7 +126,7 @@ export function StreetViewCone(props: StreetViewConeProps) {
     const rect = m.getCanvas().getBoundingClientRect();
     const onMove = (ev: PointerEvent) => {
       const ll = m.unproject([ev.clientX - rect.left, ev.clientY - rect.top]);
-      const h = (getBearing(props.coord, { lat: ll.lat, lng: ll.lng }) + 360) % 360;
+      const h = (getBearing(shown?.coord ?? ll, { lat: ll.lat, lng: ll.lng }) + 360) % 360;
       currentHeading = h;
       redraw(h);
       props.onRotate?.(h);
@@ -137,76 +142,86 @@ export function StreetViewCone(props: StreetViewConeProps) {
     window.addEventListener('pointerup', onUp);
   }
 
-  createEffect(() => {
-    const m = map();
-    const ready = isReady();
-    const coord = props.coord; // track position
-    const heading = props.heading; // track committed heading
-    if (!m || !ready) return;
+  // The cone, its camera marker and its handle are made once the map is ready and updated after
+  // (docs/solid.md, "Things outside Solid"): the first half reads the map and the props, the
+  // second makes what isn't there and redraws. The teardown is the onSettled below.
+  createEffect(
+    () => {
+      const m = map();
+      if (!m || !isReady()) return null;
+      // The coordinate copied out: it may be the store's, and the second half reads plain values.
+      return { m, coord: { lat: props.coord.lat, lng: props.coord.lng }, heading: props.heading, fov: props.fov, rotatable: props.rotatable !== false };
+    },
+    (next) => {
+      if (!next) return;
+      const { m, coord, heading } = next;
+      shown = { m, coord, fov: next.fov };
 
-    if (!m.getSource(SOURCE_ID)) {
-      m.addSource(SOURCE_ID, { type: 'geojson', data: EMPTY });
-      m.addLayer({
-        id: FILL_ID,
-        type: 'fill',
-        source: SOURCE_ID,
-        paint: { 'fill-color': CONE_COLOR, 'fill-opacity': 0.16 },
-      });
-      m.addLayer({
-        id: LINE_ID,
-        type: 'line',
-        source: SOURCE_ID,
-        paint: {
-          'line-color': CONE_COLOR,
-          'line-width': 1.5,
-          'line-opacity': 0.9,
-          'line-dasharray': [2, 2],
-        },
-      });
-    }
+      if (!m.getSource(SOURCE_ID)) {
+        m.addSource(SOURCE_ID, { type: 'geojson', data: EMPTY });
+        place.add(m, {
+          id: FILL_ID,
+          type: 'fill',
+          source: SOURCE_ID,
+          paint: { 'fill-color': CONE_COLOR, 'fill-opacity': 0.16 },
+        });
+        place.add(m, {
+          id: LINE_ID,
+          type: 'line',
+          source: SOURCE_ID,
+          paint: {
+            'line-color': CONE_COLOR,
+            'line-width': 1.5,
+            'line-opacity': 0.9,
+            'line-dasharray': [2, 2],
+          },
+        });
+      }
 
-    if (!pegman) {
-      // Deliberately smaller than the submission marker — the camera snaps to
-      // the nearest coverage (often a few metres off the guess), so it's a
-      // secondary reference, not the point being scored.
-      const el = document.createElement('div');
-      el.className = 'w-[16px] h-[16px] rounded-full grid place-items-center border-2 border-white shadow-lg';
-      el.style.backgroundColor = CONE_COLOR;
-      el.style.pointerEvents = 'none'; // purely a visual; only the handle grabs
-      el.innerHTML = EYE_SVG;
-      el.title = 'Street View camera (approximate) — the panorama pane looks along the cone';
-      pegman = new maplibregl.Marker({ element: el }).setLngLat([coord.lng, coord.lat]).addTo(m);
-    }
+      if (!pegman) {
+        // Deliberately smaller than the submission marker — the camera snaps to
+        // the nearest coverage (often a few metres off the guess), so it's a
+        // secondary reference, not the point being scored.
+        const el = document.createElement('div');
+        el.className = 'w-[16px] h-[16px] rounded-full grid place-items-center border-2 border-white shadow-lg';
+        el.style.backgroundColor = CONE_COLOR;
+        el.style.pointerEvents = 'none'; // purely a visual; only the handle grabs
+        el.innerHTML = EYE_SVG;
+        el.title = 'Street View camera (approximate) — the panorama pane looks along the cone';
+        pegman = new maplibregl.Marker({ element: el }).setLngLat([coord.lng, coord.lat]).addTo(m);
+      }
 
-    if (!handle && props.rotatable !== false) {
-      const el = document.createElement('div');
-      el.className =
-        'w-[22px] h-[22px] rounded-full grid place-items-center border-2 border-white shadow-lg cursor-grab hover:scale-110 transition-transform touch-none';
-      el.style.backgroundColor = CONE_COLOR;
-      el.innerHTML = HANDLE_SVG;
-      el.title = 'Drag to aim Street View';
-      el.addEventListener('pointerdown', beginRotate);
-      handle = new maplibregl.Marker({ element: el }).setLngLat([coord.lng, coord.lat]).addTo(m);
-    }
+      if (!handle && next.rotatable) {
+        const el = document.createElement('div');
+        el.className =
+          'w-[22px] h-[22px] rounded-full grid place-items-center border-2 border-white shadow-lg cursor-grab hover:scale-110 transition-transform touch-none';
+        el.style.backgroundColor = CONE_COLOR;
+        el.innerHTML = HANDLE_SVG;
+        el.title = 'Drag to aim Street View';
+        el.addEventListener('pointerdown', beginRotate);
+        handle = new maplibregl.Marker({ element: el }).setLngLat([coord.lng, coord.lat]).addTo(m);
+      }
 
-    // Keep the cone a constant on-screen size: redraw on zoom/pan. Bound once
-    // and torn down in the component cleanup (not here — an effect's onCleanup
-    // fires on every re-run, which would strand the listeners after the first
-    // prop change).
-    if (!onView) {
-      onView = () => redraw(currentHeading);
-      m.on('zoom', onView);
-      m.on('move', onView);
-    }
+      // Keep the cone a constant on-screen size: redraw on zoom/pan. Bound once
+      // and torn down with the component (not here: this half's cleanup
+      // fires on every re-run, which would strand the listeners after the first
+      // prop change).
+      if (!onView) {
+        onView = () => redraw(currentHeading);
+        m.on('zoom', onView);
+        m.on('move', onView);
+      }
 
-    if (!dragging) {
-      currentHeading = heading;
-      redraw(heading);
-    }
-  });
+      if (!dragging) {
+        currentHeading = heading;
+        redraw(heading);
+      }
+    },
+  );
 
-  onCleanup(() => {
-    const m = map();
+  onSettled(() => () => {
+    const m = shown?.m;
+    shown = null;
     pegman?.remove();
     handle?.remove();
     pegman = null;
@@ -222,5 +237,5 @@ export function StreetViewCone(props: StreetViewConeProps) {
     if (m.getSource(SOURCE_ID)) m.removeSource(SOURCE_ID);
   });
 
-  return null;
+  return place.mark;
 }

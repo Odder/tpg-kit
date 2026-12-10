@@ -5,7 +5,9 @@
   "license": "MIT",
   "description": "The map components: <Map>, its context, every layer, DraggableMarker, the context menu, InfoPopup, MapDisplayOptions and MapTools, over MapLibre, with site-wide settings through MapSettingsProvider (D46)",
   "type": "module",
-  "sideEffects": ["**/*.css"],
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./mock": "./src/mock/index.ts",
@@ -17,6 +19,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@solidjs/web": "catalog:",
     "@tpg-kit/base": "workspace:*",
     "@tpg-kit/browser": "workspace:*",
     "@tpg-kit/geo": "workspace:*",
@@ -32,6 +35,7 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
+    "@solidjs/vite-plugin": "catalog:",
     "@tpg-kit/geocoder": "workspace:*",
     "@tpg-kit/geodata": "workspace:*",
     "@tpg-kit/tsconfig": "workspace:*",
@@ -39,7 +43,6 @@
     "postcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vite-plugin-solid": "catalog:",
     "vitest": "catalog:"
   }
 }

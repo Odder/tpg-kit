@@ -1,11 +1,11 @@
 // createMockMapSettings: every member, the settings' defaults,
 // reactivity through the controls, the storage (in memory, seeded, or the test's own) and the maps
-// <Map> reports.
+// <Map> reports. And createLayerPlace, the stand-in for the one the package exports.
 import * as geo from '@tpg-kit/geo';
 import { DEFAULT_TPG_TEMPLATE } from '@tpg-kit/import';
-import { createRoot, createEffect } from 'solid-js';
+import { createEffect, createRoot, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
-import { createMockMapSettings, DEFAULT_MAP_THEME } from './index';
+import { createLayerPlace, createMockMapSettings, DEFAULT_MAP_THEME } from './index';
 
 describe('createMockMapSettings', () => {
   it('starts from the settings’ defaults', () => {
@@ -46,9 +46,15 @@ describe('createMockMapSettings', () => {
     ]);
     const seen: string[] = [];
     const dispose = createRoot((d) => {
-      createEffect(() => seen.push(`${settings.formatDistance(1)} ${settings.mapTheme().colorB} ${settings.settings().tpgCopyTemplate}`));
+      createEffect(
+        () => `${settings.formatDistance(1)} ${settings.mapTheme().colorB} ${settings.settings().tpgCopyTemplate}`,
+        (line) => void seen.push(line),
+      );
       return d;
     });
+    // The effect first runs at the flush after it's made. Each control flushes by itself, so every
+    // change below is a run of its own.
+    flush();
     control.setUnit('km');
     control.setPrecision('smart');
     control.setMapTheme({ colorB: '#020202' });
@@ -91,5 +97,30 @@ describe('createMockMapSettings', () => {
     settings.onMapCreated?.(b);
     expect(control.maps()).toEqual([a, b]);
     expect(passed).toEqual([a, b]);
+  });
+});
+
+describe('createLayerPlace, for a test that stands in for the whole package', () => {
+  it('given a layer to stay under, adds the layer under it, as a component did before it had a place', () => {
+    const calls: unknown[][] = [];
+    const map = { addLayer: (...args: unknown[]) => void calls.push(args) } as never;
+    const field = { id: 'field', type: 'raster', source: 'field' } as const;
+    createLayerPlace().add(map, field, 'labels');
+    createLayerPlace().add(map, field, undefined);
+    expect(calls).toEqual([[field, 'labels'], [field]]);
+  });
+
+  it('adds the layer with the one argument, asks the map nothing else, and marks its place with an empty text node', () => {
+    const calls: unknown[][] = [];
+    // A stand-in map that has addLayer and nothing more: anything else the place asked of it would throw.
+    const map = { addLayer: (...args: unknown[]) => void calls.push(args) } as never;
+    const place = createLayerPlace();
+    const fill = { id: 'own-fill', type: 'fill', source: 'own' } as const;
+    const line = { id: 'own-line', type: 'line', source: 'own' } as const;
+    place.add(map, fill);
+    place.add(map, line);
+    expect(calls).toEqual([[fill], [line]]);
+    expect(place.mark.nodeType).toBe(Node.TEXT_NODE);
+    expect(place.mark.data).toBe('');
   });
 });

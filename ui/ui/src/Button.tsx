@@ -1,4 +1,5 @@
-import { type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { omit } from 'solid-js';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md' | 'lg';
@@ -23,25 +24,25 @@ const sizeClasses: Record<ButtonSize, string> = {
 };
 
 export function Button(props: ButtonProps) {
-  const [local, rest] = splitProps(props, ['variant', 'size', 'fullWidth', 'class', 'children']);
+  const rest = omit(props, 'variant', 'size', 'fullWidth', 'class', 'children');
 
-  const variant = () => local.variant ?? 'primary';
-  const size = () => local.size ?? 'md';
+  const variant = () => props.variant ?? 'primary';
+  const size = () => props.size ?? 'md';
 
   return (
     <button
       class={`
         ${variantClasses[variant()]}
         ${sizeClasses[size()]}
-        ${local.fullWidth ? 'w-full' : ''}
+        ${props.fullWidth ? 'w-full' : ''}
         rounded-lg font-medium transition-all duration-200
         focus:outline-none focus:ring-2
         disabled:opacity-50 disabled:cursor-not-allowed
-        ${local.class ?? ''}
+        ${props.class ?? ''}
       `}
       {...rest}
     >
-      {local.children}
+      {props.children}
     </button>
   );
 }

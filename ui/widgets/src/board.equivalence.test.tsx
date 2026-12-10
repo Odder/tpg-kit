@@ -10,14 +10,7 @@ import territoryFile from './__fixtures__/territory-goldens.json';
 import { comboboxCases, territoryCases } from './board.cases.test-utils';
 import { comboKit, territoryKit } from './board.kit.test-utils';
 import { type Case, distinctFrames, firstDifference, fromGoldens, type Goldens, play, expectSource, goldenRecorder, recording, RUNS } from './equiv.test-utils';
-
-const RECORDED_WITH = {
-  'solid-js': '1.9.20',
-  jsdom: '31.0.1',
-  'vite-plugin-solid': '2.11.17',
-  vitest: '5.1.2',
-  'babel-preset-solid': '1.9.19',
-};
+import { RECORDED_WITH, VERSIONS } from './recorded-with.test-utils';
 
 const sets: [name: string, goldens: Goldens, cases: Case[], covers: string[], path: string][] = [
   ['PlayerCombobox', comboFile as unknown as Goldens, comboboxCases(comboKit), ['PlayerCombobox'], './__fixtures__/combobox-goldens.json'],
@@ -31,12 +24,12 @@ const sets: [name: string, goldens: Goldens, cases: Case[], covers: string[], pa
 ];
 
 for (const [name, goldens, all, covers, path] of sets) {
-  const recorder = goldenRecorder(import.meta.url, path, { ids: all.map((c) => c.id), format: RUNS });
+  const recorder = goldenRecorder(import.meta.url, path, { ids: all.map((c) => c.id), format: RUNS, recordedWith: RECORDED_WITH });
 
   describe.skipIf(recording())(`${name}'s goldens`, () => {
     it('carry their source and the versions they were recorded with', () => {
       expectSource(goldens.source);
-      expect(goldens.recordedWith).toEqual(RECORDED_WITH);
+      expect(goldens.recordedWith).toEqual(VERSIONS);
     });
 
     it('hold one recording per case, no more and no fewer, and cover every export', () => {

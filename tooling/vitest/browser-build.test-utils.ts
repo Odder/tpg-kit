@@ -5,8 +5,8 @@
 //
 // The component tests mean something only on Solid's browser build, in a document. On the server
 // build `isServer` is true, a memo computes once and an effect never runs.
-import { createEffect, createRoot, createSignal, getOwner } from 'solid-js';
-import { isServer, render } from 'solid-js/web';
+import { isServer, render } from '@solidjs/web';
+import { createEffect, createRoot, createSignal, flush, getOwner } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 
 /** Registers the checks, under "the test environment", in the test file that calls it. */
@@ -21,18 +21,32 @@ export function browserBuildTests(): void {
       expect(navigator.userAgent).toMatch(/jsdom/);
     });
 
-    it('runs effects again when a signal changes', async () => {
+    it('runs effects again when a signal changes, at the flush after the write', () => {
       const seen: number[] = [];
       const [n, setN] = createSignal(1);
       const dispose = createRoot((d) => {
-        createEffect(() => seen.push(n()));
+        createEffect(
+          () => n(),
+          (value) => void seen.push(value),
+        );
         return d;
       });
-      await Promise.resolve();
+      // An effect runs first at the flush after it's made, and a write shows at the next one.
+      expect(seen).toEqual([]);
+      flush();
       setN(2);
-      await Promise.resolve();
+      expect(seen).toEqual([1]);
+      flush();
       dispose();
       expect(seen).toEqual([1, 2]);
+    });
+
+    it('flushes by itself, a microtask after a write', async () => {
+      const [n, setN] = createSignal(1);
+      setN(2);
+      expect(n()).toBe(1);
+      await Promise.resolve();
+      expect(n()).toBe(2);
     });
 
     it('has one solid-js: `render` builds its root in the copy the components use', () => {

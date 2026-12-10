@@ -5,8 +5,7 @@
 // straight out of the tree — there's exactly one place in the draw their
 // routes cross.
 
-import { For, Show, createMemo } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createMemo, For, Show } from 'solid-js';
 import { computeMatchupStats, percentileDistance } from '@tpg-kit/worldcup';
 import { formatDistance } from '@tpg-kit/shell/settings';
 import {
@@ -176,12 +175,18 @@ export function HeadToHeadTab(props: HeadToHeadProps) {
              focus:outline-none focus:border-accent-blue/50 w-full"
       style={{ color }}
     >
-      <For each={props.bracket()?.participants ?? []}>
-        {(p, i) => (
-          <option value={i()} selected={i() === value()}>
-            {p.seed}. {p.name}
-          </option>
-        )}
+      {/* The bracket is read again from Challonge, with new objects for the same players: an option is kept by its player. */}
+      <For each={props.bracket()?.participants ?? []} keyed={p => p.id}>
+        {(p, i) => {
+          // Each option's own "am I the pick": a new pick writes the two options it touches, where every
+          // option wrote its unchanged state again, over whichever one the browser had fallen back to.
+          const picked = createMemo(() => i() === value());
+          return (
+            <option value={i()} selected={picked()}>
+              {p().seed}. {p().name}
+            </option>
+          );
+        }}
       </For>
     </select>
   );
@@ -254,7 +259,7 @@ export function HeadToHeadTab(props: HeadToHeadProps) {
             </div>
             <button
               class="text-[11px] text-text-muted hover:text-text-primary underline shrink-0"
-              onClick={props.clearFocusMatch}
+              onClick={() => props.clearFocusMatch()}
             >
               compare anyone instead
             </button>
@@ -425,31 +430,32 @@ export function HeadToHeadTab(props: HeadToHeadProps) {
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-white/5">
+                  {/* Two rows, one a side: a row is its place, and what it shows follows its side. */}
                   <For each={[
                     { index: indexA(), row: rowA(), color: COLOR_A },
                     { index: indexB(), row: rowB(), color: COLOR_B },
-                  ]}>
+                  ]} keyed={false}>
                     {entry => (
                       <tr>
-                        <td class="py-1.5 font-medium" style={{ color: entry.color }}>
-                          <Show when={entry.index !== null}>
+                        <td class="py-1.5 font-medium" style={{ color: entry().color }}>
+                          <Show when={entry().index !== null}>
                             <PlayerName
                               bracket={props.bracket()}
-                              index={entry.index!}
+                              index={entry().index!}
                               nav={props.nav}
                               seed={false}
                             />
                           </Show>
                         </td>
                         <Show
-                          when={percentiles(entry.row)}
+                          when={percentiles(entry().row)}
                           fallback={
                             <td colspan={PCTS.length} class="py-1.5 text-right text-text-muted">
                               no tracker data — loses every match the model plays
                             </td>
                           }
                         >
-                          <For each={percentiles(entry.row)!}>
+                          <For each={percentiles(entry().row)!}>
                             {v => (
                               <td class="py-1.5 text-right font-mono tabular-nums text-text-secondary">
                                 {formatDistance(v)}

@@ -7,7 +7,7 @@ import { createTrackerImporter } from '@tpg-kit/browser/players';
 import { type GeoBackend, setGeoBackend, setLandLoader } from '@tpg-kit/geo';
 import { type GeocoderPlatform, loadLandCheck, osmMaps, setGeocoderPlatform } from '@tpg-kit/geocoder';
 import { type BoundariesLoader, COUNTRIES_VERSION, setBoundariesLoader, setOsmMaps } from '@tpg-kit/targets';
-import { setUiPlatform } from '@tpg-kit/ui';
+import { setUiPlatform, type UiPlatform } from '@tpg-kit/ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GeoWasmModule, SiteConfig, ToolManifest } from './types';
 
@@ -97,7 +97,12 @@ describe('installPlatform, with everything the site can give', () => {
     );
 
     // @tpg-kit/ui: localStorage and the Twemoji folder.
-    expect(lastArg(setUiPlatform)).toEqual({ storage: globalThis.localStorage, twemojiBaseUrl: 'https://cdn.example.invalid/twemoji/' });
+    const { reportStorageFailure } = await import('./storage-notice');
+    expect(lastArg(setUiPlatform)).toEqual({
+      storage: globalThis.localStorage,
+      twemojiBaseUrl: 'https://cdn.example.invalid/twemoji/',
+      onStorageError: reportStorageFailure,
+    });
 
     // @tpg-kit/geo: the kernels, the user's backend asked on every call, then init with threads.
     const backend = lastArg<GeoBackend>(setGeoBackend);
@@ -153,7 +158,7 @@ describe('installPlatform, with nothing but the defaults', () => {
   it('installs what needs no config, and leaves the rest empty', async () => {
     const { installPlatform } = await freshPlatform();
     installPlatform(site(undefined), { computeBackend: () => 'wasm', geocodingSource: () => 'openstreetmap' });
-    expect(lastArg(setUiPlatform)).toEqual({ storage: globalThis.localStorage });
+    expect(lastArg(setUiPlatform)).toEqual({ storage: globalThis.localStorage, onStorageError: (await import('./storage-notice')).reportStorageFailure });
     const backend = lastArg<GeoBackend>(setGeoBackend);
     expect(Object.keys(backend).sort()).toEqual(['computeBackend', 'gpu']);
     expect(backend.computeBackend?.()).toBe('wasm');
@@ -178,6 +183,49 @@ describe('installPlatform, with nothing but the defaults', () => {
     Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: undefined });
     delete g.localStorage;
     expect(uiPlatformFor(site({ twemojiBaseUrl: 'https://cdn.example.invalid/t' }))).toEqual({ twemojiBaseUrl: 'https://cdn.example.invalid/t' });
+  });
+});
+
+describe('a storage that fails', () => {
+  it('is reported to the shell’s storage notice: once is enough, and later failures change nothing', async () => {
+    const { installPlatform } = await freshPlatform();
+    const { flush } = await import('solid-js');
+    const notice = await import('./storage-notice');
+    installPlatform(site(undefined), { computeBackend: () => 'wasm', geocodingSource: () => 'openstreetmap' });
+    const { onStorageError } = lastArg<UiPlatform>(setUiPlatform);
+    expect(notice.storageFailed()).toBe(false);
+    expect(notice.storageNoticeShown()).toBe(false);
+    onStorageError?.({ op: 'write', key: 'tpg_collapse_card-a', error: new Error('QuotaExceededError') });
+    onStorageError?.({ op: 'read', key: 'tpg_sidebar_a', error: new Error('SecurityError') });
+    flush();
+    expect(notice.storageFailed()).toBe(true);
+    expect(notice.storageNoticeShown()).toBe(true);
+    // Put away, it stays away for the session, whatever fails next.
+    notice.dismissStorageNotice();
+    onStorageError?.({ op: 'write', key: 'tpg_collapse_card-b', error: new Error('QuotaExceededError') });
+    flush();
+    expect(notice.storageFailed()).toBe(true);
+    expect(notice.storageNoticeShown()).toBe(false);
+  });
+
+  it('where the browser won’t hand localStorage over, the ui platform gets a storage that refuses every call with the browser’s error', async () => {
+    const { installPlatform, refusedStorage } = await freshPlatform();
+    expect(refusedStorage()).toBeNull();
+    const blocked = new Error('SecurityError: blocked');
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw blocked;
+      },
+    });
+    installPlatform(site(undefined), { computeBackend: () => 'wasm', geocodingSource: () => 'openstreetmap' });
+    const { storage } = lastArg<UiPlatform>(setUiPlatform);
+    expect(() => storage?.getItem('tpg_collapse_card-a')).toThrow(blocked);
+    expect(() => storage?.setItem('tpg_collapse_card-a', 'true')).toThrow(blocked);
+    // No browser at all (no localStorage to refuse): no storage, and nothing to report.
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: undefined });
+    delete g.localStorage;
+    expect(refusedStorage()).toBeNull();
   });
 });
 
@@ -304,18 +352,56 @@ describe('the dev handles', () => {
   });
 });
 
-describe("the settings store's getters", () => {
+describe("the settings store's plain readers", () => {
   it("are what the two settings-backed slots ask, on every call: the user's settings, and the defaults before they're loaded", async () => {
     const { installPlatform } = await freshPlatform();
     const store = await import('./settings/settings');
-    installPlatform(site({ dataUrl: 'https://site.example.invalid/data/' }), { computeBackend: store.computeBackend, geocodingSource: store.geocodingSource });
+    installPlatform(site({ dataUrl: 'https://site.example.invalid/data/' }), {
+      computeBackend: store.computeBackendNow,
+      geocodingSource: store.geocodingSourceNow,
+    });
     const backend = lastArg<GeoBackend>(setGeoBackend);
     const geocoder = lastArg<GeocoderPlatform>(setGeocoderPlatform);
     expect(backend.computeBackend?.()).toBe('wasm');
     expect(geocoder.source?.()).toBe('openstreetmap');
     store.setSettings({ computeBackend: 'gpu', geocodingSource: 'delusional' });
+    // A setting shows at Solid's next flush, a microtask after the write: what asks next gets it.
+    (await import('solid-js')).flush();
     expect(backend.computeBackend?.()).toBe('gpu');
     expect(geocoder.source?.()).toBe('delusional');
+  });
+
+  // The geocoder asks for its source on its first load, wherever that was started: a card's effect,
+  // in its second half (ui/widgets' TargetCard prefetches its targets' places there), or a promise.
+  // Nothing tracks a read there, and Solid warns of a signal read so. The slots read no signal.
+  it('are asked from an effect’s second half without a word from Solid, and answer with the setting as it is', async () => {
+    const { installPlatform } = await freshPlatform();
+    const store = await import('./settings/settings');
+    const { createEffect, createRoot, createSignal, flush } = await import('solid-js');
+    installPlatform(site({ dataUrl: 'https://site.example.invalid/data/' }), {
+      computeBackend: store.computeBackendNow,
+      geocodingSource: store.geocodingSourceNow,
+    });
+    const backend = lastArg<GeoBackend>(setGeoBackend);
+    const geocoder = lastArg<GeocoderPlatform>(setGeocoderPlatform);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const asked: unknown[] = [];
+    const [turn, setTurn] = createSignal(0);
+    const dispose = createRoot((end) => {
+      createEffect(turn, () => void asked.push([backend.computeBackend?.(), geocoder.source?.()]));
+      return end;
+    });
+    flush();
+    store.setSettings({ computeBackend: 'gpu', geocodingSource: 'delusional' });
+    setTurn(1);
+    flush();
+    dispose();
+    expect(asked).toEqual([
+      ['wasm', 'openstreetmap'],
+      ['gpu', 'delusional'],
+    ]);
+    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([]);
+    warn.mockRestore();
   });
 });
 

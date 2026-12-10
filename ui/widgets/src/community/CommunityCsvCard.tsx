@@ -78,7 +78,7 @@ export function CommunityCsvCard(props: CommunityCsvCardProps) {
         <Show when={props.onView}>
           <button
             class="flex-1 px-3 py-1.5 rounded-md text-xs font-medium bg-white/5 hover:bg-white/10 text-text-primary transition-colors"
-            onClick={props.onView}
+            onClick={() => props.onView?.()}
           >
             View on map
           </button>
@@ -86,7 +86,7 @@ export function CommunityCsvCard(props: CommunityCsvCardProps) {
         <Show when={props.onUse}>
           <button
             class="flex-1 px-3 py-1.5 rounded-md text-xs font-medium bg-accent-green/20 hover:bg-accent-green/30 text-accent-green transition-colors"
-            onClick={props.onUse}
+            onClick={() => props.onUse?.()}
           >
             Use in analysis
           </button>

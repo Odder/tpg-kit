@@ -1,4 +1,4 @@
-import { Show, type Accessor, type Setter, createMemo } from 'solid-js';
+import { type Accessor, createMemo, type Setter, Show } from 'solid-js';
 import {
   Map as MapComponent,
   MapDisplayOptions,

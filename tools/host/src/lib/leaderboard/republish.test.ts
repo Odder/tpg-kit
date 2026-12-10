@@ -53,33 +53,34 @@ let inPlayRound: { index: number; botRoundId?: string } | null = null;
 vi.mock('@tpg-kit/shell/flags', () => ({ flagEnabled: () => botHookOn }));
 
 vi.mock('../../stores/host', () => ({
+  publishedOf: () => undefined,
   claimContext: () => {
     const id = active.id;
     const name = active.name;
     return { id, name, held: () => active.id === id };
   },
-  get working() {
-    return active;
+  // What a publish reads: the open context as the engine has it now.
+  hostNow: {
+    working: () => active,
+    format: () => ({ kind: 'standard', label: 'Standard' }),
+    teams: () => [{ id: `team-${active.id}`, name: active.name, memberIds: ['p1'] }],
+    playerName: (id: string) => id,
+    players: () => [{ id: 'p-d-' + '100000' + '000000' + '000002', discordUserId: '100000' + '000000' + '000002' }],
+    lockedRounds: () => active.rounds,
+    liveCurrentRound: () => inPlayRound,
+    pendingFairDraw: () => null,
+    boardContentHash: () => `hash-${active.id}`,
   },
-  competitionFormat: () => ({ kind: 'standard', label: 'Standard' }),
-  liveTeams: () => [{ id: `team-${active.id}`, name: active.name, memberIds: ['p1'] }],
-  playerName: (id: string) => id,
-  players: () => [{ id: 'p-d-' + '100000' + '000000' + '000002', discordUserId: '100000' + '000000' + '000002' }],
   pushHostNotice: (notice: { text: string }) => hostNotices.push(notice.text),
   ensureBoardSalt: async (_ctxId: string, _slug: string, minted: string) => minted,
   updateContextPublished: (change: { slug?: string; contentHash?: string }, ctxId: string) => {
     pointerWrites.push({ ctxId, slug: change.slug });
   },
-  lockedRounds: () => active.rounds,
-  liveCurrentRound: () => inPlayRound,
-  pendingFairDraw: () => null,
-  currentBoardContentHash: () => `hash-${active.id}`,
   setContextPublished: (pub: { slug: string } | undefined, ctxId?: string) => {
     pointerWrites.push({ ctxId, slug: pub?.slug });
   },
 }));
 
-// `working` is read as a property, so expose the live object through a getter.
 // The signed-in host is a member of CG and nothing else.
 vi.mock('@tpg-kit/shell/auth', () => ({
   ensureFreshToken: async () => 'token',

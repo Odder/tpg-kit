@@ -1,4 +1,5 @@
-import { createContext, useContext, createSignal, onMount, onCleanup, Show, type Accessor, type Setter, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createContext, createSignal, onSettled, type Setter, Show, useContext } from 'solid-js';
 import { useIsMobile } from '@tpg-kit/solid';
 import { useServices, type WidgetStorage } from '../../services';
 
@@ -11,14 +12,14 @@ export interface LeaderboardContextValue {
   accentColor: AccentColor;
 }
 
-const LeaderboardContext = createContext<LeaderboardContextValue>();
+// No default: a read outside a Leaderboard throws, and Solid's error carries this name.
+const LeaderboardContext = createContext<LeaderboardContextValue>(undefined, {
+  name: 'the leaderboard: useLeaderboard must be used within a Leaderboard component',
+});
 
-export function useLeaderboard() {
-  const ctx = useContext(LeaderboardContext);
-  if (!ctx) {
-    throw new Error('useLeaderboard must be used within a Leaderboard component');
-  }
-  return ctx;
+/** The leaderboard an item is in. It throws outside one. */
+export function useLeaderboard(): LeaderboardContextValue {
+  return useContext(LeaderboardContext);
 }
 
 // ---- Height persistence ----
@@ -72,54 +73,59 @@ export interface LeaderboardProps {
 export function Leaderboard(props: LeaderboardProps) {
   const isMobile = useIsMobile();
   const { storage } = useServices();
-  const minH = props.minHeight ?? MIN_HEIGHT_DEFAULT;
-  const initialH = props.heightStorageKey
-    ? loadHeight(props.heightStorageKey, props.initialHeight ?? DEFAULT_HEIGHT, storage)
-    : (props.initialHeight ?? DEFAULT_HEIGHT);
+  const minH = () => props.minHeight ?? MIN_HEIGHT_DEFAULT;
 
-  const [height, setHeight] = createSignal(initialH);
+  // Seeded from what's remembered, or from the initial height: it follows those props until it's dragged.
+  const [height, setHeight] = createSignal(() =>
+    props.heightStorageKey ? loadHeight(props.heightStorageKey, props.initialHeight ?? DEFAULT_HEIGHT, storage) : (props.initialHeight ?? DEFAULT_HEIGHT),
+  );
   const [isDragging, setIsDragging] = createSignal(false);
 
-  let startY = 0;
-  let startH = 0;
+  // The drag in progress, outside Solid: a move and the release can come before the next flush,
+  // so they read where the drag is from here and never from the signals they just wrote.
+  let drag: { startY: number; startH: number; height: number } | null = null;
 
   const onPointerMove = (e: PointerEvent) => {
-    if (!isDragging()) return;
-    const newH = Math.max(minH, startH + (e.clientY - startY));
-    setHeight(newH);
+    if (!drag) return;
+    drag.height = Math.max(minH(), drag.startH + (e.clientY - drag.startY));
+    setHeight(drag.height);
   };
 
   const onPointerUp = () => {
-    if (isDragging()) {
-      setIsDragging(false);
-      if (props.heightStorageKey) {
-        saveHeight(props.heightStorageKey, height(), storage);
-      }
+    if (!drag) return;
+    const released = drag.height;
+    drag = null;
+    setIsDragging(false);
+    if (props.heightStorageKey) {
+      saveHeight(props.heightStorageKey, released, storage);
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     document.addEventListener('pointermove', onPointerMove);
     document.addEventListener('pointerup', onPointerUp);
-  });
-
-  onCleanup(() => {
-    document.removeEventListener('pointermove', onPointerMove);
-    document.removeEventListener('pointerup', onPointerUp);
+    return () => {
+      document.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('pointerup', onPointerUp);
+    };
   });
 
   const handlePointerDown = (e: PointerEvent) => {
     e.preventDefault();
-    startY = e.clientY;
-    startH = height();
+    const startH = height();
+    drag = { startY: e.clientY, startH, height: startH };
     setIsDragging(true);
   };
 
   const contextValue: LeaderboardContextValue = {
-    selectedIndex: props.selectedIndex,
+    selectedIndex: () => props.selectedIndex(),
     select: (index) => (props.setSelectedIndex as Setter<number | null>)(index),
-    highlightCount: props.highlightCount ?? 5,
-    accentColor: props.accentColor ?? 'green',
+    get highlightCount() {
+      return props.highlightCount ?? 5;
+    },
+    get accentColor() {
+      return props.accentColor ?? 'green';
+    },
   };
 
   const hasMore = () => props.totalCount !== undefined && props.visibleCount !== undefined && props.visibleCount < props.totalCount;
@@ -127,7 +133,7 @@ export function Leaderboard(props: LeaderboardProps) {
   const remaining = () => (props.totalCount ?? 0) - (props.visibleCount ?? 0);
 
   return (
-    <LeaderboardContext.Provider value={contextValue}>
+    <LeaderboardContext value={contextValue}>
       {/* Scrollable list — on mobile, natural height (no fixed px); on desktop, resizable */}
       <div
         class={`space-y-0.5 ${isMobile() ? '' : 'overflow-y-auto'} ${isDragging() ? 'select-none' : ''}`}
@@ -155,6 +161,6 @@ export function Leaderboard(props: LeaderboardProps) {
           <div class={`w-8 h-0.5 rounded-full ${isDragging() ? 'bg-white/40' : 'bg-white/15 group-hover:bg-white/30'} transition-colors`} />
         </div>
       </Show>
-    </LeaderboardContext.Provider>
+    </LeaderboardContext>
   );
 }

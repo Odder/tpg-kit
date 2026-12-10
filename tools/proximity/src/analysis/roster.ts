@@ -10,8 +10,7 @@
  * IndexedDB (a roster per TPG would crowd localStorage's ~5 MB budget); the
  * pre-setups localStorage slot is read once and moved over.
  */
-import { createSignal } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createSignal, createStore, type StoreSetter } from 'solid-js';
 import { getColor } from '@tpg-kit/base';
 import { kvGet, kvSet } from '@tpg-kit/browser/storage';
 import type { Point } from '@tpg-kit/geo';
@@ -113,8 +112,30 @@ export function memberTargets(competitors: readonly LabCompetitor[]): MemberTarg
   return out;
 }
 
+/** The roster in the form it is saved in: plain data only, as IndexedDB can't clone Solid's store proxies. */
+const toSlim = (list: readonly LabCompetitor[]): LabCompetitor[] =>
+  list.map((c) => ({
+    id: c.id,
+    name: c.name,
+    color: c.color,
+    members: c.members.map((m) => ({ ...m, points: m.points.map(slimPoint) })),
+  }));
+
 export function createLabRoster(kvKey: string, legacyKey?: string) {
-  const [competitors, setCompetitors] = createStore<LabCompetitor[]>([]);
+  const [competitors, writeCompetitors] = createStore<LabCompetitor[]>([]);
+  // The roster as the newest write left it, saved form: what save() stores. It reads no store. The
+  // store shows a write at Solid's flush, and while Solid holds a tick (an on-screen async memo that
+  // reads the roster is asking again: docs/solid.md, "held") only when the answer lands: a save that
+  // read the list back would store the one from before the edit, and nothing would save again. Only a
+  // setter's draft has every write made so far, a held one too, so every write to the store goes
+  // through setCompetitors, which keeps what its draft holds.
+  let slim: LabCompetitor[] = [];
+  const setCompetitors: StoreSetter<LabCompetitor[]> = (change) =>
+    writeCompetitors((draft) => {
+      const replaced = change(draft);
+      slim = toSlim(Array.isArray(replaced) ? replaced : draft);
+      return replaced;
+    });
   // False until the stored roster has been read — the page holds back what
   // would misread an empty roster (the solo dataset pickers).
   const [ready, setReady] = createSignal(false);
@@ -123,13 +144,6 @@ export function createLabRoster(kvKey: string, legacyKey?: string) {
 
   function save() {
     touched = true;
-    // Plain data only — IndexedDB can't clone Solid's store proxies.
-    const slim = competitors.map((c) => ({
-      id: c.id,
-      name: c.name,
-      color: c.color,
-      members: c.members.map((m) => ({ ...m, points: m.points.map(slimPoint) })),
-    }));
     void kvSet(kvKey, slim).then((ok) => {
       if (!ok) console.warn('[analysis] roster save failed');
     });
@@ -165,7 +179,7 @@ export function createLabRoster(kvKey: string, legacyKey?: string) {
           migrated = true;
         }
       });
-      setCompetitors(loaded);
+      setCompetitors(() => loaded);
       if (moved) {
         // Free the localStorage slot only once IndexedDB holds the copy.
         void kvSet(kvKey, JSON.parse(JSON.stringify(loaded))).then((ok) => {
@@ -181,6 +195,8 @@ export function createLabRoster(kvKey: string, legacyKey?: string) {
     }
   }
 
+  const memberOf = (list: LabCompetitor[], compId: string, memberId: string) => list.find((c) => c.id === compId)?.members.find((m) => m.id === memberId);
+
   function makeMember(m: Partial<LabMember> & { name: string }): LabMember {
     return {
       id: m.id ?? crypto.randomUUID(),
@@ -194,15 +210,22 @@ export function createLabRoster(kvKey: string, legacyKey?: string) {
   }
 
   function add(entry: { id?: string; name: string; color?: string; members: (Partial<LabMember> & { name: string })[] }): LabCompetitor {
-    const competitor: LabCompetitor = {
-      id: entry.id ?? crypto.randomUUID(),
-      name: entry.name,
-      color: entry.color ?? nextColor(competitors.map((c) => c.color)),
-      members: entry.members.map(makeMember),
-    };
-    setCompetitors((list) => [...list, competitor]);
+    const id = entry.id ?? crypto.randomUUID();
+    // The colour is picked on the draft, which holds the competitors added earlier in this tick too.
+    let competitor: LabCompetitor | undefined;
+    setCompetitors((list) => {
+      competitor = {
+        id,
+        name: entry.name,
+        color: entry.color ?? nextColor(list.map((c) => c.color)),
+        members: entry.members.map(makeMember),
+      };
+      list.push(competitor);
+    });
+    // The save is a microtask later, as ever (the recordings hold the order storage is written in),
+    // and stores the roster as this write left it.
     queueMicrotask(save);
-    return competitor;
+    return competitor as LabCompetitor;
   }
 
   /** Convenience for the common case: one competitor = one player. */
@@ -211,69 +234,69 @@ export function createLabRoster(kvKey: string, legacyKey?: string) {
   }
 
   function addMany(entries: LabCompetitor[]) {
-    setCompetitors((list) => [...list, ...entries]);
+    setCompetitors((list) => {
+      list.push(...entries);
+    });
     queueMicrotask(save);
   }
 
   function replaceAll(entries: LabCompetitor[]) {
-    setCompetitors(entries);
+    setCompetitors(() => entries);
     queueMicrotask(save);
   }
 
   function update(id: string, patch: Partial<Omit<LabCompetitor, 'id' | 'members'>>) {
-    setCompetitors((c) => c.id === id, patch);
+    setCompetitors((list) => {
+      const competitor = list.find((c) => c.id === id);
+      if (competitor) Object.assign(competitor, patch);
+    });
     queueMicrotask(save);
   }
 
   function remove(id: string) {
-    setCompetitors((list) => list.filter((c) => c.id !== id));
+    setCompetitors((list) => {
+      const at = list.findIndex((c) => c.id === id);
+      if (at !== -1) list.splice(at, 1);
+    });
     queueMicrotask(save);
   }
 
   function clear() {
-    setCompetitors([]);
+    setCompetitors(() => []);
     queueMicrotask(save);
   }
 
   function addMember(compId: string, m: Partial<LabMember> & { name: string }): LabMember {
     const member = makeMember(m);
-    setCompetitors(
-      (c) => c.id === compId,
-      'members',
-      (list) => [...list, member],
-    );
+    setCompetitors((list) => {
+      list.find((c) => c.id === compId)?.members.push(member);
+    });
     queueMicrotask(save);
     return member;
   }
 
   function updateMember(compId: string, memberId: string, patch: Partial<Omit<LabMember, 'id'>>) {
-    setCompetitors(
-      (c) => c.id === compId,
-      'members',
-      (m) => m.id === memberId,
-      patch,
-    );
+    setCompetitors((list) => {
+      const member = memberOf(list, compId, memberId);
+      if (member) Object.assign(member, patch);
+    });
     queueMicrotask(save);
   }
 
   /** Append one point to a member (the map's "add a point here"). */
   function addMemberPoint(compId: string, memberId: string, point: Point) {
-    setCompetitors(
-      (c) => c.id === compId,
-      'members',
-      (m) => m.id === memberId,
-      'points',
-      (pts) => [...pts, point],
-    );
+    setCompetitors((list) => {
+      memberOf(list, compId, memberId)?.points.push(point);
+    });
     queueMicrotask(save);
   }
 
   function removeMember(compId: string, memberId: string) {
-    setCompetitors(
-      (c) => c.id === compId,
-      'members',
-      (list) => list.filter((m) => m.id !== memberId),
-    );
+    setCompetitors((list) => {
+      const members = list.find((c) => c.id === compId)?.members;
+      const at = members ? members.findIndex((m) => m.id === memberId) : -1;
+      if (members && at !== -1) members.splice(at, 1);
+    });
     queueMicrotask(save);
   }
 

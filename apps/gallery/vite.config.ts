@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import solid from 'vite-plugin-solid';
+import solid from '@solidjs/vite-plugin';
 import { geodata } from './vite/geodata';
 
 // The public repo's root (apps/gallery/../..): the dev server reads the ui packages' sources there.
@@ -23,8 +23,15 @@ export default defineConfig({
   // workerHelpers.js) spawns them, and so does site.config.ts's geocoder (D35, D37).
   worker: { format: 'es' },
   // Delusional's WASM packages load their own .wasm and Worker files: not pre-bundled.
-  optimizeDeps: { exclude: ['@delusional/midpoint-proximity', '@delusional/point-proximity'] },
-  resolve: { dedupe: ['solid-js', '@solidjs/router'] },
+  optimizeDeps: {
+    exclude: ['@delusional/midpoint-proximity', '@delusional/point-proximity'],
+    // The router is served as it ships (raw .jsx, not pre-bundled), and its data modules import
+    // @solidjs/web/server-functions, which imports solid-js/internal and @solidjs/signals: unbundled,
+    // those were a second copy of Solid's reactive core beside the pre-bundled one, in dev only (a build
+    // resolves by path and holds one). Pre-bundled, they share the pre-bundled solid-js's chunks.
+    include: ['@solidjs/web/server-functions'],
+  },
+  resolve: { dedupe: ['solid-js', '@solidjs/web', '@solidjs/router'] },
   server: {
     port,
     strictPort: true,

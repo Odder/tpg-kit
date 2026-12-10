@@ -16,8 +16,8 @@
 //
 // All synthetic (D24): the mock's cast, games and boards; public landmarks for coordinates. Nothing
 // here is shown through toLocaleString().
-import { createSignal, type JSX } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import type { JSX } from '@solidjs/web';
+import { createSignal, createStore, flush } from 'solid-js';
 import type { TargetMode } from '@tpg-kit/geo';
 import { $, $$, type Case, click, key, type Log, mousedown, paste, type Step, typeInto } from './equiv.test-utils';
 import type { createMockServices as CreateMockServices, MockServicesControl, MockServicesOptions } from './mock';
@@ -140,21 +140,28 @@ function MultiHost(p: { k: Kit; log: Log; o: MultiOptions }) {
   const [mode, setMode] = createSignal<TargetMode>(o.mode ?? 'point');
   const [radius, setRadius] = createSignal(o.radius ?? 500);
   const [provenance, setProvenance] = createSignal<RoundProvenance | null>(o.provenance ?? null);
-  const at = (id: string) => targets.findIndex((t) => t.id === id);
+  const patch = (id: string, change: Partial<TargetEntry>) =>
+    setTargets((list) => {
+      for (const t of list) if (t.id === id) Object.assign(t, change);
+    });
   return (
     <k.TargetCard
       targets={targets}
       onUpdateTarget={(id: string, input: string) => {
         log(`updateTarget ${id} ${JSON.stringify(input)}`);
-        setTargets(at(id), { input, coord: k.parseCoordinate(input) });
+        patch(id, { input, coord: k.parseCoordinate(input) });
       }}
       onUpdateTargetLineEnd={(id: string, input: string) => {
         log(`updateTargetLineEnd ${id} ${JSON.stringify(input)}`);
-        setTargets(at(id), { lineEndInput: input, lineEnd: k.parseCoordinate(input) });
+        patch(id, { lineEndInput: input, lineEnd: k.parseCoordinate(input) });
       }}
       onAddTarget={() => {
         log('addTarget');
-        setTargets(targets.length, make({ input: '' }));
+        const added = make({ input: '' });
+        setTargets((list) => {
+          list.push(added);
+        });
+        return added;
       }}
       onRemoveTarget={(id: string) => {
         log(`removeTarget ${id}`);
@@ -164,7 +171,7 @@ function MultiHost(p: { k: Kit; log: Log; o: MultiOptions }) {
         o.clearAll
           ? () => {
               log('clearAll');
-              setTargets([make({ input: '' })]);
+              setTargets(() => [make({ input: '' })]);
             }
           : undefined
       }
@@ -201,7 +208,7 @@ function MultiHost(p: { k: Kit; log: Log; o: MultiOptions }) {
         o.bulk
           ? (entries: { input: string; lineEndInput: string }[]) => {
               log(`bulkImport ${JSON.stringify(entries)}`);
-              setTargets((entries.length ? entries : [{ input: '' }]).map(make));
+              setTargets(() => (entries.length ? entries : [{ input: '' }]).map(make));
             }
           : undefined
       }
@@ -651,7 +658,15 @@ export function cases(k: Kit): Case[] {
       { name: 'Enter with nothing typed runs nothing', act: () => void key(smartInput(), 'Enter') },
       { name: 'restore the line set', act: () => click(row('🇮🇹 Italy')) },
       { name: 'reopen', act: () => click(smartInput()) },
-      { name: 'down past the three games', act: () => ['1', '2', '3', '4'].forEach(() => key(smartInput(), 'ArrowDown')) },
+      {
+        name: 'down past the three games',
+        // four presses, each one starting from the row the last one shows: Solid flushed between them
+        act: () =>
+          ['1', '2', '3', '4'].forEach(() => {
+            key(smartInput(), 'ArrowDown');
+            flush();
+          }),
+      },
       { name: 'Enter: the first recent', act: () => void key(smartInput(), 'Enter') },
     ],
   });
@@ -701,7 +716,14 @@ export function cases(k: Kit): Case[] {
     steps: [
       openInput,
       { name: 'the games arrive', act: () => settle() },
-      { name: 'down, Enter: nothing typed, the first game', act: () => (key(smartInput(), 'ArrowDown'), void key(smartInput(), 'Enter')) },
+      {
+        name: 'down, Enter: nothing typed, the first game',
+        act: () => {
+          key(smartInput(), 'ArrowDown');
+          flush(); // Enter runs the row the press before it shows
+          key(smartInput(), 'Enter');
+        },
+      },
       { name: 'it arrives', act: () => settle() },
     ],
   });

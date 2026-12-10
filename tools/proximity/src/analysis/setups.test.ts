@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { hearFreshSolid } from '../../../../tooling/vitest/solid-diagnostics.test-utils';
 
 /**
  * setups.ts reads storage at import time (index, active setup), and the KV
@@ -33,8 +34,11 @@ async function fresh(seed: Record<string, string> = {}, session: Record<string, 
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: local.api });
   Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, writable: true, value: sess.api });
   vi.resetModules();
+  await hearFreshSolid(); // the module's copy of Solid, under the check after each test
   const mod = await import('./setups');
-  return { mod, local: local.store, session: sess.store };
+  // The module's own copy of Solid: a test that reads a signal straight after an action flushes first.
+  const { flush } = await import('solid-js');
+  return { mod, flush, local: local.store, session: sess.store };
 }
 
 afterEach(() => {
@@ -65,8 +69,9 @@ describe('lab setups', () => {
   });
 
   it('creates, activates per tab, and hands the entry to exactly one mount', async () => {
-    const { mod, local, session } = await fresh();
+    const { mod, flush, local, session } = await fresh();
     const id = mod.createSetup();
+    flush();
     expect(mod.activeSetupId()).toBe(id);
     expect(session.get('tpg_labs_analysis_active')).toBe(id);
     expect(local.get('tpg_labs_analysis_last')).toBe(id);
@@ -161,16 +166,20 @@ describe('lab setups', () => {
   });
 
   it('numbers setups in creation order and never renumbers the rest on delete', async () => {
-    const { mod } = await fresh();
+    const { mod, flush } = await fresh();
     const a = mod.createSetup();
     const b = mod.createSetup();
-    const seq = (id: string) => mod.setups().find((s) => s.id === id)!.seq;
+    const seq = (id: string) => {
+      flush();
+      return mod.setups().find((s) => s.id === id)!.seq;
+    };
     expect(seq('default')).toBe(1);
     expect(seq(a)).toBe(2);
     expect(seq(b)).toBe(3);
     mod.deleteSetup(b);
     expect(seq(mod.createSetup())).toBe(3);
     mod.deleteSetup(a);
+    flush();
     expect(
       mod
         .setups()

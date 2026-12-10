@@ -1,4 +1,4 @@
-import { createSignal, Show, createEffect, createMemo, onCleanup } from 'solid-js';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { formatCoordinate, parseCoordinate } from '@tpg-kit/geo';
 import type { Coordinate } from '@tpg-kit/geo';
 
@@ -20,10 +20,6 @@ export interface AddPointModalProps {
 }
 
 export function AddPointModal(props: AddPointModalProps) {
-  const [description, setDescription] = createSignal('');
-  const [selectedList, setSelectedList] = createSignal<'A' | 'B'>('A');
-  const [coordInput, setCoordInput] = createSignal('');
-  const [coordError, setCoordError] = createSignal(false);
   let coordRef: HTMLInputElement | undefined;
   let descRef: HTMLInputElement | undefined;
 
@@ -33,6 +29,16 @@ export function AddPointModal(props: AddPointModalProps) {
   // Manual entry shows an editable coordinate field
   const isManual = createMemo(() => props.coordinate == null);
 
+  // One opening of the modal, and which field it starts in: new whenever it opens (or changes
+  // between a preset and a typed coordinate while open).
+  const opening = createMemo(() => (isOpen() ? { manual: isManual() } : null));
+
+  // The form's state starts over with each opening.
+  const [description, setDescription] = createSignal<string>(() => (opening(), ''));
+  const [selectedList, setSelectedList] = createSignal<'A' | 'B'>(() => (opening(), 'A' as const));
+  const [coordInput, setCoordInput] = createSignal<string>(() => (opening(), ''));
+  const [coordError, setCoordError] = createSignal<boolean>(() => (opening(), false));
+
   // The coordinate that will be saved (preset, or parsed from the typed input)
   const resolvedCoordinate = createMemo<Coordinate | null>(() => {
     if (props.coordinate) return props.coordinate;
@@ -41,21 +47,14 @@ export function AddPointModal(props: AddPointModalProps) {
     return parseCoordinate(str);
   });
 
-  // Reset state and focus the right field when the modal opens
-  createEffect(() => {
-    if (isOpen()) {
-      setDescription('');
-      setSelectedList('A');
-      setCoordInput('');
-      setCoordError(false);
-      const focusManual = isManual();
-      setTimeout(() => (focusManual ? coordRef : descRef)?.focus(), 50);
-    }
+  // Focus the right field when the modal opens
+  createEffect(opening, (o) => {
+    if (o) setTimeout(() => (o.manual ? coordRef : descRef)?.focus(), 50);
   });
 
   // Handle keyboard
-  createEffect(() => {
-    if (!isOpen()) return;
+  createEffect(isOpen, (open) => {
+    if (!open) return;
 
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
@@ -68,7 +67,7 @@ export function AddPointModal(props: AddPointModalProps) {
     }
 
     document.addEventListener('keydown', handleKeyDown);
-    onCleanup(() => document.removeEventListener('keydown', handleKeyDown));
+    return () => document.removeEventListener('keydown', handleKeyDown);
   });
 
   function handleSave() {
@@ -85,7 +84,7 @@ export function AddPointModal(props: AddPointModalProps) {
     <Show when={isOpen()}>
       <div class="fixed inset-0 z-50 flex items-center justify-center">
         {/* Backdrop */}
-        <div class="absolute inset-0 bg-black/50" onClick={props.onCancel} />
+        <div class="absolute inset-0 bg-black/50" onClick={() => props.onCancel()} />
 
         {/* Modal */}
         <div class="relative bg-bg-secondary border border-white/10 rounded-xl shadow-2xl w-80 max-w-[90vw]">
@@ -167,7 +166,7 @@ export function AddPointModal(props: AddPointModalProps) {
 
           {/* Footer */}
           <div class="px-4 py-3 border-t border-white/10 flex gap-2 justify-end">
-            <button type="button" class="px-4 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors" onClick={props.onCancel}>
+            <button type="button" class="px-4 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors" onClick={() => props.onCancel()}>
               Cancel
             </button>
             <button

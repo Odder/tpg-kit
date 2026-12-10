@@ -16,15 +16,26 @@ import { type Accessor, createSignal, getOwner, onCleanup } from 'solid-js';
  *   Readable there, not one per call. The same goes for Solid's unowned root,
  *   `createRoot(() => …)` with no `dispose` parameter (what `appMemo` uses), whose cleanups
  *   Solid never runs.
+ * - **A new value shows at Solid's next flush**, as a signal write does: a read straight after the
+ *   Readable publishes still returns the value before, and what follows it runs once per flush
+ *   with the newest value (`flush()` from `solid-js` brings it forward, in a test say).
  * - **Equality is the Readable's own, `Object.is`.** A value equal to the current one runs
  *   nothing, NaN after NaN included; -0 after 0 is a change. (A `Readable` from
  *   `createReadable` never publishes an equal value; another implementation might.)
- * - Function values are stored as they are, never called as an updater.
+ * - Function values are stored as they are, never called as an updater or run as a derivation.
+ * - A Readable may publish from anywhere, a computation or a component's setup included: the
+ *   signal underneath is this adapter's own (`ownedWrite`), not app state written from a scope.
  *
  * A React fork does the same with `useSyncExternalStore(r.subscribe, r.get)`.
  */
+/** The value in a box: a signal given a function would run it as a derivation (and call one it's set to as an updater). */
+interface Box<T> {
+  readonly value: T;
+}
+const sameValue = <T>(a: Box<T>, b: Box<T>): boolean => Object.is(a.value, b.value);
+
 export function fromReadable<T>(r: Readable<T>): Accessor<T> {
-  let read: Accessor<T> | undefined; // the signal, while subscribed
+  let read: Accessor<Box<T>> | undefined; // the signal, while subscribed
   let stop: (() => void) | undefined;
   let ended = false; // the owner was cleaned up
   if (getOwner()) {
@@ -39,10 +50,10 @@ export function fromReadable<T>(r: Readable<T>): Accessor<T> {
   return () => {
     if (ended) return r.get();
     if (!read) {
-      const [value, setValue] = createSignal(r.get(), { equals: Object.is });
-      stop = r.subscribe((next) => setValue(() => next));
-      read = value;
+      const [box, setBox] = createSignal<Box<T>>({ value: r.get() }, { equals: sameValue, ownedWrite: true });
+      stop = r.subscribe((next) => setBox({ value: next }));
+      read = box;
     }
-    return read();
+    return read().value;
   };
 }

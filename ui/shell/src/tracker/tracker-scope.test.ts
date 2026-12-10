@@ -25,6 +25,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 vi.mock('../auth/community-auth', () => ({
   hasGuildData: () => guildData,
   isInServer: (label: string) => myServers.has(label),
+  ensureFreshToken: async () => null,
 }));
 
 function row(game: string, server: string) {
@@ -33,9 +34,17 @@ function row(game: string, server: string) {
 
 // One tracker per row; counts below are just how many of each we seed.
 const SHEET = [row('World TPG', CG), row('Median TPG', CG), row('US TPG', US), row('US TPG', US), row('US TPG', US), row('AusTPG', AU)];
+/** Another sheet, at another URL, for the tests that change the sheet. */
+const OTHER_URL = 'https://sheets.example.invalid/other';
+const OTHER_SHEET = [row('Other TPG', CG), row('Elsewhere TPG', AU)];
+/** Every sheet URL asked for, in order. */
+const fetched: string[] = [];
 
 vi.mock('./tracker-lib', () => ({
-  fetchTrackers: async () => SHEET,
+  fetchTrackers: async (url: string) => {
+    fetched.push(url);
+    return url === OTHER_URL ? OTHER_SHEET : SHEET;
+  },
   summarizeTrackers: (rows: ReturnType<typeof row>[]) => {
     const servers = new Map<string, number>();
     const games = new Map<string, number>();
@@ -101,6 +110,7 @@ const serversOf = (rows: { 'Discord server': string }[]) => [...new Set(rows.map
 
 beforeEach(() => {
   installLocalStorage();
+  fetched.length = 0;
   guildData = true;
   myServers = new Set([CG]);
   metaFixture = null;
@@ -181,6 +191,8 @@ describe('tracker server scoping', () => {
     const s = await loadedStore();
     expect(s.selectedTrackerCount()).toBe(5);
     s.toggleServer(US);
+    // A selection shows at Solid's next flush.
+    (await import('solid-js')).flush();
     expect(s.isServerEnabled(US)).toBe(false);
     expect(serversOf(s.selectedTrackers())).toEqual([CG]);
   });
@@ -207,12 +219,87 @@ describe('tracker server scoping', () => {
     expect(s.trackerUpdatesPaused()).toBe(false);
   });
 
+  it('counts two changes made in one tick: the second starts from the first, not from what the signal still shows', async () => {
+    myServers = new Set([CG, US]);
+    const s = await loadedStore();
+    const { flush } = await import('solid-js');
+    s.toggleServer(US);
+    s.toggleServer(CG);
+    // Nothing shows before the flush; both show after it.
+    expect(s.isServerEnabled(US)).toBe(true);
+    flush();
+    expect([s.isServerEnabled(US), s.isServerEnabled(CG)]).toEqual([false, false]);
+    expect(JSON.parse(localStorage.getItem('tpg_tracker_excluded_servers') ?? '[]').sort()).toEqual([CG, US].sort());
+  });
+
+  it('runs one import for two calls made in one tick', async () => {
+    myServers = new Set([CG]);
+    const s = await loadedStore();
+    const lib = await import('./tracker-lib');
+    // The import itself stops as a cancelled one does: what's pinned is that it was started once.
+    vi.mocked(lib.runImport)
+      .mockClear()
+      .mockRejectedValue(Object.assign(new Error('stopped'), { name: 'ImportAbortedError' }));
+    await Promise.all([s.startImport(), s.startImport()]);
+    expect(lib.runImport).toHaveBeenCalledTimes(1);
+    // With the rows the sheet had for the servers in scope.
+    const [options] = vi.mocked(lib.runImport).mock.calls[0] ?? [];
+    expect(serversOf((options as unknown as { trackers: { 'Discord server': string }[] }).trackers)).toEqual([CG]);
+  });
+
+  it('loads the sheet just set: setTrackerSheetUrl then loadFacets in one tick asks for the new URL, not the one the signal still shows', async () => {
+    const s = await loadedStore();
+    expect(fetched).toEqual(['https://sheets.example.invalid/trackers']);
+    fetched.length = 0;
+    s.setTrackerSheetUrl(OTHER_URL);
+    await s.loadFacets(true);
+    expect(fetched).toEqual([OTHER_URL]);
+    expect(serverValues(s.trackerFacets()?.games ?? [])).toEqual(['Elsewhere TPG', 'Other TPG']);
+  });
+
+  it('imports from the sheet just set: setTrackerSheetUrl then startImport in one tick loads the new sheet and selects from its rows', async () => {
+    // The old sheet and the official games are loaded. Changing the sheet drops its rows, plainly at
+    // once and in the signal a flush later: the import asks plainly whether rows are loaded (so it
+    // fetches the new sheet), and selects from the rows it then has in hand (the signal would still
+    // show none of them).
+    const s = await loadedStore();
+    const lib = await import('./tracker-lib');
+    vi.mocked(lib.runImport)
+      .mockClear()
+      .mockRejectedValue(Object.assign(new Error('stopped'), { name: 'ImportAbortedError' }));
+    fetched.length = 0;
+    s.setTrackerSheetUrl(OTHER_URL);
+    await s.startImport();
+    expect(fetched).toEqual([OTHER_URL]);
+    expect(lib.runImport).toHaveBeenCalledTimes(1);
+    const [options] = vi.mocked(lib.runImport).mock.calls[0] ?? [];
+    const sent = options as unknown as { sheetUrl: string; trackers: { Game: string }[] };
+    expect(sent.sheetUrl).toBe(OTHER_URL);
+    // The new sheet's rows for the server in scope (CG): never the old sheet's, and never none.
+    expect(sent.trackers.map((t) => t.Game)).toEqual(['Other TPG']);
+  });
+
+  it('counts two alias changes made in one tick: the second starts from the first, and both are saved', async () => {
+    const s = await loadedStore();
+    const lib = await import('./tracker-lib');
+    const { flush } = await import('solid-js');
+    vi.mocked(lib.addAlias).mockImplementation((map, canonical, alias) => ({ ...map, [canonical]: [...(map[canonical] ?? []), alias] }));
+    vi.mocked(lib.saveAliases).mockClear();
+    await Promise.all([s.addTrackerAlias('player-a', 'player-a-alt'), s.addTrackerAlias('player-b', 'player-bee')]);
+    flush();
+    expect(s.trackerAliases()).toEqual({ 'player-a': ['player-a-alt'], 'player-b': ['player-bee'] });
+    expect(vi.mocked(lib.saveAliases).mock.calls.at(-1)?.[0]).toEqual({ 'player-a': ['player-a-alt'], 'player-b': ['player-bee'] });
+  });
+
   it('setAllServers(true) re-enables only in-scope servers', async () => {
     myServers = new Set([CG]);
     const s = await loadedStore();
+    const { flush } = await import('solid-js');
     s.setAllServers(false);
+    flush();
     expect(s.selectedTrackers()).toEqual([]);
     s.setAllServers(true);
+    flush();
     // US and AU stay out — they were never in scope to re-enable.
     expect(serversOf(s.selectedTrackers())).toEqual([CG]);
   });

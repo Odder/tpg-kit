@@ -1,7 +1,8 @@
 // <Map> without its basemap: when the basemap's style can't be fetched (offline, or a mock site that
 // blocks the basemap's host), <Map> warns once and makes the map without its basemap, an empty style,
 // which isn't cached: the next map, or the next style change, tries again.
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { maps } from './fake-maplibre.test-utils';
 import { createMockMapSettings } from './mock';
@@ -98,6 +99,7 @@ describe('<Map> when the basemap style cannot be loaded', () => {
     map.fire({ type: 'load' });
     const button = document.querySelector('button[title="Change map style"]') as HTMLButtonElement;
     button.click();
+    flush(); // the menu opens at the flush after the click
     const light = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Light') as HTMLButtonElement;
     light.click();
     await vi.waitFor(() => expect(styleOf(map)).toEqual(EMPTY.layers));

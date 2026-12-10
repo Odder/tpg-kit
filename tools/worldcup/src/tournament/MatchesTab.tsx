@@ -5,8 +5,7 @@
 // known want the odds and what they'd do to the title race, and everything
 // else wants its most likely occupants.
 
-import { For, Show, createMemo, createSignal } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createMemo, createSignal, For, Show } from 'solid-js';
 import type { TMatch } from '@tpg-kit/bracket';
 import { knownEntrants } from '@tpg-kit/bracket';
 import { Panel, PlayerName, SlotCandidates, Badge, NoDataIcon, fmtPct, fmtPP, COLOR_A, COLOR_B, type TTViewProps } from './shared';
@@ -176,8 +175,7 @@ export function MatchesTab(props: MatchesTabProps) {
                 <For each={filtered()}>
                   {(row) => (
                     <tr
-                      class="hover:bg-white/[0.03] transition-colors cursor-pointer"
-                      classList={{ 'bg-accent-blue/10': props.focusMatch() === row.match.id }}
+                      class={['hover:bg-white/[0.03] transition-colors cursor-pointer', { 'bg-accent-blue/10': props.focusMatch() === row.match.id }]}
                       onClick={() => props.nav.toMatch(row.match.id)}
                       title="Open the matchup"
                     >

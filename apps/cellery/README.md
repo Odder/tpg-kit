@@ -128,9 +128,14 @@ one-copy-of-Solid check ([architecture.md § The private/ checkout](../../docs/a
   to inline as a `data:` URI, or the base64 of a small private file (unless git tracks the same
   bytes in a public file: then the build says so and carries on). Tailwind's `content` leaves
   `private/` out for the same reason.
-- **One copy of Solid.** `resolve.dedupe` makes private tools use the app's `solid-js` and
-  `@solidjs/router` (which is why the app depends on both), and every app build fails unless
-  `solid-js/dist/solid.js` and `solid-js/web/dist/web.js` are in the module graph exactly once.
+- **One copy of Solid.** `resolve.dedupe` makes private tools use the app's `solid-js`,
+  `@solidjs/web` and `@solidjs/router` (which is why the app depends on all three), and every app
+  build fails unless `solid-js/dist/solid.js`, `@solidjs/signals/dist/prod/index.js` (the reactive
+  graph, under solid-js) and `@solidjs/web/dist/web.js` are in the module graph exactly once.
+  The dev server has no such guard: there, `optimizeDeps.include` pre-bundles
+  `@solidjs/web/server-functions`, which the router (served unbundled) imports, so it shares the
+  pre-bundled Solid's chunks instead of loading a second `@solidjs/signals` of its own (the gallery's
+  config does the same).
 
 ## Tests
 

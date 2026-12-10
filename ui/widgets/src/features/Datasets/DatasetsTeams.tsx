@@ -1,4 +1,4 @@
-import { createSignal, createEffect, For, Show, onCleanup } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show, type StoreSetter } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { SmartInput, type SmartInputRow } from '@tpg-kit/ui';
 import { EntityCard } from './EntityCard';
@@ -6,10 +6,10 @@ import { DataSourcePicker } from '../../DataSourcePicker';
 import { PolygonFilter } from '../../PolygonFilter';
 import { parseExcelTeams, matchTeamsToUsers, loadMatchedTeams, isValidTeamMatch, type MatchedTeamRow } from '@tpg-kit/import';
 import { getColor } from '@tpg-kit/base';
-import type { SetStoreFunction } from 'solid-js/store';
 import type { PolygonFilterWidgetState } from '../../PolygonFilter/PolygonFilter';
 import { useServices } from '../../services';
 import type { PlayerData, Team } from '@tpg-kit/geo';
+import { saveWhenLanded } from './saveWhenLanded';
 
 /**
  * The page's teams, as the analysis store exports them (the same names and signatures):
@@ -17,7 +17,7 @@ import type { PlayerData, Team } from '@tpg-kit/geo';
  */
 export interface TeamsRoster {
   teams: Team[];
-  setTeams: SetStoreFunction<Team[]>;
+  setTeams: StoreSetter<Team[]>;
   addTeam(team?: Team): Team;
   removeTeam(id: string): void;
   updateTeamPlayer(teamId: string, player: 'A' | 'B', data: Partial<PlayerData>): void;
@@ -99,32 +99,40 @@ export function DatasetsTeams(props: DatasetsTeamsProps) {
   // ================= smart input: paste team rows =================
 
   const [raw, setRaw] = createSignal('');
-  const [rowMatches, setRowMatches] = createSignal<MatchedTeamRow[]>([]);
-  const [matching, setMatching] = createSignal(false);
+  // The matching waits on a timer (a debounce) and a request, both outside Solid: an effect starts
+  // them, and only their answer is written. What shows meanwhile is read off the pasted text, in the
+  // flush it changes: the last matches stay listed while the next are worked out, none are once the
+  // field is empty, and the matching is on until the text asked about is the one answered. The
+  // question is a new object for every change of the text, so the same rows pasted again ask again.
+  //
+  // An answer lands only while its question is still the one asked: the next question (or the card
+  // going away) overtakes it, and what it found is dropped. So the newest rows' matches are the ones
+  // listed, and the matching goes off when they arrive, whatever order the requests answer in.
+  const rowsQuery = createMemo(() => ({ text: raw() }));
+  const [rowMatches, setRowMatches] = createSignal<MatchedTeamRow[]>((last = []) => (!raw().trim() && last.length > 0 ? [] : last));
+  const [rowsMatched, setRowsMatched] = createSignal<unknown>(null);
+  const matching = () => !!raw().trim() && rowsMatched() !== rowsQuery();
   const [importing, setImporting] = createSignal(false);
-  let matchTimer: ReturnType<typeof setTimeout> | undefined;
 
-  createEffect(() => {
-    const text = raw();
-    clearTimeout(matchTimer);
-    if (!text.trim()) {
-      setRowMatches([]);
-      return;
-    }
-    setMatching(true);
-    matchTimer = setTimeout(async () => {
+  createEffect(rowsQuery, (query) => {
+    if (!query.text.trim()) return;
+    let overtaken = false;
+    const timer = setTimeout(async () => {
+      let matches: MatchedTeamRow[] = [];
       try {
-        const matches = await matchTeamsToUsers(parseExcelTeams(text), userSource);
-        setRowMatches(matches);
+        matches = await matchTeamsToUsers(parseExcelTeams(query.text), userSource);
       } catch (e) {
         console.warn('[DatasetsTeams] team matching failed:', e);
-        setRowMatches([]);
-      } finally {
-        setMatching(false);
       }
+      if (overtaken) return;
+      setRowMatches(matches);
+      setRowsMatched(query);
     }, 300);
+    return () => {
+      overtaken = true;
+      clearTimeout(timer);
+    };
   });
-  onCleanup(() => clearTimeout(matchTimer));
 
   async function teamsFromMatches(startIndex: number): Promise<Team[]> {
     const valid = rowMatches().filter(isValidTeamMatch);
@@ -152,8 +160,12 @@ export function DatasetsTeams(props: DatasetsTeamsProps) {
     setImporting(true);
     try {
       const newTeams = await teamsFromMatches(replace ? 0 : teams.length);
-      setTeams(replace ? newTeams : [...teams, ...newTeams]);
-      queueMicrotask(() => saveTeamsToStorage());
+      if (replace) setTeams(() => newTeams);
+      else
+        setTeams((list) => {
+          list.push(...newTeams);
+        });
+      saveWhenLanded(saveTeamsToStorage);
     } catch (e) {
       console.error('[DatasetsTeams] failed to import teams:', e);
     } finally {

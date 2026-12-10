@@ -1,14 +1,13 @@
-import { createSignal, createEffect, onCleanup } from 'solid-js';
+import { type Accessor, createEffect, createSignal } from 'solid-js';
 
 /**
  * Animate a number from 0 → target with an ease-out curve. Used for the
  * standings "count-up" totals. Respects `prefers-reduced-motion` (snaps).
  */
-export function useCountUp(target: () => number, durationMs = 900) {
+export function useCountUp(target: () => number, durationMs = 900): Accessor<number> {
   const [value, setValue] = createSignal(0);
 
-  createEffect(() => {
-    const end = target();
+  createEffect(target, (end) => {
     const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reduce || end === 0) {
       setValue(end);
@@ -26,7 +25,7 @@ export function useCountUp(target: () => number, durationMs = 900) {
       if (t < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
-    onCleanup(() => cancelAnimationFrame(raf));
+    return () => cancelAnimationFrame(raf);
   });
 
   return value;

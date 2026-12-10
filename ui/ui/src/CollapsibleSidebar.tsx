@@ -1,4 +1,5 @@
-import { createSignal, createEffect, onCleanup, onMount, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, onSettled, Show, untrack } from 'solid-js';
 import { useIsMobile } from '@tpg-kit/solid';
 import { uiStorage } from './platform';
 
@@ -21,21 +22,29 @@ export function CollapsibleSidebar(props: CollapsibleSidebarProps) {
   const isMobile = useIsMobile();
 
   // ─── Desktop state ───
-  const getInitialState = (): boolean => {
+  // `defaultCollapsed` is a default: read once, as the sidebar is made, and never followed, so a
+  // caller's computed default can't fold or open it under the person who toggled it.
+  const fallback = untrack(() => props.defaultCollapsed ?? false);
+  const remembered = (): boolean => {
     if (props.storageKey) {
       const stored = uiStorage.getItem(`tpg_sidebar_${props.storageKey}`);
       if (stored !== null) return stored === 'true';
     }
-    return props.defaultCollapsed ?? false;
+    return fallback;
   };
 
-  const [collapsed, setCollapsed] = createSignal(getInitialState());
+  // What's remembered under the key, or that default. A new `storageKey` is another thing to
+  // remember and takes its own state; nothing else overwrites a toggle.
+  const [collapsed, setCollapsed] = createSignal(remembered);
 
-  createEffect(() => {
-    if (props.storageKey) {
-      uiStorage.setItem(`tpg_sidebar_${props.storageKey}`, String(collapsed()));
-    }
-  });
+  createEffect(
+    () => [props.storageKey, collapsed()] as const,
+    ([storageKey, isCollapsed]) => {
+      if (storageKey) {
+        uiStorage.setItem(`tpg_sidebar_${storageKey}`, String(isCollapsed));
+      }
+    },
+  );
 
   // ─── Mobile bottom sheet state ───
   const [sheetHeight, setSheetHeight] = createSignal(SNAP_PEEK);
@@ -82,16 +91,16 @@ export function CollapsibleSidebar(props: CollapsibleSidebarProps) {
     snapTo(nearest);
   };
 
-  onMount(() => {
+  onSettled(() => {
     // Attach touch listeners to document for drag continuity
     const moveHandler = (e: TouchEvent) => handleTouchMove(e);
     const endHandler = () => handleTouchEnd();
     document.addEventListener('touchmove', moveHandler, { passive: false });
     document.addEventListener('touchend', endHandler);
-    onCleanup(() => {
+    return () => {
       document.removeEventListener('touchmove', moveHandler);
       document.removeEventListener('touchend', endHandler);
-    });
+    };
   });
 
   const isPeeking = () => sheetHeight() <= SNAP_PEEK + 0.02;

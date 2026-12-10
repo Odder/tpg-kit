@@ -1,8 +1,8 @@
 // MapSettingsProvider and useMapSettings (D46): the nearest provider wins, computations under a
 // component find it, it throws without one (naming the provider and the mock), the layers render
 // without one (they never ask), and <Map> hands every map to onMapCreated, in a production build too.
-import { createMemo, createRoot } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { createEffect, createMemo, createRoot } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 import { FakeMap } from './fake-maplibre.test-utils';
 import { MapProvider } from './MapContext';
@@ -25,7 +25,7 @@ describe('MapSettingsProvider and useMapSettings', () => {
     function Probe(props: { name: string }) {
       const { getDistanceUnitLabel } = useMapSettings();
       const label = createMemo(() => `${props.name} ${getDistanceUnitLabel()} ${useMapSettings() === inner}`);
-      seen.push(label());
+      createEffect(label, (l) => void seen.push(l));
       return null;
     }
     const dispose = mount(() => (
@@ -41,8 +41,10 @@ describe('MapSettingsProvider and useMapSettings', () => {
   });
 
   it('throws without a provider, in a component and outside any', () => {
-    const message = /useMapSettings\(\) found no <MapSettingsProvider>.*createMockMapSettings\(\) from @tpg-kit\/map\/mock/;
-    expect(() => useMapSettings()).toThrow(message);
+    // The context has no default (docs/solid.md): the error is Solid's, and carries the context's
+    // name, which says what to mount. Outside any owner there's no context to look in at all.
+    const message = /<MapSettingsProvider> provides them; .*createMockMapSettings\(\) from @tpg-kit\/map\/mock.* has no provider above this read/;
+    expect(() => useMapSettings()).toThrow('Context can only be accessed under a reactive root.');
     function Reader() {
       useMapSettings();
       return null;

@@ -46,7 +46,7 @@ describe('the keys', () => {
   it('the sidebar keeps its state under tpg_sidebar_<storageKey>', () => {
     const sidebar = readFileSync(join(SRC, '../../../ui/ui/src/CollapsibleSidebar.tsx'), 'utf8');
     expect(sidebar).toContain('uiStorage.getItem(`tpg_sidebar_${props.storageKey}`)');
-    expect(sidebar).toContain('uiStorage.setItem(`tpg_sidebar_${props.storageKey}`, String(collapsed()))');
+    expect(sidebar).toContain('uiStorage.setItem(`tpg_sidebar_${storageKey}`, String(isCollapsed))');
   });
 });
 

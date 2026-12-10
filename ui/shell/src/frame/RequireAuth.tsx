@@ -13,7 +13,8 @@
 // is no theme value, and Discord's two brand colours are exempt.
 
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
-import { type JSX, Show, createSignal } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 import { siteApi } from '../api/site-api';
 import { isAuthenticated, login, authError, hasGuildData } from '../auth/community-auth';
 import { MockLoginForm } from './MockLoginForm';

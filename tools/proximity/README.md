@@ -88,8 +88,21 @@ site's:
   kind of site: the recorded requests on a Worker site, only the mock's network on a mock site.
 - `analysis/{setups,roster,link-import}.test.ts`: the model's unit tests. They run in the node
   environment (`src/dom.setup.test-utils.ts` loads the jsdom setup only where there's a window).
+- `held-saves.test.tsx`: the saves while Solid holds the tick (docs/solid.md, "held"), the way a page
+  with a `<Loading>` over the players, the groups, the teams or a roster would hold it. Each edit, and a
+  page's own list with its own save, is in the storage before the answer lands, and with nothing held
+  in the turn of its write, as before. The stores keep each list as their newest write left it, in the
+  form it is saved in, and their saves store that: the store itself shows a held write only once the
+  answer lands.
 - `proximity.storage.test.ts`: the keys and their rules. `stores.types.test.ts`: the stores as the lower
   packages' interfaces. `cities.test.ts`: the city data's folder, with and without one.
+- `attribution.test.tsx`: the four families of pages with Solid's attribution engine on, which reports
+  what only a running graph shows (state set from an effect a flush late, a list whose rows are built
+  again for the same records). It plays the golden cases that drew a diagnostic and expects none, and
+  looks at the rows themselves (the same elements after a ranking is worked out anew). Each family gets a
+  module registry of its own, its mocks declared from its `mocks`.
+- Each family's golden test shares its set-up with the family's other tests: `<family>.mocks.test-utils.ts`
+  (the mock factories, by module) and `<family>.kit.test-utils.tsx` (the pages, the Frame, the test site).
 
 ShareModal is the tool's slot, not exported from a package entry, so it has no gallery entry.
 
@@ -214,6 +227,8 @@ Multi write from a shared link for the map to read, `tpg_import_view`, `tpg_map_
   the widgets the pages open are probes (`midpoint.probes.test-utils.tsx`; ui/map and ui/widgets pin the
   real ones); the rest runs for real, over `midpoint.world.test-utils.ts`. The pages read the city files
   in the site's data folder, which the test pins.
+- `midpoint.page.test.tsx`: what no golden case plays: Single's minimum distance shown as a whole number
+  after a switch of unit.
 - `midpoint.storage.test.ts`: the keys and their rules. `cities.test.ts`: also before a site is
   installed. apps/cellery's `routes.test.ts`: each Midpoint route by the text it shows first, Cities with
   the served city files.
@@ -221,9 +236,11 @@ Multi write from a shared link for the map to read, `tpg_import_view`, `tpg_map_
 ## Analysis, the default tool
 
 `src/Analysis.tsx` is the page (`/analysis/proximity`, the site's home; the default export is the route's
-page), with `src/analysis/Deadzones.tsx`, `SetupSwitcher.tsx` and `AddPointDialog.tsx` (exported: the
-Hashed TPG opens it), `useRadiusContours.ts`, and the radius Worker's entry and client
-(`radius.worker.ts`, `radius-client.ts`).
+page), with `src/analysis/Deadzones.tsx` (`createDeadzones`, the model the page makes beside its layer
+row, and `DeadzonesLayer`, which draws it on the map), `SetupSwitcher.tsx` and `AddPointDialog.tsx`
+(exported: the Hashed TPG opens it), `useRadiusContours.ts`, `panels.ts` (when the setup panel, the
+results and the phone's sheet open and fold by themselves; the Hashed TPG uses it too), and the radius
+Worker's entry and client (`radius.worker.ts`, `radius-client.ts`).
 
 The page imports the model (`setups`, `roster`, `share`, `link-import`), `ClassicNote`,
 `AntipodeZoneCircle` (`closest/ClosestMap.tsx`) and `generateMergedContours` (`midpoint/tools`) from
@@ -273,8 +290,9 @@ above.
   it on the page's routes, as it does for the CSV editor's.
 - **The page reads a link as it opens**, then strips the query and the hash; visiting another link while
   it's open changes nothing.
-- The cases never look a round up (a share's round reference, a followed game's newest round); the
-  widgets' tests pin `resolveRoundPayload` and `newerFollowedRound`.
+- The golden cases never look a round up (a share's round reference, a followed game's newest round);
+  the widgets' tests pin `resolveRoundPayload` and `newerFollowedRound`, and `analysis.page.test.tsx`
+  plays a setup that follows a game as it opens.
 
 ### Tests
 
@@ -297,6 +315,15 @@ above.
   client, by the digests `@tpg-kit/geo`'s and `@tpg-kit/maplibre`'s golden tests hold: every handler script
   through the entry with `self` a Worker's scope, every client script through the module with the global
   Worker the scripts' fakes, and the Worker it makes.
+- `analysis.page.test.tsx`: what no golden case plays, over the same set-up: a setup that follows a game
+  opening on the game's newest round (asked once, after the stored targets are read, and not when a link
+  put its own target in), a removed competitor's selection let go, and a loaded dataset keeping its colour
+  as players join it.
+- `analysis/Deadzones.test.tsx`: where the deadzones' layers stack among the page's, the ranked list's
+  fold (the screen's until its header is pressed), a pick let go by a change of style, and the row's line
+  while the Worker works. `analysis/useRadiusContours.test.ts`: only the newest outline lands.
+  `analysis/AddPointDialog.test.tsx`: where a typed point goes. `analysis/panels.test.ts`: the panels'
+  rules, each in the flush of its reason.
 - `analysis.storage.test.ts`: the keys and their rules, and the PoC era's copy. apps/cellery's
   `routes.test.ts`: the page at its URL and the four old ones, by the text it shows first.
 
@@ -366,6 +393,9 @@ the site's (the manifest adds no rule, and the recorded list has none for it): t
   protocol), its layers, TargetCard and DataSourcePicker are probes (`hash.probes.test-utils.tsx`); the
   rest runs for real, over `hash.world.test-utils.ts` (Analysis' world, with the hash Worker, a stepped
   clock a case can move on, held intervals and downloads).
+- `hash.page.test.tsx`: what no golden case plays: the fudge's box saying what was taken as the change is
+  handled, a found spot let go by a change of target, and a late answer of the search near the photos
+  left undrawn.
 - `hash.worker.test.ts`: the Worker entry and the page's client against the recorded worker and client, by
   the digests `@tpg-kit/hash`'s and `@tpg-kit/maplibre`'s golden tests hold: every handler script through
   the entry with `self` a Worker's scope, every client script through the module with the global Worker the

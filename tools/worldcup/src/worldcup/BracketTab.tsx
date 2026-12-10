@@ -1,4 +1,4 @@
-import { For, Show, createMemo } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import { R32_TEMPLATE, type SlotCandidate, type WCMatch } from '@tpg-kit/worldcup';
 import { formatDistance } from '@tpg-kit/shell/settings';
 import { type WCViewProps, Panel, PlayerLink, fmtPct, type WCNav } from './shared';

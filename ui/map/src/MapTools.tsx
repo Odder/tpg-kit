@@ -1,4 +1,4 @@
-import { createSignal, createMemo, createEffect, onMount, onCleanup, Show, For, type Accessor } from 'solid-js';
+import { type Accessor, createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import type { Coordinate } from '@tpg-kit/geo';
 import { useMapSettings } from './settings';
 import { circleRing, getDistance } from '@tpg-kit/geo';
@@ -123,9 +123,9 @@ export function MapTools(props: MapToolsProps) {
     setActive('lasso');
   }
 
-  function commitCircle() {
+  /** `r` is the radius when the caller has just set it: the signal shows a write only at the next flush. */
+  function commitCircle(r = draftRadius()) {
     const center = draftCenter();
-    const r = draftRadius();
     if (center && r > 0) {
       setCircles((prev) => [...prev, { id: ++circleId, center, radiusKm: Math.round(r * 10) / 10 }]);
     }
@@ -136,14 +136,16 @@ export function MapTools(props: MapToolsProps) {
   }
 
   // React to context-menu requests.
-  createEffect(() => {
-    const req = props.request();
-    if (!req || req.id === lastRequestId) return;
-    lastRequestId = req.id;
-    if (req.tool === 'measure') startMeasure(req.coord!);
-    else if (req.tool === 'circle') startCircle(req.coord!);
-    else startLasso(req.tag ?? '');
-  });
+  createEffect(
+    () => props.request(),
+    (req) => {
+      if (!req || req.id === lastRequestId) return;
+      lastRequestId = req.id;
+      if (req.tool === 'measure') startMeasure(req.coord!);
+      else if (req.tool === 'circle') startCircle(req.coord!);
+      else startLasso(req.tag ?? '');
+    },
+  );
 
   const api: MapToolsApi = {
     handleClick(coord) {
@@ -152,8 +154,11 @@ export function MapTools(props: MapToolsProps) {
         setMeasurePts((prev) => [...prev, coord]);
       } else if (t === 'circle') {
         const center = draftCenter();
-        if (center && !radiusFocused()) setDraftRadius(getDistance(center, coord));
-        commitCircle();
+        if (center && !radiusFocused()) {
+          const radius = getDistance(center, coord);
+          setDraftRadius(radius);
+          commitCircle(radius);
+        } else commitCircle();
       } else if (t === 'lasso') {
         setLassoPts((prev) => [...prev, coord]);
       }
@@ -187,13 +192,13 @@ export function MapTools(props: MapToolsProps) {
     },
   };
 
-  onMount(() => {
+  onSettled(() => {
     props.onReady(api);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && tool()) api.finishOrCancel();
     };
     document.addEventListener('keydown', onKeyDown);
-    onCleanup(() => document.removeEventListener('keydown', onKeyDown));
+    return () => document.removeEventListener('keydown', onKeyDown);
   });
 
   // ─── Derived geometry ───

@@ -1,4 +1,4 @@
-import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { loadLiveLink } from '../live-link';
 import type { DatasetEditor } from './editor';
@@ -22,10 +22,10 @@ export function DatasetHeader(props: { ed: DatasetEditor; actions: ImportActions
 
   // Is this dataset what My CSV publishes? Re-checked when you come back to the tab.
   const [linkCheck, setLinkCheck] = createSignal(0);
-  onMount(() => {
+  onSettled(() => {
     const recheck = () => setLinkCheck((n) => n + 1);
     window.addEventListener('focus', recheck);
-    onCleanup(() => window.removeEventListener('focus', recheck));
+    return () => window.removeEventListener('focus', recheck);
   });
   const liveOnMyCsv = () => {
     linkCheck();
@@ -33,6 +33,15 @@ export function DatasetHeader(props: { ed: DatasetEditor; actions: ImportActions
     const id = ds()?.id;
     return !!id && loadLiveLink()?.datasetId === id;
   };
+
+  // The name box's text: the dataset's name until someone types. It starts over each time the box
+  // opens and with the name itself; a change that leaves the name alone (a sync landing, a sheet
+  // read) leaves a half-typed name alone too.
+  const savedName = createMemo(() => ds()?.name ?? '');
+  const [nameDraft, setNameDraft] = createSignal(() => {
+    ed.renaming();
+    return savedName();
+  });
 
   const status = () => {
     ed.version();
@@ -124,8 +133,9 @@ export function DatasetHeader(props: { ed: DatasetEditor; actions: ImportActions
                   })
                 }
                 class="w-full bg-bg-tertiary border border-accent-green/60 rounded-md px-2 py-0.5 text-[15px] font-semibold text-text-primary focus:outline-none"
-                value={ds()?.name ?? ''}
+                value={nameDraft()}
                 aria-label="Dataset name"
+                onInput={(e) => setNameDraft(e.currentTarget.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') ed.rename(e.currentTarget.value);
                   if (e.key === 'Escape') {

@@ -38,6 +38,28 @@ describe('@tpg-kit/shell/flags', () => {
     expect(entry.parseFlagOverrides('-fairDraw,analysisLinks')).toEqual({ fairDraw: false });
   });
 
+  it('counts two flips made in one tick: the second starts from the first, not from what the signal still shows', async () => {
+    localStorage.clear();
+    const { entry, state } = await freshEntry();
+    const { flush } = await import('solid-js');
+    const pairing: FlagDefinition = { id: 'pairingFormats', default: false, note: 'a second test flag, off by default' };
+    state.startFlags([fairDraw, pairing]);
+    state.setFlagOverride('fairDraw', false);
+    state.setFlagOverride('pairingFormats', true);
+    // Nothing shows before the flush; both show after it, and both are stored.
+    expect(entry.flagSnapshot()).toEqual({ fairDraw: true, pairingFormats: false });
+    flush();
+    expect(entry.flagSnapshot()).toEqual({ fairDraw: false, pairingFormats: true });
+    expect(JSON.parse(localStorage.getItem('tpg_flags') ?? '{}')).toEqual({ fairDraw: false, pairingFormats: true });
+    // And a flip back to the shipped value in the same tick as another flip.
+    state.setFlagOverride('fairDraw', null);
+    state.setFlagOverride('pairingFormats', false);
+    flush();
+    expect(entry.flagSnapshot()).toEqual({ fairDraw: true, pairingFormats: false });
+    expect(JSON.parse(localStorage.getItem('tpg_flags') ?? '{}')).toEqual({ pairingFormats: false });
+    localStorage.clear();
+  });
+
   it('reads a name nothing declared as off, before and after the start', async () => {
     const { entry, state } = await freshEntry();
     expect(entry.flagEnabled('analysisLinks')).toBe(false);

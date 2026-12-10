@@ -11,7 +11,7 @@
 // this browser shows, but can't be picked. When the linked season ends on the
 // bot, or the game goes, it says so, with the fix there is.
 
-import { For, Show, createMemo, createResource, createSignal } from 'solid-js';
+import { createMemo, createSignal, For, Loading, Show } from 'solid-js';
 import { Button } from '@tpg-kit/ui';
 import { Card } from '@tpg-kit/ui';
 import { BotApiError } from '@tpg-kit/client';
@@ -56,16 +56,17 @@ export function BotGameCard() {
   const [busy, setBusy] = createSignal(false);
 
   // ─── Connect a game you already run ───
-  const [me] = createResource(
-    () => way() === 'pick',
-    () =>
-      botApi.me().catch((error) => {
-        setProblem(error instanceof BotApiError ? error.message : "I can't reach the TPG bot right now.");
-        return null as BotMe | null;
-      }),
+  // Asked each time this way in is chosen: the <Loading> below waits for the answer. A request
+  // that fails answers with nobody, and says why in `problem`, as any refusal here does.
+  const me = createMemo<BotMe | null>(() =>
+    way() === 'pick'
+      ? botApi.me().catch((error) => {
+          setProblem(error instanceof BotApiError ? error.message : "I can't reach the TPG bot right now.");
+          return null;
+        })
+      : null,
   );
   const games = createMemo<GameChoice[]>(() => {
-    if (me.loading) return [];
     const used = botGamesInUse();
     return (
       me()?.servers.flatMap((server) =>
@@ -92,6 +93,24 @@ export function BotGameCard() {
       setWay(null);
     } else setProblem(result.message);
   }
+
+  /** The game and the competition are named differently: which name both keep. */
+  const NameChoice = (props: { choice: GameChoice }) => (
+    <div class="space-y-2 rounded-lg bg-white/5 px-3 py-2.5">
+      <p class="text-xs text-text-secondary">The game and this competition have different names. Which one should both keep?</p>
+      <div class="flex flex-col gap-1.5">
+        <Button size="sm" variant="secondary" disabled={busy()} onClick={() => void connect(props.choice, 'game')}>
+          “{props.choice.title}”
+        </Button>
+        <Button size="sm" variant="secondary" disabled={busy()} onClick={() => void connect(props.choice, 'context')}>
+          “{contextName()}”
+        </Button>
+      </div>
+      <button type="button" class="text-[11px] text-text-muted hover:text-text-primary" onClick={() => setNaming(null)}>
+        Back
+      </button>
+    </div>
+  );
 
   // ─── Start it in a Discord thread ───
   const [thread, setThread] = createSignal('');
@@ -204,26 +223,8 @@ export function BotGameCard() {
             {/* A game already on the bot */}
             <Show when={way() === 'pick'}>
               <div class="space-y-2">
-                <Show when={!me.loading} fallback={<p class="text-xs text-text-muted">Asking the bot which games you host…</p>}>
-                  <Show
-                    when={!naming()}
-                    fallback={
-                      <div class="space-y-2 rounded-lg bg-white/5 px-3 py-2.5">
-                        <p class="text-xs text-text-secondary">The game and this competition have different names. Which one should both keep?</p>
-                        <div class="flex flex-col gap-1.5">
-                          <Button size="sm" variant="secondary" disabled={busy()} onClick={() => void connect(naming()!, 'game')}>
-                            “{naming()!.title}”
-                          </Button>
-                          <Button size="sm" variant="secondary" disabled={busy()} onClick={() => void connect(naming()!, 'context')}>
-                            “{contextName()}”
-                          </Button>
-                        </div>
-                        <button type="button" class="text-[11px] text-text-muted hover:text-text-primary" onClick={() => setNaming(null)}>
-                          Back
-                        </button>
-                      </div>
-                    }
-                  >
+                <Loading fallback={<p class="text-xs text-text-muted">Asking the bot which games you host…</p>}>
+                  <Show when={!naming()} fallback={<Show when={naming()}>{(choice) => <NameChoice choice={choice()} />}</Show>}>
                     <Show
                       when={games().length > 0}
                       fallback={
@@ -260,7 +261,7 @@ export function BotGameCard() {
                       </div>
                     </Show>
                   </Show>
-                </Show>
+                </Loading>
               </div>
             </Show>
 
@@ -400,8 +401,8 @@ function WayButton(props: { active: boolean; label: string; blurb: string; onCli
       class={`text-left px-3 py-2 rounded-lg border transition-colors ${
         props.active ? 'border-accent-blue/60 bg-accent-blue/10' : 'border-white/10 bg-white/5 hover:bg-white/10'
       }`}
-      aria-pressed={props.active}
-      onClick={props.onClick}
+      aria-pressed={props.active ? 'true' : 'false'}
+      onClick={() => props.onClick()}
     >
       <div class="text-xs font-medium text-text-primary">{props.label}</div>
       <div class="text-[10px] text-text-muted mt-0.5">{props.blurb}</div>

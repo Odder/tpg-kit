@@ -11,8 +11,8 @@
  * Portaled + fixed like the Host context menu: the floating panels clip
  * overflow and the map paints over in-flow dropdowns.
  */
-import { createSignal, createMemo, For, Show, onCleanup } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { FlagText } from '@tpg-kit/ui';
 import {
   setups,
@@ -82,12 +82,15 @@ export function SetupSwitcher(props: {
     document.addEventListener('mousedown', onDocDown);
     document.addEventListener('keydown', onKey, true);
   }
-  function close() {
-    setOpen(false);
+  function unlisten() {
     document.removeEventListener('mousedown', onDocDown);
     document.removeEventListener('keydown', onKey, true);
   }
-  onCleanup(close);
+  function close() {
+    setOpen(false);
+    unlisten();
+  }
+  onSettled(() => unlisten);
 
   function pick(s: LabSetupMeta) {
     close();
@@ -168,9 +171,12 @@ export function SetupSwitcher(props: {
             </Show>
 
             <div class="overflow-y-auto px-1 pb-1">
-              <For each={filtered()}>
+              {/* A row is a setup's, kept by its id: a setup's entry is replaced whenever its summary or its
+                  name changes (the page updates the summary as places are named), and the row being
+                  renamed must keep its box, and the text typed in it. */}
+              <For each={filtered()} keyed={(s) => s.id}>
                 {(s) => {
-                  const active = () => s.id === activeSetupId();
+                  const active = () => s().id === activeSetupId();
                   return (
                     <Show
                       when={!(active() && renaming())}
@@ -179,7 +185,7 @@ export function SetupSwitcher(props: {
                           <input
                             type="text"
                             class="w-full bg-bg-tertiary border border-accent-blue/40 rounded-lg px-2 py-1 text-xs text-text-primary focus:outline-none"
-                            value={s.name || displayName(s)}
+                            value={s().name || displayName(s())}
                             placeholder="Name this setup"
                             ref={(el) =>
                               queueMicrotask(() => {
@@ -188,10 +194,10 @@ export function SetupSwitcher(props: {
                               })
                             }
                             onKeyDown={(e) => {
-                              if (e.key === 'Enter') commitRename(s, e.currentTarget.value);
+                              if (e.key === 'Enter') commitRename(s(), e.currentTarget.value);
                             }}
                             onBlur={(e) => {
-                              if (renaming()) commitRename(s, e.currentTarget.value);
+                              if (renaming()) commitRename(s(), e.currentTarget.value);
                             }}
                           />
                           <div class="mt-1 text-[10px] text-text-muted">Enter to save · clear it to follow the game's name again</div>
@@ -203,7 +209,7 @@ export function SetupSwitcher(props: {
                         class={`w-full flex items-start gap-2 px-2 py-2 rounded-lg text-left transition-colors ${
                           active() ? 'bg-white/[0.06]' : 'hover:bg-white/5'
                         }`}
-                        onClick={() => pick(s)}
+                        onClick={() => pick(s())}
                       >
                         <span class="w-3 mt-0.5 shrink-0 text-accent-green">
                           <Show when={active()}>
@@ -213,9 +219,11 @@ export function SetupSwitcher(props: {
                           </Show>
                         </span>
                         <span class="flex-1 min-w-0">
-                          <span class={`block text-xs truncate ${active() ? 'text-text-primary font-semibold' : 'text-text-secondary'}`}>{displayName(s)}</span>
+                          <span class={`block text-xs truncate ${active() ? 'text-text-primary font-semibold' : 'text-text-secondary'}`}>
+                            {displayName(s())}
+                          </span>
                           <span class="mt-0.5 flex items-center gap-1.5 min-w-0 text-[10px] text-text-muted">
-                            <Show when={s.summary} fallback={<span class="italic">not opened yet</span>}>
+                            <Show when={s().summary} fallback={<span class="italic">not opened yet</span>}>
                               {(sum) => (
                                 <>
                                   {modeTag(sum().mode)}

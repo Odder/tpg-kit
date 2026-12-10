@@ -6,7 +6,8 @@
 // ui/map; what matters here is what the page asks of it.
 //
 // The tests make one over @tpg-kit/map's MapContext provider.
-import { type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { omit } from 'solid-js';
 import { FakeMap, type Hit, mouse, trace } from '../../../ui/map/src/fake-maplibre.test-utils';
 
 // biome-ignore lint/suspicious/noExplicitAny: the MapContext provider, taken as it is.
@@ -39,12 +40,12 @@ const json = (props: object) => JSON.stringify(props);
 
 export function makeMapProbe(MapProvider: Provider) {
   return function Map(props: { children?: JSX.Element; [prop: string]: unknown }) {
-    const [own, rest] = splitProps(props, ['children']);
+    const rest = omit(props, 'children');
     const map = new FakeMap();
     probe.map = map;
     return (
       <div data-probe="Map" data-props={json(rest)}>
-        <MapProvider value={{ map: () => map, isReady: () => true }}>{own.children}</MapProvider>
+        <MapProvider value={{ map: () => map, isReady: () => true }}>{props.children}</MapProvider>
       </div>
     );
   };

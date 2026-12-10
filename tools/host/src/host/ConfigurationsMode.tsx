@@ -1,4 +1,4 @@
-import { createSignal, createResource, Show, For } from 'solid-js';
+import { createDeferred, createSignal, For, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { Button } from '@tpg-kit/ui';
 import {
@@ -42,7 +42,16 @@ export function ConfigurationsMode() {
   const [renamingId, setRenamingId] = createSignal<string | null>(null);
   const [renameValue, setRenameValue] = createSignal('');
   // Warm the country names so "Countries: …" summaries render properly.
-  const [countries] = createResource(loadCountryAreas);
+  // Nothing waits for them: the summaries render as they are, and again once the names are in. A
+  // load that fails leaves the summaries as they are (and says so in the console).
+  const countries = createDeferred<unknown>(
+    () =>
+      loadCountryAreas().catch((e) => {
+        console.warn('[host] the country names failed to load:', e);
+        return null;
+      }),
+    { loadingValue: null },
+  );
 
   // The active context's rounds are live (working.rounds); others use the saved copy.
   const roundsOf = (ctx: HostConfig): HostRound[] => (ctx.id === activeContextId() ? rounds() : (ctx.rounds ?? []));
@@ -122,29 +131,31 @@ export function ConfigurationsMode() {
           </label>
         </div>
 
+        {/* Keyed by id: `contexts()` makes its rows anew at every change of any record, and a row kept by
+            identity would be built again each time, closing a rounds list the host had opened. */}
         <div class="space-y-2">
-          <For each={contexts()}>
+          <For each={contexts()} keyed={(c) => c.id}>
             {(ctx) => (
               <div
                 class={`px-4 py-3 rounded-xl border transition-colors ${
-                  ctx.id === activeContextId() ? 'border-accent-red/40 bg-accent-red/5' : 'border-white/10 bg-bg-secondary hover:border-white/20'
+                  ctx().id === activeContextId() ? 'border-accent-red/40 bg-accent-red/5' : 'border-white/10 bg-bg-secondary hover:border-white/20'
                 }`}
               >
                 <div class="flex items-center justify-between gap-3">
                   <div class="min-w-0">
                     <div class="flex items-center gap-2">
                       <Show
-                        when={renamingId() === ctx.id}
+                        when={renamingId() === ctx().id}
                         fallback={
                           <button
                             class="text-sm font-semibold text-text-primary hover:underline truncate"
                             title="Rename"
                             onClick={() => {
-                              setRenamingId(ctx.id);
-                              setRenameValue(ctx.name);
+                              setRenamingId(ctx().id);
+                              setRenameValue(ctx().name);
                             }}
                           >
-                            {ctx.name}
+                            {ctx().name}
                           </button>
                         }
                       >
@@ -153,30 +164,30 @@ export function ConfigurationsMode() {
                           value={renameValue()}
                           onInput={(e) => setRenameValue(e.currentTarget.value)}
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter') commitRename(ctx.id);
+                            if (e.key === 'Enter') commitRename(ctx().id);
                             if (e.key === 'Escape') setRenamingId(null);
                           }}
-                          onBlur={() => commitRename(ctx.id)}
+                          onBlur={() => commitRename(ctx().id)}
                           autofocus
                         />
                       </Show>
-                      <Show when={ctx.id === activeContextId()}>
+                      <Show when={ctx().id === activeContextId()}>
                         <span class="px-1.5 py-0.5 text-[10px] rounded bg-accent-red/20 text-accent-red">active</span>
                       </Show>
                     </div>
-                    <div class="text-xs text-text-muted mt-0.5 truncate">{summary(ctx)}</div>
+                    <div class="text-xs text-text-muted mt-0.5 truncate">{summary(ctx())}</div>
                   </div>
 
                   <div class="flex items-center gap-1 flex-shrink-0">
-                    <Show when={ctx.id !== activeContextId()}>
-                      <Button size="sm" variant="secondary" onClick={() => switchContext(ctx.id)}>
+                    <Show when={ctx().id !== activeContextId()}>
+                      <Button size="sm" variant="secondary" onClick={() => switchContext(ctx().id)}>
                         Switch
                       </Button>
                     </Show>
                     <button
                       class="p-1.5 rounded text-text-muted hover:text-text-primary hover:bg-white/10"
                       title="Export settings (YAML)"
-                      onClick={() => handleExport(ctx)}
+                      onClick={() => handleExport(ctx())}
                     >
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
@@ -190,7 +201,7 @@ export function ConfigurationsMode() {
                     <button
                       class="p-1.5 rounded text-text-muted hover:text-text-primary hover:bg-white/10"
                       title="Duplicate"
-                      onClick={() => duplicateContext(ctx.id)}
+                      onClick={() => duplicateContext(ctx().id)}
                     >
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
@@ -201,7 +212,7 @@ export function ConfigurationsMode() {
                         />
                       </svg>
                     </button>
-                    <button class="p-1.5 rounded text-text-muted hover:text-accent-red hover:bg-white/10" title="Delete" onClick={() => handleDelete(ctx)}>
+                    <button class="p-1.5 rounded text-text-muted hover:text-accent-red hover:bg-white/10" title="Delete" onClick={() => handleDelete(ctx())}>
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
                           stroke-linecap="round"
@@ -215,26 +226,26 @@ export function ConfigurationsMode() {
                 </div>
 
                 {/* Rounds in this competition */}
-                <Show when={roundsOf(ctx).length > 0}>
+                <Show when={roundsOf(ctx()).length > 0}>
                   <details class="mt-2 border-t border-white/5 pt-2">
                     <summary class="text-xs text-text-muted cursor-pointer hover:text-text-secondary list-none select-none">
-                      ▸ {roundsOf(ctx).length} round{roundsOf(ctx).length === 1 ? '' : 's'}
+                      ▸ {roundsOf(ctx()).length} round{roundsOf(ctx()).length === 1 ? '' : 's'}
                     </summary>
                     <div class="mt-1.5 space-y-1">
-                      <For each={roundsOf(ctx)}>
+                      <For each={roundsOf(ctx())} keyed={(round) => round.id}>
                         {(r) => (
                           <div class="flex items-center justify-between gap-2 text-xs px-2 py-1 rounded bg-bg-tertiary/40">
                             <span class="flex items-center gap-2 min-w-0">
-                              <span class="font-medium text-text-primary flex-shrink-0">R{r.index}</span>
+                              <span class="font-medium text-text-primary flex-shrink-0">R{r().index}</span>
                               <span
-                                class={`px-1 py-0.5 text-[9px] rounded flex-shrink-0 ${r.status === 'locked' ? 'bg-white/10 text-text-muted' : 'bg-accent-green/15 text-accent-green'}`}
+                                class={`px-1 py-0.5 text-[9px] rounded flex-shrink-0 ${r().status === 'locked' ? 'bg-white/10 text-text-muted' : 'bg-accent-green/15 text-accent-green'}`}
                               >
-                                {r.status}
+                                {r().status}
                               </span>
-                              <span class="text-text-muted truncate">{r.outcome?.summary ?? (r.status === 'active' ? 'In progress' : '')}</span>
+                              <span class="text-text-muted truncate">{r().outcome?.summary ?? (r().status === 'active' ? 'In progress' : '')}</span>
                             </span>
-                            <Show when={ctx.id === activeContextId() && r.status === 'locked'}>
-                              <button class="text-[11px] text-accent-blue hover:text-accent-blue/80 flex-shrink-0" onClick={() => jumpToRound(r.id)}>
+                            <Show when={ctx().id === activeContextId() && r().status === 'locked'}>
+                              <button class="text-[11px] text-accent-blue hover:text-accent-blue/80 flex-shrink-0" onClick={() => jumpToRound(r().id)}>
                                 View
                               </button>
                             </Show>

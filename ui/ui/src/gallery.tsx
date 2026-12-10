@@ -7,7 +7,8 @@
 // solo page installs a fresh in-memory UI storage before a state's setup, so a setup that seeds a
 // remembered state writes into that one (through `uiStorage`, the components' own slot). Every name
 // and label is synthetic (D24): the mock's cast (player-a …), "Place 1", made-up places.
-import { createSignal, For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For } from 'solid-js';
 import { Badge } from './Badge';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -118,7 +119,7 @@ function ModalState(props: { size?: 'sm' | 'md' | 'lg' | 'full'; title?: string 
       <Modal isOpen={open()} onClose={() => setOpen(false)} title={props.title} size={props.size}>
         <div class="px-4 md:px-6 py-4 space-y-3">
           <p class="text-sm text-text-secondary">Share this setup: anyone with the link sees the same targets and players.</p>
-          <Input label="Link" value="tpg-kit gallery · setup 1" readOnly />
+          <Input label="Link" value="tpg-kit gallery · setup 1" readonly />
           <div class="flex justify-end gap-2">
             <Button variant="secondary" size="sm" type="button" onClick={() => setOpen(false)}>
               Cancel
@@ -135,7 +136,7 @@ function ModalState(props: { size?: 'sm' | 'md' | 'lg' | 'full'; title?: string 
 
 /** MobileSearchOverlay's states: the parent keeps the query; rows are the parent's too. */
 function OverlayState(props: { query: string; ringClass?: string; action?: JSX.Element }) {
-  const [q, setQ] = createSignal(props.query);
+  const [q, setQ] = createSignal(() => props.query);
   const rows = () => ['player-a', 'player-b', 'player-c'].filter((name) => name.includes(q().trim()));
   return (
     <MobileSearchOverlay open onClose={() => {}} placeholder="Search players" query={q()} onInput={setQ} ringClass={props.ringClass} action={props.action}>
@@ -319,7 +320,7 @@ export const gallery: GalleryEntry[] = [
                         { id: 'b', label: 'Two', icon: <Glyph class="w-3 h-3" /> },
                         { id: 'c', label: 'Three' },
                       ]}
-                      activeTab={active}
+                      activeTab={active()}
                       size={size}
                       onTabChange={setActive}
                     />
@@ -357,7 +358,7 @@ export const gallery: GalleryEntry[] = [
                             { id: 'list', label: 'List' },
                             { id: 'map', label: 'Map' },
                           ]}
-                          activeMode={mode}
+                          activeMode={mode()}
                           color={color}
                           size={size}
                           onModeChange={setMode}

@@ -31,7 +31,8 @@
 // is the mock. On the mock (D40) this same code runs against the mock backend's world, and only
 // Discord's side of it is the mock's (./mock-discord.ts).
 
-import { createSignal } from 'solid-js';
+import { flush } from 'solid-js';
+import { cell } from '@tpg-kit/solid';
 import { createServerRegistry, type DiscordGuild, type TpgServer } from '@tpg-kit/base';
 import type { ApiClient, CommunitySessionUser } from '@tpg-kit/client';
 import { type MockBackend, mockGuilds, mockSignIn, isMockCast } from './mock-discord';
@@ -47,6 +48,15 @@ let mock: MockBackend | null = null;
 let mockReady: Promise<void> | null = null;
 
 export type AuthState = 'idle' | 'authenticating' | 'authenticated' | 'error';
+
+/**
+ * How a sign-in's return ended (handleCallback's answer):
+ * - `signed-in`: the session is kept;
+ * - `denied`: Discord said no (a 4xx) to the code, or to the profile behind the token it gave;
+ * - `state-mismatch`: the state isn't the one this tab's login() stashed;
+ * - `failed`: anything else (no sign-in was started here, the network, a 5xx, an answer with no token, the mock).
+ */
+export type CallbackOutcome = 'signed-in' | 'denied' | 'state-mismatch' | 'failed';
 
 interface PersistedSession {
   token: string;
@@ -134,30 +144,50 @@ function saveSession(session: PersistedSession | null): void {
 // ──────────────────────────────────────────────────────────────────────────
 // Reactive state
 
-// Read at the site install (startAuth). Until
-// then it's null, so the signals below start signed out; startAuth gives them the restored values.
-// (Asserted rather than annotated, so the type checker doesn't narrow it to null in their initial
-// values.)
-let initial = null as PersistedSession | null;
+// The persisted session is read at the site install (startAuth). Until then the signals below are
+// signed out; startAuth gives them the restored values.
+//
+// Each is a cell (@tpg-kit/solid's): the signal, for what renders it, and the same value plainly (…Now),
+// for this store's own functions, which are called from effects and straight after a write, where
+// the signal would be a flush behind.
+let initial: PersistedSession | null = null;
 
-const [authState, setAuthState] = createSignal<AuthState>(initial ? 'authenticated' : 'idle');
-const [currentUser, setCurrentUser] = createSignal<CommunitySessionUser | null>(initial?.user ?? null);
-const [accessToken, setAccessToken] = createSignal<string | null>(initial?.token ?? null);
-const [authError, setAuthError] = createSignal<string | null>(null);
+const [authState, setAuthState, authStateNow] = cell<AuthState>('idle');
+const [currentUser, setCurrentUser, currentUserNow] = cell<CommunitySessionUser | null>(null);
+const [tokenSignal, setAccessToken, accessTokenNow] = cell<string | null>(null);
+const [authError, setAuthError] = cell<string | null>(null);
 // The user's Discord servers. `null` = we don't have them yet (never fetched, or
 // a session predating the `guilds` scope); an array (possibly empty) = fetched.
-const [userGuilds, setUserGuilds] = createSignal<DiscordGuild[] | null>(initial?.guilds ?? null);
+const [userGuilds, setUserGuilds, userGuildsNow] = cell<DiscordGuild[] | null>(null);
 // True when the current token wasn't granted the `guilds` scope, so guild-scoped
 // features should nudge the user to reconnect Discord.
-const [needsGuildReconnect, setNeedsGuildReconnect] = createSignal(false);
+const [needsGuildReconnect, setNeedsGuildReconnect] = cell(false);
 // When the guild list was last fetched, and whether a fetch is in flight — both
 // for the "Your servers" panel in the user menu.
-const [guildsFetchedAt, setGuildsFetchedAt] = createSignal<number | null>(initial?.guildsFetchedAt ?? null);
-const [guildsRefreshing, setGuildsRefreshing] = createSignal(false);
+const [guildsFetchedAt, setGuildsFetchedAt, guildsFetchedAtNow] = cell<number | null>(null);
+const [guildsRefreshing, setGuildsRefreshing] = cell(false);
+
+/**
+ * The access token. What reads it where Solid tracks follows it, as any signal; its answer is the token
+ * as it is now, not as the page last showed it. Solid holds a write back while a request on screen
+ * that reads it is asking again (docs/solid.md, "held"): through a sign-out the signal alone would go on
+ * answering with the token that was just dropped, to every handler that sends it, until that request
+ * came back.
+ */
+const accessToken = (): string | null => {
+  tokenSignal();
+  return accessTokenNow();
+};
 
 export { authState, currentUser, accessToken, authError, userGuilds, needsGuildReconnect, guildsFetchedAt, guildsRefreshing };
 
 export const isAuthenticated = () => authState() === 'authenticated';
+/**
+ * Signed in or not, as it is now: for a function that asks from where Solid tracks nothing (a call
+ * from a handler or an effect's second half), and straight after a sign-in, where the signal is a
+ * flush behind. A view reads isAuthenticated().
+ */
+export const isAuthenticatedNow = () => authStateNow() === 'authenticated';
 
 // ──────────────────────────────────────────────────────────────────────────
 // Server (guild) membership
@@ -291,7 +321,7 @@ export async function refreshGuilds(): Promise<DiscordGuild[] | null> {
 }
 
 async function doRefreshGuilds(): Promise<DiscordGuild[] | null> {
-  if (!isAuthenticated()) return null;
+  if (authStateNow() !== 'authenticated') return null;
   setGuildsRefreshing(true);
   try {
     const token = await ensureFreshToken();
@@ -319,8 +349,8 @@ async function doRefreshGuilds(): Promise<DiscordGuild[] | null> {
  * cached one has gone stale. Cheap to call from anywhere that needs membership.
  */
 export async function ensureGuilds(): Promise<DiscordGuild[] | null> {
-  const have = userGuilds();
-  const fetchedAt = guildsFetchedAt();
+  const have = userGuildsNow();
+  const fetchedAt = guildsFetchedAtNow();
   const fresh = have !== null && fetchedAt !== null && Date.now() - fetchedAt < GUILDS_TTL_MS;
   if (fresh) return have;
   const refreshed = await refreshGuilds();
@@ -418,10 +448,15 @@ export async function login(returnTo?: string): Promise<void> {
  * Finish the OAuth dance after Discord redirects back to /auth/callback. The
  * caller (AuthCallback.tsx) is responsible for cleaning the `?code=&state=`
  * from the URL bar afterwards via history.replaceState.
+ *
+ * It answers with how it ended. The caller goes by that, not by authState(): the signal shows the
+ * sign-in a flush later, and later still while something on screen holds it.
  */
-export async function handleCallback(code: string, state: string): Promise<void> {
+export async function handleCallback(code: string, state: string): Promise<CallbackOutcome> {
   setAuthState('authenticating');
   setAuthError(null);
+  // What the catch answers with: set where a throw means something more exact.
+  let outcome: Exclude<CallbackOutcome, 'signed-in'> = 'failed';
   try {
     const expectedState = sessionStorage.getItem(PKCE_STATE_KEY);
     const verifier = sessionStorage.getItem(PKCE_VERIFIER_KEY);
@@ -432,6 +467,7 @@ export async function handleCallback(code: string, state: string): Promise<void>
       throw new Error('Login session expired. Please try logging in again.');
     }
     if (state !== expectedState) {
+      outcome = 'state-mismatch';
       throw new Error('Login state mismatch — possible CSRF. Please try again.');
     }
     if (isUsingMockBackend) throw new Error(MOCK_NO_DISCORD);
@@ -455,6 +491,7 @@ export async function handleCallback(code: string, state: string): Promise<void>
     });
 
     if (!tokenRes.ok) {
+      if (saidNo(tokenRes)) outcome = 'denied';
       const text = await tokenRes.text().catch(() => '');
       throw new Error(`Discord token exchange failed (${tokenRes.status})${text ? `: ${text}` : ''}`);
     }
@@ -478,6 +515,7 @@ export async function handleCallback(code: string, state: string): Promise<void>
       credentials: 'omit',
     });
     if (!userRes.ok) {
+      if (saidNo(userRes)) outcome = 'denied';
       throw new Error(`Failed to fetch Discord user (${userRes.status})`);
     }
     const userData = (await userRes.json()) as {
@@ -517,11 +555,16 @@ export async function handleCallback(code: string, state: string): Promise<void>
     setNeedsGuildReconnect(!guildRes.ok && guildRes.scopeMissing);
     setAuthState('authenticated');
     scheduleProactiveRefresh();
+    return 'signed-in';
   } catch (err) {
     setAuthState('error');
     setAuthError(err instanceof Error ? err.message : String(err));
+    return outcome;
   }
 }
+
+/** Discord answered, and the answer is a refusal (a 4xx), not a failure of its own (a 5xx). */
+const saidNo = (res: Response) => res.status >= 400 && res.status < 500;
 
 export function logout(): void {
   clearRefreshTimer();
@@ -626,7 +669,7 @@ async function doRefresh(rejectedToken?: string): Promise<boolean> {
   // this one waited.
   const session = loadSession();
   if (!session) {
-    if (currentUser()) logout();
+    if (currentUserNow()) logout();
     return false;
   }
   const renewedElsewhere = rejectedToken ? session.token !== rejectedToken : typeof session.expiresAt === 'number' && !isDue(session);
@@ -764,7 +807,7 @@ export interface AuthStart {
   mock: Promise<MockBackend | null> | null;
 }
 
-/** Start the store, once, at the site install (installSite). */
+/** Start the store, once, at the site install (installSite), with no owner: it writes the session's signals, which a component's body may not. */
 export function startAuth(start: AuthStart): void {
   ({ resolveServer, servers: TPG_SERVERS } = start.registry);
   api = start.api;
@@ -790,7 +833,7 @@ export function startAuth(start: AuthStart): void {
       if (e.key !== STORAGE_KEY && e.key !== null) return;
       const session = loadSession();
       if (session) adoptSession(session);
-      else if (currentUser()) logout();
+      else if (currentUserNow()) logout();
     });
   }
 
@@ -811,6 +854,9 @@ function restoreSession(): void {
     setAccessToken(initial?.token ?? null);
     setUserGuilds(initial?.guilds ?? null);
     setGuildsFetchedAt(initial?.guildsFetchedAt ?? null);
+    // The restored session is the signals' first values, not a change: flushed, so the guild check
+    // below, the stores that start next and the first render all read it.
+    flush();
   }
 
   // Arm proactive refresh on load for a restored session (fires immediately if

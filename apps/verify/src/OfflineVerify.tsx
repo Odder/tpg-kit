@@ -15,7 +15,8 @@
  * file stays small and works offline.
  */
 
-import { createSignal, createMemo, createEffect, onCleanup, Show, For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import {
   type FairDrawContract,
   contractHash,
@@ -28,7 +29,7 @@ import {
 import { canonicalize } from '@tpg-kit/fairdraw';
 import { bytesToHex } from '@tpg-kit/fairdraw';
 import { getContract } from './stored-draws';
-import { describeContract } from '@tpg-kit/fairdraw';
+import { describeContract, workOutContract } from '@tpg-kit/fairdraw';
 import { verifyRoundForTime, QUICKNET } from '@tpg-kit/fairdraw';
 import { ManualBeacon } from '@tpg-kit/widgets';
 import { AirgapBadge } from '@tpg-kit/widgets';
@@ -45,31 +46,52 @@ const RED = '#ef4444';
 const BLUE = '#3b82f6';
 
 /**
- * A contract baked into the file itself — the verify page fills the
- * #fairdraw-contract placeholder at download time, so the saved file verifies
- * that exact draw with no network beyond drand.
+ * Something from outside as a contract: its first fields, then everything the page works out from a
+ * contract as it shows it (workOutContract), once, before the page takes it. Throws for what isn't
+ * one, in the caller's `try`, where the page says so in its own words. Thrown while the page renders
+ * instead, it would stop Solid for good, with nothing on screen.
  */
-function readEmbeddedContract(): FairDrawContract | null {
-  try {
-    const text = document.getElementById('fairdraw-contract')?.textContent;
-    const parsed = text ? (JSON.parse(text) as FairDrawContract | null) : null;
-    return parsed?.generation && parsed?.target?.drawTimeUtc ? parsed : null;
-  } catch {
-    return null;
-  }
+function asContract(value: unknown): FairDrawContract {
+  const c = value as FairDrawContract | null;
+  if (!c?.generation || !c?.target?.drawTimeUtc) throw new Error('Not a Fair Draw contract.');
+  workOutContract(c);
+  return c;
 }
 
-/** Read the embedded contract, else `?c=` / `#c=` / `#contract=<base64>` from the URL. */
-function readParams(): { code: string | null; contract: FairDrawContract | null } {
+/** The page's line for a text, a file or a link that holds no contract. */
+const invalidContract = (e: unknown) => `Invalid contract JSON: ${(e as Error).message}`;
+
+/**
+ * What's baked into the file itself, parsed — the verify page fills the
+ * #fairdraw-contract placeholder at download time, so the saved file verifies
+ * that exact draw with no network beyond drand. Null for a file nobody filled
+ * (the placeholder is `null`).
+ */
+function readEmbedded(): unknown {
+  const text = document.getElementById('fairdraw-contract')?.textContent;
+  return text ? JSON.parse(text) : null;
+}
+
+/**
+ * What the file opens with: the contract baked into it, else the one in its address
+ * (`#contract=<base64>`), and a draw's code (`?c=` / `#c=`). Each contract is worked out before it
+ * is taken, as a paste is. One that isn't a contract is left out, and the next source is tried; with
+ * no contract from either, `error` is the page's line for the last one that wasn't.
+ */
+function readParams(): { code: string | null; contract: FairDrawContract | null; error: string | null } {
   const search = new URLSearchParams(location.search);
   const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
   const code = search.get('c') ?? hash.get('c');
   const b64 = search.get('contract') ?? hash.get('contract');
-  let contract: FairDrawContract | null = readEmbeddedContract();
-  if (!contract && b64) {
-    try { contract = JSON.parse(decodeURIComponent(escape(atob(b64)))) as FairDrawContract; } catch {}
-  }
-  return { code, contract };
+  let error: string | null = null;
+  try {
+    const embedded = readEmbedded();
+    if (embedded !== null) return { code, contract: asContract(embedded), error: null };
+  } catch (e) { error = invalidContract(e); }
+  try {
+    if (b64) return { code, contract: asContract(JSON.parse(decodeURIComponent(escape(atob(b64))))), error: null };
+  } catch (e) { error = invalidContract(e); }
+  return { code, contract: null, error };
 }
 
 /** Equirectangular lng/lat → x/y in a WxH viewport. */
@@ -134,7 +156,7 @@ function Section(props: { children: JSX.Element; class?: string }) {
 export function OfflineVerify() {
   const initial = readParams();
   const [contract, setContract] = createSignal<FairDrawContract | null>(initial.contract);
-  const [error, setError] = createSignal<string | null>(null);
+  const [error, setError] = createSignal<string | null>(initial.error);
   const [pasteText, setPasteText] = createSignal('');
 
   // Offline awareness: if there's no connection we can't fetch drand, so drop
@@ -143,13 +165,17 @@ export function OfflineVerify() {
   const [manualMode, setManualMode] = createSignal(!navigator.onLine);
   const goOnline = () => setOnline(true);
   const goOffline = () => { setOnline(false); setManualMode(true); };
-  window.addEventListener('online', goOnline);
-  window.addEventListener('offline', goOffline);
-  onCleanup(() => { window.removeEventListener('online', goOnline); window.removeEventListener('offline', goOffline); });
+  onSettled(() => {
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => { window.removeEventListener('online', goOnline); window.removeEventListener('offline', goOffline); };
+  });
 
   const [nowMs, setNowMs] = createSignal(Date.now());
-  const clock = setInterval(() => setNowMs(Date.now()), 1000);
-  onCleanup(() => clearInterval(clock));
+  onSettled(() => {
+    const clock = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(clock);
+  });
 
   const [steps, setSteps] = createSignal<Step[]>([]);
   const [verifying, setVerifying] = createSignal(false);
@@ -159,11 +185,16 @@ export function OfflineVerify() {
   const [beacon, setBeacon] = createSignal<{ round: number; randomness: string[]; derivedSeed: string; relays: string[] } | null>(null);
   const [failReason, setFailReason] = createSignal<string | null>(null);
 
-  // Load by code if provided (fetches the immutable public contract).
+  // Load by code if provided (fetches the immutable public contract). The last question asked is the
+  // one whose answer lands: `asked` counts them, and a paste the page takes while the read is on its
+  // way is newer, so the read's answer (a draw, none, or a failure) is then dropped.
+  let asked = 0;
   if (!initial.contract && initial.code) {
+    const question = ++asked;
     void getContract(initial.code)
-      .then(c => (c ? setContract(c) : setError(`No draw found for code "${initial.code}".`)))
-      .catch(e => setError(`Couldn't load the draw: ${(e as Error).message}`));
+      // Worked out before it's taken (as a paste is, below): a stored draw that isn't a contract ends in the catch.
+      .then(c => { if (asked !== question) return; if (!c) return void setError(`No draw found for code "${initial.code}".`); workOutContract(c); setContract(c); setError(null); })
+      .catch(e => { if (asked === question) setError(`Couldn't load the draw: ${(e as Error).message}`); });
   }
 
   const specHash = createMemo(() => { const c = contract(); return c ? contractHash(c).hex : null; });
@@ -184,17 +215,18 @@ export function OfflineVerify() {
 
   function loadPasted() {
     try {
-      const c = JSON.parse(pasteText()) as FairDrawContract;
-      if (!c?.generation || !c?.target?.drawTimeUtc) throw new Error('Not a Fair Draw contract.');
+      // Worked out before it's taken (asContract): a text with a contract's first fields that isn't
+      // one throws here, in this try, where the page says so. Taken, it is a newer question than the
+      // code's read, if that is still on its way.
+      const c = asContract(JSON.parse(pasteText()));
+      asked++;
       setContract(c); setError(null);
-    } catch (e) { setError(`Invalid contract JSON: ${(e as Error).message}`); }
+    } catch (e) { setError(invalidContract(e)); }
   }
 
   const setStep = (i: number, patch: Partial<Step>) => setSteps(p => p.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
 
-  async function verify(manualRandomness?: string[]) {
-    const c = contract();
-    if (!c) return;
+  async function verify(c: FairDrawContract, manualRandomness?: string[]) {
     const useManual = manualRandomness != null;
     setVerifying(true); setTargets(null); setError(null); setFailReason(null);
     const rs = contractRounds(c);
@@ -241,11 +273,19 @@ export function OfflineVerify() {
     } finally { setVerifying(false); setFetchProgress(null); }
   }
 
-  // Auto-verify only when we're online and not in manual mode.
+  // Automatic mode: the draw time has passed, there's a connection, and the randomness isn't being
+  // entered by hand. The memo holds the contract while it's on (and null otherwise), so the clock's
+  // ticks don't reach the effect.
+  const automatic = createMemo(() => (ready() && online() && !manualMode() ? contract() : null));
+  // The first time automatic mode is on, the file runs the verification itself, once for the page's
+  // life: autoRan is the latch, a plain variable. What a run writes (verifying, the targets) is not
+  // asked here: the effect would run again for its own run's writes. And it has nothing to say at that
+  // moment: before the first automatic run only a run by hand can be going or done, a run by hand
+  // needs manual mode, and "back to automatic" is offered only while nothing runs and nothing is drawn.
   let autoRan = false;
-  createEffect(() => {
-    if (contract() && ready() && online() && !manualMode() && !autoRan && !verifying() && !targets()) {
-      autoRan = true; void verify();
+  createEffect(automatic, (c) => {
+    if (c && !autoRan) {
+      autoRan = true; void verify(c);
     }
   });
 
@@ -329,6 +369,7 @@ export function OfflineVerify() {
                 >
                   {/* Verified */}
                   <Show when={targets()}>
+                    {(drawn) => (
                     <div class="flex items-start gap-3">
                       <div class="w-10 h-10 rounded-full bg-accent-green/15 flex items-center justify-center flex-shrink-0">
                         <svg class="w-6 h-6 text-accent-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -338,11 +379,12 @@ export function OfflineVerify() {
                       <div class="space-y-0.5">
                         <div class="text-sm font-semibold text-accent-green">Verified fair</div>
                         <p class="text-[11px] text-text-secondary">
-                          This device just recomputed all {targets()!.length} target{targets()!.length === 1 ? '' : 's'} from the
+                          This device just recomputed all {drawn().length} target{drawn().length === 1 ? '' : 's'} from the
                           public randomness — they match exactly what the committed rules dictate.
                         </p>
                       </div>
                     </div>
+                    )}
                   </Show>
 
                   {/* Verifying */}
@@ -376,7 +418,7 @@ export function OfflineVerify() {
                       when={manualMode()}
                       fallback={
                         <div class="space-y-1.5">
-                          <button class="w-full py-2 rounded-lg bg-accent-blue text-white text-sm font-medium" onClick={() => verify()}>
+                          <button class="w-full py-2 rounded-lg bg-accent-blue text-white text-sm font-medium" onClick={() => verify(c())}>
                             Verify the draw
                           </button>
                           <button class="w-full text-[11px] text-text-muted hover:text-accent-blue" onClick={() => setManualMode(true)}>
@@ -385,7 +427,7 @@ export function OfflineVerify() {
                         </div>
                       }
                     >
-                      <ManualBeacon rounds={rounds()} chainHash={c().beacon.chainHash} offline={!online()} busy={verifying()} onVerify={r => verify(r)} />
+                      <ManualBeacon rounds={rounds()} chainHash={c().beacon.chainHash} offline={!online()} busy={verifying()} onVerify={r => verify(c(), r)} />
                       <Show when={online()}>
                         <button class="w-full text-[11px] text-text-muted hover:text-accent-blue pt-1" onClick={() => { setManualMode(false); setSteps([]); }}>
                           ← back to automatic
@@ -495,13 +537,14 @@ export function OfflineVerify() {
                     <div class="space-y-1">
                       <div class="text-text-secondary font-medium">Verification steps</div>
                       <ul class="space-y-1">
-                        <For each={steps()}>
+                        {/* A step is its place in the list: a row stays, and its mark and its words follow the step. */}
+                        <For each={steps()} keyed={false}>
                           {s => (
                             <li class="flex items-start gap-2">
-                              <span class={s.status === 'ok' ? 'text-accent-green' : s.status === 'fail' ? 'text-accent-red' : 'text-text-muted'}>
-                                {s.status === 'ok' ? '✓' : s.status === 'fail' ? '✗' : '○'}
+                              <span class={s().status === 'ok' ? 'text-accent-green' : s().status === 'fail' ? 'text-accent-red' : 'text-text-muted'}>
+                                {s().status === 'ok' ? '✓' : s().status === 'fail' ? '✗' : '○'}
                               </span>
-                              <span class="text-text-secondary">{s.label}</span>
+                              <span class="text-text-secondary">{s().label}</span>
                             </li>
                           )}
                         </For>

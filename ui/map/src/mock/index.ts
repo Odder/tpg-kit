@@ -3,11 +3,14 @@
 // template); the distance functions are @tpg-kit/geo's with the mock's unit and precision, as the
 // shell's are. Nothing
 // here is read from the page: storage is an in-memory map unless a test passes its own.
+//
+// And createLayerPlace, the stand-in for the one `.` exports, for a test that replaces the whole package.
 import { convertDistance, type DistanceUnit, formatDistance, getDistanceUnitLabel, kmFromDisplay, type PrecisionMode } from '@tpg-kit/geo';
 import { DEFAULT_TPG_TEMPLATE } from '@tpg-kit/import';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 import type * as maplibregl from 'maplibre-gl';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
+import type { LayerPlace } from '../place';
 import type { MapSettings, MapStorage, MapTheme } from '../settings';
 
 const theme = THEMES[DEFAULT_THEME];
@@ -43,6 +46,11 @@ export interface MockMapSettingsOptions {
   onMapCreated?(map: maplibregl.Map): void;
 }
 
+/**
+ * The controls a test or the gallery changes the settings with. Each change is there when its call
+ * returns: the control flushes Solid, so a read straight after it sees the new value and the effects
+ * have run (a signal alone would show the write at the next flush).
+ */
 export interface MockMapSettingsControl {
   setUnit(unit: DistanceUnit): void;
   setPrecision(precision: PrecisionMode): void;
@@ -77,6 +85,13 @@ export function createMockMapSettings(options: MockMapSettingsOptions = {}): { s
   const storage: MapStorage = isStorage(options.storage) ? options.storage : (memory as MapStorage);
   const maps: maplibregl.Map[] = [];
   const format = () => ({ unit: unit(), precision: precision() });
+  /** A control: the write, then Solid flushed (see MockMapSettingsControl). */
+  const now =
+    <T>(write: (value: T) => unknown) =>
+    (value: T) => {
+      write(value);
+      flush();
+    };
 
   const settings: MapSettings = {
     settings: () => ({ tpgCopyTemplate: template() }),
@@ -94,12 +109,27 @@ export function createMockMapSettings(options: MockMapSettingsOptions = {}): { s
   return {
     settings,
     control: {
-      setUnit,
-      setPrecision,
-      setMapTheme: (update) => setMapTheme((t) => ({ ...t, ...update })),
-      setTpgCopyTemplate: setTemplate,
+      setUnit: now(setUnit),
+      setPrecision: now(setPrecision),
+      setMapTheme: now((update) => setMapTheme((t) => ({ ...t, ...update }))),
+      setTpgCopyTemplate: now(setTemplate),
       storage: () => memory?.entries() ?? {},
       maps: () => [...maps],
     },
+  };
+}
+
+/**
+ * `createLayerPlace` for a test that puts stand-ins in @tpg-kit/map's place: a tool's own layer
+ * component imports it from there, so the stand-in module exports this one under the same name
+ * (`export { createLayerPlace } from '@tpg-kit/map/mock'`). The same shape, and no placing: `add`
+ * calls `m.addLayer(layer)`, or `m.addLayer(layer, stayUnder)` when it's given a layer to stay
+ * under, and asks the map nothing else, so a stand-in map needs no more than it did. A test of
+ * the stacking itself uses the real one.
+ */
+export function createLayerPlace(): LayerPlace {
+  return {
+    mark: document.createTextNode(''),
+    add: (m, layer, stayUnder) => void (stayUnder === undefined ? m.addLayer(layer) : m.addLayer(layer, stayUnder)),
   };
 }

@@ -16,7 +16,8 @@
 //   `received`, and the equivalence test checks they are the stores' modules.
 // midpoint.equivalence.test.tsx puts these in for @tpg-kit/map's and @tpg-kit/widgets' names.
 import { createHash } from 'node:crypto';
-import { type JSX, onCleanup, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { omit, onCleanup } from 'solid-js';
 
 const LONG = 40;
 
@@ -75,7 +76,8 @@ interface Options {
 function probe(name: string, o: Options = {}) {
   // biome-ignore lint/suspicious/noExplicitAny: the pages' props, taken as they are.
   return (props: any): JSX.Element => {
-    const [own, rest] = splitProps(props, ['children', ...(o.omit ?? [])]);
+    const own = props;
+    const rest = omit(props, 'children', ...(o.omit ?? []));
     const key = o.by && props[o.by] !== undefined ? `${name}:${props[o.by]}` : name;
     live.set(key, props);
     for (const p of o.omit ?? []) if (p in props) received.set(`${key} ${p}`, props[p]);

@@ -15,9 +15,10 @@
 // The data is synthetic (D24): points at public landmarks (national capitals' coordinates, named
 // "Spot A1"…), teams of player-a style names. Each case renders its page in a memory router at its
 // path and waits until the page is still (`settle`) after each step.
-import { createMemoryHistory, MemoryRouter } from '@solidjs/router';
+import { createRouter, memoryHistory } from '@solidjs/router';
 import { encodeURLState, type URLState } from '@tpg-kit/links';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { $$, type Case, click, key, type Step, typeInto } from '../../../tooling/vitest/equiv.test-utils';
 import { call, live, the } from './midpoint.probes.test-utils';
 import { install, type Setup, settle, uninstall } from './midpoint.world.test-utils';
@@ -111,6 +112,8 @@ const typeAndLeave = (name: string, find: () => Element | undefined, value: stri
     const input = find() as HTMLInputElement | undefined;
     if (!input) throw new Error(`no input for ${name}`);
     typeInto(input, value);
+    // typing and leaving are two tasks in a browser: Solid has flushed between them
+    flush();
     input.dispatchEvent(new FocusEvent('blur'));
     input.dispatchEvent(new Event('focusout', { bubbles: true }));
   });
@@ -144,21 +147,27 @@ function pageCase(k: Kit, page: Page, id: string, setup: CaseSetup, steps: Step[
   return {
     id,
     seed: setup.seed,
-    before: () => k.reset(),
+    before: () => {
+      k.reset();
+      // the page mounts next and must find the stores put back: a write shows at Solid's flush
+      flush();
+    },
     view: (log) => {
       install(setup, log);
-      const history = createMemoryHistory();
-      history.set({ value: `${PATHS[page]}${setup.search ?? ''}`, replace: true, scroll: false });
       const Page = k.pages[page];
+      // The page is the router's layout, as the recording mounted it: whatever the URL, it is what shows.
+      const Router = createRouter({
+        routes: [{ path: '*all', component: () => null }],
+        history: memoryHistory(`${PATHS[page]}${setup.search ?? ''}`),
+      });
       return (
-        <MemoryRouter
-          history={history}
-          root={() => (
+        <Router>
+          {() => (
             <k.Frame>
               <Page />
             </k.Frame>
           )}
-        />
+        </Router>
       );
     },
     steps: [

@@ -7,7 +7,7 @@
  * @see REFACTORING_ROADMAP.md Task 1.1
  */
 
-import { createSignal, untrack } from 'solid-js';
+import { createSignal } from 'solid-js';
 import { identifyLocationsBatch, type LocationInfo } from '@tpg-kit/import';
 
 export type { LocationInfo };
@@ -42,7 +42,11 @@ function getCoordKey(coord: { lat: number; lng: number }): string {
  */
 export function useLocationCache() {
   // Store full LocationInfo for maximum flexibility
-  const [cache, setCache] = createSignal<Map<string, LocationInfo | null>>(new Map());
+  // The same map twice: in a signal, for what renders from it, and outside Solid (`current`), for
+  // the prefetch to skip what's cached. That one is current as soon as it's written, and reading
+  // it from an effect subscribes to nothing.
+  let current = new Map<string, LocationInfo | null>();
+  const [cache, setCache] = createSignal(current);
 
   /**
    * Get formatted location string from cache
@@ -83,11 +87,8 @@ export function useLocationCache() {
    * @param limit - Optional limit on how many to prefetch (default: all)
    */
   function prefetchLocations(coords: Array<{ lat: number; lng: number }>, limit?: number): void {
-    // Read cache without creating reactive dependency
-    const currentCache = untrack(() => cache());
-
     // Filter to uncached coordinates
-    const uncached = coords.filter((c) => !currentCache.has(getCoordKey(c)));
+    const uncached = coords.filter((c) => !current.has(getCoordKey(c)));
 
     if (uncached.length === 0) return;
 
@@ -96,13 +97,12 @@ export function useLocationCache() {
 
     // Batch lookup (async)
     identifyLocationsBatch(toFetch).then((results) => {
-      setCache((prev) => {
-        const next = new Map(prev);
-        for (const [key, info] of results) {
-          next.set(key, info);
-        }
-        return next;
-      });
+      const next = new Map(current);
+      for (const [key, info] of results) {
+        next.set(key, info);
+      }
+      current = next;
+      setCache(next);
     });
   }
 
@@ -134,7 +134,8 @@ export function useLocationCache() {
    * Clear the entire cache
    */
   function clearCache(): void {
-    setCache(new Map());
+    current = new Map();
+    setCache(current);
   }
 
   /**

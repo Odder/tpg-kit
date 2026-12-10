@@ -1,5 +1,5 @@
 import { createReadable, type Readable } from '@tpg-kit/base';
-import { createComputed, createEffect, createMemo, createRoot, createSignal } from 'solid-js';
+import { createEffect, createMemo, createRoot, createSignal, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 import { fromReadable } from './from-readable';
 
@@ -40,6 +40,13 @@ function loose<T>(initial: T) {
   return { r, publish };
 }
 
+/**
+ * A computation that runs `compute` again whenever what it read changes: an effect with nothing to
+ * apply. Like every effect it first runs at the next flush, and then once per flush that changed
+ * what it read.
+ */
+const watch = (compute: () => void) => createEffect(compute, () => {});
+
 describe('fromReadable', () => {
   it('subscribes on first use, once, and a computation follows every new value', () => {
     const { r, set, counts } = counted(1);
@@ -47,14 +54,17 @@ describe('fromReadable', () => {
     const dispose = createRoot((dispose) => {
       const value = fromReadable(r);
       expect(counts.subscribed).toBe(0); // nothing until it's read
-      createComputed(() => seen.push(value()));
+      watch(() => seen.push(value()));
       value();
       value();
       return dispose;
     });
+    flush();
     expect(counts.subscribed).toBe(1);
     set(2);
+    flush();
     set(3);
+    flush();
     expect(seen).toEqual([1, 2, 3]);
     dispose();
   });
@@ -75,12 +85,16 @@ describe('fromReadable', () => {
     const dispose = createRoot((dispose) => {
       const value = fromReadable(r);
       const squared = createMemo(() => value() ** 2);
-      createEffect(() => effects.push(squared()));
+      createEffect(squared, (v) => void effects.push(v));
       return dispose;
     });
+    flush();
     set(3);
+    flush();
     set(-3); // the memo's value doesn't change: the effect doesn't run
+    flush();
     set(4);
+    flush();
     expect(effects).toEqual([4, 9, 16]);
     dispose();
   });
@@ -91,27 +105,31 @@ describe('fromReadable', () => {
     let value!: () => number;
     const dispose = createRoot((dispose) => {
       value = fromReadable(r);
-      createComputed(() => {
+      watch(() => {
         value();
         runs++;
       });
       return dispose;
     });
+    flush();
     expect(live()).toBe(1);
     dispose();
     expect(counts).toEqual({ subscribed: 1, unsubscribed: 1 });
     set(5);
+    flush();
     expect(runs).toBe(1); // the disposed computation never runs again
     expect(value()).toBe(5); // the current value, read straight from the Readable…
     let laterRuns = 0;
     const disposeLater = createRoot((d) => {
-      createComputed(() => {
+      watch(() => {
         value(); // …untracked, even inside a computation
         laterRuns++;
       });
       return d;
     });
+    flush();
     set(6);
+    flush();
     expect(laterRuns).toBe(1);
     expect(counts).toEqual({ subscribed: 1, unsubscribed: 1 }); // and it never subscribes again
     disposeLater();
@@ -132,18 +150,22 @@ describe('fromReadable', () => {
     const [trigger, setTrigger] = createSignal(0);
     const seen: string[] = [];
     const dispose = createRoot((dispose) => {
-      createComputed(() => {
+      watch(() => {
         const t = trigger();
         const value = fromReadable(r);
-        createComputed(() => seen.push(`${t}:${value()}`));
+        watch(() => seen.push(`${t}:${value()}`));
       });
       return dispose;
     });
+    flush();
     expect(live()).toBe(1);
     set(11);
+    flush();
     setTrigger(1); // the outer computation re-runs: the old subscription ends, a new one starts
+    flush();
     expect(counts).toEqual({ subscribed: 2, unsubscribed: 1 });
     set(12);
+    flush();
     expect(seen).toEqual(['0:10', '0:11', '1:11', '1:12']);
     dispose();
     expect(live()).toBe(0);
@@ -154,27 +176,32 @@ describe('fromReadable', () => {
     let runs = 0;
     const dispose = createRoot((dispose) => {
       const value = fromReadable(r);
-      createComputed(() => {
+      watch(() => {
         value();
         runs++;
       });
       return dispose;
     });
-    publish(0); // the same value
+    const publishAndFlush = (v: number | { n: number }) => {
+      publish(v);
+      flush();
+    };
+    flush();
+    publishAndFlush(0); // the same value
     expect(runs).toBe(1);
-    publish(-0); // Object.is(-0, 0) is false: a change (=== would have missed it)
+    publishAndFlush(-0); // Object.is(-0, 0) is false: a change (=== would have missed it)
     expect(runs).toBe(2);
-    publish(0);
+    publishAndFlush(0);
     expect(runs).toBe(3);
-    publish(Number.NaN);
+    publishAndFlush(Number.NaN);
     expect(runs).toBe(4);
-    publish(Number.NaN); // Object.is(NaN, NaN) is true: no run (=== would have run)
+    publishAndFlush(Number.NaN); // Object.is(NaN, NaN) is true: no run (=== would have run)
     expect(runs).toBe(4);
     const obj = { n: 1 };
-    publish(obj);
-    publish(obj); // the same object
+    publishAndFlush(obj);
+    publishAndFlush(obj); // the same object
     expect(runs).toBe(5);
-    publish({ n: 1 }); // an equal-looking but new object is a change
+    publishAndFlush({ n: 1 }); // an equal-looking but new object is a change
     expect(runs).toBe(6);
     dispose();
   });
@@ -187,18 +214,21 @@ describe('fromReadable', () => {
     expect(counts.subscribed).toBe(1);
     const seen: number[] = [];
     const dispose = createRoot((dispose) => {
-      createComputed(() => seen.push(value()));
+      watch(() => seen.push(value()));
       return dispose;
     });
+    flush();
     set(2);
+    flush();
     dispose(); // a reader going away doesn't end the subscription
     set(3);
+    flush();
     expect(value()).toBe(3);
     expect(seen).toEqual([1, 2]);
     expect(counts).toEqual({ subscribed: 1, unsubscribed: 0 });
   });
 
-  it('stores a function value as it is, never calling it as an updater', () => {
+  it('stores a function value as it is, never calling it as an updater or a derivation', () => {
     const f = () => 'one';
     const g = () => 'two';
     const { r, set } = counted<() => string>(f);
@@ -206,9 +236,28 @@ describe('fromReadable', () => {
       const value = fromReadable(r);
       expect(value()).toBe(f);
       set(g);
+      flush();
       expect(value()).toBe(g);
       dispose();
     });
+  });
+
+  it("shows a new value at Solid's next flush, and the newest one only", () => {
+    const { r, set } = counted(1);
+    const seen: number[] = [];
+    const dispose = createRoot((dispose) => {
+      const value = fromReadable(r);
+      watch(() => seen.push(value()));
+      flush();
+      set(2);
+      expect(value()).toBe(1); // as after a signal write: not until the flush
+      set(3);
+      flush();
+      expect(value()).toBe(3);
+      return dispose;
+    });
+    expect(seen).toEqual([1, 3]); // one run for the two values
+    dispose();
   });
 
   it('a computation that sets the Readable from inside its run sees every value, in order', () => {
@@ -216,14 +265,16 @@ describe('fromReadable', () => {
     const seen: number[] = [];
     const dispose = createRoot((dispose) => {
       const value = fromReadable(r);
-      createComputed(() => {
+      watch(() => {
         const v = value();
         seen.push(v);
-        if (v === 1) set(2); // queued by the Readable, delivered after this round
+        if (v === 1) set(2); // a write from inside a scope: the adapter's own signal takes it
       });
       return dispose;
     });
+    flush();
     set(1);
+    flush();
     expect(seen).toEqual([0, 1, 2]);
     expect(r.get()).toBe(2);
     dispose();

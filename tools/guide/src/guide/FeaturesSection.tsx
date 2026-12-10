@@ -1,4 +1,3 @@
-import { A } from '@solidjs/router';
 import { link } from '@tpg-kit/shell';
 import { Show } from 'solid-js';
 
@@ -7,7 +6,7 @@ function RouteLink(props: { href: string | null; label: string }) {
   return (
     <Show when={props.href} fallback={props.label}>
       {(href) => (
-        <A
+        <a
           href={href()}
           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium
              bg-white/5 border border-white/10 text-text-primary
@@ -17,7 +16,7 @@ function RouteLink(props: { href: string | null; label: string }) {
           <svg class="w-3 h-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
           </svg>
-        </A>
+        </a>
       )}
     </Show>
   );

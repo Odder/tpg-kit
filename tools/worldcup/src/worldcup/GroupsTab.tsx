@@ -1,5 +1,4 @@
-import { For, Show, createMemo, createEffect } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createEffect, createMemo, For, Show } from 'solid-js';
 import { buildGroupTable, type MatchScore, type PlayerOdds } from '@tpg-kit/worldcup';
 import { type WCViewProps, Panel, PlayerLink, SeedTag, fmtPct, fmtStrength, NoDataIcon, groupLetter } from './shared';
 
@@ -18,19 +17,6 @@ interface GroupRow {
 
 /** Per-group cards: current table plus forecast odds for every member. */
 export function GroupsTab(props: GroupsTabProps) {
-  // After a toGroup() jump, scroll the card into view and flash it gold.
-  createEffect(() => {
-    const target = props.focusGroup();
-    if (!target || groups().length === 0) return;
-    requestAnimationFrame(() => {
-      const el = document.getElementById(`wc-group-${groupLetter(target)}`);
-      if (!el) return;
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el.classList.remove('wc-flash');
-      void el.offsetWidth; // restart the animation
-      el.classList.add('wc-flash');
-    });
-  });
   const groups = createMemo(() => {
     const d = props.data();
     if (!d) return [];
@@ -73,6 +59,23 @@ export function GroupsTab(props: GroupsTabProps) {
       };
     });
   });
+  // After a toGroup() jump, scroll the card into view and flash it gold: again each time the cards are
+  // worked out anew, as long as one is asked for. (Below the cards' memo: an effect reads what it
+  // follows as it's made.)
+  createEffect(
+    () => (groups().length > 0 ? props.focusGroup() : ''),
+    (target) => {
+      if (!target) return;
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`wc-group-${groupLetter(target)}`);
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.remove('wc-flash');
+        void el.offsetWidth; // restart the animation
+        el.classList.add('wc-flash');
+      });
+    },
+  );
 
   return (
     <Show

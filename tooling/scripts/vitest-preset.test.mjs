@@ -19,24 +19,23 @@ const configUrl = (pkg) => pathToFileURL(join(repoRoot, pkg, 'vitest.config.ts')
 
 test("Solid's browser build, prod or dev, from the package's own node_modules, inlined", () => {
   const builds = {
-    prod: { solid: 'dist/solid.js', web: 'web/dist/web.js', store: 'store/dist/store.js' },
-    dev: { solid: 'dist/dev.js', web: 'web/dist/dev.js', store: 'store/dist/dev.js' },
+    prod: { solid: 'solid-js/dist/solid.js', web: '@solidjs/web/dist/web.js' },
+    dev: { solid: 'solid-js/dist/solid.dev.js', web: '@solidjs/web/dist/web.dev.js' },
   };
   for (const pkg of ['ui/solid', 'ui/ui']) {
     for (const [build, files] of Object.entries(builds)) {
       const config = solidTests(configUrl(pkg), { build });
-      const solid = `${pkg}/node_modules/solid-js`;
+      const installed = `${pkg}/node_modules`;
       assert.deepEqual(
         config.resolve.alias.map((a) => [a.find, rel(a.replacement)]),
         [
-          [/^solid-js\/store$/, `${solid}/${files.store}`],
-          [/^solid-js\/web$/, `${solid}/${files.web}`],
-          [/^solid-js$/, `${solid}/${files.solid}`],
+          [/^@solidjs\/web$/, `${installed}/${files.web}`],
+          [/^solid-js$/, `${installed}/${files.solid}`],
         ],
         `${pkg} ${build}`,
       );
       for (const a of config.resolve.alias) assert.ok(existsSync(a.replacement), a.replacement);
-      assert.deepEqual(config.test.server.deps.inline, [/solid-js/]);
+      assert.deepEqual(config.test.server.deps.inline, [/solid-js/, /@solidjs\//]);
     }
   }
 });
@@ -60,7 +59,7 @@ test('ui/solid (prod, node) and ui/ui (dev, jsdom) are on the preset', () => {
     const text = read(pkg);
     assert.match(text, /from '\.\.\/\.\.\/tooling\/vitest\/solid'/, pkg);
     assert.ok(text.includes(call), `${pkg} calls ${call}`);
-    assert.doesNotMatch(text, /node_modules\/solid-js/, `${pkg} pins no Solid file of its own`);
+    assert.doesNotMatch(text, /node_modules\/(?:solid-js|@solidjs)/, `${pkg} pins no Solid file of its own`);
   }
 });
 

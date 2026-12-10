@@ -1,4 +1,4 @@
-import { createSignal, createMemo, Show, For } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { extractRandomness, roundUrl } from '@tpg-kit/fairdraw';
 
 /**

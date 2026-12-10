@@ -4,8 +4,8 @@
 // into, the furthest-apart pairs, and the people who hold it all together.
 // Everything is computed live from the tracker data in this browser.
 
-import { Match, Show, Switch, createEffect, createSignal, on, onMount } from 'solid-js';
-import { A, useSearchParams } from '@solidjs/router';
+import { createEffect, createSignal, Match, onSettled, Show, Switch, untrack } from 'solid-js';
+import { useSearchParams } from '@solidjs/router';
 import { Card, Tabs, CollapsibleSidebar } from '@tpg-kit/ui';
 import { installedSite } from '@tpg-kit/shell';
 import { usePageTitle } from '@tpg-kit/solid';
@@ -33,8 +33,24 @@ const WORKSPACE_KEY = 'tpg_connections_workspace';
 
 export function TrackerConnections() {
   usePageTitle('Tracker · Connections', installedSite().name);
-  onMount(() => { void initTracker(); });
-  const c = createConnections();
+  onSettled(() => { void initTracker(); });
+
+  // ─── URL ⇄ state (shareable: ?within=100&min=10&from=a&to=b&view=path) ───
+  const [params, setParams] = useSearchParams();
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  // The link the page was opened with, read once and never followed: from here on the page's own
+  // state is what's true, and it is written to the URL, never read back from it.
+  const link = untrack(() => ({ within: Number(one(params.within)), min: one(params.min), view: one(params.view), from: one(params.from), to: one(params.to) }));
+  // The link is where the page's state starts. The graph's two knobs apply at once, before anyone is
+  // looked up (who's in depends on the minimum), the view too, and the two players are looked up in
+  // the first people there are, in the flush they arrive.
+  const c = createConnections({
+    within: link.within >= MIN_WITHIN && link.within <= MAX_WITHIN ? link.within : undefined,
+    minPoints: link.min && Number(link.min) >= 1 && Number(link.min) <= MAX_MIN_POINTS ? Number(link.min) : undefined,
+    view: link.view && VIEWS.has(link.view) ? (link.view as View) : undefined,
+    from: link.from,
+    to: link.to,
+  });
   /** Something to build a graph from: the tracker, or a list of your own. */
   const ready = () => trackerReady() || c.roster.scope() === 'custom';
 
@@ -46,41 +62,29 @@ export function TrackerConnections() {
     try { localStorage.setItem(WORKSPACE_KEY, w); } catch {}
   };
 
-  // ─── URL ⇄ state (shareable: ?within=100&min=10&from=a&to=b&view=path) ───
-  const [params, setParams] = useSearchParams();
-  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  // The graph's two knobs apply at once, before anyone is looked up — who's in
-  // depends on the minimum.
-  const within = Number(one(params.within));
-  if (within >= MIN_WITHIN && within <= MAX_WITHIN) c.setWithin(within);
-  const min = Number(one(params.min));
-  if (one(params.min) && min >= 1 && min <= MAX_MIN_POINTS) c.setMinPoints(min);
-  let hydrated = false;
-  createEffect(on(c.people, people => {
-    if (!people || hydrated) return;
-    hydrated = true;
-    const view = one(params.view);
-    if (view && VIEWS.has(view)) c.setView(view as View);
-    const from = people.byHandle.get(one(params.from) ?? '');
-    const to = people.byHandle.get(one(params.to) ?? '');
-    if (from !== undefined) c.setFrom(from);
-    if (to !== undefined) c.setTo(to);
-  }));
-  createEffect(() => {
-    const people = c.people();
-    const view = c.view(), from = c.from(), to = c.to(), within = c.within(), min = c.minPoints();
-    if (!people || !hydrated) return;
-    setParams({
-      view: view === 'path' ? undefined : view,
-      within,
-      min,
-      from: from !== null ? people.keys[from] : undefined,
-      to: to !== null ? people.keys[to] : undefined,
-    }, { replace: true });
-  });
+  // The URL is written from the first people on, never before: until then the link's players are
+  // still to be looked up, and the page's empty start would go over them. In the flush the people
+  // arrive the link's players are already the page's ends, so what is written keeps them.
+  createEffect(
+    () => {
+      const people = c.people();
+      if (!people) return null;
+      const view = c.view(), from = c.from(), to = c.to();
+      return {
+        view: view === 'path' ? undefined : view,
+        within: c.within(),
+        min: c.minPoints(),
+        from: from !== null ? people.keys[from] : undefined,
+        to: to !== null ? people.keys[to] : undefined,
+      };
+    },
+    next => {
+      if (next) setParams(next, { replace: true });
+    },
+  );
 
   return (
-    <ConnectionsContext.Provider value={c}>
+    <ConnectionsContext value={c}>
       <div class="h-full flex">
         <CollapsibleSidebar storageKey="tracker-connections">
           <div class="px-4 py-3 space-y-2">
@@ -90,12 +94,12 @@ export function TrackerConnections() {
                   This works off the tracker data, and there's none in this browser yet — or build your own list of
                   players below.
                 </p>
-                <A
+                <a
                   href="/tracker/settings"
                   class="inline-block mt-3 px-3 py-1.5 rounded-lg text-xs font-medium bg-accent-purple hover:bg-accent-purple/80 text-white transition-colors"
                 >
                   Go to import settings
-                </A>
+                </a>
               </Card>
             </Show>
 
@@ -114,7 +118,7 @@ export function TrackerConnections() {
                   </p>
                 }
               >
-                <Tabs tabs={TABS} activeTab={c.view} onTabChange={id => c.setView(id as View)} size="sm" />
+                <Tabs tabs={TABS} activeTab={c.view()} onTabChange={id => c.setView(id as View)} size="sm" />
                 <Switch>
                   <Match when={c.view() === 'path'}><PathPanel /></Match>
                   <Match when={c.view() === 'islands'}><IslandsPanel /></Match>
@@ -153,7 +157,7 @@ export function TrackerConnections() {
           </Show>
         </div>
       </div>
-    </ConnectionsContext.Provider>
+    </ConnectionsContext>
   );
 }
 

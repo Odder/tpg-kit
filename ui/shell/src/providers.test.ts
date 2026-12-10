@@ -9,7 +9,7 @@ import '../../../tooling/vitest/jsdom.test-utils';
 import type { MapSettings } from '@tpg-kit/map';
 import type { Services } from '@tpg-kit/widgets';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { renderShell, siteWith } from './shell-app.test-utils';
+import { quietWarnings, renderShell, siteWith } from './shell-app.test-utils';
 
 let shell: Awaited<ReturnType<typeof renderShell>> | null = null;
 afterAll(() => {
@@ -19,9 +19,9 @@ afterAll(() => {
 
 describe('the shell’s providers', () => {
   it('give a widget and a map component one theme and one set of formatters, the stores’ own', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {}); // the tracker's load: jsdom has no IndexedDB
+    const diagnostics = quietWarnings(); // the tracker's load warns: jsdom has no IndexedDB
     const solid = await import('solid-js');
-    const { insert } = await import('solid-js/web');
+    const { insert } = await import('@solidjs/web');
     const { ImportModal, useServices } = await import('@tpg-kit/widgets');
     const { InfoPopup, useMapSettings } = await import('@tpg-kit/map');
     let seen: { services: Services; map: MapSettings } | null = null;
@@ -82,13 +82,17 @@ describe('the shell’s providers', () => {
     expect(text('popup')).toContain('Distance: 12.5 km');
     expect(modal()).toContain('(12.5 km radius)');
 
-    // A change to the settings reaches both, at once.
+    // A change to the settings reaches both, at Solid's next flush.
+    const { flush } = await import('solid-js');
     store.setSettings({ distanceUnit: 'miles' });
+    flush();
     expect(text('popup')).toContain('Distance: 7.77 mi');
     expect(modal()).toContain('(7.77 mi radius)');
     store.setMapTheme({ colorA: '#101010' });
+    flush();
     expect(text('widgets')).toBe('#101010');
     expect(text('map')).toBe('#101010');
     expect(JSON.parse(localStorage.getItem('tpg_settings') ?? '{}')).toMatchObject({ distanceUnit: 'miles', mapTheme: { colorA: '#101010' } });
+    expect(diagnostics()).toEqual([]);
   });
 });

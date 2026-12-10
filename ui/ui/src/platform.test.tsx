@@ -2,13 +2,14 @@
 // the components match their goldens (equivalence.test.tsx). This file pins the rest:
 // the slot itself, and what Card and CollapsibleSidebar do without a platform or with a storage
 // that fails. (The flags without a folder: equivalence-windows.test.tsx.)
-import { render } from 'solid-js/web';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cases } from './cases.test-utils';
 import { $, type Case, click, play, type Run } from './equiv.test-utils';
 import { Card, CollapsibleSidebar, setCardCollapsed } from './index';
 import { installOldSite, kit } from './kit.test-utils';
-import { setUiPlatform, twemojiBaseUrl, uiStorage } from './platform';
+import { setUiPlatform, twemojiBaseUrl, type UiStorageFailure, uiStorage } from './platform';
 
 afterEach(() => {
   setUiPlatform(null);
@@ -139,11 +140,19 @@ describe('a storage that fails', () => {
     'both fail': { getItem: (): string | null => denied(), setItem: (): void => denied() },
   };
   const mountIn = () => document.body.appendChild(document.createElement('div'));
+  /** Which calls fail on each storage: what the platform must be told. */
+  const FAILS = { 'reads fail': ['read'], 'writes fail': ['write'], 'both fail': ['read', 'write'] } as const;
+  /** Installs `storage` with a handler, and returns what it was told. */
+  const installed = (storage: (typeof STORAGES)[keyof typeof STORAGES]) => {
+    const failures: UiStorageFailure[] = [];
+    setUiPlatform({ storage, onStorageError: (failure) => failures.push(failure) });
+    return failures;
+  };
 
   for (const [name, storage] of Object.entries(STORAGES))
-    it(`Card swallows it (${name}): it starts from defaultCollapsed and still folds`, () => {
+    it(`Card carries on (${name}): it starts from defaultCollapsed, still folds, and the platform is told`, () => {
       memory.clear();
-      setUiPlatform({ storage });
+      const failures = installed(storage);
       const root = mountIn();
       const dispose = render(
         () => (
@@ -155,26 +164,47 @@ describe('a storage that fails', () => {
       );
       expect(root.textContent).not.toContain('body');
       click($('h3')?.parentElement?.parentElement ?? null);
+      flush(); // the fold shows at the flush after the click
       expect(root.textContent).toContain('body');
       expect(() => setCardCollapsed('targets', true)).not.toThrow();
       dispose();
+      expect([...new Set(failures.map((x) => x.op))].sort()).toEqual([...FAILS[name as keyof typeof FAILS]]);
+      expect(failures.every((x) => x.key === 'tpg_collapse_targets' && (x.error as Error).message === 'storage denied')).toBe(true);
     });
 
   for (const [name, storage] of Object.entries(STORAGES))
-    it(`CollapsibleSidebar lets it through (${name}; it has no try/catch)`, () => {
+    it(`CollapsibleSidebar carries on (${name}): it renders, still folds, and the platform is told`, () => {
+      // An error nothing catches would stop Solid 2 for the page's life, so the storage's is caught
+      // where it's thrown (platform.ts) and handed to the site.
       memory.clear();
-      setUiPlatform({ storage });
-      expect(() =>
-        render(
-          () => (
-            <CollapsibleSidebar storageKey="proximity">
-              <p>controls</p>
-            </CollapsibleSidebar>
-          ),
-          mountIn(),
+      const failures = installed(storage);
+      const reported = vi.spyOn(globalThis, 'reportError').mockImplementation(() => {});
+      const root = mountIn();
+      const dispose = render(
+        () => (
+          <CollapsibleSidebar storageKey="proximity">
+            <p>controls</p>
+          </CollapsibleSidebar>
         ),
-      ).toThrow('storage denied');
+        root,
+      );
+      flush(); // the effect that remembers the state runs at the flush
+      expect(root.textContent).toContain('controls');
+      expect(reported).not.toHaveBeenCalled();
+      expect([...new Set(failures.map((x) => x.op))].sort()).toEqual([...FAILS[name as keyof typeof FAILS]]);
+      expect(failures.every((x) => x.key === 'tpg_sidebar_proximity' && (x.error as Error).message === 'storage denied')).toBe(true);
+      dispose();
+      reported.mockRestore();
     });
+
+  it('with no onStorageError, a failure goes to console.error: never nowhere', () => {
+    setUiPlatform({ storage: STORAGES['both fail'] });
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(uiStorage.getItem('k')).toBeNull();
+    expect(() => uiStorage.setItem('k', 'v')).not.toThrow();
+    expect(said.mock.calls.map(([line]) => line)).toEqual(['@tpg-kit/ui: the storage refused to read "k"', '@tpg-kit/ui: the storage refused to write "k"']);
+    said.mockRestore();
+  });
 
   it('CollapsibleSidebar without a storageKey never asks', () => {
     setUiPlatform({ storage: STORAGES['both fail'] });

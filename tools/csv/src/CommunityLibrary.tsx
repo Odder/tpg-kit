@@ -7,7 +7,7 @@
 // is wired up in Phase 4 when the DataSourcePicker learns about community
 // CSVs as a third source type.
 
-import { Show, For, createSignal, createMemo, createEffect } from 'solid-js';
+import { createDeferred, createEffect, createMemo, createSignal, For, Loading, Show } from 'solid-js';
 import { siteApi } from '@tpg-kit/shell/api';
 import { usePageTitle } from '@tpg-kit/solid';
 import { installedSite } from '@tpg-kit/shell';
@@ -23,41 +23,49 @@ import type { Point } from '@tpg-kit/geo';
 
 type SortKey = 'recent' | 'points' | 'name';
 
+/** The list as the Worker answered: its CSVs, or why it couldn't be read. */
+interface Library {
+  entries: CommunityCsvListEntry[];
+  error: string | null;
+}
+
+/** A preview's points, and the CSV they're of. */
+interface Preview {
+  of: CommunityCsvListEntry | null;
+  points: Point[];
+}
+const NO_PREVIEW: Preview = { of: null, points: [] };
+
 export function CommunityLibrary() {
   const communityBackend = siteApi().community;
   usePageTitle('Community CSV Library', installedSite().name);
-  const [entries, setEntries] = createSignal<CommunityCsvListEntry[]>([]);
-  const [loading, setLoading] = createSignal(true);
-  const [loadError, setLoadError] = createSignal<string | null>(null);
   const [search, setSearch] = createSignal('');
   const [sortKey, setSortKey] = createSignal<SortKey>('recent');
   const [previewEntry, setPreviewEntry] = createSignal<CommunityCsvListEntry | null>(null);
-  const [previewPoints, setPreviewPoints] = createSignal<Point[]>([]);
-  const [previewLoading, setPreviewLoading] = createSignal(false);
 
-  // Re-fetch the list whenever the auth state changes — anonymous and
-  // authenticated requesters see different sets of CSVs.
-  createEffect(() => {
+  // The list is asked for again whenever the auth state changes — anonymous and
+  // authenticated requesters see different sets of CSVs. The answer says how it went (the page has
+  // a line for a failure), and a failed one keeps the list that was there. It's read under the
+  // <Loading> below, which shows its line again for each sign-in.
+  const library = createMemo(async (last: Library | undefined): Promise<Library> => {
     const token = accessToken();
-    setLoading(true);
-    setLoadError(null);
-    // Warm the alias map so search can match owners' other spellings (offline-first).
-    void ensureAliasMap();
-    void (async () => {
-      try {
-        const list = await communityBackend.listCsvs(token);
-        setEntries(list);
-      } catch (e) {
-        setLoadError(e instanceof Error ? e.message : String(e));
-      } finally {
-        setLoading(false);
-      }
-    })();
+    try {
+      return { entries: await communityBackend.listCsvs(token), error: null };
+    } catch (e) {
+      return { entries: last?.entries ?? [], error: e instanceof Error ? e.message : String(e) };
+    }
   });
+  // Warm the alias map so search can match owners' other spellings (offline-first): with each sign-in too.
+  createEffect(
+    () => accessToken(),
+    () => {
+      void ensureAliasMap();
+    },
+  );
 
   const filtered = createMemo(() => {
     const q = search().trim().toLowerCase();
-    let list = entries();
+    let list = library().entries;
     if (q) {
       // Match the display name, username OR any alias, so searching one spelling
       // (an alias) finds a CSV published under another (its owner's username).
@@ -82,16 +90,27 @@ export function CommunityLibrary() {
     return list;
   });
 
-  const handleView = async (entry: CommunityCsvListEntry) => {
-    setPreviewEntry(entry);
-    setPreviewLoading(true);
-    setPreviewPoints([]);
-    try {
-      const csv = await communityBackend.getCsv(entry.discord_id, accessToken());
-      if (csv) setPreviewPoints(parseCSV(csv));
-    } finally {
-      setPreviewLoading(false);
-    }
+  // The preview's points fill in: the map opens empty and gets them when they arrive. The answer
+  // says which CSV it's of, so the map never shows the last preview's points under a new name. A
+  // closed preview keeps the last answer.
+  const preview = createDeferred<Preview>(
+    (last) => {
+      const entry = previewEntry();
+      if (!entry) return last;
+      return communityBackend.getCsv(entry.discord_id, accessToken()).then(
+        (csv): Preview => ({ of: entry, points: csv ? parseCSV(csv) : [] }),
+        (e): Preview => {
+          console.warn('[community] the preview failed to load', e);
+          return { of: entry, points: [] };
+        },
+      );
+    },
+    { loadingValue: NO_PREVIEW },
+  );
+  const previewPoints = () => {
+    const entry = previewEntry();
+    const answer = preview();
+    return !entry || answer.of === entry ? answer.points : [];
   };
 
   return (
@@ -134,39 +153,39 @@ export function CommunityLibrary() {
         </div>
 
         {/* Content */}
-        <Show when={loading()}>
-          <div class="py-12 text-center text-text-muted text-sm">Loading…</div>
-        </Show>
+        <Loading on={accessToken()} fallback={<div class="py-12 text-center text-text-muted text-sm">Loading…</div>}>
+          <Show when={library().error}>
+            {(error) => (
+              <div class="px-4 py-3 rounded-md border border-accent-red/30 bg-accent-red/5 text-sm text-accent-red">Could not load library: {error()}</div>
+            )}
+          </Show>
 
-        <Show when={loadError()}>
-          <div class="px-4 py-3 rounded-md border border-accent-red/30 bg-accent-red/5 text-sm text-accent-red">Could not load library: {loadError()}</div>
-        </Show>
+          <Show when={!library().error && filtered().length === 0}>
+            <div class="py-16 text-center">
+              <div class="text-text-muted text-sm mb-2">{search() ? 'No CSVs match that search.' : 'No CSVs published yet.'}</div>
+              <Show when={!search()}>
+                <a href="/csv/mine" class="inline-block mt-2 text-sm font-medium text-accent-green hover:underline">
+                  Be the first to share your dataset →
+                </a>
+              </Show>
+            </div>
+          </Show>
 
-        <Show when={!loading() && !loadError() && filtered().length === 0}>
-          <div class="py-16 text-center">
-            <div class="text-text-muted text-sm mb-2">{search() ? 'No CSVs match that search.' : 'No CSVs published yet.'}</div>
-            <Show when={!search()}>
-              <a href="/csv/mine" class="inline-block mt-2 text-sm font-medium text-accent-green hover:underline">
-                Be the first to share your dataset →
-              </a>
-            </Show>
-          </div>
-        </Show>
-
-        <Show when={!loading() && filtered().length > 0}>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <For each={filtered()}>
-              {(entry) => <CommunityCsvCard meta={entry} isOwn={entry.discord_id === currentUser()?.discord_id} onView={() => handleView(entry)} />}
-            </For>
-          </div>
-        </Show>
+          <Show when={filtered().length > 0}>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <For each={filtered()}>
+                {(entry) => <CommunityCsvCard meta={entry} isOwn={entry.discord_id === currentUser()?.discord_id} onView={() => setPreviewEntry(entry)} />}
+              </For>
+            </div>
+          </Show>
+        </Loading>
       </div>
 
       <MapPreviewModal
         isOpen={previewEntry() !== null}
         onClose={() => setPreviewEntry(null)}
         title={previewEntry()?.display_name ?? 'Preview'}
-        points={previewLoading() ? [] : previewPoints()}
+        points={previewPoints()}
       />
     </div>
   );

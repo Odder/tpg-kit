@@ -1,4 +1,4 @@
-import { Show, createMemo } from 'solid-js';
+import { createMemo, Show } from 'solid-js';
 import { PlayerCombobox } from '@tpg-kit/widgets';
 import { fmtDist } from '@tpg-kit/board';
 import { ordinal } from '@tpg-kit/format';

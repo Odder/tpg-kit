@@ -1,6 +1,8 @@
 import type * as maplibregl from 'maplibre-gl';
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createMade } from '../made';
+import { createLayerPlace } from '../place';
 import type { Point } from '@tpg-kit/geo';
 import { startTimer, detectExcessiveCalls } from '@tpg-kit/base';
 
@@ -55,93 +57,121 @@ function getPointsSignature(points: Point[]): string {
 
 export function CircleLayer(props: CircleLayerProps) {
   const { map, isReady } = useMapContext();
-  let clickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
-  let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
+  // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
+  const place = createLayerPlace();
   let lastPointsSignature = '';
+  // What it made, and under which id, with its listeners (src/made.ts): until it's made the effect
+  // also reads what only making it uses, and a new id makes it again.
+  const made = createMade(place, (id) => ({ source: `${id}-source`, layers: [`${id}-layer`] }));
 
-  createEffect(() => {
-    const effectTimer = startTimer('EFFECT', `CircleLayer:update:${props.id}`);
-    detectExcessiveCalls(`CircleLayer:effect:${props.id}`, 10);
+  createEffect(
+    () => {
+      const id = props.id;
+      const m = map();
+      if (!m || !isReady()) return { id, m: null };
 
-    const m = map();
-    if (!m || !isReady()) {
-      effectTimer.stop({ status: 'not_ready' });
-      return;
-    }
+      const isInteractive = !!(props.onClick || props.onContextMenu);
+      // On touch devices, use transparent stroke to expand hit target without changing visual size
+      const hitPad = isTouchDevice && isInteractive ? MOBILE_HIT_PAD : 0;
+      const baseStrokeW = props.strokeWidth ?? 1;
+      // The points are read here, where the reads are tracked (a store's too): the signature every
+      // run, and the GeoJSON when it will go to the source (the layer is still to make, or the
+      // signature moved).
+      const points = props.points;
+      const signature = getPointsSignature(points);
+      return {
+        id,
+        m,
+        signature,
+        data: !made.holds(m, id) || signature !== lastPointsSignature ? toGeoJSON(points) : null,
+        count: points.length,
+        minRadius: props.minPixelRadius ?? 4,
+        strokeW: hitPad > 0 ? Math.max(baseStrokeW, hitPad) : baseStrokeW,
+        strokeOpacity: hitPad > 0 && baseStrokeW === 0 ? 0 : 0.8,
+        color: props.color,
+        opacity: props.opacity ?? 1,
+        // What only making the layer uses is read only until it's made, so a later change to it
+        // re-runs nothing.
+        make: made.holds(m, id) ? null : { onContextMenu: !!props.onContextMenu, onClick: !!props.onClick },
+      };
+    },
+    function apply(next) {
+      const effectTimer = startTimer('EFFECT', `CircleLayer:update:${next.id}`);
+      detectExcessiveCalls(`CircleLayer:effect:${next.id}`, 10);
 
-    const sourceId = `${props.id}-source`;
-    const layerId = `${props.id}-layer`;
-    const isInteractive = !!(props.onClick || props.onContextMenu);
-    const minRadius = props.minPixelRadius ?? 4;
-    // On touch devices, use transparent stroke to expand hit target without changing visual size
-    const hitPad = isTouchDevice && isInteractive ? MOBILE_HIT_PAD : 0;
-
-    // Check if points actually changed before updating
-    const newSignature = getPointsSignature(props.points);
-    const pointsChanged = newSignature !== lastPointsSignature;
-
-    const baseStrokeW = props.strokeWidth ?? 1;
-    const strokeW = hitPad > 0 ? Math.max(baseStrokeW, hitPad) : baseStrokeW;
-    const strokeOpacity = hitPad > 0 && baseStrokeW === 0 ? 0 : 0.8;
-
-    // Check if source exists
-    const existingSource = m.getSource(sourceId);
-    if (existingSource) {
-      // Only update if points actually changed
-      if (pointsChanged) {
-        lastPointsSignature = newSignature;
-        const data = toGeoJSON(props.points);
-        (existingSource as maplibregl.GeoJSONSource).setData(data);
+      if (!next.m) {
+        made.lost();
+        effectTimer.stop({ status: 'not_ready' });
+        return;
       }
-      // Always update paint properties reactively
-      if (m.getLayer(layerId)) {
-        m.setPaintProperty(layerId, 'circle-radius', ['interpolate', ['linear'], ['zoom'], 0, minRadius, 8, minRadius, 12, minRadius + 2, 16, minRadius + 4]);
-        m.setPaintProperty(layerId, 'circle-color', props.color);
-        m.setPaintProperty(layerId, 'circle-opacity', props.opacity ?? 1);
-        m.setPaintProperty(layerId, 'circle-stroke-width', strokeW);
-        m.setPaintProperty(layerId, 'circle-stroke-color', props.color);
-        m.setPaintProperty(layerId, 'circle-stroke-opacity', strokeOpacity);
+      // Another layer still holds this id: made when it lets go.
+      const claim = made.claim(next.m, next.id, () => apply(next));
+      if (claim === 'waiting') return;
+
+      const sourceId = `${next.id}-source`;
+      const layerId = `${next.id}-layer`;
+      const { m, make, data, signature, minRadius, strokeW, strokeOpacity } = next;
+
+      const existingSource = m.getSource(sourceId);
+      if (existingSource) {
+        // Only update if points actually changed
+        if (data && signature !== lastPointsSignature) {
+          lastPointsSignature = signature;
+          (existingSource as maplibregl.GeoJSONSource).setData(data);
+        }
+        // Always update paint properties reactively
+        if (m.getLayer(layerId)) {
+          m.setPaintProperty(layerId, 'circle-radius', ['interpolate', ['linear'], ['zoom'], 0, minRadius, 8, minRadius, 12, minRadius + 2, 16, minRadius + 4]);
+          m.setPaintProperty(layerId, 'circle-color', next.color);
+          m.setPaintProperty(layerId, 'circle-opacity', next.opacity);
+          m.setPaintProperty(layerId, 'circle-stroke-width', strokeW);
+          m.setPaintProperty(layerId, 'circle-stroke-color', next.color);
+          m.setPaintProperty(layerId, 'circle-stroke-opacity', strokeOpacity);
+        }
+        effectTimer.stop({ points: next.count, isUpdate: true });
+      } else if (make && data) {
+        lastPointsSignature = signature;
+        // Add new source and layer
+        m.addSource(sourceId, {
+          type: 'geojson',
+          data,
+        });
+
+        place.add(m, {
+          id: layerId,
+          type: 'circle',
+          source: sourceId,
+          paint: {
+            // Use interpolate with zoom at top level, ensuring minimum size at all zoom levels
+            'circle-radius': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              0,
+              minRadius, // Minimum size at low zoom
+              8,
+              minRadius, // Keep minimum until zoom 8
+              12,
+              minRadius + 2, // Slightly larger at medium zoom
+              16,
+              minRadius + 4, // Larger at high zoom for easier clicking
+            ],
+            'circle-color': next.color,
+            'circle-opacity': next.opacity,
+            'circle-stroke-width': strokeW,
+            'circle-stroke-color': next.color,
+            'circle-stroke-opacity': strokeOpacity,
+          },
+        });
+
+        effectTimer.stop({ points: next.count, isUpdate: false });
       }
-      effectTimer.stop({ points: props.points.length, isUpdate: true });
-    } else {
-      lastPointsSignature = newSignature;
-      const data = toGeoJSON(props.points);
-      // Add new source and layer
-      m.addSource(sourceId, {
-        type: 'geojson',
-        data,
-      });
 
-      m.addLayer({
-        id: layerId,
-        type: 'circle',
-        source: sourceId,
-        paint: {
-          // Use interpolate with zoom at top level, ensuring minimum size at all zoom levels
-          'circle-radius': [
-            'interpolate',
-            ['linear'],
-            ['zoom'],
-            0,
-            minRadius, // Minimum size at low zoom
-            8,
-            minRadius, // Keep minimum until zoom 8
-            12,
-            minRadius + 2, // Slightly larger at medium zoom
-            16,
-            minRadius + 4, // Larger at high zoom for easier clicking
-          ],
-          'circle-color': props.color,
-          'circle-opacity': props.opacity ?? 1,
-          'circle-stroke-width': strokeW,
-          'circle-stroke-color': props.color,
-          'circle-stroke-opacity': strokeOpacity,
-        },
-      });
-
+      // The listeners go on with the layer, made or found, and come off with it (src/made.ts).
+      if (claim !== 'fresh' || !make) return;
       // Context menu handler — right-click on points (and taps, when the
       // layer has no click action of its own).
-      if (props.onContextMenu) {
+      if (make.onContextMenu) {
         const handleContextAction = (e: maplibregl.MapMouseEvent) => {
           const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
           if (features.length > 0) {
@@ -154,19 +184,17 @@ export function CircleLayer(props: CircleLayerProps) {
             }
           }
         };
-        contextMenuHandler = handleContextAction;
-        m.on('contextmenu', layerId, contextMenuHandler);
+        made.on('contextmenu', layerId, handleContextAction);
         // Touch has no right-click: a tap summons the menu — but only when
         // the layer doesn't use taps for its own click action.
-        if (isTouchDevice && !props.onClick) {
-          clickHandler = handleContextAction;
-          m.on('click', layerId, clickHandler);
+        if (isTouchDevice && !make.onClick) {
+          made.on('click', layerId, handleContextAction);
         }
       }
       // Click handler — independent of the context menu, so a layer can have
       // BOTH (left-click selects, right-click opens the menu).
-      if (props.onClick) {
-        clickHandler = (e: maplibregl.MapMouseEvent) => {
+      if (make.onClick) {
+        made.on('click', layerId, (e: maplibregl.MapMouseEvent) => {
           const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
           if (features.length > 0) {
             // Marks the click as consumed so Map's background click skips it.
@@ -179,45 +207,23 @@ export function CircleLayer(props: CircleLayerProps) {
               props.onClick!(point, { x: e.point.x, y: e.point.y });
             }
           }
-        };
-        m.on('click', layerId, clickHandler);
+        });
       }
 
       // Change cursor on hover if interactive
-      if (props.onClick || props.onContextMenu) {
-        m.on('mouseenter', layerId, () => {
+      if (make.onClick || make.onContextMenu) {
+        made.on('mouseenter', layerId, () => {
           m.getCanvas().style.cursor = 'pointer';
         });
-        m.on('mouseleave', layerId, () => {
+        made.on('mouseleave', layerId, () => {
           m.getCanvas().style.cursor = '';
         });
       }
+    },
+  );
 
-      effectTimer.stop({ points: props.points.length, isUpdate: false });
-    }
-  });
+  // What was made comes down, with its listeners, under the id it was made under.
+  onSettled(() => () => made.remove());
 
-  onCleanup(() => {
-    const m = map();
-    if (!m) return;
-
-    const sourceId = `${props.id}-source`;
-    const layerId = `${props.id}-layer`;
-
-    if (clickHandler && m.getLayer(layerId)) {
-      m.off('click', layerId, clickHandler);
-    }
-    if (contextMenuHandler && m.getLayer(layerId)) {
-      m.off('contextmenu', layerId, contextMenuHandler);
-    }
-
-    if (m.getLayer(layerId)) {
-      m.removeLayer(layerId);
-    }
-    if (m.getSource(sourceId)) {
-      m.removeSource(sourceId);
-    }
-  });
-
-  return null;
+  return place.mark;
 }

@@ -148,6 +148,9 @@ An export or a hash that must agree with the backup is built from committed reco
 
 ## Style
 
+- Solid is Solid 2, and it isn't Solid 1 with new names: [docs/solid.md](docs/solid.md) is how this repo writes it
+  (a write shows at the next flush, effects are `(compute, apply)`, loading is a `<Loading>` boundary). Read it, and
+  Solid's own cheatsheet (`ui/solid/node_modules/solid-js/CHEATSHEET.md`), before writing a component.
 - LF line endings everywhere (`.gitattributes`). Python on Windows writes CRLF in text mode:
   open files with `newline='\n'`.
 - Commits: gitmoji style (`:sparkles: …`), ending with

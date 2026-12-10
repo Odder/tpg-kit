@@ -1,10 +1,25 @@
-import { createStore } from 'solid-js/store';
+import { createStore, type StoreSetter } from 'solid-js';
 import type { Team, PlayerData } from '@tpg-kit/geo';
 import { startTimer, detectExcessiveCalls } from '@tpg-kit/base';
 import { getColor } from '@tpg-kit/base';
 
 // Teams for comparison
-export const [teams, setTeams] = createStore<Team[]>([]);
+const [teams, writeTeams] = createStore<Team[]>([]);
+export { teams };
+
+// The teams as the newest write left them, in the form they are saved in: what saveTeamsToStorage
+// stores. It reads no store. The store shows a write at Solid's flush, and while Solid holds a tick
+// (an on-screen async memo that reads the teams is asking again: docs/solid.md, "held") only when the
+// answer lands: a save that read the list back would store the one from before the edit, and nothing
+// would save again. Only a setter's draft has every write made so far, a held one too, so every write
+// to the store goes through setTeams, which keeps what its draft holds.
+let savedTeams: StoredTeam[] = [];
+export const setTeams: StoreSetter<Team[]> = (change) =>
+  writeTeams((draft) => {
+    const replaced = change(draft);
+    savedTeams = toStoredTeams(Array.isArray(replaced) ? replaced : draft);
+    return replaced;
+  });
 
 // Create empty player data
 export function createEmptyPlayer(): PlayerData {
@@ -15,9 +30,9 @@ export function createEmptyPlayer(): PlayerData {
   };
 }
 
-// Create a new team with empty players
-export function createTeam(): Team {
-  const teamIndex = teams.length;
+// Create a new team with empty players. `teamIndex` is its place in the list: the store shows a team
+// added in this same tick only at the next flush, so a caller that has just added one passes the index.
+export function createTeam(teamIndex: number = teams.length): Team {
   return {
     id: crypto.randomUUID(),
     name: `Team ${teamIndex + 1}`,
@@ -44,20 +59,29 @@ export function generateTeamName(playerA: PlayerData, playerB: PlayerData): stri
 
 // Add a new team
 export function addTeam(team?: Team) {
-  const newTeam = team || createTeam();
-  setTeams((t) => [...t, newTeam]);
-  // Reassign colors to ensure consistency
-  reassignTeamColors();
-  // Auto-save after state update
+  // One write: the draft holds the teams added earlier in this tick too, so the name counts them and
+  // the colours are set on the list as it will be.
+  // A given team comes back with the colour of its place, as the list will show it.
+  let newTeam = team;
+  setTeams((list) => {
+    newTeam = newTeam ? { ...newTeam, color: getColor(list.length) } : createTeam(list.length);
+    list.push(newTeam);
+    recolor(list);
+  });
+  // Auto-save a microtask later, as ever (the recordings hold the order storage is written in): it
+  // stores the list as this write left it
   queueMicrotask(() => saveTeamsToStorage());
-  return newTeam;
+  return newTeam as Team;
 }
 
 // Remove a team
 export function removeTeam(id: string) {
-  setTeams((t) => t.filter((team) => team.id !== id));
-  // Reassign colors so remaining teams fill gaps
-  reassignTeamColors();
+  // Reassign colors in the same write, so remaining teams fill gaps
+  setTeams((list) => {
+    const at = list.findIndex((team) => team.id === id);
+    if (at !== -1) list.splice(at, 1);
+    recolor(list);
+  });
   // Auto-save after state update
   queueMicrotask(() => saveTeamsToStorage());
 }
@@ -65,39 +89,38 @@ export function removeTeam(id: string) {
 // Update player data for a team
 export function updateTeamPlayer(teamId: string, player: 'A' | 'B', data: Partial<PlayerData>) {
   const field = player === 'A' ? 'playerA' : 'playerB';
-  setTeams(
-    (team) => team.id === teamId,
-    field,
-    (prev) => ({ ...prev, ...data }),
-  );
-
-  // Auto-update team name if both players have names
-  const team = teams.find((t) => t.id === teamId);
-  if (team) {
-    const playerA = player === 'A' ? { ...team.playerA, ...data } : team.playerA;
-    const playerB = player === 'B' ? { ...team.playerB, ...data } : team.playerB;
-    const autoName = generateTeamName(playerA, playerB);
+  let named = false;
+  setTeams((list) => {
+    const team = list.find((t) => t.id === teamId);
+    if (!team) return;
+    team[field] = { ...team[field], ...data };
+    // Auto-update team name if both players have names
+    const autoName = generateTeamName(team.playerA, team.playerB);
     if (autoName) {
-      setTeams((t) => t.id === teamId, 'name', autoName);
-      // Save when team name changes
-      queueMicrotask(() => saveTeamsToStorage());
+      team.name = autoName;
+      named = true;
     }
-  }
+  });
+  // Save when team name changes
+  if (named) queueMicrotask(() => saveTeamsToStorage());
 }
 
 // Reassign colors after team removal (so colors stay sequential)
 export function reassignTeamColors() {
-  teams.forEach((team, index) => {
+  setTeams(recolor);
+}
+
+/** Each team's colour by its place, written on the draft a setter hands over. */
+function recolor(list: Team[]) {
+  list.forEach((team, index) => {
     const newColor = getColor(index);
-    if (team.color !== newColor) {
-      setTeams((t) => t.id === team.id, 'color', newColor);
-    }
+    if (team.color !== newColor) team.color = newColor;
   });
 }
 
 // Reset analysis state
 export function resetAnalysis() {
-  setTeams([]);
+  setTeams(() => []);
 }
 
 // ========== LocalStorage Persistence ==========
@@ -137,31 +160,34 @@ function playerDataToStored(player: PlayerData): StoredPlayerData | undefined {
   };
 }
 
-// Save teams to localStorage
+/** The teams in the form they are saved in. */
+function toStoredTeams(list: readonly Team[]): StoredTeam[] {
+  return list.map((t) => {
+    const stored: StoredTeam = {
+      id: t.id,
+      name: t.name,
+    };
+
+    // Save player data if it exists (for imports)
+    const playerAData = playerDataToStored(t.playerA);
+    const playerBData = playerDataToStored(t.playerB);
+
+    if (playerAData) stored.playerA = playerAData;
+    if (playerBData) stored.playerB = playerBData;
+
+    return stored;
+  });
+}
+
+// Save teams to localStorage: as the newest write left them (savedTeams), shown yet or not
 export function saveTeamsToStorage() {
   const timer = startTimer('STORE', 'saveTeamsToStorage');
   detectExcessiveCalls('saveTeamsToStorage', 5);
 
   try {
-    const teamsData: StoredTeam[] = teams.map((t) => {
-      const stored: StoredTeam = {
-        id: t.id,
-        name: t.name,
-      };
-
-      // Save player data if it exists (for imports)
-      const playerAData = playerDataToStored(t.playerA);
-      const playerBData = playerDataToStored(t.playerB);
-
-      if (playerAData) stored.playerA = playerAData;
-      if (playerBData) stored.playerB = playerBData;
-
-      return stored;
-    });
-
-    const json = JSON.stringify(teamsData);
+    const json = JSON.stringify(savedTeams);
     localStorage.setItem(TEAMS_STORAGE_KEY, json);
-    timer.stop({ teams: teams.length, bytes: json.length });
+    timer.stop({ teams: savedTeams.length, bytes: json.length });
   } catch (e) {
     timer.stop({ status: 'error' });
     console.warn('Failed to save teams to storage:', e);
@@ -208,7 +234,7 @@ export function loadTeamsFromStorage(): boolean {
       playerB: storedToPlayerData(t.playerB),
     }));
 
-    setTeams(restoredTeams);
+    setTeams(() => restoredTeams);
     timer.stop({ teams: restoredTeams.length, bytes: stored.length });
     return true;
   } catch (e) {

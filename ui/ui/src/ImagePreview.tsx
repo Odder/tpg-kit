@@ -1,4 +1,4 @@
-import { createSignal, createEffect, Show } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 
 export interface ImagePreviewProps {
   url: string;
@@ -14,15 +14,15 @@ export interface ImagePreviewProps {
  * the full-size original in a new tab.
  */
 export function ImagePreview(props: ImagePreviewProps) {
-  const [failed, setFailed] = createSignal(false);
-  const [loaded, setLoaded] = createSignal(false);
-
-  // Reset load state when pointed at a different URL (the component instance can
-  // be reused across selections).
-  createEffect(() => {
+  // The load state belongs to one URL: both signals derive from it, so pointing the component at a
+  // different URL starts them over (the instance can be reused across selections).
+  const [failed, setFailed] = createSignal(() => {
     props.url;
-    setFailed(false);
-    setLoaded(false);
+    return false;
+  });
+  const [loaded, setLoaded] = createSignal(() => {
+    props.url;
+    return false;
   });
 
   return (

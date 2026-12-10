@@ -2,7 +2,7 @@
 // feed and the board's version together, right away, then every half a minute
 // while the tab is visible, and straight away when it's looked at again.
 
-import { createEffect, createMemo, createSignal, onCleanup, untrack, type Accessor } from 'solid-js';
+import { type Accessor, createEffect, createMemo, createSignal } from 'solid-js';
 import type { LiveFeed } from '@tpg-kit/board';
 import type { LiveFeedResult } from '@tpg-kit/client';
 import type { LeaderboardSnapshot } from '@tpg-kit/board';
@@ -25,10 +25,12 @@ export interface LiveBoard {
 
 export function useLiveBoard(options: {
   published: Accessor<LeaderboardSnapshot | null>;
-  readFeed: () => Promise<LiveFeedResult>;
-  readVersion: () => Promise<number | null>;
+  /** The board's slug: what the reads below are asked with. */
+  slug: Accessor<string>;
+  readFeed: (slug: string) => Promise<LiveFeedResult>;
+  readVersion: (slug: string) => Promise<number | null>;
   /** The host published since this page loaded: fetch the board again. */
-  onBoardChanged: () => Promise<void>;
+  onBoardChanged: (slug: string) => Promise<void>;
 }): LiveBoard {
   const [feed, setFeed] = createSignal<LiveFeed | null>(null, { equals: sameRound });
   const [asOf, setAsOf] = createSignal<number | null>(null);
@@ -54,58 +56,65 @@ export function useLiveBoard(options: {
 
   let lastVersion: number | null = null;
 
-  createEffect(() => {
-    if (!watching()) {
-      setFeed(null);
-      setAsOf(null);
-      setPaused(false);
-      return;
-    }
-
-    let stopped = false;
-    let running = false;
-    let lastRun = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    const schedule = () => {
-      clearTimeout(timer);
-      if (document.visibilityState === 'visible') timer = setTimeout(() => void tick(), POLL_MS);
-    };
-
-    async function tick() {
-      if (running) return;
-      running = true;
-      lastRun = Date.now();
-      clearTimeout(timer);
-      try {
-        const [result, version] = await Promise.all([options.readFeed(), options.readVersion()]);
-        if (stopped) return;
-        show(result);
-        if (version != null) {
-          const changed = lastVersion != null && version !== lastVersion;
-          lastVersion = version;
-          if (changed) await options.onBoardChanged();
-        }
-      } finally {
-        running = false;
-        if (!stopped) schedule();
+  // The polling is a timer and two requests, outside Solid: the effect starts them for the board being
+  // watched (its slug comes through here, so nothing reactive is read once they run) and hands back what
+  // stops them. A board that stops being live, or was never live, shows no round in play.
+  createEffect(
+    () => (watching() ? options.slug() : null),
+    (watched) => {
+      if (watched === null) {
+        setFeed(null);
+        setAsOf(null);
+        setPaused(false);
+        return;
       }
-    }
 
-    const onVisibility = () => {
-      if (document.visibilityState !== 'visible') clearTimeout(timer);
-      else if (Date.now() - lastRun >= MIN_GAP_MS) void tick();
-      else schedule();
-    };
+      const slug = watched;
+      let stopped = false;
+      let running = false;
+      let lastRun = 0;
+      let timer: ReturnType<typeof setTimeout> | undefined;
 
-    document.addEventListener('visibilitychange', onVisibility);
-    untrack(() => void tick());
-    onCleanup(() => {
-      stopped = true;
-      clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onVisibility);
-    });
-  });
+      const schedule = () => {
+        clearTimeout(timer);
+        if (document.visibilityState === 'visible') timer = setTimeout(() => void tick(), POLL_MS);
+      };
+
+      async function tick() {
+        if (running) return;
+        running = true;
+        lastRun = Date.now();
+        clearTimeout(timer);
+        try {
+          const [result, version] = await Promise.all([options.readFeed(slug), options.readVersion(slug)]);
+          if (stopped) return;
+          show(result);
+          if (version != null) {
+            const changed = lastVersion != null && version !== lastVersion;
+            lastVersion = version;
+            if (changed) await options.onBoardChanged(slug);
+          }
+        } finally {
+          running = false;
+          if (!stopped) schedule();
+        }
+      }
+
+      const onVisibility = () => {
+        if (document.visibilityState !== 'visible') clearTimeout(timer);
+        else if (Date.now() - lastRun >= MIN_GAP_MS) void tick();
+        else schedule();
+      };
+
+      document.addEventListener('visibilitychange', onVisibility);
+      void tick();
+      return () => {
+        stopped = true;
+        clearTimeout(timer);
+        document.removeEventListener('visibilitychange', onVisibility);
+      };
+    },
+  );
 
   return { feed, asOf, paused };
 }

@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import solid from 'vite-plugin-solid';
+import solid from '@solidjs/vite-plugin';
 import { defineProject, mergeConfig } from 'vitest/config';
 import { solidTests } from '../../tooling/vitest/solid';
 

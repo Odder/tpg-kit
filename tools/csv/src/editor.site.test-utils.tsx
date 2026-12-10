@@ -3,7 +3,7 @@
 // (siteFetch()) is the global one. The global
 // fetch is the case's (editor.world.test-utils.ts stubs it per case); before a case it answers 503.
 import { installSite, type SiteConfig, type ToolManifest } from '@tpg-kit/shell';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { vi } from 'vitest';
 import tool from './tool';
 

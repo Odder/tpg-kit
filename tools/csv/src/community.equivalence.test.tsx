@@ -12,7 +12,18 @@
 import 'fake-indexeddb/auto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { pinDefaultLocale } from '../../../packages/explorer/src/golden.test-utils';
-import { firstDifference, fromGoldens, type Goldens, play, expectSource, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
+import {
+  expectSource,
+  firstDifference,
+  fromGoldens,
+  type Goldens,
+  goldenRecorder,
+  play,
+  RECORDED_VERSIONS_WITH_ROUTER,
+  RECORDED_WITH_ROUTER,
+  RUNS,
+  recording,
+} from '../../../tooling/vitest/equiv.test-utils';
 import goldenFile from './__fixtures__/community-goldens.json';
 import { grouped } from './cases.test-utils';
 import { type CommunityKit, cases, ID } from './community.cases.test-utils';
@@ -37,7 +48,11 @@ const { RequireAuth } = await import('@tpg-kit/shell');
 const { migrateLegacyFiles } = await import('@tpg-kit/browser/datasets');
 const kit: CommunityKit = { MyCsv, CommunityLibrary, CommunityCsvDetail, RequireAuth, takeEditorHandoff };
 const all = cases(kit);
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/community-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/community-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH_ROUTER,
+});
 
 beforeAll(async () => {
   installTestSite([TRACKER], undefined, { contact: CONTACT });
@@ -58,14 +73,7 @@ const PUBLIC = 'player-a’s public CSV signed out: its page, map, places, downl
 describe.skipIf(recording())('the goldens', () => {
   it('carry their source and the versions they were recorded with', () => {
     expectSource(goldens.source);
-    expect(goldens.recordedWith).toEqual({
-      'solid-js': '1.9.20',
-      jsdom: '31.0.1',
-      'vite-plugin-solid': '2.11.17',
-      vitest: '5.1.2',
-      'babel-preset-solid': '1.9.19',
-      '@solidjs/router': '1.0.3',
-    });
+    expect(goldens.recordedWith).toEqual(RECORDED_VERSIONS_WITH_ROUTER);
   });
 
   it('hold one recording per case, no more and no fewer', () => {

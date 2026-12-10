@@ -32,8 +32,8 @@ import { type MapSettings, MapSettingsProvider } from '@tpg-kit/map';
 import { createMockMapSettings } from '@tpg-kit/map/mock';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 import { countryCodeToTwemojiUrl, type GalleryEntry, type GalleryState } from '@tpg-kit/ui';
-import { createSignal, For, type JSX, untrack } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import type { JSX } from '@solidjs/web';
+import { createSignal, createStore, For, untrack } from 'solid-js';
 import {
   AddPointModal,
   AirgapBadge,
@@ -210,15 +210,24 @@ function MultiHost(p: { o: MultiOptions }) {
   const [mode, setMode] = createSignal<TargetMode>(o.mode ?? 'point');
   const [radius, setRadius] = createSignal(o.radius ?? 500);
   const [provenance, setProvenance] = createSignal<RoundProvenance | null>(o.provenance ?? null);
-  const at = (id: string) => targets.findIndex((t) => t.id === id);
+  const patch = (id: string, change: Partial<TargetEntry>) =>
+    setTargets((list) => {
+      for (const t of list) if (t.id === id) Object.assign(t, change);
+    });
   return (
     <TargetCard
       targets={targets}
-      onUpdateTarget={(id, input) => setTargets(at(id), { input, coord: parseCoordinate(input) })}
-      onUpdateTargetLineEnd={(id, input) => setTargets(at(id), { lineEndInput: input, lineEnd: parseCoordinate(input) })}
-      onAddTarget={() => setTargets(targets.length, make({ input: '' }))}
+      onUpdateTarget={(id, input) => patch(id, { input, coord: parseCoordinate(input) })}
+      onUpdateTargetLineEnd={(id, input) => patch(id, { lineEndInput: input, lineEnd: parseCoordinate(input) })}
+      onAddTarget={() => {
+        const added = make({ input: '' });
+        setTargets((list) => {
+          list.push(added);
+        });
+        return added;
+      }}
       onRemoveTarget={(id) => setTargets((list) => list.filter((t) => t.id !== id))}
-      onClearAll={o.clearAll ? () => setTargets([make({ input: '' })]) : undefined}
+      onClearAll={o.clearAll ? () => setTargets(() => [make({ input: '' })]) : undefined}
       activePickTargetId={pick()?.id ?? null}
       activePickField={pick()?.field ?? null}
       onPickTarget={(id, field) => setPick({ id, field })}
@@ -228,7 +237,7 @@ function MultiHost(p: { o: MultiOptions }) {
       onTargetModeChange={o.modes ? setMode : undefined}
       circleRadius={o.modes ? radius : undefined}
       onCircleRadiusChange={o.modes ? setRadius : undefined}
-      onBulkImport={o.bulk ? (entries) => setTargets((entries.length ? entries : [{ input: '' }]).map(make)) : undefined}
+      onBulkImport={o.bulk ? (entries) => setTargets(() => (entries.length ? entries : [{ input: '' }]).map(make)) : undefined}
       enableRoundImport={o.round}
       provenance={o.round ? provenance : undefined}
       onProvenanceChange={o.round ? setProvenance : undefined}
@@ -605,88 +614,93 @@ function closestRoster(seed: { players?: ClosestPlayer[]; groups?: ClosestGroup[
   const [groups, setGroups] = createStore<ClosestGroup[]>(seed.groups ?? []);
   let ids = 0;
   const id = () => `gallery-${++ids}`;
-  const reassignPlayerColors = () => {
-    for (const [i, p] of players.entries()) if (p.color !== getColor(i)) setPlayers((x) => x.id === p.id, 'color', getColor(i));
+  // Each change is one draft write: what it adds or removes, and the colours by position after it.
+  const recolor = (list: { color: string }[]) => {
+    for (const [i, x] of list.entries()) if (x.color !== getColor(i)) x.color = getColor(i);
   };
-  const reassignGroupColors = () => {
-    for (const [i, g] of groups.entries()) if (g.color !== getColor(i)) setGroups((x) => x.id === g.id, 'color', getColor(i));
+  const drop = (list: { id: string }[], gone: string) => {
+    const i = list.findIndex((x) => x.id === gone);
+    if (i >= 0) list.splice(i, 1);
   };
+  /** One draft write on the member `mid` of the group `gid`. */
+  const onMember = (gid: string, mid: string, change: (m: ClosestGroupMember) => void) =>
+    setGroups((gs) => {
+      const m = gs.find((g) => g.id === gid)?.members.find((x) => x.id === mid);
+      if (m) change(m);
+    });
+  const reassignGroupColors = () => setGroups(recolor);
   return {
     players,
     setPlayers,
     addPlayer: (player?: ClosestPlayer) => {
       const p = player ?? { id: id(), name: `Player ${players.length + 1}`, color: getColor(players.length), data: empty() };
-      setPlayers((ps) => [...ps, p]);
-      reassignPlayerColors();
+      setPlayers((ps) => {
+        ps.push(p);
+        recolor(ps);
+      });
       return p;
     },
     removePlayer: (pid: string) => {
-      setPlayers((ps) => ps.filter((p) => p.id !== pid));
-      reassignPlayerColors();
+      setPlayers((ps) => {
+        drop(ps, pid);
+        recolor(ps);
+      });
     },
     updatePlayer: (pid: string, data: Partial<PlayerData>) => {
-      setPlayers(
-        (p) => p.id === pid,
-        'data',
-        (prev) => ({ ...prev, ...data }),
-      );
-      const player = players.find((p) => p.id === pid);
-      const name = player ? { ...player.data, ...data }.name.replace(/\.[^.]+$/, '').slice(0, 8) : '';
-      if (name) setPlayers((p) => p.id === pid, 'name', name);
+      setPlayers((ps) => {
+        const p = ps.find((x) => x.id === pid);
+        if (!p) return;
+        Object.assign(p.data, data);
+        const name = p.data.name.replace(/\.[^.]+$/, '').slice(0, 8);
+        if (name) p.name = name;
+      });
     },
     savePlayersToStorage: () => {},
     groups,
     setGroups,
     addGroup: (group?: ClosestGroup) => {
       const g = group ?? { id: id(), name: `Team ${groups.length + 1}`, color: getColor(groups.length), members: [] };
-      setGroups((gs) => [...gs, g]);
-      reassignGroupColors();
+      setGroups((gs) => {
+        gs.push(g);
+        recolor(gs);
+      });
       return g;
     },
     removeGroup: (gid: string) => {
-      setGroups((gs) => gs.filter((g) => g.id !== gid));
-      reassignGroupColors();
+      setGroups((gs) => {
+        drop(gs, gid);
+        recolor(gs);
+      });
     },
-    renameGroup: (gid: string, name: string) => setGroups((g) => g.id === gid, 'name', name),
+    renameGroup: (gid: string, name: string) =>
+      setGroups((gs) => {
+        const g = gs.find((x) => x.id === gid);
+        if (g) g.name = name;
+      }),
     addMemberToGroup: (gid: string, member?: ClosestGroupMember) => {
       const m = member ?? { id: id(), name: '', enabled: true, data: empty() };
-      setGroups(
-        (g) => g.id === gid,
-        'members',
-        (ms) => [...ms, m],
-      );
+      setGroups((gs) => {
+        gs.find((g) => g.id === gid)?.members.push(m);
+      });
       return m;
     },
     removeMemberFromGroup: (gid: string, mid: string) =>
-      setGroups(
-        (g) => g.id === gid,
-        'members',
-        (ms) => ms.filter((m) => m.id !== mid),
-      ),
+      setGroups((gs) => {
+        const g = gs.find((x) => x.id === gid);
+        if (g) drop(g.members, mid);
+      }),
     toggleMemberEnabled: (gid: string, mid: string) =>
-      setGroups(
-        (g) => g.id === gid,
-        'members',
-        (m) => m.id === mid,
-        'enabled',
-        (prev) => !prev,
-      ),
+      onMember(gid, mid, (m) => {
+        m.enabled = !m.enabled;
+      }),
     renameMember: (gid: string, mid: string, name: string) =>
-      setGroups(
-        (g) => g.id === gid,
-        'members',
-        (m) => m.id === mid,
-        'name',
-        name,
-      ),
+      onMember(gid, mid, (m) => {
+        m.name = name;
+      }),
     updateMemberData: (gid: string, mid: string, data: Partial<PlayerData>) =>
-      setGroups(
-        (g) => g.id === gid,
-        'members',
-        (m) => m.id === mid,
-        'data',
-        (prev) => ({ ...prev, ...data }),
-      ),
+      onMember(gid, mid, (m) => {
+        Object.assign(m.data, data);
+      }),
     reassignGroupColors,
     saveGroupsToStorage: () => {},
   };
@@ -695,8 +709,9 @@ function closestRoster(seed: { players?: ClosestPlayer[]; groups?: ClosestGroup[
 function teamsRoster(seed: Team[] = []) {
   const [teams, setTeams] = createStore<Team[]>(seed);
   let ids = 0;
-  const reassignTeamColors = () => {
-    for (const [i, team] of teams.entries()) if (team.color !== getColor(i)) setTeams((x) => x.id === team.id, 'color', getColor(i));
+  // Each change is one draft write: what it adds or removes, and the colours by position after it.
+  const recolor = (list: Team[]) => {
+    for (const [i, team] of list.entries()) if (team.color !== getColor(i)) team.color = getColor(i);
   };
   const short = (d: PlayerData) => d.name.replace(/\.[^.]+$/, '').slice(0, 4);
   return {
@@ -704,26 +719,29 @@ function teamsRoster(seed: Team[] = []) {
     setTeams,
     addTeam: (team?: Team) => {
       const t = team ?? { id: `gallery-${++ids}`, name: `Team ${teams.length + 1}`, color: getColor(teams.length), playerA: empty(), playerB: empty() };
-      setTeams((ts) => [...ts, t]);
-      reassignTeamColors();
+      setTeams((ts) => {
+        ts.push(t);
+        recolor(ts);
+      });
       return t;
     },
     removeTeam: (tid: string) => {
-      setTeams((ts) => ts.filter((t) => t.id !== tid));
-      reassignTeamColors();
+      setTeams((ts) => {
+        const i = ts.findIndex((t) => t.id === tid);
+        if (i >= 0) ts.splice(i, 1);
+        recolor(ts);
+      });
     },
     updateTeamPlayer: (tid: string, which: 'A' | 'B', data: Partial<PlayerData>) => {
-      setTeams(
-        (t) => t.id === tid,
-        which === 'A' ? 'playerA' : 'playerB',
-        (prev) => ({ ...prev, ...data }),
-      );
-      const team = teams.find((t) => t.id === tid);
-      if (!team) return;
-      const a = short(which === 'A' ? { ...team.playerA, ...data } : team.playerA);
-      const b = short(which === 'B' ? { ...team.playerB, ...data } : team.playerB);
-      const name = a && b ? `${a}-${b}` : a || b;
-      if (name) setTeams((t) => t.id === tid, 'name', name);
+      setTeams((ts) => {
+        const team = ts.find((t) => t.id === tid);
+        if (!team) return;
+        Object.assign(which === 'A' ? team.playerA : team.playerB, data);
+        const a = short(team.playerA);
+        const b = short(team.playerB);
+        const name = a && b ? `${a}-${b}` : a || b;
+        if (name) team.name = name;
+      });
     },
     saveTeamsToStorage: () => {},
   };
@@ -1011,7 +1029,7 @@ const COMBO_OPTIONS = [
 
 /** A picker whose value follows its onChange, with room below it for the open list. */
 function Combo(props: { value?: string; large?: boolean; color?: string }) {
-  const [value, setValue] = createSignal(untrack(() => props.value ?? ''));
+  const [value, setValue] = createSignal(() => props.value ?? '');
   return (
     <div style={{ 'min-height': '22rem', 'max-width': '22rem' }}>
       <PlayerCombobox options={COMBO_OPTIONS} value={value()} onChange={setValue} large={props.large} color={props.color} ariaLabel="Player" />

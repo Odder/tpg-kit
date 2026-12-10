@@ -8,22 +8,7 @@
 // visibility and allow-list verbatim — fetched from the server so a quick update
 // can never silently flip a private board public.
 
-import {
-  competitionFormat,
-  liveTeams as teams,
-  playerName,
-  players,
-  lockedRounds,
-  liveCurrentRound,
-  working,
-  setContextPublished,
-  updateContextPublished,
-  ensureBoardSalt,
-  pendingFairDraw,
-  currentBoardContentHash,
-  claimContext,
-  pushHostNotice,
-} from '../../stores/host';
+import { hostNow, publishedOf, setContextPublished, updateContextPublished, ensureBoardSalt, claimContext, pushHostNotice } from '../../stores/host';
 import { buildSnapshot } from '@tpg-kit/board';
 import { bakePoolSeeds } from '@tpg-kit/board';
 import { bakeTargetLocator } from './target-locations';
@@ -94,7 +79,10 @@ export type RepublishResult =
  * active context is published (`working.published`); returns a friendly error
  * otherwise instead of throwing, so callers can surface it inline.
  *
- * Everything this sends is read SYNCHRONOUSLY before the first await, and the
+ * Everything this sends is read SYNCHRONOUSLY before the first await, from the
+ * engine as it is now (`hostNow`): a caller may have edited a moment ago (a round
+ * just opened on the bot has its bot round, which decides whether its posts are
+ * held back), and the views only show that at Solid's next flush. The
  * result is written back by context id. The host stores are singletons that
  * `switchContext` swaps wholesale, and the switcher is in the global nav — so
  * reading the rounds, teams or scoring *after* a network round-trip would put
@@ -106,21 +94,25 @@ export type RepublishResult =
  */
 export async function republishLiveBoard(options?: { startedBotRound?: string }): Promise<RepublishResult> {
   const claim = claimContext();
-  const pub = working.published;
-  if (!pub) return { ok: false, error: 'This competition isn’t published yet.' };
+  const working = hostNow.working();
+  const first = working.published;
+  if (!first) return { ok: false, error: 'This competition isn’t published yet.' };
+  // The board's pointer as it is at each read: its live key and its salt can change during the awaits below.
+  const published = () => publishedOf(claim.id) ?? first;
+  let pub = first;
   const link = flagEnabled('botHook') ? working.botLink : undefined;
   const rule = boardServerRule(link);
   if (rule.kind === 'refused') return { ok: false, error: rule.message };
 
   // ── Everything below this line is a frozen copy of ONE competition. ──
   const feedOn = !!pub.live && rule.kind === 'linked';
-  const live = liveCurrentRound();
-  const locked = lockedRounds();
-  const upcoming = pendingFairDraw();
-  const roster = players().map(({ id, discordUserId, username }) => ({ id, discordUserId, username }));
+  const live = hostNow.liveCurrentRound();
+  const locked = hostNow.lockedRounds();
+  const upcoming = hostNow.pendingFairDraw();
+  const roster = hostNow.players().map(({ id, discordUserId, username }) => ({ id, discordUserId, username }));
   const board = {
-    format: competitionFormat(),
-    teams: teams(),
+    format: hostNow.format(),
+    teams: hostNow.teams(),
     scorer: working.scoring.scorer,
     lowerWins: working.scoring.lowerWins ?? false,
     season: working.season,
@@ -135,7 +127,7 @@ export async function republishLiveBoard(options?: { startedBotRound?: string })
   };
   // Hashed now, against the state actually being published — not after the
   // awaits, when it could describe a different competition entirely.
-  const contentHash = currentBoardContentHash({ feedOn });
+  const contentHash = hostNow.boardContentHash({ feedOn });
 
   try {
     const token = await ensureFreshToken();
@@ -145,6 +137,7 @@ export async function republishLiveBoard(options?: { startedBotRound?: string })
     // (title, visibility, allow-list). Fetching beats trusting a local copy: it
     // reflects any change made from another tab and guards the privacy setting.
     const meta = await leaderboardBackend.getMeta(pub.slug, token);
+    pub = published();
     if (!meta) {
       if (pub.live && link) void revokeBoardKey(link.guildId, pub.live.keyId);
       setContextPublished(undefined, claim.id);
@@ -165,6 +158,7 @@ export async function republishLiveBoard(options?: { startedBotRound?: string })
       if (!renewed.ok) pushHostNotice({ kind: 'error', text: `I couldn't renew what your board reads the live round with: ${renewed.error}` });
       // It's off now (its key was revoked, or another tab switched it off), so the board mustn't ask for it.
       else if (!renewed.live) showsLive = false;
+      pub = published();
     }
 
     const inPlay = roundHeldBack(live, feedOn);
@@ -182,7 +176,7 @@ export async function republishLiveBoard(options?: { startedBotRound?: string })
       rounds,
       format: board.format,
       teams: board.teams,
-      nameOf: playerName, // the player registry is global, not per-context
+      nameOf: hostNow.playerName, // the player registry is global, not per-context
       scorer: board.scorer,
       lowerWins: board.lowerWins,
       status: meta.status,
@@ -224,6 +218,7 @@ export async function republishLiveBoard(options?: { startedBotRound?: string })
       },
       token,
     );
+    pub = published();
 
     updateContextPublished(
       {

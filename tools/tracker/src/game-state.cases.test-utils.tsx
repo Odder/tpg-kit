@@ -11,7 +11,7 @@ import type { Setup, World } from './tracker.world.test-utils';
 const URL = '/tracker/game';
 
 /** Two seasons of one game and a game with no season, pasted as three documents: the game picker. */
-const PASTED = `tpgVersion: "0.2.0"
+export const PASTED = `tpgVersion: "0.2.0"
 id: "game_a1"
 title: "Pasted Cup"
 mode: standard

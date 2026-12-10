@@ -337,10 +337,10 @@ private/                       (the private repo)
   so the public `pnpm-lock.yaml` never mentions private packages and CI's `--frozen-lockfile`
   works the same with or without a checkout. `private/` installs separately (`pnpm -C private
   install`) and depends on public packages through `link:` (for example
-  `"@tpg-kit/geo": "link:../packages/geo"`). It declares `solid-js` and `@solidjs/router` as
-  **peer** dependencies.
+  `"@tpg-kit/geo": "link:../packages/geo"`). It declares `solid-js`, `@solidjs/web` and
+  `@solidjs/router` as **peer** dependencies.
 - **There's one copy of Solid.** `apps/cellery`'s Vite config sets
-  `resolve.dedupe: ['solid-js', '@solidjs/router']`, so private tools share the app's Solid. Two
+  `resolve.dedupe: ['solid-js', '@solidjs/web', '@solidjs/router']`, so private tools share the app's Solid. Two
   copies of Solid break reactivity without a clear error.
 - **Discovery.** The app imports `virtual:tpg-private-tools`, served by
   `apps/cellery/vite/private-tools.ts`. In dev and in labs builds that module is an

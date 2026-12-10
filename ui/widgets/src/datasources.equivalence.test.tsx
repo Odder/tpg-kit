@@ -14,11 +14,16 @@ import goldenFile from './__fixtures__/datasources-goldens.json';
 import { CLOCK, cases } from './datasources.cases.test-utils';
 import { kit } from './datasources.kit.test-utils';
 import { distinctFrames, firstDifference, fromGoldens, type Goldens, play, expectSource, goldenRecorder, recording, RUNS } from './equiv.test-utils';
+import { RECORDED_WITH_ROUTER, VERSIONS_WITH_ROUTER } from './recorded-with.test-utils';
 import { DATA_URL, geodataFetch } from './geodata.test-utils';
 
 const goldens = goldenFile as unknown as Goldens;
 const all = cases(kit);
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/datasources-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/datasources-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH_ROUTER,
+});
 const fetch = geodataFetch();
 
 beforeAll(async () => {
@@ -35,14 +40,7 @@ afterAll(() => {
 describe.skipIf(recording())('the goldens', () => {
   it('carry their source and the versions they were recorded with', () => {
     expectSource(goldens.source);
-    expect(goldens.recordedWith).toEqual({
-      'solid-js': '1.9.20',
-      jsdom: '31.0.1',
-      'vite-plugin-solid': '2.11.17',
-      vitest: '5.1.2',
-      'babel-preset-solid': '1.9.19',
-      '@solidjs/router': '1.0.3',
-    });
+    expect(goldens.recordedWith).toEqual(VERSIONS_WITH_ROUTER);
   });
 
   it('hold one recording per case, no more and no fewer', () => {
@@ -99,5 +97,38 @@ describe('each component renders and behaves as recorded', () => {
       // The same frames step for step: a script that changed the DOM in the recording changes it
       // here too.
       expect(distinctFrames(got)).toBe(distinctFrames(want!));
+    });
+});
+
+// The My Maps cases' recordings hold a frame with "loading…", between the import and its answer. The
+// cases' filter holds that answer until the next step lets it go, so the frame is there however slow
+// the machine is. Here the page stalls 20 ms after every step, more than a timer in the mock had (5 ms):
+// one that answered by itself would answer before the frame is taken, and the recording would differ.
+describe.skipIf(recording())('the My Maps cases record the same on a slow machine', () => {
+  const stall = (ms: number) => {
+    const until = performance.now() + ms;
+    while (performance.now() < until);
+  };
+  const mine = all.filter((c) => c.id.startsWith('PolygonFilter My Maps: '));
+
+  it('are three', () => {
+    expect(mine).toHaveLength(3);
+  });
+
+  for (const c of mine)
+    it(c.id, async () => {
+      const slow = {
+        ...c,
+        steps: c.steps?.map((s) => ({
+          name: s.name,
+          act: async (log: Parameters<typeof s.act>[0]) => {
+            await s.act(log);
+            stall(20);
+          },
+        })),
+      };
+      const want = fromGoldens(goldens, c.id);
+      expect(want, 'a golden for this case').toBeDefined();
+      expect(firstDifference(want!, await play(slow))).toBeNull();
     });
 });

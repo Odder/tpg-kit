@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
-// The start-up order (D47): ShellApp installs the site inside its reactive owner, before the first
-// render: the flags, the platform, the sign-in, then the other stores in their order (aliases,
+// The start-up order (D47): ShellApp installs the site with no owner (the install is the page's, and
+// it writes the stores' first values, which a component's body may not), before the first render: the flags, the platform, the sign-in, then the other stores in their order (aliases,
 // settings, tracker), then the tools' start(). Once the frame is on screen, on a page that isn't
-// standalone, the layout's onMount: the tracker's load, then the daily background import, and the
+// standalone, the layout's onSettled: the tracker's load, then the daily background import, and the
 // idle copy of the old editor's files.
 //
 // Each start function is the real one, wrapped to log when it ran, under which owner, whether the
 // frame was on screen and whether the session was signed in.
 import '../../../tooling/vitest/jsdom.test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { page, renderShell, shown, siteWith } from './shell-app.test-utils';
+import { page, quietWarnings, renderShell, shown, siteWith } from './shell-app.test-utils';
 
 const rec = vi.hoisted(() => ({
   order: [] as string[],
@@ -21,11 +21,15 @@ const rec = vi.hoisted(() => ({
 /** Log a start function's call: its name, owner, whether the session is signed in and the frame is on screen. */
 async function logged<T extends (...args: never[]) => unknown>(name: string, fn: T): Promise<T> {
   const auth = await import('./auth/community-auth');
-  const { getOwner } = await import('solid-js'); // this module graph's Solid
+  const { getOwner, untrack } = await import('solid-js'); // this module graph's Solid
   return ((...args: never[]) => {
     rec.order.push(name);
     rec.owners.set(name, getOwner());
-    rec.signedIn.set(name, auth.isAuthenticated());
+    // What the signal shows as this start runs, read once on purpose (the starts run in ShellApp's body).
+    rec.signedIn.set(
+      name,
+      untrack(() => auth.isAuthenticated()),
+    );
     rec.framed.set(name, document.querySelector('nav') !== null);
     return fn(...args);
   }) as T;
@@ -84,6 +88,7 @@ const SESSION = JSON.stringify({
 });
 
 let shell: Awaited<ReturnType<typeof renderShell>> | null = null;
+let diagnostics: () => string[] = () => [];
 beforeEach(() => {
   vi.resetModules();
   wrapStarts();
@@ -93,7 +98,7 @@ beforeEach(() => {
   rec.framed.clear();
   localStorage.clear();
   vi.spyOn(Date, 'now').mockReturnValue(T0);
-  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  diagnostics = quietWarnings();
   (window as { requestIdleCallback?: unknown }).requestIdleCallback = (cb: () => void) => {
     rec.order.push('idle');
     cb();
@@ -102,6 +107,8 @@ beforeEach(() => {
 afterEach(() => {
   shell?.dispose();
   shell = null;
+  // No Solid diagnostic went by under the silenced console.warn.
+  expect(diagnostics()).toEqual([]);
   delete (window as { requestIdleCallback?: unknown }).requestIdleCallback;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -111,14 +118,16 @@ const Page = page('page');
 const Board = page('board');
 
 describe('the start-up', () => {
-  it('runs the stores after the sign-in, in their order, inside ShellApp’s owner, before the first render; the page’s start once the frame is on screen', async () => {
+  it('runs the stores after the sign-in, in their order, with no owner, before the first render; the page’s start once the frame is on screen', async () => {
     const site = siteWith({ page: Page }, {}, { start: () => void rec.order.push('tool') });
     shell = await renderShell(site, '/page', shown('page'));
     await vi.waitFor(() => expect(rec.order).toContain('autoUpdate'));
     expect(rec.order).toEqual(['flags', 'platform', 'auth', 'aliases', 'settings', 'tracker', 'tool', 'page', 'initTracker', 'idle', 'migrate', 'autoUpdate']);
-    // installSite runs inside ShellApp, so inside its reactive owner (here, render's root).
+    // ShellApp runs installSite with no owner: what it starts is the page's and outlives the
+    // component, and a start writes signals, which nothing under an owner may. (`=== null`, not
+    // toBe: on a failure vitest would walk the owner it was given, components and all.)
     expect(shell.rootOwner).not.toBeNull();
-    for (const name of ['flags', 'platform', 'auth', 'aliases', 'settings', 'tracker']) expect(rec.owners.get(name)).toBe(shell.rootOwner);
+    for (const name of ['flags', 'platform', 'auth', 'aliases', 'settings', 'tracker']) expect(rec.owners.get(name) === null, name).toBe(true);
     // Before the first render; the page's start with the frame on screen.
     for (const name of ['flags', 'platform', 'auth', 'aliases', 'settings', 'tracker']) expect(rec.framed.get(name)).toBe(false);
     expect(rec.framed.get('page')).toBe(true);
@@ -158,6 +167,49 @@ describe('the start-up', () => {
     for (const name of ['aliases', 'settings', 'tracker', 'page']) expect(rec.signedIn.get(name)).toBe(true);
     expect(before).toBe(2);
     expect(inStart).toBe(1);
+    for (const dispose of disposers) dispose();
+  });
+
+  it('what a tool’s start() makes reads what the stores loaded, once: the stored settings, the cached alias map, the tracker’s sheet and selections', async () => {
+    // Each start writes its store's first values, and a signal shows a write only at Solid's next
+    // flush: the stores' start flushes once all three have started (start-stores.ts). Without it, a
+    // memo made straight after (a tool's start() runs next) would compute from a fresh page's
+    // defaults, and again a microtask later: the stores' start, seen as a change.
+    localStorage.setItem('tpg_settings', JSON.stringify({ distanceUnit: 'miles' }));
+    localStorage.setItem(
+      'tpg_alias_map',
+      JSON.stringify({ version: 'v1', fetchedAt: T0, players: [{ canonical_name: 'player-a', aliases: ['player-a-alt'] }] }),
+    );
+    localStorage.setItem('tpg_tracker_sheet_url', 'https://sheets.example.invalid/mine');
+    localStorage.setItem('tpg_tracker_excluded_games', JSON.stringify(['Game X']));
+    localStorage.setItem('tpg_official_excluded_games', JSON.stringify(['Official Y']));
+    const settings = await import('./settings/settings');
+    const aliases = await import('./aliases/aliases');
+    const tracker = await import('./tracker/tracker');
+    const { createMemo, createRoot } = await import('solid-js'); // the shell's copy
+    /** What the stores' signals show. */
+    const read = () => ({
+      unit: settings.settings().distanceUnit,
+      mapReady: aliases.aliasMapReady(),
+      handle: aliases.resolveHandle('player-a-alt'),
+      sheet: tracker.trackerSheetUrl(),
+      gameX: tracker.isGameEnabled('Game X'),
+      officialY: tracker.isOfficialGameEnabled('Official Y'),
+    });
+    const fresh = { unit: 'km', mapReady: false, handle: null, sheet: '', gameX: true, officialY: true };
+    const stored = { unit: 'miles', mapReady: true, handle: 'player-a', sheet: 'https://sheets.example.invalid/mine', gameX: false, officialY: false };
+    expect(read()).toEqual(fresh);
+    // A memo, as a tool's start() would make one: every value it computed, in order.
+    const seen: ReturnType<typeof read>[] = [];
+    const disposers: (() => void)[] = [];
+    const start = () =>
+      createRoot((dispose) => {
+        disposers.push(dispose);
+        createMemo(() => void seen.push(read()));
+      });
+    shell = await renderShell(siteWith({ page: Page }, {}, { start }), '/page', shown('page'));
+    await vi.waitFor(() => expect(rec.order).toContain('autoUpdate'));
+    expect(seen).toEqual([stored]);
     for (const dispose of disposers) dispose();
   });
 

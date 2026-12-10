@@ -1,4 +1,4 @@
-import { For, Show, createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { medianDistance } from '@tpg-kit/worldcup';
 import { formatDistance } from '@tpg-kit/shell/settings';
 import { type WCViewProps, Panel, PctCell, PlayerLink, fmtStrength, groupLetter, NoDataIcon } from './shared';
@@ -17,6 +17,9 @@ const COLUMNS: { key: SortKey; label: string; title: string }[] = [
   { key: 'pChampion', label: 'Champion', title: 'Wins the whole thing' },
   { key: 'coverage', label: 'Coverage', title: 'Median distance to a random land location' },
 ];
+
+/** A cell's value in its own words, or a dash where there is none. */
+const orDash = (value: number | null, words: (value: number) => string) => (value === null ? '—' : words(value));
 
 /** Full sortable odds table for all 68 players. */
 export function OddsTab(props: WCViewProps) {
@@ -121,55 +124,54 @@ export function OddsTab(props: WCViewProps) {
               </tr>
             </thead>
             <tbody class="divide-y divide-white/5">
-              <For each={rows()}>
+              {/* The rows are made anew for every search, sort and pass of the simulation: a row is kept by its player, and a sort moves it. */}
+              <For each={rows()} keyed={(p) => p.name}>
                 {(p, i) => (
                   <tr class="hover:bg-white/[0.03] transition-colors">
                     <td class="py-1 pr-2 text-right font-mono text-text-muted">{i() + 1}</td>
                     <td class="py-1 px-2 text-text-primary font-medium whitespace-nowrap">
-                      <PlayerLink name={p.name} nav={props.nav} />
-                      <Show when={p.coverage === null}>
+                      <PlayerLink name={p().name} nav={props.nav} />
+                      <Show when={p().coverage === null}>
                         <span title="No tracker data — auto-loses simulated matches">
                           {' '}
                           <NoDataIcon />
                         </span>
                       </Show>
                     </td>
-                    <td class="wc-link py-1 px-2 text-text-muted" onClick={() => props.nav.toGroup(p.group)} title={`Open ${p.group}`}>
-                      {groupLetter(p.group)}
+                    <td class="wc-link py-1 px-2 text-text-muted" onClick={() => props.nav.toGroup(p().group)} title={`Open ${p().group}`}>
+                      {groupLetter(p().group)}
                     </td>
-                    <td class="py-1 px-1 text-right font-mono tabular-nums text-text-muted">{p.seed !== null ? `#${p.seed}` : '—'}</td>
+                    <td class="py-1 px-1 text-right font-mono tabular-nums text-text-muted">{p().seed !== null ? `#${p().seed}` : '—'}</td>
                     <td class="py-1 px-1 font-mono">
                       <div
                         class="px-2 py-1 rounded text-right tabular-nums"
                         style={{
-                          background: `linear-gradient(to right, #f9731626 ${(p.strength ?? 0) * 100}%, transparent ${(p.strength ?? 0) * 100}%)`,
+                          background: `linear-gradient(to right, #f9731626 ${(p().strength ?? 0) * 100}%, transparent ${(p().strength ?? 0) * 100}%)`,
                         }}
                       >
-                        {p.strength !== null ? fmtStrength(p.strength) : '—'}
+                        {orDash(p().strength, fmtStrength)}
                       </div>
                     </td>
-                    <td class="py-1 px-1 text-right font-mono tabular-nums text-text-secondary">{p.expPoints.toFixed(1)}</td>
+                    <td class="py-1 px-1 text-right font-mono tabular-nums text-text-secondary">{p().expPoints.toFixed(1)}</td>
                     <td class="py-1 px-1 font-mono">
-                      <PctCell value={p.pAdvance} />
-                    </td>
-                    <td class="py-1 px-1 font-mono">
-                      <PctCell value={p.pR16} />
+                      <PctCell value={p().pAdvance} />
                     </td>
                     <td class="py-1 px-1 font-mono">
-                      <PctCell value={p.pQF} />
+                      <PctCell value={p().pR16} />
                     </td>
                     <td class="py-1 px-1 font-mono">
-                      <PctCell value={p.pSF} />
+                      <PctCell value={p().pQF} />
                     </td>
                     <td class="py-1 px-1 font-mono">
-                      <PctCell value={p.pFinal} />
+                      <PctCell value={p().pSF} />
                     </td>
                     <td class="py-1 px-1 font-mono">
-                      <PctCell value={p.pChampion} color="#eab308" />
+                      <PctCell value={p().pFinal} />
                     </td>
-                    <td class="py-1 px-2 text-right font-mono tabular-nums text-text-secondary whitespace-nowrap">
-                      {p.coverage !== null ? formatDistance(p.coverage) : '—'}
+                    <td class="py-1 px-1 font-mono">
+                      <PctCell value={p().pChampion} color="#eab308" />
                     </td>
+                    <td class="py-1 px-2 text-right font-mono tabular-nums text-text-secondary whitespace-nowrap">{orDash(p().coverage, formatDistance)}</td>
                   </tr>
                 )}
               </For>

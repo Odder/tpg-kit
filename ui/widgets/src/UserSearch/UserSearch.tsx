@@ -1,5 +1,5 @@
-import { createSignal, createEffect, createMemo, For, Show, onCleanup, onMount } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, Match, onSettled, Show, Switch } from 'solid-js';
 import { InternalLink } from '../InternalLink';
 import { fuzzySearchPlayers, type User } from '@tpg-kit/import';
 import { LocalFolderError } from '@tpg-kit/browser/players';
@@ -32,6 +32,9 @@ export interface UserSearchProps {
 
 /** Internal result row — either a player or a community CSV. */
 type SearchResult = { kind: 'user'; user: User; hasCommunityBelow: boolean } | { kind: 'community'; entry: CommunityCsvListEntry; linkedToUser: boolean };
+/** A result's player, or null when it's a community CSV; and the community CSV's result, or null when it's a player. */
+const userOf = (r: SearchResult) => (r.kind === 'user' ? r.user : null);
+const communityOf = (r: SearchResult) => (r.kind === 'community' ? r : null);
 
 export function UserSearch(props: UserSearchProps) {
   const {
@@ -42,7 +45,8 @@ export function UserSearch(props: UserSearchProps) {
   const [users, setUsers] = createSignal<User[]>([]);
   const [loading, setLoading] = createSignal(false);
   const [loadError, setLoadError] = createSignal<string | null>(null);
-  const [searchQuery, setSearchQuery] = createSignal(props.initialQuery ?? '');
+  // Seeded from the initial query: it follows that prop until something is typed or picked.
+  const [searchQuery, setSearchQuery] = createSignal(() => props.initialQuery ?? '');
   const [dropdownOpen, setDropdownOpen] = createSignal(false);
   const [highlightIndex, setHighlightIndex] = createSignal(-1);
   const [dropdownPosition, setDropdownPosition] = createSignal({ top: 0, left: 0, width: 0 });
@@ -118,22 +122,19 @@ export function UserSearch(props: UserSearchProps) {
     }
   }
 
-  onMount(() => {
+  onSettled(() => {
     if (props.autofocus && searchInputRef) {
       searchInputRef.focus();
     }
   });
 
-  // Update position when dropdown opens
-  createEffect(() => {
-    if (dropdownOpen()) {
-      updateDropdownPosition();
-    }
-  });
-
+  // Whether the players are being asked for, outside Solid: a second focus in the same task gets
+  // here before `loading` shows the first one's write.
+  let usersRequested = false;
   async function loadUsers() {
-    if (users().length > 0 || loading()) return;
+    if (users().length > 0 || usersRequested) return;
 
+    usersRequested = true;
     setLoading(true);
     setLoadError(null);
     try {
@@ -153,6 +154,7 @@ export function UserSearch(props: UserSearchProps) {
         setLoadError('Failed to load players.');
       }
     } finally {
+      usersRequested = false;
       setLoading(false);
     }
   }
@@ -206,21 +208,18 @@ export function UserSearch(props: UserSearchProps) {
     }
   }
 
-  createEffect(() => {
-    if (dropdownOpen()) {
-      document.addEventListener('click', handleClickOutside);
-      window.addEventListener('scroll', updateDropdownPosition, true);
-      window.addEventListener('resize', updateDropdownPosition);
-    } else {
+  // While the dropdown is open: placed under the field, and kept there.
+  createEffect(dropdownOpen, (isOpen) => {
+    if (!isOpen) return;
+    updateDropdownPosition();
+    document.addEventListener('click', handleClickOutside);
+    window.addEventListener('scroll', updateDropdownPosition, true);
+    window.addEventListener('resize', updateDropdownPosition);
+    return () => {
       document.removeEventListener('click', handleClickOutside);
       window.removeEventListener('scroll', updateDropdownPosition, true);
       window.removeEventListener('resize', updateDropdownPosition);
-    }
-    onCleanup(() => {
-      document.removeEventListener('click', handleClickOutside);
-      window.removeEventListener('scroll', updateDropdownPosition, true);
-      window.removeEventListener('resize', updateDropdownPosition);
-    });
+    };
   });
 
   return (
@@ -278,53 +277,55 @@ export function UserSearch(props: UserSearchProps) {
             </Show>
 
             <Show when={!loading() && results().length > 0}>
-              <For each={results()}>
-                {(result, index) => {
-                  // Use plain `if` so TypeScript narrows the union — cleaner
-                  // than juggling <Show fallback> with a discriminator.
-                  if (result.kind === 'user') {
-                    const user = result.user;
-                    return (
-                      <div
-                        class={`px-3 py-2 cursor-pointer flex items-center justify-between transition-colors ${
-                          highlightIndex() === index() ? 'bg-accent-blue/20' : 'hover:bg-white/5'
-                        }`}
-                        onClick={() => selectUser(user)}
-                        onMouseEnter={() => setHighlightIndex(index())}
-                      >
-                        <div>
-                          <span class="text-sm text-text-primary">{user.name || user.username}</span>
-                          <Show when={user.username && user.name}>
-                            <span class="text-xs text-text-muted ml-2">@{user.username}</span>
-                          </Show>
+              {/* The results are worked out anew at every keystroke, and when the players or the community
+                  CSVs arrive. A row is its place in the list, as the highlight is: it stays, and shows the
+                  result at its place. */}
+              <For each={results()} keyed={false}>
+                {(result, index) => (
+                  <Switch>
+                    <Match when={userOf(result())}>
+                      {(user) => (
+                        <div
+                          class={`px-3 py-2 cursor-pointer flex items-center justify-between transition-colors ${
+                            highlightIndex() === index ? 'bg-accent-blue/20' : 'hover:bg-white/5'
+                          }`}
+                          onClick={() => selectUser(user())}
+                          onMouseEnter={() => setHighlightIndex(index)}
+                        >
+                          <div>
+                            <span class="text-sm text-text-primary">{user().name || user().username}</span>
+                            <Show when={user().username && user().name}>
+                              <span class="text-xs text-text-muted ml-2">@{user().username}</span>
+                            </Show>
+                          </div>
                         </div>
-                      </div>
-                    );
-                  }
-                  // Community CSV row — green accent. Indented when it sits
-                  // under a player row, flush-left when it's standalone.
-                  const entry = result.entry;
-                  const indent = result.linkedToUser ? 'pl-6' : 'pl-3';
-                  return (
-                    <div
-                      class={`${indent} pr-3 py-2 cursor-pointer flex items-center justify-between transition-colors border-l-2 border-accent-green/40 ${
-                        highlightIndex() === index() ? 'bg-accent-green/15' : 'bg-accent-green/[0.04] hover:bg-accent-green/10'
-                      }`}
-                      onClick={() => selectCommunity(entry)}
-                      onMouseEnter={() => setHighlightIndex(index())}
-                    >
-                      <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-2">
-                          <span class="text-sm text-text-primary truncate">{entry.display_name}</span>
-                          <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-accent-green/20 text-accent-green border border-accent-green/30 flex-shrink-0">
-                            CSV
-                          </span>
+                      )}
+                    </Match>
+                    {/* Community CSV row — green accent. Indented when it sits
+                        under a player row, flush-left when it's standalone. */}
+                    <Match when={communityOf(result())}>
+                      {(row) => (
+                        <div
+                          class={`${row().linkedToUser ? 'pl-6' : 'pl-3'} pr-3 py-2 cursor-pointer flex items-center justify-between transition-colors border-l-2 border-accent-green/40 ${
+                            highlightIndex() === index ? 'bg-accent-green/15' : 'bg-accent-green/[0.04] hover:bg-accent-green/10'
+                          }`}
+                          onClick={() => selectCommunity(row().entry)}
+                          onMouseEnter={() => setHighlightIndex(index)}
+                        >
+                          <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                              <span class="text-sm text-text-primary truncate">{row().entry.display_name}</span>
+                              <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-accent-green/20 text-accent-green border border-accent-green/30 flex-shrink-0">
+                                CSV
+                              </span>
+                            </div>
+                            <div class="text-[11px] text-text-muted">{row().entry.point_count.toLocaleString()} pts · community-uploaded</div>
+                          </div>
                         </div>
-                        <div class="text-[11px] text-text-muted">{entry.point_count.toLocaleString()} pts · community-uploaded</div>
-                      </div>
-                    </div>
-                  );
-                }}
+                      )}
+                    </Match>
+                  </Switch>
+                )}
               </For>
               <Show when={!searchQuery().trim() && users().length > 50}>
                 <div class="px-3 py-2 text-xs text-text-muted text-center border-t border-white/5">Type to search {users().length - 50} more...</div>

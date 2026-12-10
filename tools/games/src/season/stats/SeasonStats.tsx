@@ -1,5 +1,5 @@
-import { For, Match, Show, Switch, createMemo, createResource } from 'solid-js';
-import { A, useSearchParams } from '@solidjs/router';
+import { createDeferred, createMemo, For, Loading, Match, Show, Switch } from 'solid-js';
+import { useSearchParams } from '@solidjs/router';
 import { siteApi } from '@tpg-kit/shell/api';
 import type { SeasonFile } from '@tpg-kit/board';
 import { usePageTitle } from '@tpg-kit/solid';
@@ -49,17 +49,31 @@ const IDS = new Set<string>(GROUPS.flatMap((g) => g.items.map((i) => i.id)));
  * State lives in the URL (?t=<section>, ?p=<player>, ?sort=<table>.<column>.<dir>).
  */
 export function SeasonStats(props: { seasonId: string }) {
-  const [season] = createResource(
-    () => props.seasonId,
-    (id) => siteApi().seasons.load(id),
-  );
-  usePageTitle(() => (season() ? `Stats · ${season()!.title} · Season ${season()!.season}` : 'Season stats'), installedSite().name);
+  // The page waits for the season under its <Loading>. A failure is caught here and warned about, and
+  // answers null: the page says the season could not be loaded.
+  const season = createMemo(() => {
+    const id = props.seasonId;
+    return siteApi()
+      .seasons.load(id)
+      .catch((e) => {
+        console.warn(`[games] the season ${id} failed to load:`, e);
+        return null;
+      });
+  });
+  // The tab's title doesn't wait for it: "Season stats" until it has loaded.
+  const loaded = createDeferred<SeasonFile | null>(() => season(), { loadingValue: null });
+  usePageTitle(() => {
+    const s = loaded();
+    return s ? `Stats · ${s.title} · Season ${s.season}` : 'Season stats';
+  }, installedSite().name);
 
   return (
     <div class="h-full bg-bg-primary">
-      <Show when={season()} fallback={<div class="p-10 text-text-secondary">{season.error ? 'This season could not be loaded.' : 'Loading the season…'}</div>}>
-        {(s) => <Stats season={s()} />}
-      </Show>
+      <Loading fallback={<div class="p-10 text-text-secondary">Loading the season…</div>}>
+        <Show when={season()} fallback={<div class="p-10 text-text-secondary">This season could not be loaded.</div>}>
+          {(s) => <Stats season={s()} />}
+        </Show>
+      </Loading>
     </div>
   );
 }
@@ -112,7 +126,7 @@ function Stats(props: { season: SeasonFile }) {
                     <div class="hidden md:block px-3 pt-3 first:pt-0 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-text-muted">{g.label}</div>
                     <For each={g.items}>
                       {(item) => (
-                        <A
+                        <a
                           href={href(item.id, item.id === 'players' && params.p ? { p: player() } : {})}
                           onClick={onPick}
                           class={navClass(section() === item.id)}
@@ -120,7 +134,7 @@ function Stats(props: { season: SeasonFile }) {
                         >
                           <span class={`block text-sm whitespace-nowrap ${section() === item.id ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
                           <span class="hidden md:block text-[11px] text-text-secondary">{item.hint(s())}</span>
-                        </A>
+                        </a>
                       )}
                     </For>
                   </>

@@ -75,10 +75,11 @@ const communityBackend = useServices().api.community;
   options; the four one-argument functions are there too.
 - **`link`, the other** (D45's amendment). The widgets' nine links to other tools'
   pages ask it for the path instead of writing it in, through `InternalLink` (`src/InternalLink.tsx`,
-  internal to the package). With a path it is the router's `<A>` with every other prop passed on.
+  internal to the package). With a path it is a plain `<a href>` with every other prop passed on (the
+  router takes the click, [docs/solid.md](../../docs/solid.md#the-router)).
   With null it is the same content without the link: it keeps the text and hides
   nothing. A link in a sentence, or one that looks like a button, leaves its text alone, unstyled;
-  a link that is a row or a card stays a `div` with the link's class, classList, style and title, so
+  a link that is a row or a card stays a `div` with the link's class, style and title, so
   the layout holds. The nine: the tracker import (`tracker:settings`) from DataSourcePicker,
   UserSearch and DatasetsPlayers' hint; CommunityCsvCard's "Details →" (`csv:community`);
   PublishFromEditorPicker's editor (`csv:editor`); GameCard (`games:game`, a card: OverviewCard's
@@ -120,6 +121,8 @@ control.signIn('owner'); control.mock.control.clock.advance(86_400_000); control
   `setSettings`, `signIn`, `signOut`, `syncAuth` (after changing the session through
   `mock.control`), `setTrackerImportedAt`, `setLocalFolderError` (fetchPlayers throws the real
   `LocalFolderError` with playerSource `'local'`), `setPlayers`, `setDatasets`, `calls()`, `storage()`.
+  A control that changes what the services read flushes Solid before it returns, so a test reads the
+  page straight after it.
 - Everything runs on the backend's clock (MOCK_EPOCH, 2030-03-14T12:00:00Z) and is synthetic (D24):
   the cast's names, `example.invalid`, public landmarks. `src/mock/mock.test.ts` pins every member.
 
@@ -222,7 +225,7 @@ CoordinateInput, and their two hooks. Defaults in brackets.
 
 | Export | What |
 |---|---|
-| `TargetCard` | Two prop shapes. **Many targets** (a page's target store): `targets: TargetEntry[]`, `onUpdateTarget(id, input)`, `onUpdateTargetLineEnd(id, input)`, `onAddTarget()`, `onRemoveTarget(id)`, `onClearAll?` (the confirmed "Remove all targets"), `activePickTargetId`, `activePickField` (`'coord'` · `'lineEnd'` · null), `onPickTarget(id, field)`, `onCancelPick()`. **One target** (the legacy pages): `value: Accessor<string>`, `onInput(value)`, `isPickMode`, `onPickModeToggle()`. Both: `title` [Target], `collapsible` [true], `storageKey` (the Card's remembered fold), `frameless` (a bare labelled section, no Card), `showModeSelector` with `targetMode: Accessor<TargetMode>`, `onTargetModeChange`, `circleRadius: Accessor<number>` (km) [500] and `onCircleRadiusChange(km)` (the radius is shown and typed in the user's unit), `onBulkImport(entries)` (paste many, recents, rounds), and `enableRoundImport` with `provenance: Accessor<RoundProvenance \| null>` and `onProvenanceChange` (also needs `onBulkImport`): sets targets only, never players. Four or more targets fold behind a summary; on a phone the input is a tap target that opens MobileSearchOverlay |
+| `TargetCard` | Two prop shapes. **Many targets** (a page's target store): `targets: TargetEntry[]`, `onUpdateTarget(id, input)`, `onUpdateTargetLineEnd(id, input)`, `onAddTarget()` (which returns the new, empty entry: the card fills it before the list shows it), `onRemoveTarget(id)`, `onClearAll?` (the confirmed "Remove all targets"), `activePickTargetId`, `activePickField` (`'coord'` · `'lineEnd'` · null), `onPickTarget(id, field)`, `onCancelPick()`. **One target** (the legacy pages): `value: Accessor<string>`, `onInput(value)`, `isPickMode`, `onPickModeToggle()`. Both: `title` [Target], `collapsible` [true], `storageKey` (the Card's remembered fold), `frameless` (a bare labelled section, no Card), `showModeSelector` with `targetMode: Accessor<TargetMode>`, `onTargetModeChange`, `circleRadius: Accessor<number>` (km) [500] and `onCircleRadiusChange(km)` (the radius is shown and typed in the user's unit), `onBulkImport(entries)` (paste many, recents, rounds), and `enableRoundImport` with `provenance: Accessor<RoundProvenance \| null>` and `onProvenanceChange` (also needs `onBulkImport`): sets targets only, never players. A card with no valid target left shows no round, and has the page forget it (`onProvenanceChange(null)`, once a round). Four or more targets fold behind a summary; on a phone the input is a tap target that opens MobileSearchOverlay |
 | `CoordinateInput` | `value`, `onInput(value)`, `label?`, `placeholder` [lat, lng], `isPickMode?`, `onPickModeToggle?` (shows the pick button), `pickModeActiveText` [Click map to set...], `pickModeInactiveText` [Pick from map], `pickModeColor` (`'red'` · `'blue'` · `'purple'` · `'green'`) [red], `showPickButton` [true], `class` (the wrapper); every other prop goes to the `<input>` |
 | `ProvenanceBar` | `provenance`, `edited`, `rs` (a `RoundSource`), `onOpenSwitch()`: "game · S2 · R4 · live" with ◀ ▶ to the neighbouring rounds |
 | `createRoundSource({ provenance, onImport })` | The card's games: the official games and the community boards of servers the user is in, fetched lazily; `searchSources()`, `importCurrent(ref)`, `neighbor(±1)`, `syncToProvenance()` … (`RoundSource`) |
@@ -260,7 +263,12 @@ forgotten), the phone layout, the card, CoordinateInput, and both hooks through 
 log whether the card took each key (`preventDefault`), closed and open, on a phone, on an
 empty list, on a highlight the rows shrank under and with only spaces typed; and pin the games search's ties and its
 threshold (a score exactly at it is kept), the hint at 7 and 8 characters, with recents and
-without, replacing a line list with points, and a list where no target parses. `ui/TargetRoundImport.test.ts` holds 7 tests over a fake
+without, replacing a line list with points, and a list where no target parses. `targets.order.test.tsx`
+looks where a recording can't, which shows the page once each step has settled: on a phone the overlay's
+field has the focus in the same task as the tap that opens it (the tap target, Enter and Space on it,
+the "add more" link, a legacy chip with its coordinate selected: iOS shows the keyboard only for a
+focus made inside the gesture), the add field folds back into its link once the count is one again,
+and a rounds request that fails reads as no rounds while the page goes on. `ui/TargetRoundImport.test.ts` holds 7 tests over a fake
 `api`. `hooks/useTargetRecents.test.tsx` runs the recents on the mock's in-memory storage (the
 goldens can't tell it from localStorage) and requires exactly what the recording stored, under both
 keys; `targets.services.test.tsx` checks which widgets need a provider, that the module
@@ -279,7 +287,7 @@ brackets.
 
 | Export | What |
 |---|---|
-| `DataSourcePicker` | `onDataLoaded(points, source, name, discordId?)` (`source`: `'user'` · `'community'` · `'csv'`; the id is the player's for `user`, the uploader's for `community`; a cleared picker calls it with `([], 'csv', '')`), `label?`, `storageKey?` (remembers the selection, and a small upload's text, between visits), `userRequest?` (`{ id, name }`: load this player, e.g. from a deep link) with `onUserRequestConsumed?`, `keepNearby?` [false] (hand over points within 10 m of each other instead of merging them). Browsing lists Recent, Players, Community and Your CSV files; a search ranks the three groups by their best match. On a phone the field is a tap target that opens MobileSearchOverlay |
+| `DataSourcePicker` | `onDataLoaded(points, source, name, discordId?)` (`source`: `'user'` · `'community'` · `'csv'`; the id is the player's for `user`, the uploader's for `community`; a cleared picker calls it with `([], 'csv', '')`), `label?`, `storageKey?` (remembers the selection, and a small upload's text, between visits), `userRequest?` (`{ id, name }`: load this player, e.g. from a deep link; a new object for each request, which the picker takes once, and which beats the remembered selection whichever comes first) with `onUserRequestConsumed?` (the page takes the request away again), `keepNearby?` [false] (hand over points within 10 m of each other instead of merging them). Browsing lists Recent, Players, Community and Your CSV files; a search ranks the three groups by their best match. On a phone the field is a tap target that opens MobileSearchOverlay |
 | `UserSearch` | `onSelect(user)`, `placeholder?` [Search users...], `initialQuery?`, `autofocus?`, `inputClass?` (replaces the field's classes), `communityEntries?` (a page's community CSVs: each one under the player whose name matches its display name, the rest when the query matches them) with `onSelectCommunity?(entry)` |
 | `TrackerPausedNotice` | `class?`. Shows while the tracker data is a day old or more and there's no guild data to refresh it with (signed out, or signed in without servers), with a Sign in button (disabled on the mock backend) |
 | `PolygonFilter` | `filter` (the page's polygon filter, a `PolygonFilterWidgetState`), `totalPoints?` and `filteredPoints?` (accessors: the row then says `214/999 pts`), `storageKey?` (kept for the call sites; the row's open state isn't remembered) |
@@ -327,10 +335,19 @@ nudge and the paused notice in the list, every kind of restored selection (and t
 dropped when another source loads), the phone layout; UserSearch's (the keys, the community rows,
 more than fifty, the empty and error states);
 the notice signed in and out, on the mock and off it, following the sign-in and the data's age;
-PolygonFilter on and off, its modes and the My Maps import. `datasources.services.test.tsx` pins the
+PolygonFilter on and off, its modes and the My Maps import (the cases' filter holds the import's
+answer until the next step lets it go, so the frame with "loading…" is there on any machine; the
+three cases are played again with the page stalled 20 ms after every step, and must record the
+same). `datasources.services.test.tsx` pins the
 stored selection: each kind's JSON written out as a literal, what the goldens stored, and the picker
 writing, reading and removing it in `services.storage` and never in localStorage; which widgets
-need a provider; PolygonFilter reading only its own filter; and the entry. `datasources.types.test.ts`
+need a provider; PolygonFilter reading only its own filter; and the entry. `datasources.order.test.tsx`
+plays what a case can't, where every answer comes back in the turn it was asked: a requested user
+against the restored selection, in both orders (there at mount, the stored player, file or upload is
+never asked for; arriving later, it loads over a restore that landed, and a restore still on its
+way drops its answer, a failure too, for each kind of stored selection), two opens in one task asking
+for the players once, and the phone overlay's field having the focus in the same task as the tap that
+opens it, from the tap target and from the chip (the name selected). `datasources.types.test.ts`
 pins the props (a type-level test).
 
 ## The Datasets components
@@ -347,7 +364,7 @@ name). The props take the tool's state too; defaults in brackets.
 |---|---|
 | `DatasetsPlayers` | `roster: PlayersRoster`, `polygonFilter: PlayersPolygonFilter`, `storageKey?` ['datasets'] (the prefix of the card's fold, `tpg_collapse_<prefix>_players`, and of each player's picker, `<prefix>_player_<id>`) |
 | `DatasetsTeams` | `roster: TeamsRoster`, `polygonFilter: PolygonFilterWidgetState` (for its PolygonFilter), `storageKey?` ['datasets'] (`<prefix>_teams`, `<prefix>_team_<id>_a` / `_b`) |
-| `TeamManagementModal` | `isOpen`, `onClose()` (also Escape and the backdrop), `roster: GroupsRoster`. The import's fold is `tpg_collapse_closest_group_import`, a member's picker `closest_group_member_<id>` |
+| `TeamManagementModal` | `isOpen`, `onClose()` (also Escape and the backdrop), `roster: GroupsRoster`. The import's fold is `tpg_collapse_closest_group_import` (until its header is clicked, the card starts folded when there are teams as the modal opens), a member's picker `closest_group_member_<id>` |
 | `EntityCard` | `name`, `color` (the border and the dot), `summary?`, `isCollapsed`, `onToggle()`, `onRemove()` (doesn't toggle), `children` (the body). Needs no services |
 | `PlayersRoster` | the closest store's six player exports, under their old names and signatures: `players` (the store), `setPlayers`, `addPlayer(player?)` (returns the player added), `removePlayer(id)`, `updatePlayer(id, data)`, `savePlayersToStorage()` |
 | `TeamsRoster` | the analysis store's six: `teams`, `setTeams`, `addTeam(team?)` (returns the team), `removeTeam(id)`, `updateTeamPlayer(id, 'A' \| 'B', data)`, `saveTeamsToStorage()` |
@@ -371,7 +388,10 @@ or one object built once): a prop written as a call (`roster={makeRoster()}`) is
 and every read would build another. TeamManagementModal hands its roster to its rows (GroupRow,
 MemberRow, AddMemberInline) through a context of its own, so it stays off their props. The
 components call the store's functions and leave saving to them (the roster's `save…ToStorage` after
-replacing or appending a list).
+replacing or appending a list). That save is asked for once the write has landed
+(`features/Datasets/saveWhenLanded.ts`): a roster's save reads its store, which shows a write at
+Solid's flush, or only when the answer lands while Solid holds the tick
+([docs/solid.md](../../docs/solid.md#async-is-a-computation-and-loading-is-a-boundary)).
 
 **What they read of the services**, at their setup (D45): DatasetsPlayers `settings.playerSource`,
 `auth.accessToken`, `api.community`, and `sources` (`fetchPlayers`,
@@ -411,12 +431,23 @@ added; Escape while renaming closes the modal), its members (each source's label
 off and on, renamed, removed, a dataset from the picker) and the inline add (matched by Enter and by
 the button, unmatched, blank, failing, slow), EntityCard, and the phone layout. The cases' rosters are
 recording fakes: a Solid store with the store's own logic for the functions the component calls
-(persistence left out), each call logged, the roster logged at the end. The label of a player's
+(persistence left out), each call logged (a call of `setPlayers`, `setTeams` or `setGroups` with the
+list it left), the roster logged at the end. The label of a player's
 dataset, "Player · <name>" (D24), is pinned on its own: it shows in 8 frames of 4 cases, as an open
 member's current dataset, and in no other frame. `datasets.services.test.tsx`
 pins which components need a provider, that each one reads and changes only the roster it's given
 (two of each side by side, the modal's rows through its context), that the matchers and the inline add
-read `services.sources`, the label, and the entry's exports. `datasets.types.test.ts` pins the
+read `services.sources`, the label, and the entry's exports. `datasets.order.test.tsx` plays what a
+case can't, one mount and every answer in the turn it was asked: the modal opened twice (its import
+card folded by the teams there are at each opening, both ways round, never folding itself while open,
+also when its own import lands, and a clicked header remembered over both), and a match overtaken in
+each roster card (a first paste whose player list answers after a second paste's: the second paste's
+matches stay listed, the "Loading…" or "Matching names…" hint is gone, and adding takes the second
+paste's), and the players card opened twice in one task asking for the players once. `held-saves.test.tsx`
+holds the tick over each roster (a pasted thread appended or replacing,
+pasted team rows, an imported sheet) with a roster that saves by reading its store, as a page's store
+module does: nothing is saved while the store shows the old list, and the new one is once it lands.
+`datasets.types.test.ts` pins the
 rosters to the stores' exports (their `createStore` tuples and function signatures, and a whole store
 module assignable to them), the roster types and the props plus the tool's state (a type-level test).
 
@@ -441,7 +472,7 @@ the remembered fold). Defaults in brackets.
 | `LiveBadge`, `SoonBadge` | `label?` [Live], `class?`; `class?` |
 | `SubmissionTag`, `SubStatus` | `status`: `'submitted'` · `'missing'` · `'none'` (nothing) |
 | `Stat`, `FormatChip` | `value` (a number, text or an element), `label`; `label` |
-| `OverviewCard` | `href` (an `http(s)://` link opens a new tab; anything else is the router's `<A>`; null, a page the site doesn't ship, is the card without a link), `accent`, `title`, `format`, `meta?`, `badge?`, `strip`, `footer?` |
+| `OverviewCard` | `href` (an `http(s)://` link opens a new tab; anything else is a plain `<a href>`, which the router takes; null, a page the site doesn't ship, is the card without a link), `accent`, `title`, `format`, `meta?`, `badge?`, `strip`, `footer?` |
 | `GameCard` | `game`, `seasons`, `rounds`, `active` (the live round, or null), `players?` [—], `accent?` [accent yellow], `format?` [Standard], `season?` (else the game's region label), `submission?`. Links to `link('games:game', { id })` (`/games/<id>`) |
 | `SeasonCard`, `SeasonWinner` | `href`, `season`, `rounds`, `active` (who's in the lead, or the winner), `winner` (`{ name, discordId, points }`; `undefined` while computing, `null` with no submissions), `estimate?` (a "~"), `accent?` [accent yellow] |
 | `PreGamePanel` | `roster` (`{ key, name }[]`): six faces, then "+N" |
@@ -463,7 +494,7 @@ so it throws once it shows the search. The rest need none.
 
 **What a site supplies for them**, beyond the list above:
 
-- **A router** above the cards that link (`<A>`): CommunityCsvCard (`csv:community`),
+- **A router** above the cards that link (an `<a href>`): CommunityCsvCard (`csv:community`),
   PublishFromEditorPicker (`csv:editor`), GameCard (`games:game`), StandingsTable and RoundLeaderboard
   (`games:player`), their paths from `services.link` (the recorded ones on the mock); and OverviewCard,
   SeasonCard and Hero's back link, at the `href` the page passes.
@@ -577,7 +608,9 @@ reads the services: they render, and `createTargetStore` runs, without a `<Servi
 | `fmtPct(p, decimals = 1)`, `fmtStrength(s)` | A probability as "12.3%" ("—" at or under 0, "<0.1%", "100%" from 0.9995), and a 0..1 strength as a 0–100 rating ("61.2") |
 
 **The keys `createTargetStore` keeps** (so people keep their targets):
-`<prefix>_targets` (JSON `[{ id, input, lineEndInput }]`, saved a microtask after each change),
+`<prefix>_targets` (JSON `[{ id, input, lineEndInput }]`, saved a microtask after each change: the
+list as the newest write left it, kept beside the store, so an edit made while Solid holds the tick
+is saved although the store doesn't show it yet),
 `<prefix>_target_mode` (`{ mode, circleRadius }`, saved by `saveTargetModeSettings`) and
 `<prefix>_target_prov` (the `RoundProvenance`, removed with null and by `clearTargets`). With no
 readable list under `<prefix>_targets`, `tpg_closest` migrates `tpg_target_coords` and
@@ -595,7 +628,11 @@ is warned about, the provenance's silently.
   every key, the stored format, each legacy migration (and the prefixes that read none), unreadable and
   non-list saves, the mode settings it takes and refuses, the provenance, and a storage that refuses
   writes; ids are counted (`uuid-1` …). The test also reads the goldens as a statement of the format.
-  `target-store.test.ts` checks it reads and writes only the storage it's given, legacy keys too.
+  `target-store.test.ts` checks it reads and writes only the storage it's given, legacy keys too, and
+  that two removes in one tick leave one target and that `addTarget` returns the entry it added (a
+  coordinate set by its id lands on it before the list shows it). `held-saves.test.tsx` holds the tick the way a page
+  with a `<Loading>` over its targets would (an on-screen async memo that asks again for each change)
+  and edits, adds, removes and saves meanwhile: each edit is in the storage before the answer lands.
 - `board.equivalence.test.tsx` plays `board.cases.test-utils.tsx`: 8 PlayerCombobox cases (the
   trigger, typing by name, alias and Latin spelling, the keyboard with the keys it takes and passes
   on, outside and inside mousedowns, hover, options and a value that change, no options) against
@@ -649,6 +686,17 @@ packages' shared preset (`tooling/vitest/solid.ts`), as in `@tpg-kit/ui` (D44).
   call and localStorage. Each component must record exactly what the golden holds
   (`__fixtures__/pilots-goldens.json`). No number a component shows with `toLocaleString()` reaches
   1,000, so the recordings don't depend on the machine's locale.
+- **`attribution.test.tsx`**: the cases that drew a diagnostic from Solid's attribution engine, with
+  the engine on (the file switches it on itself:
+  [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and none may draw
+  one. It looks at the rows themselves too: PublishFromEditorPicker keeps its datasets' buttons, and the
+  focus on one, when the list is read again (a dataset is kept by its id); UserSearch keeps its rows
+  when a query gives the same results again (a row is its place in the list). And at the two effects:
+  DataSourcePicker takes each requested user once, and TargetCard tells the page once to forget a
+  cleared card's round, its bar already gone when it does. And the roster cards' matching: four lists
+  pasted one after another into DatasetsPlayers, and into DatasetsTeams (the engine speaks of state an
+  effect writes a flush late once it has seen it three times, and no case pastes that often): the
+  "matching" mark is read off the paste, not written by the effect that starts the matching.
 - **`fairdraw/ManualBeacon.test.tsx`** (D62): a one-round draw's paste of the right round is
   read, of another round refused with the round it needs (Verify stays off), and without a round tag
   (a bare signature or randomness, or a JSON block whose round isn't a number) read; in a draw of

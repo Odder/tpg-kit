@@ -1,4 +1,4 @@
-import { createSignal, onMount, onCleanup, For } from 'solid-js';
+import { createSignal, For, onSettled } from 'solid-js';
 import { QuickStartSection } from './guide/QuickStartSection';
 import { FeaturesSection } from './guide/FeaturesSection';
 import { usePageTitle } from '@tpg-kit/solid';
@@ -26,7 +26,7 @@ export function Guide() {
   const [activeId, setActiveId] = createSignal('quick-start');
   let scrollRef: HTMLDivElement | undefined;
 
-  onMount(() => {
+  onSettled(() => {
     const container = scrollRef;
     if (!container) return;
 
@@ -46,7 +46,7 @@ export function Guide() {
 
     container.querySelectorAll('[data-section]').forEach((el) => observer.observe(el));
 
-    onCleanup(() => observer.disconnect());
+    return () => observer.disconnect();
   });
 
   const scrollTo = (id: string) => {

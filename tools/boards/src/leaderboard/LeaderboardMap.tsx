@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
-import { createMemo, createSignal, createEffect, onCleanup, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { Map as MapView } from '@tpg-kit/map';
 import { useMapContext } from '@tpg-kit/map';
 import { MarkerLayer } from '@tpg-kit/map';
@@ -29,22 +29,24 @@ const SCORE_AS_COLOR = '#22d3ee';
  */
 function BareMapEvents(props: { onBareClick: () => void; onBareContextMenu: () => void }) {
   const { map, isReady } = useMapContext();
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    const onClick = (e: maplibregl.MapMouseEvent) => {
-      if (!(e.originalEvent as any)._layerHandled) props.onBareClick();
-    };
-    const onContext = (e: maplibregl.MapMouseEvent) => {
-      if (!(e.originalEvent as any)._layerHandled) props.onBareContextMenu();
-    };
-    m.on('click', onClick);
-    m.on('contextmenu', onContext);
-    onCleanup(() => {
-      m.off('click', onClick);
-      m.off('contextmenu', onContext);
-    });
-  });
+  createEffect(
+    () => (isReady() ? map() : null),
+    (m) => {
+      if (!m) return;
+      const onClick = (e: maplibregl.MapMouseEvent) => {
+        if (!(e.originalEvent as any)._layerHandled) props.onBareClick();
+      };
+      const onContext = (e: maplibregl.MapMouseEvent) => {
+        if (!(e.originalEvent as any)._layerHandled) props.onBareContextMenu();
+      };
+      m.on('click', onClick);
+      m.on('contextmenu', onContext);
+      return () => {
+        m.off('click', onClick);
+        m.off('contextmenu', onContext);
+      };
+    },
+  );
   return null;
 }
 
@@ -351,7 +353,7 @@ export function LeaderboardMap(props: LeaderboardMapProps) {
       anchors(),
       plotted().map((p) => ({ coord: p.row.coord, distanceKm: p.row.distanceKm })),
     );
-  }, null);
+  });
 
   return (
     <div class={props.class ?? 'w-full h-full'}>

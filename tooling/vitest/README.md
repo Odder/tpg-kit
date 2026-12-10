@@ -6,8 +6,9 @@ relative path; nothing here is published or imported by runtime code.
 | File | What | Used by |
 |---|---|---|
 | `solid.ts` | the vitest preset: Solid's browser build, one copy of it, and jsdom with the setup below (`solidTests(import.meta.url, { build, dom })`) | each ui package's `vitest.config.ts` |
-| `jsdom.test-utils.ts` | what jsdom lacks: `matchMedia` driven by a viewport width (`setViewport`, `mediaListenerCount`) and `ResizeObserver` | set up before every test file by the preset (`dom: true`); a package's `src/viewport.test-utils.ts` re-exports it |
-| `equiv.test-utils.ts` | the equivalence harness ([D44](../../docs/decisions.md)): play a case, record the `<body>`, the body's style, the callbacks and localStorage, and compare; the goldens' on-disk form; DOM events the way a person causes them | `ui/ui`, `ui/map` and `ui/widgets`, through their `src/equiv.test-utils.ts` |
+| `jsdom.test-utils.ts` | what jsdom lacks: `matchMedia` driven by a viewport width (`setViewport`, `mediaListenerCount`) and `ResizeObserver`; and the check below, which it loads | set up before every test file by the preset (`dom: true`); a package's `src/viewport.test-utils.ts` re-exports it |
+| `solid-diagnostics.test-utils.ts` | the check that fails a test during which Solid reports a warning or an error ([below](#solids-diagnostics-in-a-test-run)): `allowSolidDiagnostics`, `takeSolidDiagnostics`, `lateSolidDiagnostics`, `hearFreshSolid`. No DOM | `jsdom.test-utils.ts`, which re-exports it; a node-environment test file that uses Solid, directly |
+| `equiv.test-utils.ts` | the equivalence harness ([D44](../../docs/decisions.md)): play a case (flushing Solid after the mount, every step and the dispose), record the `<body>`, the body's style, the callbacks and localStorage, and compare; the goldens' on-disk form; DOM events the way a person causes them | `ui/ui`, `ui/map` and `ui/widgets`, through their `src/equiv.test-utils.ts` |
 | `browser-build.test-utils.ts` | `browserBuildTests()`: fails if a package's tests stop running on Solid's browser build, in a document, on one copy of Solid | `ui/ui`, `ui/map` and `ui/widgets`, from their `src/browser-build.test.ts` |
 | `gallery.test-utils.ts` | `galleryCoverageTests()`: every component a package exports has a gallery entry (or a written exemption, or a listed gap), and the entries are well formed, every golden they name a case in `__fixtures__` ([tools/gallery](../../tools/gallery/README.md#the-checks)) | `ui/ui`, `ui/map`, `ui/widgets` and `ui/shell`, from their `src/gallery.test.ts`; its own checks are `tools/gallery/src/coverage.test.ts` |
 | `goldens.test-utils.ts` | the JSON goldens' record mode (below): `goldenRecorder()`, which compares by default and with `TPG_RECORD_GOLDENS=1` writes the golden from the current code; `expectSource()` for the goldens' `source`; `withoutMeta()`; the layouts `BY_ID` and `inGroups()` (`RUNS`, the played cases' layout, is in `equiv.test-utils.ts`, which re-exports this file). No Solid: node tests import it directly | every test that compares with a `__fixtures__` JSON golden, in `ui/`, `tools/`, `apps/`, `packages/browser` and `packages/host-db`; its own tests are `goldens.test.ts` (this folder's vitest project) |
@@ -49,6 +50,56 @@ though, so this folder needs its own `node_modules/solid-js`: the same files in 
 file the preset sets up, so `play`, the tests' `setViewport` and the components' `matchMedia` share
 one viewport. A copy of `jsdom.test-utils.ts` under another name would be a second instance, with
 a viewport of its own.
+
+## Solid's diagnostics in a test run
+
+A test during which Solid reports a warning or an error fails. Solid 2 says when code is written the old way
+([docs/solid.md](../../docs/solid.md#what-solid-tells-you-while-the-page-runs)), in two tiers, and the check
+(`solid-diagnostics.test-utils.ts`, which `jsdom.test-utils.ts` loads, so it is set up before every test file of a
+`dom: true` package) hears both:
+
+- what the dev build says by itself (a reactive read where nothing tracks it, a write from a scope, an uncaught error
+  that halts the page): the tests run on the dev build;
+- what the attribution engine says (a list whose rows are rebuilt for the same records, an effect that writes what it
+  reads, state relayed through an effect a flush late, requests that wait on each other). The dev server switches that
+  engine on in a browser; the setup switches it on here the same way (no log of every re-run, no cost checks).
+
+It listens on Solid's own channel (`OBSERVE.diagnostics`), not the console, so a test that takes `console.warn` for
+itself hides nothing, and it fails the test in an `afterEach` with what was reported and the component path.
+`ui/ui/src/diagnostics-guard.test.tsx` tests the check itself.
+
+- **After a file's last test** nothing runs an `afterEach`, so an `afterAll` waits two turns of the task queue (a
+  timer due then, and the flush its write queues) and fails the file with whatever was reported since, allowing
+  nothing. A timer set further off than that is still unheard.
+- **A halt** (`REACTIVITY_HALTED`: an error nothing caught) fails the test that drew it, and the check then lifts it
+  (Solid's `resetErrorHalt`), so the file's later tests run on a Solid that updates and say what they find
+  themselves: kept halted, they would pass on updates that never happen, or fail for a reason that isn't theirs. A
+  halted test that leaves its roots behind may throw once more as Solid runs again; vitest reports that as an
+  unhandled error after that test.
+
+- **A test that draws one on purpose** names it at its top, with the reason beside it:
+  `allowSolidDiagnostics('ASYNC_WATERFALL')` (from `tooling/vitest/jsdom.test-utils`). Two do today: the Games' player
+  page, whose three requests wait on each other for a reason, and ui/map's test of its own listener.
+- **`TPG_SOLID_ATTRIBUTION=0`** leaves the engine off, to tell an engine finding from a dev-build one.
+- **To read them all in one run**, the console still has them: `--silent=false` (vitest hides the console output of
+  tests that pass), then `grep -E "[[A-Z][A-Z_]{7,}]"`; each names its component path and its file:line.
+- **A test file that sets jsdom up for itself** (`// @vitest-environment jsdom`, in a package without `dom: true`)
+  is under the check once it loads this setup: by importing `tooling/vitest/jsdom.test-utils` (apps/cellery's
+  `routes.test.ts`, apps/verify's `paste.test.tsx`), or the harness, which imports it (`equiv.test-utils.ts`:
+  apps/verify's equivalence and attribution tests). A new one that renders Solid starts with that import.
+  `apps/gallery` is a `dom: true` package.
+- **A test file in the node environment** (`// @vitest-environment node` in a `dom: true` package: its package's
+  setup skips jsdom there) imports `tooling/vitest/solid-diagnostics.test-utils` itself. ui/shell's
+  `auth/mock-session.test.ts` and `stores-equiv/stores.equivalence.test.ts`, and tools/proximity's
+  `analysis/setups.test.ts` do.
+- **A test file that makes a fresh module registry** (`vi.resetModules`) loads a Solid of its own each time, and the
+  check heard only the copy loaded first. Such a file calls `await hearFreshSolid()` after each reset, before it
+  imports what uses Solid: the check then listens to that copy too and switches its attribution engine on (the three
+  files above do). Two older ones listen their own way, reading `console.warn`, where both tiers also arrive:
+  `tools/host/src/diagnostics.test.tsx`, and ui/shell's ShellApp tests through `renderShell`
+  (`src/shell-app.test-utils.ts`), whose `quietWarnings()` reads the lines back and expects none
+  (`src/shell-app.diagnostics.test.ts` checks both tiers are heard there). `ui/solid` (node, the production build)
+  is under none of it.
 
 ## Re-recording the JSON goldens
 

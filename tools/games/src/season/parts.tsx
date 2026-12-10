@@ -1,4 +1,5 @@
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import type { ComboOption } from '@tpg-kit/widgets';
 import { ordinal } from '@tpg-kit/format';
 import type { SeasonFile } from '@tpg-kit/board';

@@ -2,9 +2,9 @@
 // (there every case reads one mock): the leaderboard and its items, the import modal and the
 // Simulator's distance results need a provider, and each reads the NEAREST one; PointDetailRow,
 // useShowMore and the rest of the Simulator don't. And what no case reaches: the entry's exports.
-import { createSignal } from 'solid-js';
-import { render } from 'solid-js/web';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@solidjs/web';
+import { createSignal, flush } from 'solid-js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ImportModal,
   Leaderboard,
@@ -18,10 +18,12 @@ import {
   SimulatorContent,
   useShowMore,
 } from './index';
+import { mounting } from './throws.test-utils';
 import { createMockServices } from './mock';
 
 afterEach(() => {
   document.body.innerHTML = '';
+  vi.restoreAllMocks();
 });
 
 const mount = (view: () => unknown) => {
@@ -30,7 +32,7 @@ const mount = (view: () => unknown) => {
   // biome-ignore lint/suspicious/noExplicitAny: a test view returns whatever JSX it builds.
   return render(view as any, root);
 };
-const NO_PROVIDER = /useServices\(\) found no <ServicesProvider>/;
+const NO_PROVIDER = /<ServicesProvider> provides them; .* has no provider above this read/;
 const EIFFEL = { lat: 48.8584, lng: 2.2945 };
 const none = () => undefined;
 const km = createMockServices().services;
@@ -60,8 +62,8 @@ function simulator(distanceResults: { participant: typeof participant; avgDistan
 
 describe('what needs the services', () => {
   it('the leaderboard throws without a provider (its stored height)', () => {
-    expect(() =>
-      mount(() => (
+    expect(
+      mounting(() => (
         <Leaderboard selectedIndex={() => null} setSelectedIndex={() => {}}>
           {null}
         </Leaderboard>
@@ -96,8 +98,8 @@ describe('what needs the services', () => {
   });
 
   it('the import modal throws without a provider, open or closed', () => {
-    expect(() => mount(() => <ImportModal isOpen={false} state={null} onClose={() => {}} onApply={() => {}} />)).toThrow(NO_PROVIDER);
-    expect(() => mount(() => <ImportModal isOpen state={{ targets: { type: 'c', entries: [[1, 2, 3]] } }} onClose={() => {}} onApply={() => {}} />)).toThrow(
+    expect(mounting(() => <ImportModal isOpen={false} state={null} onClose={() => {}} onApply={() => {}} />)).toThrow(NO_PROVIDER);
+    expect(mounting(() => <ImportModal isOpen state={{ targets: { type: 'c', entries: [[1, 2, 3]] } }} onClose={() => {}} onApply={() => {}} />)).toThrow(
       NO_PROVIDER,
     );
   });
@@ -122,8 +124,41 @@ describe('what needs the services', () => {
     expect(document.body.textContent).toContain('Simulator');
     disposeCard();
     const results = [{ participant, avgDistance: 345.6, avgLandDistance: 12.345 }];
-    expect(() => mount(simulator(results))).toThrow(NO_PROVIDER);
-    expect(() => mount(simulator(results, true))).toThrow(NO_PROVIDER);
+    expect(mounting(simulator(results))).toThrow(NO_PROVIDER);
+    expect(mounting(simulator(results, true))).toThrow(NO_PROVIDER);
+  });
+
+  // A page hands the Simulator its state in a spread, with the card's own options in another, and the
+  // card hands all of it on in a third (<SimulatorContent {...props} />): SimulatorContent's props are
+  // then a merged view, which Solid tracks. A handler bound to a bare read of one
+  // (onClick={props.runSimulation}) is bound once and would never follow it, and Solid's development
+  // build says so: [STRICT_READ_UNTRACKED].
+  it('the Simulator in its card, its props spread in as a page spreads them, runs from its button and draws no Solid diagnostic', () => {
+    const warn = vi.spyOn(console, 'warn');
+    const runs = vi.fn();
+    const state = {
+      simulationTypes: [SIMULATION_CONFIGS.tpg, SIMULATION_CONFIGS.distance],
+      simulationType: () => 'tpg',
+      setSimulationType: () => {},
+      isSimulating: () => false,
+      simulationProgress: () => 0,
+      runSimulation: runs,
+      inputValue: () => 100,
+      setInputValue: () => {},
+      tpgResults: () => [],
+      coverageResults: () => [],
+      distanceResults: () => [],
+      gauntletResults: () => [],
+      totalLandSamples: () => 0,
+    };
+    const page = { card: { title: 'What if', storageKey: 'results-services-test' } };
+    mount(() => <SimulatorCard {...state} {...page.card} />);
+    flush();
+    const run = [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Run Simulation'));
+    expect(run).toBeDefined();
+    run?.click();
+    expect(runs).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls.map((call) => String(call[0])).filter((message) => /^\[[A-Z_]{8,}\]/.test(message))).toEqual([]);
   });
 
   it('the Simulator’s distance results read the nearest provider', () => {
@@ -149,9 +184,11 @@ describe('what needs the services', () => {
     more!.showMore();
     more!.showMore();
     more!.showMore();
+    flush();
     expect(more!.visibleCount()).toBe(45);
     expect(more!.slice(Array.from({ length: 50 }, (_, i) => i))).toHaveLength(45);
     setTotal(44);
+    flush();
     expect(more!.visibleCount()).toBe(20);
   });
 });

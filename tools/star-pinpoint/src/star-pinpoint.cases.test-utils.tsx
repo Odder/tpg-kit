@@ -15,7 +15,8 @@
 // logged; pointer capture a no-op; timers of a second or more held. 'maplibre-gl' is ui/map's recording
 // fake, and after every step its new trace lines go into the log. Date is frozen at CLOCK by the test
 // file.
-import { type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { onCleanup } from 'solid-js';
 import { buildTiff, jpegSize, makeJpeg, type TiffEntry } from '../../../packages/browser/src/photos/photo-files.test-utils';
 import { resetTrace, trace } from '../../../ui/map/src/fake-maplibre.test-utils';
 import { $, $$, type Case, click, type Log } from '../../../tooling/vitest/equiv.test-utils';
@@ -47,7 +48,8 @@ function nightTiff(opts: { time?: string; zone?: string }): Uint8Array {
   if (opts.zone) exif.push({ tag: 0x9011, type: 2, value: opts.zone });
   return buildTiff(ifd0, exif);
 }
-const NIGHT = () => new File([makeJpeg(W, H, nightTiff({ time: '2030:01:15 22:04:31', zone: '+01:00' }))], 'synthetic-night.jpg', { type: 'image/jpeg' });
+export const NIGHT = () =>
+  new File([makeJpeg(W, H, nightTiff({ time: '2030:01:15 22:04:31', zone: '+01:00' }))], 'synthetic-night.jpg', { type: 'image/jpeg' });
 const UNDATED = () => new File([makeJpeg(W, H, nightTiff({}))], 'synthetic-undated.jpg', { type: 'image/jpeg' });
 const NOT_A_PHOTO = () => new File(['just some text'], 'notes.txt', { type: 'text/plain' });
 
@@ -69,13 +71,39 @@ function detections(n: number) {
 
 // ── The star Worker ─────────────────────────────────────────────────────────
 
-/** How the case's Worker answers an analysis: its detection count, or an error. */
-export type Answer = { stars: number } | { error: string };
+/** How the case's Worker answers an analysis: its detection count (the sky recognised when `solved`), or an error. */
+export type Answer = { stars: number; solved?: boolean } | { error: string };
+
+/** The made-up lens of a sky that solves: a 1600 px wide frame, its centre in the middle. */
+export const LENS = { f: 1100, cx: W / 2, cy: H / 2, k1: 0, k2: 0 };
+/** What an analysis that solves adds: a plate, three named stars and a figure. */
+const SOLVED = {
+  plate: {
+    R: [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ],
+    K: LENS,
+    rmsPx: 0.42,
+    matched: 9,
+    expected: 11,
+    depthMag: 4.5,
+    log10FalseAlarm: -12,
+    elapsedMs: 5,
+  },
+  labels: [
+    { det: 0, x: 400, y: 300, mag: 0.5, name: 'Star A', planet: false },
+    { det: 1, x: 900, y: 500, mag: 1.4, name: 'Star B', planet: false },
+    { det: 2, x: 1200, y: 800, mag: 2.1, name: 'Planet C', planet: true },
+  ],
+  constellations: [{ id: 'fig', name: 'A Figure', paths: [[400, 300, 900, 500, 1200, 800]], label: [800, 520] }],
+};
 
 // biome-ignore lint/suspicious/noExplicitAny: the messages and globals a case handles, structurally.
 type Any = any;
 
-function workerClass(log: Log, answers: Answer[], later: (fn: () => void) => void) {
+function workerClass(log: Log, answers: Answer[], fixes: unknown[], later: (fn: () => void) => void) {
   return class FakeWorker {
     onmessage: ((e: { data: unknown }) => void) | null = null;
     onerror: ((e: unknown) => void) | null = null;
@@ -84,12 +112,28 @@ function workerClass(log: Log, answers: Answer[], later: (fn: () => void) => voi
     }
     postMessage(msg: Any) {
       log(`worker gets ${JSON.stringify({ ...msg, blob: msg.blob ? `photo (${msg.blob.size} bytes, ${msg.blob.type})` : undefined })}`);
+      if (msg.type === 'fix') {
+        // Each fix asked for takes the next answer; the last one stays for every fix after it. An
+        // answer that is a promise goes out once it settles (a test holding a fix back).
+        const result = fixes.length > 1 ? fixes.shift() : (fixes[0] ?? null);
+        const send = (r: unknown) => later(() => this.onmessage?.({ data: { type: 'fixed', id: msg.id, result: r, matchedDets: [0, 1, 2] } }));
+        if (result instanceof Promise) void result.then(send);
+        else send(result);
+        return;
+      }
       if (msg.type !== 'analyze') return;
       const answer = answers.shift() ?? { stars: 0 };
       const replies: Any[] = ['decoding', 'detecting', 'matching'].map((stage) => ({ type: 'progress', id: msg.id, stage }));
       if ('error' in answer) replies.push({ type: 'error', id: msg.id, message: answer.error });
       else
-        replies.push({ type: 'analyzed', id: msg.id, width: W, height: H, detections: detections(answer.stars), plate: null, labels: [], constellations: [] });
+        replies.push({
+          type: 'analyzed',
+          id: msg.id,
+          width: W,
+          height: H,
+          detections: detections(answer.stars),
+          ...(answer.solved ? SOLVED : { plate: null, labels: [], constellations: [] }),
+        });
       const send = () => {
         const r = replies.shift();
         if (!r) return;
@@ -108,7 +152,7 @@ function workerClass(log: Log, answers: Answer[], later: (fn: () => void) => voi
 
 const LONG_TIMER_MS = 1000;
 
-function installPlatform(log: Log, answers: Answer[]): () => void {
+function installPlatform(log: Log, answers: Answer[], fixes: unknown[]): () => void {
   const g = globalThis as Any;
   const saved = {
     create: URL.createObjectURL,
@@ -173,7 +217,7 @@ function installPlatform(log: Log, answers: Answer[]): () => void {
     if (!blob) throw new TypeError('Failed to fetch');
     return { blob: async () => blob };
   };
-  g.Worker = workerClass(log, answers, later);
+  g.Worker = workerClass(log, answers, fixes, later);
   Element.prototype.getBoundingClientRect = () =>
     ({ left: 0, top: 0, right: 1000, bottom: 700, width: 1000, height: 700, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
   Object.defineProperty(navigator, 'clipboard', {
@@ -212,40 +256,40 @@ function installPlatform(log: Log, answers: Answer[]): () => void {
 // ── Doing things ────────────────────────────────────────────────────────────
 
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
-async function until(ok: () => boolean, what: string): Promise<void> {
+export async function until(ok: () => boolean, what: string): Promise<void> {
   for (let i = 0; i < 3000; i++) {
     if (ok()) return;
     await tick();
   }
   throw new Error(`never happened: ${what}`);
 }
-const text = () => document.body.textContent ?? '';
+export const text = () => document.body.textContent ?? '';
 
 /** The button (or other element) whose own text, trimmed, starts with `label`. */
-function byText(label: string, selector = 'button'): HTMLElement {
+export function byText(label: string, selector = 'button'): HTMLElement {
   const el = $$(selector).find((e) => e.textContent?.trim().startsWith(label));
   if (!el) throw new Error(`no ${selector} "${label}"`);
   return el as HTMLElement;
 }
 
-function pick(input: Element | null, files: File[]): void {
+export function pick(input: Element | null, files: File[]): void {
   if (!input) throw new Error('no file input');
   Object.defineProperty(input, 'files', { configurable: true, value: files });
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }
-const photoInput = () => $('input[type="file"]');
+export const photoInput = () => $('input[type="file"]');
 /** A `change` with this value, as a person leaving a field does. */
-function change(el: Element | null, value: string): void {
+export function change(el: Element | null, value: string): void {
   if (!el) throw new Error('no field');
   (el as HTMLInputElement).value = value;
   el.dispatchEvent(new Event('change', { bubbles: true }));
 }
-const pressEscape = () => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+export const pressEscape = () => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
 function drain(log: Log): void {
   for (const l of trace.splice(0)) log(`map ${l}`);
 }
-const step = (name: string, act: (log: Log) => void | Promise<void>) => ({
+export const step = (name: string, act: (log: Log) => void | Promise<void>) => ({
   name,
   act: async (log: Log) => {
     await act(log);
@@ -256,18 +300,20 @@ const step = (name: string, act: (log: Log) => void | Promise<void>) => ({
 
 // ── The cases ───────────────────────────────────────────────────────────────
 
-/** The page over the cases' platform, its star Worker answering an analysis as `answers` say. */
-const pageView = (kit: Kit, answers: Answer[]) => (log: Log) => {
-  resetTrace();
-  const restore = installPlatform(log, [...answers]);
-  log(`title ${document.title}`);
-  onCleanup(() => {
-    drain(log);
+/** The page over the cases' platform, its star Worker answering an analysis as `answers` say, and a fix as `fixes` do. */
+export const pageView =
+  (kit: Kit, answers: Answer[], fixes: unknown[] = []) =>
+  (log: Log) => {
+    resetTrace();
+    const restore = installPlatform(log, [...answers], [...fixes]);
     log(`title ${document.title}`);
-    restore();
-  });
-  return <kit.StarPinpoint />;
-};
+    onCleanup(() => {
+      drain(log);
+      log(`title ${document.title}`);
+      restore();
+    });
+    return <kit.StarPinpoint />;
+  };
 
 /** One file picked on the page, waited on until the page's text matches `shows` (for the page's own tests). */
 export function pickCase(kit: Kit, id: string, file: File, shows: RegExp, answers: Answer[] = [{ stars: 3 }]): Case {

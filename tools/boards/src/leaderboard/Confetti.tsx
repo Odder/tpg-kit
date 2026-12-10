@@ -8,8 +8,8 @@
 // per page load per board (module-level guard, so hopping between tabs doesn't
 // re-explode) and never for viewers who asked for reduced motion.
 
-import { onCleanup, onMount } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
+import { createSignal, onSettled, Show } from 'solid-js';
 
 /** Site palette + gold — reads as celebration, not noise. */
 const COLORS = ['#fbbf24', '#f59e0b', '#3b82f6', '#a855f7', '#22c55e', '#ef4444', '#ec4899', '#eab308'];
@@ -100,15 +100,16 @@ export function Confetti(props: { fireKey: number; anchor?: () => HTMLElement | 
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   // Already celebrated this page load (or reduced motion) → render nothing at
-  // all, not even the inert canvas. Decided once at setup: fine, since a
-  // remount is exactly the "came back to the tab" case.
-  if (fired.has(props.fireKey) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return null;
-  }
+  // all, not even the inert canvas. Decided once, as the tab settles: fine,
+  // since a remount is exactly the "came back to the tab" case.
+  const [celebrating, setCelebrating] = createSignal(false);
 
-  onMount(() => {
-    if (fired.has(props.fireKey)) return;
+  // The sequence is a timer and one rAF loop, outside Solid: started here,
+  // stopped with the tab.
+  onSettled(() => {
+    if (fired.has(props.fireKey) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     fired.add(props.fireKey);
+    setCelebrating(true);
 
     timer = setTimeout(() => {
       const el = canvas;
@@ -180,16 +181,18 @@ export function Confetti(props: { fireKey: number; anchor?: () => HTMLElement | 
       };
       raf = requestAnimationFrame(tick);
     }, DELAY_MS);
-  });
 
-  onCleanup(() => {
-    clearTimeout(timer);
-    cancelAnimationFrame(raf);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+    };
   });
 
   return (
-    <Portal>
-      <canvas ref={canvas} class="fixed inset-0 z-50 pointer-events-none" style={{ width: '100vw', height: '100vh' }} aria-hidden="true" />
-    </Portal>
+    <Show when={celebrating()}>
+      <Portal>
+        <canvas ref={canvas} class="fixed inset-0 z-50 pointer-events-none" style={{ width: '100vw', height: '100vh' }} aria-hidden="true" />
+      </Portal>
+    </Show>
   );
 }

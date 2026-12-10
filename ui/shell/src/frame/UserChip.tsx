@@ -8,67 +8,65 @@
 // was, and each link where "My CSV" was, above "Sign out". On the mock backend, "Reconnect Discord"
 // opens the mock login instead of calling login(), which has no Discord to go to there. The mock
 // login form shows only on the mock (D52): on the Worker, a reconnect leaves the menu empty while the
-// browser leaves for Discord. An open menu closes when the session ends (D53).
+// browser leaves for Discord. An open menu closes when the session ends (D53). A tool's status line
+// sits under a boundary of its own (./ToolSlot.tsx): one that throws shows nothing, and the rest of the
+// menu and the nav go on working.
+//
+// What it shows of the session it reads through ./session.ts: the session as it is, whatever a page's
+// request holds back. "Sign out" closes the menu from onFlush for the same reason: written beside the
+// sign-out, the menu would stay open for as long as a page held the sign-out.
 
-import { A } from '@solidjs/router';
-import { createEffect, createSignal, For, on, onCleanup, Show } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { createEffect, createSignal, For, onFlush, Show } from 'solid-js';
 import { siteApi } from '../api/site-api';
-import {
-  authError,
-  authState,
-  currentUser,
-  ensureGuilds,
-  guildsRefreshing,
-  hasGuildData,
-  isAuthenticated,
-  login,
-  logout,
-  myTpgServers,
-  needsGuildReconnect,
-  refreshGuilds,
-} from '../auth/community-auth';
+import { ensureGuilds, login, logout, refreshGuilds } from '../auth/community-auth';
 import { installedRegistry } from '../site';
 import { MockLoginForm } from './MockLoginForm';
+import { authError, authState, currentUser, guildsRefreshing, hasGuildData, isAuthenticated, myTpgServers, needsGuildReconnect } from './session';
+import { ToolSlot } from './ToolSlot';
 
 export function UserChip() {
   const isMock = siteApi().kind === 'mock';
-  const menus = installedRegistry().slots.userMenu.map((m) => m.slot);
-  const statuses = menus.flatMap((m) => (m.status ? [m.status] : []));
-  const links = menus.flatMap((m) => m.links ?? []);
+  const menus = installedRegistry().slots.userMenu;
+  const statuses = menus.flatMap((m) => (m.slot.status ? [{ toolId: m.toolId, Status: m.slot.status }] : []));
+  const links = menus.flatMap((m) => m.slot.links ?? []);
   const [open, setOpen] = createSignal(false);
-  const [mockReconnect, setMockReconnect] = createSignal(false);
+  // The mock login a reconnect opened goes when the menu closes: it starts over with every change
+  // of the menu, until Reconnect sets it.
+  const [mockReconnect, setMockReconnect] = createSignal<boolean>(() => {
+    open();
+    return false;
+  });
   let rootEl: HTMLDivElement | undefined;
 
   // Close on outside click / Escape while open. Opening is also a good moment
   // to make sure the server list we're about to show isn't stale.
-  createEffect(() => {
-    if (!open()) return;
-    if (isAuthenticated()) void ensureGuilds();
-    const onClick = (e: MouseEvent) => {
-      if (rootEl && !rootEl.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onClick);
-    document.addEventListener('keydown', onKey);
-    onCleanup(() => {
-      document.removeEventListener('mousedown', onClick);
-      document.removeEventListener('keydown', onKey);
-    });
-  });
-  // The mock login a reconnect opened goes when the menu closes.
-  createEffect(() => {
-    if (!open()) setMockReconnect(false);
-  });
+  createEffect(
+    () => (open() ? { signedIn: isAuthenticated() } : null),
+    (menu) => {
+      if (!menu) return;
+      if (menu.signedIn) void ensureGuilds();
+      const onClick = (e: MouseEvent) => {
+        if (rootEl && !rootEl.contains(e.target as Node)) setOpen(false);
+      };
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') setOpen(false);
+      };
+      document.addEventListener('mousedown', onClick);
+      document.addEventListener('keydown', onKey);
+      return () => {
+        document.removeEventListener('mousedown', onClick);
+        document.removeEventListener('keydown', onKey);
+      };
+    },
+  );
   // The session ending closes the menu (D53): a refresh rejected with invalid_grant, a sign-out in
   // another tab. Only logout() turns the state 'idle'. A reconnect's login() ('authenticating')
   // leaves the menu open (D52), and a menu opened signed out is 'idle' already.
   createEffect(
-    on(authState, (now, before) => {
+    () => authState(),
+    (now, before) => {
       if (before !== undefined && now === 'idle') setOpen(false);
-    }),
+    },
   );
 
   const displayName = () => currentUser()?.global_name || currentUser()?.username || '';
@@ -144,7 +142,13 @@ export function UserChip() {
               </div>
             </div>
             {/* The tools' status lines (the host's cloud backup). */}
-            <For each={statuses}>{(status) => <Dynamic component={status} />}</For>
+            <For each={statuses}>
+              {(s) => (
+                <ToolSlot toolId={s.toolId} slot="userMenu.status">
+                  <s.Status />
+                </ToolSlot>
+              )}
+            </For>
             <ServerList onReconnect={isMock ? () => setMockReconnect(true) : () => void login()} />
             <Show when={mockReconnect()}>
               <div class="pt-2">
@@ -154,19 +158,21 @@ export function UserChip() {
             <div class="pt-2 space-y-0.5">
               <For each={links}>
                 {(link) => (
-                  <A
+                  <a
                     href={link.path}
                     class="block px-2 py-1.5 rounded-md text-sm text-text-secondary hover:text-text-primary hover:bg-white/5 transition-colors"
                     onClick={() => setOpen(false)}
                   >
                     {link.label}
-                  </A>
+                  </a>
                 )}
               </For>
               <button
                 class="w-full text-left px-2 py-1.5 rounded-md text-sm text-text-secondary hover:text-text-primary hover:bg-white/5 transition-colors"
                 onClick={() => {
-                  setOpen(false);
+                  // After the flush, so it's an update of its own: a page that holds the sign-out
+                  // doesn't hold the menu open with it.
+                  onFlush(() => setOpen(false));
                   logout();
                 }}
               >
@@ -257,7 +263,7 @@ function Avatar(props: { size?: 'sm' | 'lg' }) {
         </div>
       }
     >
-      <img src={avatarUrl()!} alt="" class={`${px()} rounded-full flex-shrink-0`} />
+      {(url) => <img src={url()} alt="" class={`${px()} rounded-full flex-shrink-0`} />}
     </Show>
   );
 }

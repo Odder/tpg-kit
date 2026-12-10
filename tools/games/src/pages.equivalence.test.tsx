@@ -12,7 +12,7 @@
 import { CAST } from '@tpg-kit/client/mock';
 import { setFlagOverride } from '@tpg-kit/shell/flags';
 import { describe, expect, it, vi } from 'vitest';
-import { fromGoldens, type Goldens, play, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
+import { fromGoldens, type Goldens, goldenRecorder, play, RECORDED_WITH_ROUTER, RUNS, recording } from '../../../tooling/vitest/equiv.test-utils';
 import goldenFile from './__fixtures__/pages-goldens.json';
 import { Admin } from './Admin';
 import { grouped } from './cases.test-utils';
@@ -35,7 +35,11 @@ const all = pageCases(portKit({ GamesOverview, GamePage, SeasonPage, PlayerPage,
 const DEV_SIGN_IN = "/admin signed out, on the mock: the dev sign-in is the mock cast's admin";
 
 onTheTestSite([BOARDS]);
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/pages-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/pages-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH_ROUTER,
+});
 equivalence(goldens, all, recorder);
 
 describe.skipIf(recording())("/admin's dev sign-in (D24): the mock cast's admin, as the shell's mock sign-in gives it", () => {

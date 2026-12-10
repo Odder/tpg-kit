@@ -1,6 +1,8 @@
 // The worker file's import below is declared in this file, for every program that loads Map.tsx as source.
 /// <reference path="./maplibre-worker.d.ts" />
-import { createSignal, createEffect, onMount, onCleanup, type JSX, Show, For } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, flush, For, onSettled, Show } from 'solid-js';
+import { cell } from '@tpg-kit/solid';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type { Coordinate, Point } from '@tpg-kit/geo';
@@ -18,6 +20,7 @@ import {
   type CoordinateStat,
 } from './ContextMenu';
 import { MapTools, type MapToolsApi, type ToolRequest } from './MapTools';
+import { latLng } from './plain';
 import { type MapStorage, useMapSettings } from './settings';
 
 // maplibre-gl 6 is an ES module and can't find its own worker file once a bundler has moved it: it is told.
@@ -336,21 +339,25 @@ export function Map(props: MapProps) {
   let containerRef: HTMLDivElement | undefined;
   const [map, setMap] = createSignal<maplibregl.Map | null>(null);
   const [isReady, setIsReady] = createSignal(false);
-  const [contextMenuPos, setContextMenuPos] = createSignal<{ x: number; y: number } | null>(null);
+  // A cell: the signal for the menu, and the same value plainly for MapLibre's movestart handler below.
+  const [contextMenuPos, setContextMenuPos, contextMenuPosNow] = cell<{ x: number; y: number } | null>(null);
   const [contextMenuCoord, setContextMenuCoord] = createSignal<Coordinate | null>(null);
   // Measure / draw-circle tools (shared across every map page).
-  const [toolRequest, setToolRequest] = createSignal<ToolRequest | null>(null);
   const [activeTool, setActiveTool] = createSignal<'measure' | 'circle' | 'lasso' | null>(null);
   let toolReqId = 0;
-  let lastDrawId = -1;
   let toolsApi: MapToolsApi | undefined;
 
-  // Start the lasso tool when the parent bumps drawRequest.
-  createEffect(() => {
+  // The parent's draw request, held until its id changes (a request with the same id again, or
+  // none, starts nothing).
+  const drawRequest = createMemo<{ tag: string; id: number } | null>((held) => {
     const req = props.drawRequest?.();
-    if (!req || req.id === lastDrawId) return;
-    lastDrawId = req.id;
-    setToolRequest({ tool: 'lasso', tag: req.tag, id: ++toolReqId });
+    return req && req.id !== held?.id ? req : (held ?? null);
+  });
+  // The tool to start: the lasso when the parent bumps drawRequest, or what the context menu asks
+  // for, whichever came last. `toolReqId` only numbers the requests.
+  const [toolRequest, setToolRequest] = createSignal<ToolRequest | null>((asked) => {
+    const req = drawRequest();
+    return req ? { tool: 'lasso', tag: req.tag, id: ++toolReqId } : (asked ?? null);
   });
   const [projection, setProjection] = createSignal<ProjectionType>(loadProjectionPreference(storage));
   const [tileStyle, setTileStyle] = createSignal<TileStyleType>(loadTileStylePreference(storage));
@@ -429,37 +436,39 @@ export function Map(props: MapProps) {
   }
 
   // Close style menu when clicking outside
-  createEffect(() => {
-    if (styleMenuOpen()) {
-      const handleClickOutside = (e: MouseEvent) => {
-        const target = e.target as Element;
-        if (!target.closest('[data-style-menu]')) {
-          setStyleMenuOpen(false);
-        }
-      };
-      // Delay to prevent immediate close from the opening click
-      setTimeout(() => {
-        document.addEventListener('click', handleClickOutside);
-      }, 0);
-      onCleanup(() => {
-        document.removeEventListener('click', handleClickOutside);
-      });
-    }
+  createEffect(styleMenuOpen, (open) => {
+    if (!open) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Element;
+      if (!target.closest('[data-style-menu]')) {
+        setStyleMenuOpen(false);
+      }
+    };
+    // Delay to prevent immediate close from the opening click
+    setTimeout(() => {
+      document.addEventListener('click', handleClickOutside);
+    }, 0);
+    return () => {
+      document.removeEventListener('click', handleClickOutside);
+    };
   });
 
-  // Registered synchronously: an onCleanup after the `await` below has no
-  // owner and never runs, which leaked every map instance (WebGL context,
-  // window listeners) on unmount. Removal waits a microtask so the layers'
-  // own cleanups still see a live map.
+  // The cleanup is returned before the first `await`: what comes after one
+  // has no owner, and a cleanup registered there never ran, which leaked every
+  // map instance (WebGL context, window listeners) on unmount. Removal waits a
+  // microtask so the layers' own cleanups still see a live map.
   let disposed = false;
   let liveMap: maplibregl.Map | undefined;
-  onCleanup(() => {
-    disposed = true;
-    const m = liveMap;
-    if (m) queueMicrotask(() => m.remove());
+  onSettled(() => {
+    void createMap();
+    return () => {
+      disposed = true;
+      const m = liveMap;
+      if (m) queueMicrotask(() => m.remove());
+    };
   });
 
-  onMount(async () => {
+  async function createMap() {
     if (!containerRef) return;
 
     const style = await getStyle(tileStyle(), projection());
@@ -511,6 +520,9 @@ export function Map(props: MapProps) {
       setMap(mapInstance);
       if (!labelsVisible()) setMapLabelsVisibility(mapInstance, false);
       setIsReady(true);
+      // The camera props and the layers take the map now, not a microtask after this handler: a
+      // shared link's view, below, has to be the last camera call of the load.
+      flush();
 
       // Check for imported view from URL state
       try {
@@ -640,103 +652,126 @@ export function Map(props: MapProps) {
       true,
     );
 
-    // Close context menu when map starts moving/dragging
+    // Close context menu when map starts moving/dragging. MapLibre fires movestart inside setCenter,
+    // fitBounds and the like, so this also runs inside the effects below that move the camera: it
+    // asks the plain value, which is current there and which Solid doesn't warn about.
     mapInstance.on('movestart', () => {
-      if (contextMenuPos()) {
+      if (contextMenuPosNow()) {
         setContextMenuPos(null);
         setContextMenuCoord(null);
         props.onContextMenuClose?.();
       }
     });
-  });
+  }
 
   // Update center/zoom when props change — keyed by value (like
   // lastFlyBoundsKey below) so reactive churn can't re-apply the same
   // camera. Re-applying fires `movestart`, which instantly closes a
   // just-opened context menu and snaps the view back.
-  createEffect(() => {
-    const m = map();
-    if (m && props.center) {
-      const key = `${props.center.lat},${props.center.lng}`;
-      if (key === lastAppliedCenter) return;
-      lastAppliedCenter = key;
-      m.setCenter([props.center.lng, props.center.lat]);
-    }
-  });
+  //
+  // The camera props are read in each effect's first half, down to their numbers: there the reads
+  // are tracked, so a coordinate edited in place in a store moves the camera too.
+  createEffect(
+    () => ({ m: map(), center: props.center && latLng(props.center) }),
+    ({ m, center }) => {
+      if (m && center) {
+        const key = `${center.lat},${center.lng}`;
+        if (key === lastAppliedCenter) return;
+        lastAppliedCenter = key;
+        m.setCenter([center.lng, center.lat]);
+      }
+    },
+  );
 
-  createEffect(() => {
-    const m = map();
-    if (m && props.zoom !== undefined && props.zoom !== lastAppliedZoom) {
-      lastAppliedZoom = props.zoom;
-      m.setZoom(props.zoom);
-    }
-  });
+  createEffect(
+    () => ({ m: map(), zoom: props.zoom }),
+    ({ m, zoom }) => {
+      if (m && zoom !== undefined && zoom !== lastAppliedZoom) {
+        lastAppliedZoom = zoom;
+        m.setZoom(zoom);
+      }
+    },
+  );
 
   // Fly to fit bounds when flyToBounds changes
-  createEffect(() => {
-    const m = map();
-    const bounds = props.flyToBounds;
-    if (!m || !bounds || !bounds[0] || !bounds[1]) {
-      lastFlyBoundsKey = null;
-      return;
-    }
-
-    // Create a key to track if bounds actually changed
-    const boundsKey = `${bounds[0].lat},${bounds[0].lng},${bounds[1].lat},${bounds[1].lng}`;
-    if (boundsKey === lastFlyBoundsKey) return; // Same bounds, don't re-fly
-    lastFlyBoundsKey = boundsKey;
-
-    let lng1 = bounds[0].lng;
-    let lng2 = bounds[1].lng;
-    const lat1 = bounds[0].lat;
-    const lat2 = bounds[1].lat;
-
-    // Handle antimeridian crossing: if longitude difference > 180, adjust
-    // by shifting the more westerly (smaller) longitude up by 360
-    if (Math.abs(lng1 - lng2) > 180) {
-      if (lng1 < lng2) {
-        lng1 += 360;
-      } else {
-        lng2 += 360;
-      }
-    }
-
-    // Compute proper bounding box. Latitude is clamped to the Web Mercator
-    // limit — anything past ±90 makes fitBounds throw "Invalid LngLat
-    // latitude", so guard here regardless of what a caller passes in.
-    const clampLat = (lat: number) => Math.max(-85, Math.min(85, lat));
-    const west = Math.min(lng1, lng2);
-    const east = Math.max(lng1, lng2);
-    const south = clampLat(Math.min(lat1, lat2));
-    const north = clampLat(Math.max(lat1, lat2));
-
-    m.fitBounds(
-      [
-        [west, south],
-        [east, north],
-      ],
-      {
-        padding: props.flyToPadding ?? 80,
+  createEffect(
+    () => {
+      const bounds = props.flyToBounds;
+      const padding = props.flyToPadding ?? 80;
+      return {
+        m: map(),
+        bounds: bounds?.[0] && bounds[1] ? ([latLng(bounds[0]), latLng(bounds[1])] as const) : null,
+        padding: typeof padding === 'number' ? padding : { ...padding },
         maxZoom: props.flyToMaxZoom ?? 10,
-        duration: 800,
-      },
-    );
-  });
+      };
+    },
+    ({ m, bounds, padding, maxZoom }) => {
+      if (!m || !bounds) {
+        lastFlyBoundsKey = null;
+        return;
+      }
+
+      // Create a key to track if bounds actually changed
+      const boundsKey = `${bounds[0].lat},${bounds[0].lng},${bounds[1].lat},${bounds[1].lng}`;
+      if (boundsKey === lastFlyBoundsKey) return; // Same bounds, don't re-fly
+      lastFlyBoundsKey = boundsKey;
+
+      let lng1 = bounds[0].lng;
+      let lng2 = bounds[1].lng;
+      const lat1 = bounds[0].lat;
+      const lat2 = bounds[1].lat;
+
+      // Handle antimeridian crossing: if longitude difference > 180, adjust
+      // by shifting the more westerly (smaller) longitude up by 360
+      if (Math.abs(lng1 - lng2) > 180) {
+        if (lng1 < lng2) {
+          lng1 += 360;
+        } else {
+          lng2 += 360;
+        }
+      }
+
+      // Compute proper bounding box. Latitude is clamped to the Web Mercator
+      // limit — anything past ±90 makes fitBounds throw "Invalid LngLat
+      // latitude", so guard here regardless of what a caller passes in.
+      const clampLat = (lat: number) => Math.max(-85, Math.min(85, lat));
+      const west = Math.min(lng1, lng2);
+      const east = Math.max(lng1, lng2);
+      const south = clampLat(Math.min(lat1, lat2));
+      const north = clampLat(Math.max(lat1, lat2));
+
+      m.fitBounds(
+        [
+          [west, south],
+          [east, north],
+        ],
+        {
+          padding,
+          maxZoom,
+          duration: 800,
+        },
+      );
+    },
+  );
 
   // Smoothly fly to a center+zoom (no fit-bounds, so antimeridian-safe).
   // Keyed by value so reactive churn can't re-fly the same camera.
-  createEffect(() => {
-    const m = map();
-    const target = props.flyTo;
-    if (!m || !target) {
-      lastFlyToKey = null;
-      return;
-    }
-    const key = `${target.center.lat},${target.center.lng},${target.zoom}`;
-    if (key === lastFlyToKey) return;
-    lastFlyToKey = key;
-    m.flyTo({ center: [target.center.lng, target.center.lat], zoom: target.zoom, duration: 800 });
-  });
+  createEffect(
+    () => {
+      const target = props.flyTo;
+      return { m: map(), target: target ? { center: latLng(target.center), zoom: target.zoom } : null };
+    },
+    ({ m, target }) => {
+      if (!m || !target) {
+        lastFlyToKey = null;
+        return;
+      }
+      const key = `${target.center.lat},${target.center.lng},${target.zoom}`;
+      if (key === lastFlyToKey) return;
+      lastFlyToKey = key;
+      m.flyTo({ center: [target.center.lng, target.center.lat], zoom: target.zoom, duration: 800 });
+    },
+  );
 
   const closeContextMenu = () => {
     setContextMenuPos(null);
@@ -748,6 +783,8 @@ export function Map(props: MapProps) {
     <MapProvider value={{ map, isReady }}>
       <div class="relative w-full h-full">
         <div ref={containerRef} class={`w-full h-full ${props.class ?? ''}`} />
+        {/* Each layer leaves an empty text node here, beside the map's own element: by those the layers
+            find their place among each other (place.ts), whatever control flow the page wrote them under. */}
         {props.children}
 
         {/* Map Controls */}

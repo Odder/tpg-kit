@@ -39,6 +39,7 @@ To install it, run the site and find your way around the folders, start with the
 |---|---|
 | [../CLAUDE.md](../CLAUDE.md) | The working rules: deploying, the commands, the layers, the package conventions, host data, privacy and style |
 | [architecture.md](architecture.md) | Layers, dependency rules and how they're enforced, package conventions, the tool and site contracts, the `private/` workflow, publishing |
+| [solid.md](solid.md) | How the ui packages, the tools and the apps write Solid 2: writes and flushes, effects, lifecycles, async and loading, stores, the router |
 | [decisions.md](decisions.md) | The decisions made, each with its reason |
 | [design/host-sync.md](design/host-sync.md), [design/host-sync-report.md](design/host-sync-report.md) | Design notes: why the host database works the way it does |
 

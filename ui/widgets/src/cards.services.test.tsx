@@ -3,13 +3,14 @@
 // provider, that each reads the NEAREST one, and what Collapsible keeps in `services.storage` and
 // never in localStorage. And what no case reaches: the D38 ring class against the recorded one, and
 // the entry's exports.
-import { MemoryRouter } from '@solidjs/router';
+import { mounting } from './throws.test-utils';
+import { routed as inRouter } from './router.test-utils';
 import { COLOR_TOKENS, channels, DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { JSX } from 'solid-js';
-import { render } from 'solid-js/web';
+import { type JSX, render } from '@solidjs/web';
+import { Errored, flush as flushSolid } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { recording } from '../../../tooling/vitest/goldens.test-utils';
 import goldenFile from './__fixtures__/cards-goldens.json';
@@ -43,7 +44,7 @@ import {
 import { createMockServices } from './mock';
 
 const goldens = goldenFile as unknown as Goldens;
-const NO_PROVIDER = /useServices\(\) found no <ServicesProvider>/;
+const NO_PROVIDER = /<ServicesProvider> provides them; .* has no provider above this read/;
 const CHANNELS = Object.fromEntries(COLOR_TOKENS.map((t) => [t, channels(THEMES[DEFAULT_THEME][t])]));
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
 
@@ -67,7 +68,7 @@ const mount = (view: () => JSX.Element) => {
   return dispose;
 };
 /** Inside a router: the cards that link need one, services or not. */
-const routed = (view: () => JSX.Element) => mount(() => <MemoryRouter root={view} />);
+const routed = (view: () => JSX.Element) => mount(() => inRouter(view));
 const text = () => document.body.textContent ?? '';
 const meta = (o: Record<string, unknown> = {}) => ({
   schema_version: 1 as const,
@@ -87,16 +88,16 @@ const game = { id: 7, name: 'Example TPG', admDivisionName: null, leaderboardLin
 
 describe('what needs the services', () => {
   it('the community CSV card, the server picker, the publish picker and Collapsible throw without a provider', () => {
-    expect(() => routed(() => <CommunityCsvCard meta={meta()} />)).toThrow(NO_PROVIDER);
-    expect(() => mount(() => <ServerSelect value={null} onChange={() => {}} />)).toThrow(NO_PROVIDER);
-    expect(() => routed(() => <PublishFromEditorPicker onPick={() => {}} />)).toThrow(NO_PROVIDER);
-    expect(() => mount(() => <Collapsible header="h">body</Collapsible>)).toThrow(NO_PROVIDER);
+    expect(mounting(() => inRouter(() => <CommunityCsvCard meta={meta()} />))).toThrow(NO_PROVIDER);
+    expect(mounting(() => <ServerSelect value={null} onChange={() => {}} />)).toThrow(NO_PROVIDER);
+    expect(mounting(() => inRouter(() => <PublishFromEditorPicker onPick={() => {}} />))).toThrow(NO_PROVIDER);
+    expect(mounting(() => <Collapsible header="h">body</Collapsible>)).toThrow(NO_PROVIDER);
   });
 
   it('so do GameCard, StandingsTable and RoundLeaderboard: their links ask services.link (D45’s amendment), even with nothing to list', () => {
-    expect(() => routed(() => <GameCard game={game} seasons={1} rounds={2} active={null} />)).toThrow(NO_PROVIDER);
-    expect(() => routed(() => <StandingsTable standings={[]} />)).toThrow(NO_PROVIDER);
-    expect(() => routed(() => <RoundLeaderboard field={[]} names={undefined} />)).toThrow(NO_PROVIDER);
+    expect(mounting(() => inRouter(() => <GameCard game={game} seasons={1} rounds={2} active={null} />))).toThrow(NO_PROVIDER);
+    expect(mounting(() => inRouter(() => <StandingsTable standings={[]} />))).toThrow(NO_PROVIDER);
+    expect(mounting(() => inRouter(() => <RoundLeaderboard field={[]} names={undefined} />))).toThrow(NO_PROVIDER);
   });
 
   it('the rest need none (a router for the ones that link)', () => {
@@ -146,18 +147,22 @@ describe('what needs the services', () => {
   });
 
   it('VisibilityPanel too, until it shows the allow list’s search (UserSearch’s, which reads them)', () => {
+    // The search mounts in an update, not at the mount, so its throw is caught where a page would
+    // catch it, by an <Errored> above the panel: nobody catching it would stop Solid for good.
     const errors: unknown[] = [];
-    const onError = (e: ErrorEvent) => {
-      errors.push(e.error);
-      e.preventDefault();
-    };
-    window.addEventListener('error', onError);
-    try {
-      mount(() => <VisibilityPanel initialVisibility="list" initialAllowedUsers={[]} isSaving={false} saveError={null} onSave={() => {}} />);
-      (document.querySelector('button[aria-expanded]') as HTMLElement).click();
-    } finally {
-      window.removeEventListener('error', onError);
-    }
+    mount(() => (
+      <Errored
+        fallback={(error) => {
+          errors.push(error());
+          return null;
+        }}
+      >
+        <VisibilityPanel initialVisibility="list" initialAllowedUsers={[]} isSaving={false} saveError={null} onSave={() => {}} />
+      </Errored>
+    ));
+    expect(errors).toEqual([]);
+    (document.querySelector('button[aria-expanded]') as HTMLElement).click();
+    flushSolid();
     expect(errors.map((e) => String((e as Error)?.message ?? e))).toEqual([expect.stringMatching(NO_PROVIDER)]);
   });
 
@@ -195,6 +200,7 @@ describe('what needs the services', () => {
     expect(outer.control.storage()).toEqual({});
     // the allow list's search lists the inner provider's players
     (document.querySelector('button[aria-expanded]') as HTMLElement).click();
+    flushSolid(); // the panel opens at the flush, and the field is in it
     (document.querySelector('input[placeholder="Add by name…"]') as HTMLElement).focus();
     await flush();
     expect([...document.querySelectorAll('div.cursor-pointer span.text-sm')].map((s) => s.textContent)).toEqual([
@@ -207,7 +213,11 @@ describe('what needs the services', () => {
 });
 
 describe('Collapsible remembers in services.storage, under its own key, as recorded in localStorage', () => {
-  const toggle = () => (document.querySelector('button') as HTMLElement).click();
+  /** A click, and Solid flushed: the next toggle starts from what this one shows. */
+  const toggle = () => {
+    (document.querySelector('button') as HTMLElement).click();
+    flushSolid();
+  };
   const open = () => document.body.textContent?.includes('body') ?? false;
   const collapsible = (props: { storageKey?: string; defaultOpen?: boolean }) => (
     <Collapsible header={<span>header</span>} {...props}>

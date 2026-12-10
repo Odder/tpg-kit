@@ -11,7 +11,7 @@ import type * as GeoWasm from '@tpg-kit/geo-wasm';
 import type { GeocoderPlatform, loadLandCheck, osmMaps, setGeocoderPlatform, WorkerLike } from '@tpg-kit/geocoder';
 import type { BoundariesLoader, OsmMaps, setBoundariesLoader, setOsmMaps } from '@tpg-kit/targets';
 import type { TrackerParseWorker } from '@tpg-kit/tracker';
-import type { setUiPlatform, UiPlatform, UiStorage } from '@tpg-kit/ui';
+import type { setUiPlatform, UiPlatform, UiStorage, UiStorageFailure } from '@tpg-kit/ui';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { photoDecoder } from './photos';
 import type { boundariesLoaderFor, csvBytesParserFor, geoBackendFor, geocoderPlatformFor, uiPlatformFor } from './platform';
@@ -20,7 +20,7 @@ import type { GeoWasmModule, SitePlatform } from './types';
 describe('the slots the shell installs', () => {
   it("@tpg-kit/ui's setUiPlatform takes a UiPlatform, which uiPlatformFor builds", () => {
     expectTypeOf<Parameters<typeof setUiPlatform>>().toEqualTypeOf<[platform: UiPlatform | null]>();
-    expectTypeOf<UiPlatform>().toEqualTypeOf<{ storage?: UiStorage; twemojiBaseUrl?: string }>();
+    expectTypeOf<UiPlatform>().toEqualTypeOf<{ storage?: UiStorage; onStorageError?: (failure: UiStorageFailure) => void; twemojiBaseUrl?: string }>();
     expectTypeOf<ReturnType<typeof uiPlatformFor>>().toEqualTypeOf<UiPlatform>();
     // The shell passes localStorage.
     expectTypeOf<Storage>().toMatchTypeOf<UiStorage>();

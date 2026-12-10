@@ -2,7 +2,7 @@
 import { installSite, link, type SiteConfig, type ToolManifest } from '@tpg-kit/shell';
 import { type Services, ServicesProvider } from '@tpg-kit/widgets';
 import { createMockServices } from '@tpg-kit/widgets/mock';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { vi } from 'vitest';
 import tool from './tool';
 

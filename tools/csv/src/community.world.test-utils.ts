@@ -16,7 +16,7 @@
 //
 // The data is synthetic (D24, D60): the mock's cast (player-a …), its servers (SERVER-A …).
 import type { CommunitySessionUser } from '@tpg-kit/client';
-import { batch, createSignal } from 'solid-js';
+import { createSignal } from 'solid-js';
 import type { MockControl } from '../../../packages/client/src/mock/control';
 // By its file: the mock's three servers, a module that imports nothing.
 import { MOCK_SERVERS } from '../../../packages/client/src/mock/servers';
@@ -29,35 +29,34 @@ export interface StandInWorld {
 }
 
 let current: StandInWorld | null = null;
-/** The running case's world (community.install.test-utils.ts sets it, and clears it at the end). */
+/**
+ * The running case's world (community.install.test-utils.ts sets it, and clears it at the end). A case
+ * starts signed out: its sign-in is new signals, since the world is put in place while the case's view
+ * is being set up, where Solid refuses a write.
+ */
 export function bindWorld(world: StandInWorld | null): void {
   current = world;
-  signedOut();
+  if (world) [[user, setUser], [token, setToken], [guilds, setGuilds]] = signIn();
 }
 
 // ─── the sign-in (@tpg-kit/shell/auth) ───
 
-const [user, setUser] = createSignal<CommunitySessionUser | null>(null);
-const [token, setToken] = createSignal<string | null>(null);
-/** The user's servers, or null without guild data. */
-const [guilds, setGuilds] = createSignal<string[] | null>(null);
+/** The user, their token, and their servers (null without guild data). */
+const signIn = () => [createSignal<CommunitySessionUser | null>(null), createSignal<string | null>(null), createSignal<string[] | null>(null)] as const;
+let [[user, setUser], [token, setToken], [guilds, setGuilds]] = signIn();
 const note = (line: string) => current?.log(`auth: ${line}`);
 
 function signedOut(): void {
-  batch(() => {
-    setUser(null);
-    setToken(null);
-    setGuilds(null);
-  });
+  setUser(null);
+  setToken(null);
+  setGuilds(null);
 }
 
 /** A cast member's session, as a sign-in leaves it: the user, the token, their servers (null: no `guilds` scope). */
 export function adoptSession(who: CommunitySessionUser, sessionToken: string, servers: string[] | null): void {
-  batch(() => {
-    setUser(who);
-    setToken(sessionToken);
-    setGuilds(servers);
-  });
+  setUser(who);
+  setToken(sessionToken);
+  setGuilds(servers);
 }
 
 export const isAuthenticated = () => user() !== null;

@@ -185,7 +185,7 @@ export function cases(kit: Kit): Case[] {
         ['clearTargets', (s) => s.clearTargets()],
         [
           'setTargets alone saves nothing',
-          (s) => s.setTargets([{ id: 'set-1', input: OPERA, coord: { lat: -33.8568, lng: 151.2153 }, lineEndInput: '', lineEnd: null }]),
+          (s) => s.setTargets(() => [{ id: 'set-1', input: OPERA, coord: { lat: -33.8568, lng: 151.2153 }, lineEndInput: '', lineEnd: null }]),
         ],
         ['saveTargets', (s) => s.saveTargets()],
         ['bulkImportTargets, none', (s) => s.bulkImportTargets([])],

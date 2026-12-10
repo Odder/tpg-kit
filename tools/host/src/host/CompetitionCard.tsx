@@ -1,4 +1,4 @@
-import { Show, For } from 'solid-js';
+import { For, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { competitionFormat, setCompetitionFormat } from '../stores/host';
 import { formatLabel, isFormatActive } from '@tpg-kit/scoring';

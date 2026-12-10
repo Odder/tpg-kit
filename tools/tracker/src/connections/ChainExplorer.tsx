@@ -3,7 +3,7 @@
 // still one link. Per hop: who could stand there and how many chains run
 // through them (pin to narrow); below, the chains themselves, a page at a time.
 
-import { For, Show, createEffect, createMemo, createSignal, on } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { useConnections } from './state';
 import { formatCount } from './format';
@@ -13,11 +13,13 @@ const CHIPS = 6;
 
 export function ChainExplorer() {
   const c = useConnections();
-  const [page, setPage] = createSignal(0);
-  // Follow the chain on show — stepping through chains above moves the list too.
-  createEffect(on(c.chainRank, (r) => setPage(Math.floor(r / PAGE))));
-  const [expanded, setExpanded] = createSignal<ReadonlySet<number>>(new Set());
-  createEffect(on(c.space, () => setExpanded(new Set<number>())));
+  // Follow the chain on show — stepping through chains above moves the list too. The pager below sets it in between.
+  const [page, setPage] = createSignal(() => Math.floor(c.chainRank() / PAGE));
+  // Folded again for each new set of chains.
+  const [expanded, setExpanded] = createSignal<ReadonlySet<number>>(() => {
+    c.space();
+    return new Set<number>();
+  });
 
   const count = () => c.space()?.count ?? 0;
   const pages = () => Math.ceil(count() / PAGE);
@@ -53,9 +55,11 @@ export function ChainExplorer() {
                     </Show>
                   </div>
                   <div class="flex flex-wrap gap-1">
-                    <For each={shown()}>
+                    {/* The people at a hop are listed anew for every set of chains, a pin among what changes it: a
+                        chip is kept by its person, so the one just pinned stays, with the focus on it. */}
+                    <For each={shown()} keyed={(o) => o.person}>
                       {(o) => {
-                        const pinned = () => c.pins().get(k) === o.person;
+                        const pinned = () => c.pins().get(k) === o().person;
                         return (
                           <button
                             class={`px-2 py-0.5 rounded-md text-[11px] transition-colors ${
@@ -64,13 +68,13 @@ export function ChainExplorer() {
                                 : 'bg-bg-tertiary/60 text-text-secondary enabled:hover:text-text-primary enabled:hover:bg-bg-tertiary'
                             }`}
                             disabled={forced()}
-                            onClick={() => c.togglePin(k, o.person)}
-                            onMouseEnter={() => c.setHovered(o.person)}
+                            onClick={() => c.togglePin(k, o().person)}
+                            onMouseEnter={() => c.setHovered(o().person)}
                             onMouseLeave={() => c.setHovered(null)}
-                            title={pinned() ? 'Unpin' : `${formatCount(o.chains)} chains go through ${c.nameOf(o.person)} here`}
+                            title={pinned() ? 'Unpin' : `${formatCount(o().chains)} chains go through ${c.nameOf(o().person)} here`}
                           >
-                            {c.nameOf(o.person)}
-                            <span class="ml-1 text-text-muted tabular-nums">{formatCount(o.chains)}</span>
+                            {c.nameOf(o().person)}
+                            <span class="ml-1 text-text-muted tabular-nums">{formatCount(o().chains)}</span>
                             <Show when={pinned()}>
                               <span class="ml-1">×</span>
                             </Show>
@@ -102,19 +106,20 @@ export function ChainExplorer() {
         </Show>
 
         <div class="mt-3 pt-2 border-t border-white/5 space-y-0.5 -mx-1">
-          <For each={rows()}>
+          {/* A page's chains are listed anew with every set of chains: a row is kept by its rank. */}
+          <For each={rows()} keyed={(row) => row.rank}>
             {(row) => {
-              const active = () => row.rank === c.chainRank();
+              const active = () => row().rank === c.chainRank();
               return (
                 <button
                   class={`w-full flex items-baseline gap-2 px-2 py-1 rounded-md text-left text-xs transition-colors ${active() ? 'bg-white/10' : 'hover:bg-white/5'}`}
-                  onClick={() => c.setChainRank(row.rank)}
-                  title={row.chain.map(c.nameOf).join(' → ')}
+                  onClick={() => c.setChainRank(row().rank)}
+                  title={row().chain.map(c.nameOf).join(' → ')}
                 >
-                  <span class="w-8 shrink-0 text-[10px] text-text-muted tabular-nums text-right">{(row.rank + 1).toLocaleString()}</span>
+                  <span class="w-8 shrink-0 text-[10px] text-text-muted tabular-nums text-right">{(row().rank + 1).toLocaleString()}</span>
                   {/* Wrap rather than truncate: where two chains differ may be at the end. */}
                   <span class={`leading-snug break-words min-w-0 ${active() ? 'text-text-primary' : 'text-text-secondary'}`}>
-                    {row.chain.slice(1, -1).map(c.nameOf).join(' → ')}
+                    {row().chain.slice(1, -1).map(c.nameOf).join(' → ')}
                   </span>
                 </button>
               );

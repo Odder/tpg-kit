@@ -45,6 +45,7 @@ describe('@tpg-kit/map', () => {
         'ShardedPointLayer',
         'VORONOI_COLORS',
         'VoronoiLayer',
+        'createLayerPlace',
         'getKmlLayerOption',
         'getPolygonFilterLayerOption',
         'useMapContext',
@@ -71,7 +72,9 @@ describe('@tpg-kit/map', () => {
 
   it('throws when a layer has no map around it', async () => {
     const { useMapContext } = await import('./index');
-    expect(() => useMapContext()).toThrow('useMapContext must be used within a MapProvider');
+    const { createRoot } = await import('solid-js');
+    // The context has no default (docs/solid.md): Solid throws, and its error names the context.
+    expect(() => createRoot(() => useMapContext())).toThrow(/the map: <Map> or <MapProvider> provides it.* has no provider above this read/);
   });
 
   it('points ./mock, ./map.css and ./gallery at their files', async () => {
@@ -79,7 +82,8 @@ describe('@tpg-kit/map', () => {
     expect(pkg.exports).toEqual({ '.': './src/index.ts', './mock': './src/mock/index.ts', './map.css': './src/map.css', './gallery': './src/gallery.tsx' });
     for (const target of Object.values(pkg.exports) as string[]) expect(existsSync(join(PKG, target))).toBe(true);
     const mock = await import('./mock');
-    expect(Object.keys(mock).sort()).toEqual(['DEFAULT_MAP_THEME', 'createMockMapSettings']);
+    // createLayerPlace there is the stand-in for `.`'s, under the same name.
+    expect(Object.keys(mock).sort()).toEqual(['DEFAULT_MAP_THEME', 'createLayerPlace', 'createMockMapSettings']);
   });
 
   it('never loads the mock, a test helper or the CSS from `.`', () => {

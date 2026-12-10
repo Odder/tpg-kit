@@ -17,7 +17,7 @@
  * generator in this browser's host contexts, or a context YAML.
  */
 import type * as maplibregl from 'maplibre-gl';
-import { createSignal, createMemo, createEffect, For, Show, onCleanup, onMount, batch } from 'solid-js';
+import { createDeferred, createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { Map as MapComponent, useMapContext, type CoordinateStat } from '@tpg-kit/map';
 import { BatchedArcLayer } from '@tpg-kit/map';
 import { Card, CollapsibleSidebar } from '@tpg-kit/ui';
@@ -62,8 +62,20 @@ function savePrefs(p: Prefs) {
   }
 }
 
+type GroupedTpg = LineTpg & { group: string };
+const NO_TPGS: GroupedTpg[] = [];
+
+/** A TPG's real rounds, or why there are none to draw. */
+interface RealRounds {
+  /** The TPG they are of. */
+  tpg: string | null;
+  lines: RoundLine[][] | null;
+  note: string | null;
+}
+const NO_REAL: RealRounds = { tpg: null, lines: null, note: null };
+
 /** Every line generator of a host context, as TPGs, with the rounds it drew. */
-function tpgsOfContext(ctx: HostConfig, group: string): (LineTpg & { group: string })[] {
+function tpgsOfContext(ctx: HostConfig, group: string): GroupedTpg[] {
   const gens = ctx.generators?.length ? ctx.generators : [{ id: 'working', name: 'Generator', settings: ctx.generation }];
   const lineGens = gens.filter((g) => g.settings.targetMode === 'line');
   const scoring = `${MEASURE_RULE[ctx.scoring.scorer].text} ${TARGET_RULE.line}`;
@@ -98,20 +110,25 @@ const everyRounds = (perRound: number) => (perRound <= 0 ? 'never' : perRound >=
 /** Reports the cursor's position on the map (hover, or a tap on touch screens). */
 function CursorProbe(props: { onMove: (c: Coordinate | null) => void }) {
   const { map, isReady } = useMapContext();
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    const move = (e: maplibregl.MapMouseEvent) => props.onMove({ lat: e.lngLat.lat, lng: e.lngLat.lng });
-    const out = () => props.onMove(null);
-    m.on('mousemove', move);
-    m.on('click', move);
-    m.getCanvas().addEventListener('mouseleave', out);
-    onCleanup(() => {
-      m.off('mousemove', move);
-      m.off('click', move);
-      m.getCanvas().removeEventListener('mouseleave', out);
-    });
-  });
+  createEffect(
+    () => {
+      const m = map();
+      return m && isReady() ? m : null;
+    },
+    (m) => {
+      if (!m) return;
+      const move = (e: maplibregl.MapMouseEvent) => props.onMove({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+      const out = () => props.onMove(null);
+      m.on('mousemove', move);
+      m.on('click', move);
+      m.getCanvas().addEventListener('mouseleave', out);
+      return () => {
+        m.off('mousemove', move);
+        m.off('click', move);
+        m.getCanvas().removeEventListener('mouseleave', out);
+      };
+    },
+  );
   return null;
 }
 
@@ -120,21 +137,21 @@ export function LineHeat() {
   const prefs = loadPrefs();
 
   // ─── TPGs ───
-  const [contextTpgs, setContextTpgs] = createSignal<(LineTpg & { group: string })[]>([]);
-  const [importedTpgs, setImportedTpgs] = createSignal<(LineTpg & { group: string })[]>([]);
+  // The host's contexts in this browser. There's no loading mark: the list has the presets, and the
+  // contexts join it when they're read.
+  const contextTpgs = createDeferred<GroupedTpg[]>(
+    () =>
+      readKvState().then(
+        (state) => state.configs.flatMap((c) => tpgsOfContext(c, 'Your contexts')),
+        () => NO_TPGS, // no host data in this browser
+      ),
+    { loadingValue: NO_TPGS },
+  );
+  const [importedTpgs, setImportedTpgs] = createSignal<GroupedTpg[]>([]);
   const [importError, setImportError] = createSignal<string | null>(null);
   const allTpgs = createMemo(() => [...presets().map((t) => ({ ...t, group: 'Rebuilt from a board' })), ...contextTpgs(), ...importedTpgs()]);
   const [tpgId, setTpgId] = createSignal(prefs.tpg ?? 'preset:european-lines');
   const tpg = createMemo(() => allTpgs().find((t) => t.id === tpgId()) ?? allTpgs()[0]);
-
-  onMount(async () => {
-    try {
-      const state = await readKvState();
-      setContextTpgs(state.configs.flatMap((c) => tpgsOfContext(c, 'Your contexts')));
-    } catch {
-      /* no host data in this browser */
-    }
-  });
 
   async function importYaml(file: File) {
     setImportError(null);
@@ -149,16 +166,20 @@ export function LineHeat() {
   }
 
   // ─── Settings ───
-  const [lines, setLines] = createSignal(tpg().lines);
+  // A new TPG brings its own line count: the field follows the TPG until it's typed in.
+  const [lines, setLines] = createSignal(() => tpg().lines);
+  // What's typed in the field. It follows the line count, and keeps a number out of range as typed
+  // (the count stays the last good one).
+  const [linesText, setLinesText] = createSignal(() => String(lines()));
   const [rounds, setRounds] = createSignal(prefs.rounds ?? 2000);
   const [metric, setMetric] = createSignal<HeatMetric>(prefs.metric ?? 'traffic');
   const [withinK, setWithinK] = createSignal(prefs.withinK ?? 2);
   const [opacity, setOpacity] = createSignal(prefs.opacity ?? 0.45);
   const [showReal, setShowReal] = createSignal(false);
   const [showSample, setShowSample] = createSignal(false);
-  createEffect(() => savePrefs({ tpg: tpgId(), rounds: rounds(), metric: metric(), withinK: withinK(), opacity: opacity() }));
-  // A new TPG brings its own line count.
-  createEffect(() => setLines(tpg().lines));
+  // The settings are read as the page is set up (the signals above start from them), so this never
+  // saves over what's stored before it's read.
+  createEffect((): Prefs => ({ tpg: tpgId(), rounds: rounds(), metric: metric(), withinK: withinK(), opacity: opacity() }), savePrefs);
 
   // ─── The run ───
   const [grid, setGrid] = createSignal<HeatGrid | null>(null);
@@ -181,30 +202,29 @@ export function LineHeat() {
     const t = tpg();
     if (!t) return;
     const count = Math.max(1, Math.min(100, Math.round(lines())));
-    batch(() => {
-      setStatus('running');
-      setError(null);
-      setSums(null);
-      setRate(0);
-      setCount({ rounds: 0, lines: 0 });
-    });
+    setStatus('running');
+    setError(null);
+    setSums(null);
+    setRate(0);
+    setCount({ rounds: 0, lines: 0 });
     run = runLineHeat({ ...t.settings, targetCount: count }, rounds(), {
       onGrid: (g, s) => {
-        const sameBox = grid() && grid()!.west === g.west && grid()!.south === g.south && grid()!.cols === g.cols && grid()!.rows === g.rows;
-        batch(() => {
-          setGrid(g);
-          setSample(s);
-          if (!sameBox)
-            setFly([
-              { lat: g.south + 2, lng: g.west + 2 },
-              { lat: gridNorth(g) - 2, lng: gridEast(g) - 2 },
-            ]);
-        });
+        // The box of the run before: it was set a run ago, so it's what the page shows.
+        const last = grid();
+        const sameBox = last && last.west === g.west && last.south === g.south && last.cols === g.cols && last.rows === g.rows;
+        setGrid(g);
+        setSample(s);
+        if (!sameBox)
+          setFly([
+            { lat: g.south + 2, lng: g.west + 2 },
+            { lat: gridNorth(g) - 2, lng: gridEast(g) - 2 },
+          ]);
       },
       onSums: (total, perSecond) => {
         setRate(perSecond);
         setCount({ rounds: total.rounds, lines: total.lines });
-        if (sums() !== total) setSums(() => total);
+        // The same object every post (the signal takes it once; `version` says it changed inside).
+        setSums(() => total);
         // Repaint at most ~3×/s; the last post always lands (onDone).
         const now = performance.now();
         if (now - lastPaint > 330) {
@@ -230,18 +250,16 @@ export function LineHeat() {
     run = null;
     if (status() === 'running') setStatus('done');
   }
-  onCleanup(() => run?.cancel());
+  onSettled(() => () => run?.cancel());
 
   // Rerun when the TPG, its line count or the round budget changes (typing settles first).
-  let rerun: ReturnType<typeof setTimeout> | undefined;
-  createEffect(() => {
-    tpg();
-    lines();
-    rounds();
-    clearTimeout(rerun);
-    rerun = setTimeout(start, 350);
-  });
-  onCleanup(() => clearTimeout(rerun));
+  createEffect(
+    () => [tpg(), lines(), rounds()] as const,
+    () => {
+      const rerun = setTimeout(start, 350);
+      return () => clearTimeout(rerun);
+    },
+  );
 
   // ─── What's drawn ───
   const view = createMemo(() => {
@@ -315,43 +333,58 @@ export function LineHeat() {
   }
 
   // ─── Real rounds ───
-  const [realLines, setRealLines] = createSignal<RoundLine[][] | null>(null);
-  const [realNote, setRealNote] = createSignal<string | null>(null);
-  createEffect(() => {
-    const t = tpg();
-    if (!showReal() || !t) return;
-    setRealLines(null);
-    setRealNote(null);
-    if (t.rounds) {
-      setRealLines(t.rounds);
-      if (t.rounds.length === 0) setRealNote('No line rounds played yet.');
-      return;
-    }
-    if (!t.boardSlug) return;
-    const id = t.id;
-    void siteApi()
-      .leaderboards.loadSnapshot(t.boardSlug)
-      .then((res) => {
-        if (tpg()?.id !== id) return;
-        if (res.status !== 'ok') {
-          setRealNote(
-            res.status === 'denied'
-              ? 'The board is for its Discord server only — sign in as a member to see its rounds.'
-              : res.status === 'notFound'
-                ? 'The board is gone.'
-                : `Couldn't load the board: ${res.message}`,
-          );
-          return;
-        }
-        const skip = new Set(t.skipRounds ?? []);
-        setRealLines(
-          res.snapshot.rounds
-            .filter((r) => r.targetMode === 'line' && !skip.has(r.index))
-            .map((r) => r.targets.flatMap((x) => (x.lineEnd ? [{ coord: x.coord, lineEnd: x.lineEnd }] : []))),
-        );
-      });
+  // Asked for while the switch is on: a context's rounds are in hand, a preset's are on its board.
+  // There's no loading mark (the switch's line stays empty until the answer is there), so the request
+  // never waits at a boundary. Switched off, the last answer stays as it was.
+  const askedReal = createDeferred<RealRounds>(
+    (prev) => {
+      const t = tpg();
+      if (!showReal() || !t) return prev ?? NO_REAL;
+      if (t.rounds) return { tpg: t.id, lines: t.rounds, note: t.rounds.length === 0 ? 'No line rounds played yet.' : null };
+      if (!t.boardSlug) return { tpg: t.id, lines: null, note: null };
+      const skip = new Set(t.skipRounds ?? []);
+      return siteApi()
+        .leaderboards.loadSnapshot(t.boardSlug)
+        .then((res): RealRounds => {
+          if (res.status !== 'ok')
+            return {
+              tpg: t.id,
+              lines: null,
+              note:
+                res.status === 'denied'
+                  ? 'The board is for its Discord server only — sign in as a member to see its rounds.'
+                  : res.status === 'notFound'
+                    ? 'The board is gone.'
+                    : `Couldn't load the board: ${res.message}`,
+            };
+          return {
+            tpg: t.id,
+            lines: res.snapshot.rounds
+              .filter((r) => r.targetMode === 'line' && !skip.has(r.index))
+              .map((r) => r.targets.flatMap((x) => (x.lineEnd ? [{ coord: x.coord, lineEnd: x.lineEnd }] : []))),
+            note: null,
+          };
+        })
+        .catch((e): RealRounds => {
+          // loadSnapshot answers every failure with a status, so this is a board it couldn't read.
+          // Nothing above shows a failure, and an error left in the memo would stop Solid.
+          console.warn('[line-heat] the real rounds failed to load:', e);
+          return { tpg: t.id, lines: null, note: null };
+        });
+    },
+    { loadingValue: NO_REAL },
+  );
+  // While the switch is on, another TPG's rounds aren't shown as this one's: its own are on their way.
+  const real = createMemo(() => {
+    const r = askedReal();
+    return !showReal() || r.tpg === tpg()?.id ? r : NO_REAL;
   });
-  const realArcs = createMemo(() => (realLines() ?? []).flat().map((l) => ({ start: l.coord, end: l.lineEnd })));
+  const realArcs = createMemo(() => (real().lines ?? []).flat().map((l) => ({ start: l.coord, end: l.lineEnd })));
+  /** The switch's line: how many rounds and lines, or why there are none. */
+  const realSummary = () => {
+    const r = real();
+    return r.lines ? `${r.lines.length} rounds, ${fmt(realArcs().length, 0)} lines` : (r.note ?? undefined);
+  };
   const sampleArcs = createMemo(() => sample().map((l) => ({ start: l.coord, end: l.lineEnd })));
 
   const progress = () => Math.min(1, count().rounds / rounds());
@@ -427,8 +460,9 @@ export function LineHeat() {
                   min="1"
                   max="100"
                   class="w-20 bg-bg-tertiary border border-white/10 rounded-md px-2 py-1 text-right text-text-primary"
-                  value={lines()}
+                  value={linesText()}
                   onInput={(e) => {
+                    setLinesText(e.currentTarget.value);
                     const n = Number(e.currentTarget.value);
                     if (n >= 1 && n <= 100) setLines(n);
                   }}
@@ -536,12 +570,7 @@ export function LineHeat() {
               </div>
               <Switch checked={showSample()} onChange={setShowSample} label="One simulated round" />
               <Show when={tpg()?.boardSlug || tpg()?.rounds}>
-                <Switch
-                  checked={showReal()}
-                  onChange={setShowReal}
-                  label="The real rounds"
-                  description={realLines() ? `${realLines()!.length} rounds, ${fmt(realArcs().length, 0)} lines` : (realNote() ?? undefined)}
-                />
+                <Switch checked={showReal()} onChange={setShowReal} label="The real rounds" description={realSummary()} />
               </Show>
             </div>
           </Card>

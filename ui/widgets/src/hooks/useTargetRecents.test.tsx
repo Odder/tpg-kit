@@ -3,7 +3,8 @@
 // the storage, as the shell does), so these run on the mock's own in-memory storage and compare it
 // with the goldens' localStorage (targets-goldens.json, the same seeds and calls): both keys,
 // `tpg_target_history` read and `tpg_target_recents` written, byte for byte.
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { recording } from '../../../../tooling/vitest/goldens.test-utils';
 import goldenFile from '../__fixtures__/targets-goldens.json';
@@ -11,6 +12,7 @@ import type { Goldens } from '../equiv.test-utils';
 import { createMockServices } from '../mock';
 import { ServicesProvider } from '../services';
 import { CLOCK } from '../targets.cases.test-utils';
+import { mounting } from '../throws.test-utils';
 import { type TargetRecentState, useTargetRecents } from './useTargetRecents';
 
 const goldens = goldenFile as unknown as Goldens;
@@ -79,19 +81,18 @@ describe('useTargetRecents and the services’ storage', () => {
     // another tab writing localStorage doesn't reach a hook whose storage is something else
     localStorage.setItem('tpg_target_recents', JSON.stringify([state(3)]));
     hook.refresh();
+    flush();
     expect(hook.recents()).toEqual([state(2)]);
     expect(localStorage.getItem('tpg_target_recents')).toBe(JSON.stringify([state(3)]));
     dispose();
   });
 
   it('needs the services (it throws without a provider)', () => {
-    const root = document.createElement('div');
-    document.body.append(root);
-    expect(() =>
-      render(() => {
+    expect(
+      mounting(() => {
         useTargetRecents();
         return null;
-      }, root),
-    ).toThrow(/useServices\(\) found no <ServicesProvider>/);
+      }),
+    ).toThrow(/<ServicesProvider> provides them; .* has no provider above this read/);
   });
 });

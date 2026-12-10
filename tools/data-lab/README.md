@@ -37,8 +37,22 @@ The stored keys: `tpg_labs_data_continent_model`, `tpg_labs_data_null_model` and
   official API, with a synthetic World TPG for game-1, the country list off disk and a stand-in
   `formatDistance`; the map is a probe (`map-probe.test-utils.tsx`) that writes what the page hands it
   into the DOM.
+- `data-lab.loading.test.tsx`: what the page shows while its reads are on their way, which the golden
+  can't say (over the world every read answers within the page's first turn). The world holds answers
+  back (`hold`, `release`): the loading line until the land and the rounds are in, the last game's
+  verdict while another game's rounds load (and not its failure), the loading line while the other
+  land model loads, and the simulation's progress, gone with what it was simulating. The file holds a
+  land model back too, and counts the simulation's stages: a finished simulation isn't used for
+  another question of as many rounds (the other land model), and a run asked while another samples
+  the land shows from its start in the flush it's asked, its answer the one that stands once every
+  run has ended.
 - `data-lab.storage.test.ts`: the three keys, and that no rule (the recorded list's, the site's) claims
   them.
+- `attribution.test.tsx`: the layers case with Solid's attribution engine on (the file switches it on
+  itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and no Solid
+  diagnostic. It looks at the layer menu's rows too: the page makes the menu's three layers once (the
+  menu keeps a row by the object it's handed), so a switch leaves the three rows the elements they
+  were, and the one switched says so.
 
 `apps/cellery`'s `src/site.test.ts` checks the manifest against recorded lists: its routes and
 redirects, route names, nav, flags and Storage tab rules.

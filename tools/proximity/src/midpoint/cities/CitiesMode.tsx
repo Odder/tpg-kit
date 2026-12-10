@@ -1,4 +1,4 @@
-import { Show, For, type Accessor, type Setter } from 'solid-js';
+import { type Accessor, For, type Setter, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { formatDistance } from '@tpg-kit/shell/settings';
 import type { CityDataset, CityPair } from '../../cities';
@@ -68,41 +68,43 @@ export function CitiesMode(props: CitiesModeProps) {
       <Show when={!props.isLoadingCities() && props.cityResults().length > 0}>
         <Card title="Best City Pairs">
           <div class="space-y-1 max-h-72 overflow-y-auto">
-            <For each={props.cityResults().slice(0, 20)}>
+            {/* A row is a place among the best pairs (its number and the selection go by position): kept
+                by position, it stays and shows whichever pair holds its place after a new search. */}
+            <For each={props.cityResults().slice(0, 20)} keyed={false}>
               {(pair, index) => (
                 <div
                   class={`p-2 rounded-lg text-xs cursor-pointer transition-colors
                     ${
-                      props.selectedCityIndex() === index()
+                      props.selectedCityIndex() === index
                         ? 'bg-accent-green/30 border-2 border-accent-green/60 ring-1 ring-accent-green/30'
-                        : index() < 5
+                        : index < 5
                           ? 'bg-accent-green/10 hover:bg-accent-green/15 border border-transparent'
                           : 'bg-bg-tertiary/50 hover:bg-bg-tertiary border border-transparent'
                     }`}
-                  onClick={() => props.setSelectedCityIndex(index())}
+                  onClick={() => props.setSelectedCityIndex(index)}
                 >
                   <div class="flex justify-between items-start mb-1">
-                    <span class="text-text-muted">#{index() + 1}</span>
-                    <span class={`font-medium ${index() < 5 || props.selectedCityIndex() === index() ? 'text-accent-green' : 'text-text-primary'}`}>
-                      {formatDistance(pair.distanceToTarget)}
+                    <span class="text-text-muted">#{index + 1}</span>
+                    <span class={`font-medium ${index < 5 || props.selectedCityIndex() === index ? 'text-accent-green' : 'text-text-primary'}`}>
+                      {formatDistance(pair().distanceToTarget)}
                     </span>
                   </div>
                   <div class="space-y-0.5">
-                    <div class={`flex items-center gap-1.5 ${props.selectedCityIndex() === index() ? 'text-accent-blue' : 'text-text-secondary'}`}>
+                    <div class={`flex items-center gap-1.5 ${props.selectedCityIndex() === index ? 'text-accent-blue' : 'text-text-secondary'}`}>
                       <div class="w-1.5 h-1.5 rounded-full bg-accent-blue flex-shrink-0" />
-                      <span class="truncate">{pair.cityA.n}</span>
+                      <span class="truncate">{pair().cityA.n}</span>
                     </div>
-                    <div class={`flex items-center gap-1.5 ${props.selectedCityIndex() === index() ? 'text-accent-purple' : 'text-text-secondary'}`}>
+                    <div class={`flex items-center gap-1.5 ${props.selectedCityIndex() === index ? 'text-accent-purple' : 'text-text-secondary'}`}>
                       <div class="w-1.5 h-1.5 rounded-full bg-accent-purple flex-shrink-0" />
-                      <span class="truncate">{pair.cityB.n}</span>
+                      <span class="truncate">{pair().cityB.n}</span>
                     </div>
                     <div class="flex items-center gap-1.5 text-accent-green">
                       <div class="w-1.5 h-1.5 rounded-full bg-accent-green flex-shrink-0" />
                       <span class="font-mono text-[10px]">
-                        {pair.midpoint.lat.toFixed(4)}, {pair.midpoint.lng.toFixed(4)}
+                        {pair().midpoint.lat.toFixed(4)}, {pair().midpoint.lng.toFixed(4)}
                       </span>
                     </div>
-                    <div class="text-text-muted text-[10px]">A↔B: {formatDistance(pair.distanceAB)}</div>
+                    <div class="text-text-muted text-[10px]">A↔B: {formatDistance(pair().distanceAB)}</div>
                   </div>
                 </div>
               )}

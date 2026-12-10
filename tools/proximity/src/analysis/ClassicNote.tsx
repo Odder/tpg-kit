@@ -4,7 +4,6 @@
  * (in the setup you're in over there). Dismissed once, gone everywhere.
  */
 import { createSignal, Show } from 'solid-js';
-import { A } from '@solidjs/router';
 import { encodeURLState, targetModeToUrlType } from '@tpg-kit/links';
 import type { createTargetStore } from '@tpg-kit/widgets';
 
@@ -42,9 +41,9 @@ export function ClassicNote(props: { scoring: 'closest' | 'midpoint'; targets: R
       <div class="flex items-center gap-2 px-3 py-2 rounded-lg border border-accent-blue/25 bg-accent-blue/10 text-xs text-text-secondary">
         <span class="flex-1 min-w-0">
           Closest & Midpoint now live together in <span class="text-text-primary font-medium">Proximity</span>.{' '}
-          <A href={href()} class="text-accent-blue hover:underline whitespace-nowrap">
+          <a href={href()} class="text-accent-blue hover:underline whitespace-nowrap">
             Open this there →
-          </A>
+          </a>
         </span>
         <button
           type="button"

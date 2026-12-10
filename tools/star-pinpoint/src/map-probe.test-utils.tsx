@@ -4,7 +4,8 @@
 // SkyMapLayers' sources, layers and markers go into the fake's trace. The map itself is
 // @tpg-kit/map's, with goldens of its own in ui/map; here what matters is what the page asks of
 // it. The equivalence test makes one over @tpg-kit/map's MapContext provider.
-import { type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { omit } from 'solid-js';
 import { FakeMap } from '../../../ui/map/src/fake-maplibre.test-utils';
 
 // biome-ignore lint/suspicious/noExplicitAny: the MapContext provider, taken as it is.
@@ -15,11 +16,11 @@ const json = (props: object) => JSON.stringify(props);
 
 export function makeMapProbe(MapProvider: Provider) {
   return function Map(props: { children?: JSX.Element; [prop: string]: unknown }) {
-    const [own, rest] = splitProps(props, ['children']);
+    const rest = omit(props, 'children');
     const map = new FakeMap();
     return (
       <div data-probe="Map" data-props={json(rest)}>
-        <MapProvider value={{ map: () => map, isReady: () => true }}>{own.children}</MapProvider>
+        <MapProvider value={{ map: () => map, isReady: () => true }}>{props.children}</MapProvider>
       </div>
     );
   };

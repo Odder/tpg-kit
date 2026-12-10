@@ -7,7 +7,8 @@
 // gets what the Leaderboard page hands it, the leaderboard's rows, here the round's
 // live outcome (`exportRows`, from the tab's own store) once the case asks for them, none before (the
 // editor previews sample rows then), and what it hands back (whether it's open) is written into the DOM.
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import { type FrameParts, type Mounted, mount as mountFrame } from './frame.mount.test-utils';
 
 // biome-ignore lint/suspicious/noExplicitAny: the pages' components are taken as they are

@@ -19,10 +19,11 @@
 //   draw, and the download (URL.createObjectURL and the anchor's click, logged with the file).
 // Each case puts back what it replaced when it unmounts. Date is frozen at CLOCK by the test file; the
 // page's one-second clock keeps ticking but reads the frozen time.
-import { createMemoryHistory, MemoryRouter } from '@solidjs/router';
+import { createRouter, memoryHistory } from '@solidjs/router';
 import { buildContract, bytesToHex, contractHash, contractRounds, DEFAULT_RELAYS, type FairDrawContract, QUICKNET, sha256, utf8 } from '@tpg-kit/fairdraw';
 import type { GenerationSettings } from '@tpg-kit/targets';
-import { type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { flush, onCleanup } from 'solid-js';
 import { $, $$, type Case, click, type Log, type Run, typeInto } from '../../../tooling/vitest/equiv.test-utils';
 
 /** The stored draws, as the side's backend reads them. */
@@ -201,6 +202,16 @@ const has = (s: string) => text().includes(s);
 /** Nothing running: no spinner (a verification), no download being prepared. */
 const quiet = () => !$('.animate-spin') && !has('Preparing…');
 
+/**
+ * Types into the paste box. Solid shows a write at its next flush, and the click that follows in the
+ * same step would read the text before it: a person's typing and click are two events, with a
+ * flush between them, so the step flushes too.
+ */
+const type = (value: string) => {
+  typeInto($('textarea'), value);
+  flush();
+};
+
 /** Waits (macrotask by macrotask) until `done`, then a few more, so whatever was already on its way lands. */
 async function until(what: string, done: () => boolean): Promise<void> {
   for (let i = 0; i < 2000 && !done(); i++) await tick();
@@ -246,17 +257,15 @@ export function cases(k: Kit): Case[] {
       view: (log) => {
         const { world, restore } = install(setup, log, gate);
         onCleanup(restore);
-        const history = createMemoryHistory();
-        history.set({ value: setup.path, replace: true, scroll: false });
+        const Router = createRouter({ routes: [{ path: '*all', component: () => null }], history: memoryHistory(setup.path) });
         return (
-          <MemoryRouter
-            history={history}
-            root={() => (
+          <Router>
+            {() => (
               <k.Provide world={world}>
                 <k.Verify />
               </k.Provide>
             )}
-          />
+          </Router>
         );
       },
       steps: steps(() => release()),
@@ -277,21 +286,21 @@ export function cases(k: Kit): Case[] {
     {
       name: 'load text that is not JSON',
       act: () => {
-        typeInto($('textarea'), 'not a contract');
+        type('not a contract');
         click(button('Load contract'));
       },
     },
     {
       name: 'load JSON that is not a contract',
       act: () => {
-        typeInto($('textarea'), '{"v":1}');
+        type('{"v":1}');
         click(button('Load contract'));
       },
     },
     {
       name: 'load the draw',
       act: async () => {
-        typeInto($('textarea'), JSON.stringify(DRAW));
+        type(JSON.stringify(DRAW));
         click(button('Load contract'));
         await until('a verdict', settled);
       },
@@ -367,6 +376,21 @@ export function cases(k: Kit): Case[] {
         await until('a verdict', settled);
       },
     },
+  ]);
+
+  add('drand unreachable: back to automatic, then by hand again', { path: '/verify?c=Draw1', draws: { Draw1: DRAW }, relays: 'down' }, (release) => [
+    // The page has run this draw by itself once: back to automatic, it offers the button, and doesn't run it again.
+    load(release),
+    { name: 'try again', act: () => click(button('Try again')) },
+    { name: 'paste the round', act: () => typeInto($('textarea'), roundPage(contractRounds(DRAW)[0])) },
+    {
+      name: 'back to automatic',
+      act: async () => {
+        click(button('← back to automatic'));
+        await until('the button', () => quiet() && has('Verify the draw'));
+      },
+    },
+    { name: 'enter it by hand', act: () => click(button('No connection? Enter the randomness yourself')) },
   ]);
 
   add('offline from the start, then back online', { path: '/verify?c=Lines1', draws: { Lines1: LINES }, online: false }, (release) => [

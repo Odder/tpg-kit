@@ -155,6 +155,14 @@ export interface Setup {
   worldTpg?: boolean;
   /** Paths (after the API's base) that answer 404. */
   fail?: string[];
+  /** Paths whose answers wait until `release` lets them go; `land` is the country maps' first read. */
+  hold?: string[];
+}
+
+/** A held answer's gate: closed until `open` is called. */
+interface Gate {
+  opened: Promise<void>;
+  open: () => void;
 }
 
 export interface World {
@@ -162,9 +170,14 @@ export interface World {
   log: (entry: string) => void;
   official: Map<string, unknown>;
   inFlight: number;
+  gates: Map<string, Gate>;
+  /** The requests waiting at a gate (they are in flight too). */
+  waiting: number;
 }
 
 let current: World | null = null;
+/** The console's own warn, before a case puts the log in for it. */
+const consoleWarn = console.warn.bind(console);
 const w = (): World => {
   if (!current) throw new Error('no world: the case installs one before it mounts');
   return current;
@@ -181,14 +194,46 @@ export function install(setup: Setup, log: (entry: string) => void): World {
       official.set(`submissions/game/${g}/round/${round}`, list);
     }
   }
-  current = { setup, log, official, inFlight: 0 };
+  const gates = new Map<string, Gate>();
+  for (const path of setup.hold ?? []) {
+    let open = () => {};
+    const opened = new Promise<void>((r) => {
+      open = r;
+    });
+    gates.set(path, { opened, open });
+  }
+  current = { setup, log, official, inFlight: 0, gates, waiting: 0 };
   installOsm();
-  // What the page warns about (a failed read) goes in the log, word for word.
-  console.warn = (...args: unknown[]) => log(`warn: ${args.map((a) => (a instanceof Error ? `${a.name}: ${a.message}` : String(a))).join(' ')}`);
+  // What the page warns about (a failed read) goes in the log, word for word. Solid's development
+  // diagnostics arrive at console.warn too (`[STRICT_READ_UNTRACKED] …`): those go on to the console.
+  console.warn = (...args: unknown[]) => {
+    if (/^\[[A-Z_]{8,}\]/.test(String(args[0]))) return consoleWarn(...args);
+    log(`warn: ${args.map((a) => (a instanceof Error ? `${a.name}: ${a.message}` : String(a))).join(' ')}`);
+  };
   return current;
 }
 
 const API = 'https://tpg.example.invalid/api/v1';
+
+/**
+ * The wait at the path's gate, when the case holds it. Nothing to await otherwise: an answer that
+ * isn't held must take exactly the turns it always took (the cases' first frame depends on it).
+ */
+function held(world: World, path: string): Promise<void> | undefined {
+  const gate = world.gates.get(path);
+  if (!gate) return undefined;
+  world.waiting++;
+  return gate.opened.finally(() => {
+    world.waiting--;
+  });
+}
+
+/** Lets a held answer go (a path the case's setup holds, or `land`). */
+export function release(path: string): void {
+  const gate = w().gates.get(path);
+  if (!gate) throw new Error(`nothing holds ${path}`);
+  gate.open();
+}
 
 /** The official API's answers from the world, each request logged. */
 async function worldFetch(url: string | URL | Request): Promise<Response> {
@@ -196,6 +241,8 @@ async function worldFetch(url: string | URL | Request): Promise<Response> {
   const path = String(url).slice(API.length + 1);
   world.inFlight++;
   try {
+    const gate = held(world, path);
+    if (gate) await gate;
     await new Promise((r) => setTimeout(r, 0));
     const failed = world.setup.fail?.includes(path) ?? false;
     world.log(`GET ${path}${failed ? ' → 404' : ''}`);
@@ -226,6 +273,8 @@ function installOsm(): void {
   setGeocoderPlatform({
     baseUrl: 'http://localhost/data/',
     fetch: async (url) => {
+      const gate = current ? held(current, 'land') : undefined;
+      if (gate) await gate;
       const body = readFileSync(resolve(root, `.${decodeURIComponent(new URL(url).pathname)}`));
       return {
         ok: true,
@@ -259,7 +308,8 @@ export async function settle(what: string): Promise<void> {
   while (performance.now() < until) {
     await tick();
     const now = document.body.innerHTML;
-    if ((current?.inFlight ?? 0) > 0 || simulating() || now !== last) {
+    // A request waiting at a gate isn't waited for: its step is the one that lets it go.
+    if ((current?.inFlight ?? 0) - (current?.waiting ?? 0) > 0 || simulating() || now !== last) {
       last = now;
       calm = 0;
       continue;

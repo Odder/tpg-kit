@@ -5,8 +5,7 @@
 // theme's page colour, is the tokens' constant for it (`surface-page`: the same string; a canvas can't
 // read a CSS variable).
 
-import { createEffect } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createEffect } from 'solid-js';
 import type { Coordinate } from '@tpg-kit/geo';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 
@@ -40,9 +39,9 @@ export function TerritoryMap(props: {
   const W = 1000;
   const H = 500;
 
-  createEffect(() => {
-    const seeds = props.seeds();
-    const colors = props.colors();
+  createEffect(() => ({ seeds: props.seeds(), colors: props.colors(), bounds: props.bounds?.() ?? null }), draw);
+
+  function draw({ seeds, colors, bounds: b }: { seeds: Coordinate[]; colors: string[] | null; bounds: [number, number, number, number] | null }) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -52,7 +51,6 @@ export function TerritoryMap(props: {
 
     let toX = (lng: number) => ((lng + 180) / 360) * W;
     let toY = (lat: number) => ((90 - lat) / 180) * H;
-    const b = props.bounds?.() ?? null;
     if (b) {
       const padLng = (b[2] - b[0]) * 0.05 || 1;
       const padLat = (b[3] - b[1]) * 0.05 || 1;
@@ -73,7 +71,7 @@ export function TerritoryMap(props: {
       ctx.fillStyle = colors[i];
       ctx.fillRect(toX(s.lng) - 1.5, toY(s.lat) - 1.5, 3, 3);
     }
-  });
+  }
 
   return <canvas ref={canvas} width={W} height={H} class="w-full rounded-lg border border-white/10" style={{ 'aspect-ratio': '2 / 1' }} />;
 }

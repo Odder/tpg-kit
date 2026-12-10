@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createSignal, onSettled, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { loadLiveLink } from '../live-link';
 import type { DatasetEditor } from './editor';
@@ -13,10 +13,10 @@ export function MyCsvBar(props: { ed: DatasetEditor; forMyCsv: boolean }) {
   const navigate = useNavigate();
   // Re-checked when you come back to the tab (My CSV may have changed the link).
   const [check, setCheck] = createSignal(0);
-  onMount(() => {
+  onSettled(() => {
     const recheck = () => setCheck(n => n + 1);
     window.addEventListener('focus', recheck);
-    onCleanup(() => window.removeEventListener('focus', recheck));
+    return () => window.removeEventListener('focus', recheck);
   });
   const ds = () => ed.ds();
   const live = () => {

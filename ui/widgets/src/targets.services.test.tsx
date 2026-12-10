@@ -7,8 +7,9 @@
 import type { LeaderboardSnapshot, Round, SnapshotRound } from '@tpg-kit/board';
 import type { LoadResult } from '@tpg-kit/client';
 import { setGeocoderPlatform } from '@tpg-kit/geocoder';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mounting } from './throws.test-utils';
 import { DATA_URL, geodataFetch } from './geodata.test-utils';
 import { CoordinateInput, createRoundSource, payloadForBoardRound, resolveRoundPayload, type RoundApi, TargetCard, useLocationCache } from './index';
 
@@ -22,13 +23,13 @@ const mount = (view: () => unknown) => {
   // biome-ignore lint/suspicious/noExplicitAny: a test view returns whatever JSX it builds.
   return render(view as any, root);
 };
-const NO_PROVIDER = /useServices\(\) found no <ServicesProvider>/;
+const NO_PROVIDER = /<ServicesProvider> provides them; .* has no provider above this read/;
 
 describe('what needs the services', () => {
   it('TargetCard and the round source throw without a provider', () => {
-    expect(() => mount(() => <TargetCard value={() => ''} onInput={() => {}} isPickMode={false} onPickModeToggle={() => {}} />)).toThrow(NO_PROVIDER);
-    expect(() =>
-      mount(() => {
+    expect(mounting(() => <TargetCard value={() => ''} onInput={() => {}} isPickMode={false} onPickModeToggle={() => {}} />)).toThrow(NO_PROVIDER);
+    expect(
+      mounting(() => {
         createRoundSource({ provenance: () => null, onImport: () => {} });
         return null;
       }),

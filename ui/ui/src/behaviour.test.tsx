@@ -1,13 +1,14 @@
 // What a recording of the DOM can't show (equivalence.test.tsx shows the rest): the listeners and
 // media queries each component releases when it unmounts, the body's scroll lock given back, a live
 // switch between the desktop and phone layouts, focus inside the opening tap (iOS shows the keyboard
-// only then), the keyboard inset, and ExportButtons' 2-second tick.
+// only then), the keyboard inset, ExportButtons' 2-second tick, and what follows a prop that changes
+// after the mount (a default read once, a new storage key, an image's new url).
 import { useIsMobile } from '@tpg-kit/solid';
-import { createSignal, type JSX } from 'solid-js';
-import { render } from 'solid-js/web';
+import { type JSX, render } from '@solidjs/web';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { $, click, key } from './equiv.test-utils';
-import { CollapsibleSidebar, ExportButtons, MobileSearchOverlay, Modal, SmartInput, VirtualList } from './index';
+import { Card, CollapsibleSidebar, ExportButtons, ImagePreview, MobileSearchOverlay, Modal, SmartInput, setUiPlatform, VirtualList } from './index';
 import { mediaListenerCount, setViewport } from './viewport.test-utils';
 
 let dispose: (() => void) | undefined;
@@ -108,6 +109,36 @@ describe('Modal', () => {
     setViewport('desktop');
     await tick();
     expect(dialog()).toContain('rounded-xl');
+  });
+
+  // A handler on a native element is bound once, where the element is made. Bound straight to a
+  // prop (onClick={props.onClose}) it keeps the function it was first given, whatever the parent
+  // passes later, and Solid's development build says so where the prop is reactive
+  // ([STRICT_READ_UNTRACKED], "read in an event handler expression"). The modal's backdrop and its ×
+  // read the prop when the click comes.
+  it('closes from its backdrop and its × with the handler it has at the click, and draws no Solid diagnostic', () => {
+    const warn = vi.spyOn(console, 'warn');
+    const closes: string[] = [];
+    const [which, setWhich] = createSignal('first');
+    mount(() => (
+      <Modal isOpen title="Share" onClose={which() === 'first' ? () => closes.push('first') : () => closes.push('second')}>
+        <p>body</p>
+      </Modal>
+    ));
+    flush();
+    const backdrop = $('.absolute.inset-0')!;
+    const cross = $('h2 + button')!;
+    click(backdrop);
+    click(cross);
+    setWhich('second');
+    flush();
+    // the same two elements: nothing was made again for the new handler
+    expect($('.absolute.inset-0')).toBe(backdrop);
+    expect($('h2 + button')).toBe(cross);
+    click(backdrop);
+    click(cross);
+    expect(closes).toEqual(['first', 'first', 'second', 'second']);
+    expect(warn.mock.calls.map((call) => String(call[0])).filter((message) => /^\[[A-Z_]{8,}\]/.test(message))).toEqual([]);
   });
 });
 
@@ -235,6 +266,161 @@ describe('CollapsibleSidebar', () => {
     await tick();
     expect($('button[title]')).toBeNull();
     expect($('[data-sheet-handle]')?.textContent).toContain('Swipe up for controls');
+  });
+});
+
+describe('Card and CollapsibleSidebar: `defaultCollapsed` is read once, a new `storageKey` is followed', () => {
+  afterEach(() => {
+    setUiPlatform(null);
+    localStorage.clear();
+  });
+  const cardOpen = (root: HTMLElement) => root.textContent?.includes('body') ?? false;
+  const foldCard = () => click($('h3')?.parentElement?.parentElement ?? null);
+  const sidebarOpen = () => $('button[title="Collapse sidebar"]') !== null;
+  const foldSidebar = () => click($('button[title]'));
+
+  it('Card: a default that changes later folds and opens nothing, before a toggle or after it', () => {
+    const [def, setDef] = createSignal(false);
+    const root = mount(() => (
+      <Card title="T" collapsible defaultCollapsed={def()}>
+        <p>body</p>
+      </Card>
+    ));
+    flush();
+    expect(cardOpen(root)).toBe(true);
+    setDef(true);
+    flush();
+    expect(cardOpen(root)).toBe(true);
+    foldCard();
+    flush();
+    expect(cardOpen(root)).toBe(false);
+    setDef(false);
+    flush();
+    expect(cardOpen(root)).toBe(false);
+  });
+
+  it('Card: the fold stays when the default changes, also on a storage that refuses writes', () => {
+    setUiPlatform({
+      storage: {
+        getItem: () => null,
+        setItem: () => {
+          throw new Error('storage denied');
+        },
+      },
+      onStorageError: () => {},
+    });
+    const [def, setDef] = createSignal(false);
+    const root = mount(() => (
+      <Card title="T" collapsible defaultCollapsed={def()} storageKey="refused">
+        <p>body</p>
+      </Card>
+    ));
+    flush();
+    foldCard();
+    flush();
+    setDef(true);
+    flush();
+    setDef(false);
+    flush();
+    expect(cardOpen(root)).toBe(false);
+  });
+
+  it('Card: a new storageKey takes what that key remembers, or the default the card was made with', () => {
+    setUiPlatform({ storage: localStorage });
+    localStorage.setItem('tpg_collapse_b', 'true');
+    const [key, setKey] = createSignal('a');
+    const [def, setDef] = createSignal(false);
+    const root = mount(() => (
+      <Card title="T" collapsible defaultCollapsed={def()} storageKey={key()}>
+        <p>body</p>
+      </Card>
+    ));
+    flush();
+    expect(cardOpen(root)).toBe(true);
+    setKey('b');
+    flush();
+    expect(cardOpen(root)).toBe(false);
+    // Nothing remembered under c: the default read when the card was made, not the one now.
+    setDef(true);
+    setKey('c');
+    flush();
+    expect(cardOpen(root)).toBe(true);
+    foldCard();
+    flush();
+    expect(localStorage.getItem('tpg_collapse_c')).toBe('true');
+    setKey('a');
+    flush();
+    expect(cardOpen(root)).toBe(true);
+    setKey('c');
+    flush();
+    expect(cardOpen(root)).toBe(false);
+  });
+
+  it('CollapsibleSidebar: a default that changes later folds and opens nothing, before a toggle or after it', () => {
+    const [def, setDef] = createSignal(false);
+    mount(() => (
+      <CollapsibleSidebar defaultCollapsed={def()}>
+        <p>controls</p>
+      </CollapsibleSidebar>
+    ));
+    flush();
+    expect(sidebarOpen()).toBe(true);
+    setDef(true);
+    flush();
+    expect(sidebarOpen()).toBe(true);
+    foldSidebar();
+    flush();
+    expect(sidebarOpen()).toBe(false);
+    setDef(false);
+    flush();
+    expect(sidebarOpen()).toBe(false);
+  });
+
+  it('CollapsibleSidebar: a new storageKey takes what that key remembers, or the default it was made with', () => {
+    setUiPlatform({ storage: localStorage });
+    localStorage.setItem('tpg_sidebar_b', 'true');
+    const [key, setKey] = createSignal('a');
+    const [def, setDef] = createSignal(false);
+    mount(() => (
+      <CollapsibleSidebar defaultCollapsed={def()} storageKey={key()}>
+        <p>controls</p>
+      </CollapsibleSidebar>
+    ));
+    flush();
+    expect(sidebarOpen()).toBe(true);
+    setKey('b');
+    flush();
+    expect(sidebarOpen()).toBe(false);
+    setDef(true);
+    setKey('c');
+    flush();
+    expect(sidebarOpen()).toBe(true);
+    foldSidebar();
+    flush();
+    expect(localStorage.getItem('tpg_sidebar_c')).toBe('true');
+    setKey('a');
+    flush();
+    expect(sidebarOpen()).toBe(true);
+    setKey('c');
+    flush();
+    expect(sidebarOpen()).toBe(false);
+  });
+});
+
+describe('ImagePreview', () => {
+  it('starts over for a new url: the new image is held back until it loads', () => {
+    const [url, setUrl] = createSignal('https://example.invalid/a.png');
+    mount(() => <ImagePreview url={url()} />);
+    flush();
+    const img = () => $('img') as HTMLImageElement;
+    expect(img().className).toContain('opacity-0');
+    img().dispatchEvent(new Event('load'));
+    flush();
+    expect(img().className).not.toContain('opacity-0');
+    setUrl('https://example.invalid/b.png');
+    flush();
+    expect(img().getAttribute('src')).toBe('https://example.invalid/b.png');
+    expect(img().className).toContain('opacity-0');
   });
 });
 

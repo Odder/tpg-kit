@@ -1,4 +1,4 @@
-import { createSignal, Show, createMemo, onMount, createEffect } from 'solid-js';
+import { createEffect, createMemo, createSignal, onSettled, Show } from 'solid-js';
 import { initWasm } from '@tpg-kit/geo-wasm';
 import { loadGeocoder } from '@tpg-kit/geocoder';
 import { usePageTitle } from '@tpg-kit/solid';
@@ -65,19 +65,19 @@ export function MidpointContours() {
     })(),
   );
 
-  createEffect(() => {
+  createEffect(showTarget, (on) => {
     try {
-      localStorage.setItem('contours_show_target', String(showTarget()));
+      localStorage.setItem('contours_show_target', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(showSources, (on) => {
     try {
-      localStorage.setItem('contours_show_sources', String(showSources()));
+      localStorage.setItem('contours_show_sources', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(showContourLines, (on) => {
     try {
-      localStorage.setItem('contours_show_lines', String(showContourLines()));
+      localStorage.setItem('contours_show_lines', String(on));
     } catch {}
   });
 
@@ -95,7 +95,7 @@ export function MidpointContours() {
     setPopupPos(pos);
   }
 
-  onMount(async () => {
+  async function start() {
     const mountStart = performance.now();
 
     const boundariesPromise = loadGeocoder();
@@ -119,6 +119,9 @@ export function MidpointContours() {
     setLoadingStatus('');
     setIsPageReady(true);
     console.log(`[MidpointContours] Ready in ${(performance.now() - mountStart).toFixed(0)}ms`);
+  }
+  onSettled(() => {
+    void start();
   });
 
   // Multi-source merged contours

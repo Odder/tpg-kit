@@ -7,7 +7,7 @@
 // exactly, in a couple of milliseconds, which is what makes the leverage and
 // rooting-interest views possible at all.
 
-import { createMemo, createSignal, createEffect, onMount, Show, Switch, Match } from 'solid-js';
+import { createEffect, createMemo, createSignal, Match, onSettled, Show, Switch } from 'solid-js';
 import { useSearchParams } from '@solidjs/router';
 import type { Coordinate, Point } from '@tpg-kit/geo';
 import type { User } from '@tpg-kit/import';
@@ -79,7 +79,8 @@ function loadTournament(slug: string): Promise<TournamentData> {
 export function Tournament() {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const initialSlug = (() => {
+  /** The season the page opens on: the link's, else the one last looked at, else the latest. */
+  const initialSlug = () => {
     const fromUrl = typeof searchParams.t === 'string' ? searchParams.t : undefined;
     if (fromUrl && TOURNAMENTS.some((t) => t.slug === fromUrl)) return fromUrl;
     try {
@@ -87,9 +88,11 @@ export function Tournament() {
       if (stored && TOURNAMENTS.some((t) => t.slug === stored)) return stored;
     } catch {}
     return DEFAULT_SLUG;
-  })();
+  };
 
-  const [slug, setSlugRaw] = createSignal(initialSlug);
+  // The season is worked out once, as the page opens, and keeps what it has from then on: the page's
+  // season leads and the URL follows it (the effect further down), never the other way round.
+  const [slug, setSlugRaw] = createSignal<string>((was: string | undefined) => was ?? initialSlug());
   const tournamentRef = createMemo(() => TOURNAMENTS.find((t) => t.slug === slug()));
   usePageTitle(() => tournamentRef()?.name ?? 'TPG Tournament', installedSite().name);
 
@@ -136,16 +139,14 @@ export function Tournament() {
   });
 
   /** Distance rows in participant order — what every number downstream reads. */
-  const rows = createMemo<(Float64Array | null)[]>(() => {
-    const b = bracket();
-    if (!b) return [];
-    const matches = roster();
-    const cache = rowsBySource();
-    return b.participants.map((p) => {
-      const m = matches.get(p.name);
-      return m?.sourceId ? (cache.get(m.sourceId) ?? null) : null;
-    });
-  });
+  const rowsOf = (b: Bracket | null, matches: Map<string, RosterMatch>, cache: Map<string, Float64Array>): (Float64Array | null)[] =>
+    b
+      ? b.participants.map((p) => {
+          const m = matches.get(p.name);
+          return m?.sourceId ? (cache.get(m.sourceId) ?? null) : null;
+        })
+      : [];
+  const rows = createMemo<(Float64Array | null)[]>(() => rowsOf(bracket(), roster(), rowsBySource()));
 
   const forecast = createMemo(() => {
     const b = bracket();
@@ -236,7 +237,11 @@ export function Tournament() {
 
   let runToken: { cancelled: boolean } = { cancelled: false };
 
-  async function run(options: { refetchData?: boolean } = {}) {
+  /**
+   * `season`: the season just switched to, for the run that starts in the same handler. A write shows
+   * at Solid's next flush, so that run would still read the season before, and its bracket.
+   */
+  async function run(options: { refetchData?: boolean; season?: string } = {}) {
     runToken.cancelled = true;
     const token = { cancelled: false };
     runToken = token;
@@ -244,12 +249,13 @@ export function Tournament() {
 
     try {
       // 1. The bracket itself.
-      let d = data();
-      if (!d || d.slug !== slug() || options.refetchData) {
+      const season = options.season ?? slug();
+      let d = options.season === undefined ? data() : null;
+      if (!d || d.slug !== season || options.refetchData) {
         setStage('data');
         setStageDetail('Reading the bracket off Challonge…');
         setStageProgress(null);
-        d = await loadTournament(slug());
+        d = await loadTournament(season);
         if (token.cancelled) return;
         setData(d);
         setDrawLuck(null);
@@ -286,7 +292,7 @@ export function Tournament() {
       setSeeds(seedArr);
 
       // 4. Distance matrix — only for coverage we haven't measured yet.
-      const cached = rowsBySource();
+      let cached = rowsBySource();
       const need = new Map<string, Point[]>();
       for (const m of matched.values()) {
         if (!m.sourceId || cached.has(m.sourceId) || need.has(m.sourceId)) continue;
@@ -306,18 +312,18 @@ export function Tournament() {
           token,
         );
         if (token.cancelled) return;
-        setRowsBySource((prev) => {
-          const merged = new Map(prev);
-          for (const [k, v] of fresh) merged.set(k, v);
-          return merged;
-        });
+        // The rows as they are now, with the fresh ones: kept in hand for the matchups below, which run
+        // before the signal shows this write.
+        cached = new Map(rowsBySource());
+        for (const [k, v] of fresh) cached.set(k, v);
+        setRowsBySource(cached);
       }
 
       // 5. Everyone against everyone, over the whole pool.
       setStage('pairwise');
       setStageDetail('Playing every possible matchup…');
       setStageProgress(null);
-      const pairwise = await pairwiseInWorker(rows(), seedArr.length);
+      const pairwise = await pairwiseInWorker(rowsOf(bracket(), roster(), cached), seedArr.length);
       if (token.cancelled || !pairwise) return;
       const w = splitDraws(pairwise.win, pairwise.draw);
       setStrength(pairwise.strength);
@@ -349,12 +355,14 @@ export function Tournament() {
   const [trackerChecked, setTrackerChecked] = createSignal(false);
   const needsTrackers = createMemo(() => trackerChecked() && playerSource() === 'tracker' && !trackerReady());
 
-  onMount(async () => {
-    await initTracker();
-    setTrackerChecked(true);
-    if (!(playerSource() === 'tracker' && !trackerReady())) {
-      run();
-    }
+  onSettled(() => {
+    void (async () => {
+      await initTracker();
+      setTrackerChecked(true);
+      if (!(playerSource() === 'tracker' && !trackerReady())) {
+        run();
+      }
+    })();
   });
 
   function setSlug(next: string) {
@@ -372,7 +380,7 @@ export function Tournament() {
     setFocusMatch(null);
     setH2hA(null);
     setH2hB(null);
-    run();
+    run({ season: next });
   }
 
   function setPoolSize(n: number) {
@@ -416,9 +424,12 @@ export function Tournament() {
   }
 
   // Keep the URL honest so a link carries the season you're looking at.
-  createEffect(() => {
-    if (searchParams.t !== slug()) setSearchParams({ t: slug() }, { replace: true });
-  });
+  createEffect(
+    () => (searchParams.t !== slug() ? slug() : null),
+    (season) => {
+      if (season !== null) setSearchParams({ t: season }, { replace: true });
+    },
+  );
 
   const syncedAt = createMemo(() => {
     const d = data();
@@ -655,7 +666,7 @@ export function Tournament() {
           />
 
           <div class="wc-tabs wc-reveal" style={{ '--wc-delay': '120ms' }}>
-            <Tabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} size="sm" />
+            <Tabs tabs={tabs} activeTab={activeTab()} onTabChange={setActiveTab} size="sm" />
           </div>
 
           <Switch>

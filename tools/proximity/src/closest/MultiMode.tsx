@@ -1,4 +1,4 @@
-import { Show, For, type Accessor, type Setter } from 'solid-js';
+import { type Accessor, For, type Setter, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { ExportButtons } from '@tpg-kit/ui';
 import { DatasetsPlayers } from '@tpg-kit/widgets';
@@ -82,15 +82,16 @@ export function MultiMode(props: MultiModeProps) {
             visibleCount={pagination.visibleCount()}
             onShowMore={pagination.showMore}
           >
-            <For each={pagination.slice(props.leaderboard())}>
+            {/* A row is a player's, kept by the player's id: the results are worked out anew at every change. */}
+            <For each={pagination.slice(props.leaderboard())} keyed={(result) => result.player.id}>
               {(result, index) => (
                 <LeaderboardItemPoint
                   index={index()}
-                  point={result.closestPoint}
-                  distance={result.distanceToTarget}
+                  point={result().closestPoint}
+                  distance={result().distanceToTarget}
                   getCachedLocation={props.getCachedLocation}
-                  entity={{ name: result.player.name, color: result.player.color }}
-                  matchedTargetIndex={result.matchedTargetIndex}
+                  entity={{ name: result().player.name, color: result().player.color }}
+                  matchedTargetIndex={result().matchedTargetIndex}
                   isMultiTarget={props.isMultiTarget}
                 />
               )}

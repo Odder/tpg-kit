@@ -1,5 +1,5 @@
-import { createSignal, Show, For, onCleanup, createEffect, type JSX } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { type JSX, Portal } from '@solidjs/web';
+import { createDeferred, createEffect, createSignal, For, Show } from 'solid-js';
 import { formatCoordinate, googleMapsUrl } from '@tpg-kit/geo';
 import { copyToClipboard } from '@tpg-kit/browser';
 import { getDistance, getDistanceToTarget } from '@tpg-kit/geo';
@@ -251,13 +251,17 @@ function PointMetadata(props: { point: Point }) {
 
 /** A page's extra lines in the menu header (see `contextStats`). */
 function ContextStats(props: { stats: CoordinateStat[] }) {
+  // The page works these out anew for every place and at every change of what it reads: a line is its
+  // place among them, so it stays and its words follow.
   return (
-    <For each={props.stats}>
+    <For each={props.stats} keyed={false}>
       {(s) => (
         <div class="text-xs">
-          <span class="text-text-muted">{s.label}: </span>
-          <span class={`font-medium tabular-nums ${s.tone === 'good' ? 'text-accent-green' : s.tone === 'warn' ? 'text-accent-orange' : 'text-text-primary'}`}>
-            {s.value}
+          <span class="text-text-muted">{s().label}: </span>
+          <span
+            class={`font-medium tabular-nums ${s().tone === 'good' ? 'text-accent-green' : s().tone === 'warn' ? 'text-accent-orange' : 'text-text-primary'}`}
+          >
+            {s().value}
           </span>
         </div>
       )}
@@ -298,114 +302,7 @@ export function ContextMenu(props: ContextMenuProps) {
   }
 
   const [copied, setCopied] = createSignal<string | null>(null);
-  const [locationInfo, setLocationInfo] = createSignal<LocationInfo | null>(null);
-  // Lazy-loaded locations for midpoint source points
-  const [midpointLocations, setMidpointLocations] = createSignal<{
-    pointA: LocationInfo | null;
-    pointB: LocationInfo | null;
-    midpoint: LocationInfo | null;
-  } | null>(null);
-  // Lazy-loaded locations for Voronoi cell (clicked location + owner point location)
-  const [voronoiLocations, setVoronoiLocations] = createSignal<{
-    clickedAt: LocationInfo | null;
-    ownerPoint: LocationInfo | null;
-  } | null>(null);
   let menuRef: HTMLDivElement | undefined;
-
-  // Look up location lazily when needed
-  createEffect(() => {
-    const coord = props.coordinate;
-    if (!coord) {
-      setLocationInfo(null);
-      return;
-    }
-
-    // For clicked points without location - lazy load it using the POINT's coordinates
-    if (props.clickedPoint && !props.clickedPoint.point.location) {
-      const pt = props.clickedPoint.point;
-      identifyLocation(pt.lat, pt.lng).then((info) => {
-        setLocationInfo(info);
-      });
-      return;
-    }
-
-    // For clicked editor points without location - lazy load it using the POINT's coordinates
-    if (props.clickedEditorPoint && !props.clickedEditorPoint.point.location) {
-      const pt = props.clickedEditorPoint.point;
-      identifyLocation(pt.lat, pt.lng).then((info) => {
-        setLocationInfo(info);
-      });
-      return;
-    }
-
-    // For plain map clicks (not points/midpoints/reflections/editor points)
-    if (!props.clickedPoint && !props.clickedMidpoint && !props.clickedReflection && !props.clickedEditorPoint) {
-      identifyLocation(coord.lat, coord.lng).then((info) => {
-        setLocationInfo(info);
-      });
-    } else {
-      setLocationInfo(null);
-    }
-  });
-
-  // Lazy load locations for midpoint source points
-  createEffect(() => {
-    const midpoint = props.clickedMidpoint;
-    if (!midpoint) {
-      setMidpointLocations(null);
-      return;
-    }
-
-    const { result } = midpoint;
-    const pointA = result.pointA as Point;
-    const pointB = result.pointB as Point;
-
-    // Check which locations need loading
-    const needsPointA = !pointA.location;
-    const needsPointB = !pointB.location;
-    const needsMidpoint = !('location' in result.midpoint && result.midpoint.location);
-
-    if (!needsPointA && !needsPointB && !needsMidpoint) {
-      setMidpointLocations(null); // All locations already available
-      return;
-    }
-
-    // Batch load all needed locations
-    Promise.all([
-      needsPointA ? identifyLocation(pointA.lat, pointA.lng) : Promise.resolve(null),
-      needsPointB ? identifyLocation(pointB.lat, pointB.lng) : Promise.resolve(null),
-      needsMidpoint ? identifyLocation(result.midpoint.lat, result.midpoint.lng) : Promise.resolve(null),
-    ]).then(([locA, locB, locMid]) => {
-      setMidpointLocations({
-        pointA: locA,
-        pointB: locB,
-        midpoint: locMid,
-      });
-    });
-  });
-
-  // Lazy load locations for Voronoi cell
-  createEffect(() => {
-    const voronoi = props.clickedVoronoiCell;
-    if (!voronoi) {
-      setVoronoiLocations(null);
-      return;
-    }
-
-    const { clickedAt, ownerPoint } = voronoi;
-    const needsClickedAt = true; // Always load where user clicked
-    const needsOwnerPoint = !ownerPoint.location;
-
-    Promise.all([
-      needsClickedAt ? identifyLocation(clickedAt.lat, clickedAt.lng) : Promise.resolve(null),
-      needsOwnerPoint ? identifyLocation(ownerPoint.lat, ownerPoint.lng) : Promise.resolve(null),
-    ]).then(([locClicked, locOwner]) => {
-      setVoronoiLocations({
-        clickedAt: locClicked,
-        ownerPoint: locOwner,
-      });
-    });
-  });
 
   // Close on escape key
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -422,32 +319,42 @@ export function ContextMenu(props: ContextMenuProps) {
     props.onClose();
   };
 
-  createEffect(() => {
-    if (props.position) {
-      document.addEventListener('keydown', handleKeyDown);
-      // Delay to prevent immediate close on the triggering right-click / long-press
-      setTimeout(() => {
-        document.addEventListener('mousedown', handlePointerDown);
-        document.addEventListener('touchstart', handlePointerDown, { passive: true });
-      }, 100);
-    }
-    onCleanup(() => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('touchstart', handlePointerDown);
-    });
-  });
+  createEffect(
+    () => props.position,
+    (position) => {
+      let arming: ReturnType<typeof setTimeout> | undefined;
+      if (position) {
+        document.addEventListener('keydown', handleKeyDown);
+        // Delay to prevent immediate close on the triggering right-click / long-press
+        arming = setTimeout(() => {
+          document.addEventListener('mousedown', handlePointerDown);
+          document.addEventListener('touchstart', handlePointerDown, { passive: true });
+        }, 100);
+      }
+      return () => {
+        // A menu closed (or moved) within the 100 ms arms nothing after it.
+        clearTimeout(arming);
+        document.removeEventListener('keydown', handleKeyDown);
+        document.removeEventListener('mousedown', handlePointerDown);
+        document.removeEventListener('touchstart', handlePointerDown);
+      };
+    },
+  );
 
   // Touch: a long-press opens the menu UNDER the still-held finger — without
   // this arming delay, lifting the finger "clicks" whatever item lands there.
+  // The menu is armed for one opening (its position), 350 ms after it opens.
   const isTouchOpen = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
-  const [touchArmed, setTouchArmed] = createSignal(!isTouchOpen);
-  createEffect(() => {
-    if (!props.position || !isTouchOpen) return;
-    setTouchArmed(false);
-    const t = setTimeout(() => setTouchArmed(true), 350);
-    onCleanup(() => clearTimeout(t));
-  });
+  const [armedFor, setArmedFor] = createSignal<{ x: number; y: number } | null>(null);
+  const touchArmed = () => !isTouchOpen || armedFor() === props.position;
+  createEffect(
+    () => props.position,
+    (position) => {
+      if (!position || !isTouchOpen) return;
+      const t = setTimeout(() => setArmedFor(position), 350);
+      return () => clearTimeout(t);
+    },
+  );
 
   const copyWithFeedback = async (text: string, type: string) => {
     await copyToClipboard(text);
@@ -746,12 +653,104 @@ export function ContextMenu(props: ContextMenuProps) {
     return urls;
   };
 
-  return (
-    <Show when={props.position && props.coordinate}>
-      {/* Portal to <body> so the fixed-position menu is anchored to the viewport.
-          Some pages (e.g. the public leaderboard) wrap the map in a transformed
-          ancestor — a CSS transform makes `position: fixed` resolve against that
-          ancestor instead, which threw the menu far from the click. */}
+  /**
+   * The open menu. Its three place lookups are made here, with the menu, and go when it closes: a lookup
+   * still on its way then is dropped with the menu it was for, and the next opening asks afresh. Each is
+   * null until its first answer, and keeps the last answer while the next one loads (the menu moved
+   * while open): the menu opens at once and its place names fill in.
+   */
+  function OpenMenu() {
+    // Look up location lazily when needed
+    const locationInfo = createDeferred<LocationInfo | null>(
+      () => {
+        const coord = props.coordinate;
+        if (!coord) return null;
+
+        // For clicked points without location - lazy load it using the POINT's coordinates
+        if (props.clickedPoint && !props.clickedPoint.point.location) {
+          const pt = props.clickedPoint.point;
+          return identifyLocation(pt.lat, pt.lng);
+        }
+
+        // For clicked editor points without location - lazy load it using the POINT's coordinates
+        if (props.clickedEditorPoint && !props.clickedEditorPoint.point.location) {
+          const pt = props.clickedEditorPoint.point;
+          return identifyLocation(pt.lat, pt.lng);
+        }
+
+        // For plain map clicks (not points/midpoints/reflections/editor points)
+        if (!props.clickedPoint && !props.clickedMidpoint && !props.clickedReflection && !props.clickedEditorPoint) {
+          return identifyLocation(coord.lat, coord.lng);
+        }
+        return null;
+      },
+      { loadingValue: null },
+    );
+
+    // Lazy-loaded locations for midpoint source points
+    const midpointLocations = createDeferred<{
+      pointA: LocationInfo | null;
+      pointB: LocationInfo | null;
+      midpoint: LocationInfo | null;
+    } | null>(
+      () => {
+        const midpoint = props.clickedMidpoint;
+        if (!midpoint) return null;
+
+        const { result } = midpoint;
+        const pointA = result.pointA as Point;
+        const pointB = result.pointB as Point;
+
+        // Check which locations need loading
+        const needsPointA = !pointA.location;
+        const needsPointB = !pointB.location;
+        const needsMidpoint = !('location' in result.midpoint && result.midpoint.location);
+
+        if (!needsPointA && !needsPointB && !needsMidpoint) return null; // All locations already available
+
+        // Batch load all needed locations
+        return Promise.all([
+          needsPointA ? identifyLocation(pointA.lat, pointA.lng) : Promise.resolve(null),
+          needsPointB ? identifyLocation(pointB.lat, pointB.lng) : Promise.resolve(null),
+          needsMidpoint ? identifyLocation(result.midpoint.lat, result.midpoint.lng) : Promise.resolve(null),
+        ]).then(([locA, locB, locMid]) => ({
+          pointA: locA,
+          pointB: locB,
+          midpoint: locMid,
+        }));
+      },
+      { loadingValue: null },
+    );
+
+    // Lazy-loaded locations for Voronoi cell (clicked location + owner point location)
+    const voronoiLocations = createDeferred<{
+      clickedAt: LocationInfo | null;
+      ownerPoint: LocationInfo | null;
+    } | null>(
+      () => {
+        const voronoi = props.clickedVoronoiCell;
+        if (!voronoi) return null;
+
+        const { clickedAt, ownerPoint } = voronoi;
+        const needsClickedAt = true; // Always load where user clicked
+        const needsOwnerPoint = !ownerPoint.location;
+
+        return Promise.all([
+          needsClickedAt ? identifyLocation(clickedAt.lat, clickedAt.lng) : Promise.resolve(null),
+          needsOwnerPoint ? identifyLocation(ownerPoint.lat, ownerPoint.lng) : Promise.resolve(null),
+        ]).then(([locClicked, locOwner]) => ({
+          clickedAt: locClicked,
+          ownerPoint: locOwner,
+        }));
+      },
+      { loadingValue: null },
+    );
+
+    // Portal to <body> so the fixed-position menu is anchored to the viewport.
+    // Some pages (e.g. the public leaderboard) wrap the map in a transformed
+    // ancestor — a CSS transform makes `position: fixed` resolve against that
+    // ancestor instead, which threw the menu far from the click.
+    return (
       <Portal>
         <div
           ref={(el) => {
@@ -1150,6 +1149,12 @@ export function ContextMenu(props: ContextMenuProps) {
           </div>
         </div>
       </Portal>
+    );
+  }
+
+  return (
+    <Show when={props.position && props.coordinate}>
+      <OpenMenu />
     </Show>
   );
 }

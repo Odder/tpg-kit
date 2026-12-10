@@ -1,4 +1,5 @@
-import { createSignal, createMemo, For, Show, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, Show, untrack } from 'solid-js';
 import type { Coordinate } from '@tpg-kit/geo';
 import type { ScoreAs } from '@tpg-kit/import';
 import { parseCoordinate, formatCoordinate } from '@tpg-kit/geo';
@@ -53,8 +54,10 @@ const NEAREST = 6;
  * line with Edit / clear.
  */
 export function ScoreAsControl(props: ScoreAsControlProps) {
-  // Seeded from the ruling, so a re-render mid-edit lands on the same view.
-  const initial = props.value;
+  // Seeded from the ruling once, so an editor that's mounted open lands on the ruling's own view.
+  // Untracked on purpose: these are what the host is typing, and must not follow the ruling (applying
+  // a spot would put its formatted coordinate over the text they typed). openEditor sets them afresh.
+  const initial = untrack(() => props.value);
   const open = () => props.open;
   const setOpen = (v: boolean) => props.onOpenChange(v);
   const [tab, setTab] = createSignal<'spot' | 'link'>(initial?.kind === 'link' ? 'link' : 'spot');

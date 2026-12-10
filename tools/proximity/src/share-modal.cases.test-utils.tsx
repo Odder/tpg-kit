@@ -11,9 +11,9 @@
 // unchecking one, shortening (and a failure), copying (and the fallback when the clipboard refuses),
 // on a desktop and a phone. The frames are the whole body (the modal is a Portal); the log has every
 // shortening and copy. All synthetic (D24): player-a style names, public landmarks, made-up maps.
-import { createMemoryHistory, MemoryRouter } from '@solidjs/router';
+import { createRouter, memoryHistory } from '@solidjs/router';
 import type { ClosestPlayer, PlayerData, Team } from '@tpg-kit/geo';
-import { type Component, createSignal } from 'solid-js';
+import { type Component, createSignal, flush as flushSolid } from 'solid-js';
 import { $, $$, type Case, click, type Log, type Step } from '../../../tooling/vitest/equiv.test-utils';
 
 /** What a test provides: the modal and the setters of the stores it reads (the same module instances it imports). */
@@ -22,10 +22,10 @@ export interface ShareKit {
   ShareModal: Component<any>;
   closest: {
     setMode(mode: 'single' | 'multi' | 'group'): void;
-    setPlayers(players: ClosestPlayer[]): void;
+    setPlayers(set: () => ClosestPlayer[]): void;
     setSinglePlayerData(data: PlayerData | null): void;
   };
-  analysis: { setTeams(teams: Team[]): void };
+  analysis: { setTeams(set: () => Team[]): void };
 }
 
 // ── The short link and the clipboard ────────────────────────────────────────
@@ -131,10 +131,12 @@ function shareCase(k: ShareKit, id: string, setup: Setup, steps: Step[]): Case {
     seed: setup.storage,
     before: () => {
       k.closest.setMode('single');
-      k.closest.setPlayers([]);
+      k.closest.setPlayers(() => []);
       k.closest.setSinglePlayerData(null);
-      k.analysis.setTeams([]);
+      k.analysis.setTeams(() => []);
       setup.stores(k);
+      // the modal mounts next and must find the stores written: a write shows at Solid's flush
+      flushSolid();
       shortAnswer = setup.short ?? 'https://site.example.invalid/s/Short01';
     },
     view: (log) => {
@@ -142,12 +144,10 @@ function shareCase(k: ShareKit, id: string, setup: Setup, steps: Step[]): Case {
       restore = clipboard(log, setup.clipboard ?? true);
       const [isOpen, setOpen] = createSignal(false);
       open = () => setOpen(true);
-      const history = createMemoryHistory();
-      history.set({ value: setup.path, replace: true, scroll: false });
+      const Router = createRouter({ routes: [{ path: '*all', component: () => null }], history: memoryHistory(setup.path) });
       return (
-        <MemoryRouter
-          history={history}
-          root={() => (
+        <Router>
+          {() => (
             <k.ShareModal
               isOpen={isOpen()}
               onClose={() => {
@@ -157,7 +157,7 @@ function shareCase(k: ShareKit, id: string, setup: Setup, steps: Step[]): Case {
               {...(setup.map ? { mapRef: MAP } : {})}
             />
           )}
-        />
+        </Router>
       );
     },
     steps: [
@@ -233,7 +233,7 @@ export function cases(k: ShareKit): Case[] {
         path: '/closest/multi',
         stores: (s) => {
           s.closest.setMode('multi');
-          s.closest.setPlayers([
+          s.closest.setPlayers(() => [
             player('p1', 'player-a', data('player-a', 'user', [EIFFEL], '100000000000000001')),
             player('p2', 'player-b', data('player-b', 'user', [COLOSSEUM, LIBERTY], '100000000000000002')),
             player('p3', 'player-c', data('', null, [])),
@@ -256,7 +256,7 @@ export function cases(k: ShareKit): Case[] {
         short: new Error('Too many short links. Try again in a minute.'),
         stores: (s) => {
           s.closest.setMode('multi');
-          s.closest.setPlayers([
+          s.closest.setPlayers(() => [
             player('p1', 'player-a', data('player-a', 'user', [EIFFEL], '100000000000000001')),
             player('p2', 'player-b', data('round.csv', 'csv', [COLOSSEUM, LIBERTY])),
           ]);
@@ -272,7 +272,7 @@ export function cases(k: ShareKit): Case[] {
         storage: { tpg_midpoint_targets: JSON.stringify([{ id: 'm1', input: '48.8584, 2.2945', lineEndInput: '' }]) },
         stores: (s) => {
           s.closest.setMode('group');
-          s.closest.setPlayers([player('p1', 'player-a', data('player-a', 'csv', [EIFFEL]))]);
+          s.closest.setPlayers(() => [player('p1', 'player-a', data('player-a', 'csv', [EIFFEL]))]);
         },
       },
       [],
@@ -292,7 +292,7 @@ export function cases(k: ShareKit): Case[] {
         },
         map: true,
         stores: (s) =>
-          s.analysis.setTeams([
+          s.analysis.setTeams(() => [
             {
               id: 't1',
               name: 'Team 1',

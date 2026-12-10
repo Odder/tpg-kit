@@ -44,6 +44,8 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable
 Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, writable: true, value: storage(new Map()) });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** A view (a memo, a signal) shows a write at Solid's next flush, a microtask later: where a page reads it. */
+const shown = () => new Promise<void>((resolve) => queueMicrotask(resolve));
 
 beforeEach(() => {
   distanceEngine.extraKm = 0;
@@ -238,11 +240,12 @@ function editEverything(tab: Host, tag: string): void {
   tab.setRoundDefaults({ durationHours: 72 });
   tab.setScoring('dedupe', 'first');
   tab.setGeneration('targetCount', 9);
-  tab.updateAnnouncement(tab.announcements()[0].id, { template: `Edited ${tag}` });
+  // Straight after a switchContext, as a handler would be: from the engine, which is current (hostNow).
+  tab.updateAnnouncement(tab.hostNow.announcements()[0].id, { template: `Edited ${tag}` });
   tab.addRosterPlayer(`Newcomer ${tag}`);
   tab.setActiveContextName(`Renamed ${tag}`);
-  const card = tab.hostTargets.targets[0];
-  tab.hostTargets.updateTargetInput(card.id, `${tag.length}.5, 3.25`);
+  const card = tab.hostNow.viewedRound()!.snapshot.targets[0];
+  tab.hostTargets.updateTargetInput(card.id!, `${tag.length}.5, 3.25`);
   tab.hostTargets.setCircleRadius(1234);
   tab.setThreadMessages((prev) => [...prev, msg(`late-${tag}`, `Late${tag}`, 9)]);
 }
@@ -386,6 +389,7 @@ describe('host-sync.md 2 — two DIFFERENT contexts open at once', () => {
     // Now they swap: A opens Y, B opens X, and both edit again.
     a.switchContext('Y');
     b.switchContext('X');
+    await shown();
     expect(a.hostTargets.targets[0].input).toBe('-30, 40'); // A sees Y's target, not its own
     expect(b.hostTargets.targets[0].input).toBe('10, 20');
     a.setContextDiscordThread('https://d/y-from-a');
@@ -799,5 +803,82 @@ describe('D50 — a round names the engine that scored it', () => {
     expect(live?.id).toBe('r-x');
     expect(live?.scoredBy).toEqual(SCORING_ENGINE);
     expect((await roundsOf(a, 'X')).find((r) => r.id === 'r-x')).not.toHaveProperty('scoredBy');
+  });
+});
+
+describe('an action reads the store as it is now, not as the page last drew it', () => {
+  /** A tab on a new, empty context of its own. */
+  async function onNewContext(name: string): Promise<Host> {
+    const tab = await openTab();
+    tab.switchContext(tab.createContext(name).id);
+    await settle(tab);
+    return tab;
+  }
+  const entryOf = (tab: Host, id: string) => tab.threadMessages().find((m) => m.id === id)?.entries[0];
+
+  it('the Nicknames / Handles switch: the rematch that follows it in the same handler goes by the kind just set', async () => {
+    const a = await onNewContext('Kinds');
+    // A locked roster mints nobody, so the newcomer's entry has no player yet.
+    a.setLockRoster(true);
+    a.setThreadMessages(a.resolveSubmissionIdentities([msg('m-new', 'new-hare', 12)]));
+    await settle(a);
+    expect(entryOf(a, 'm-new')?.playerId).toBe('');
+    a.setLockRoster(false);
+    await settle(a);
+    expect(a.submissionNameKind()).toBe('nickname');
+
+    // What the switch's handler does (SubmissionsMode): the kind, then the rematch, with no flush between.
+    a.setSubmissionNameKind('username');
+    a.setThreadMessages((prev) => a.resolveSubmissionIdentities(prev));
+    await settle(a);
+
+    // The newcomer is minted as a handle: its id says so, and the handle is its username.
+    const id = entryOf(a, 'm-new')?.playerId ?? '';
+    expect(id).toMatch(/^p-u-/);
+    expect(a.player(id)).toMatchObject({ username: 'new-hare', nickname: 'new-hare' });
+    expect((await a.committedContext(a.activeContextId()))?.config.submissionNameKind).toBe('username');
+  });
+
+  it('the round in play, asked for straight after an edit: the view is still the round before it, whole, and the engine has the edit', async () => {
+    const a = await onNewContext('In play');
+    a.hostTargets.updateTargetInput(a.hostTargets.targets[0].id, '10, 2.3');
+    a.setThreadMessages([msg('m1', 'Ana', 10), msg('m2', 'Ben', 20)]);
+    await settle(a);
+    const before = a.liveCurrentRound();
+    expect(before?.outcome?.rows).toHaveLength(2);
+    expect(before?.snapshot.threadMessages.map((m) => m.excluded)).toEqual([false, false]);
+
+    a.updateThreadMessage('m1', { excluded: true });
+    // No flush yet. The view reads the store, which shows the edit at the next one: every part of what it
+    // gives is the round before the edit, not its posts from after it beside the rest from before.
+    expect(a.liveCurrentRound()).toEqual(before);
+    const now = a.hostNow.liveCurrentRound();
+    expect(now?.outcome?.rows).toHaveLength(1);
+    expect(now?.snapshot.threadMessages.map((m) => m.excluded)).toEqual([true, false]);
+    await shown();
+    expect(a.liveCurrentRound()).toEqual(now);
+  });
+
+  it('a tab left with no context at all opens the next one that arrives', async () => {
+    const a = await openTab();
+    await seed(a);
+    const b = await openTab();
+    await settle(a, b);
+    // Each tab deletes the context the other takes for its last one, before either hears of it:
+    // neither delete was the last, so neither made a new one in its place.
+    a.deleteContext('X');
+    b.deleteContext('Y');
+    await settle(a, b);
+    expect(a.contexts()).toEqual([]);
+    expect(b.contexts()).toEqual([]);
+    expect(b.activeContextId()).toBe('');
+
+    // A makes one. B didn't ask for it and nothing of B's was deleted: only the view tells it.
+    const made = a.createContext('After the race');
+    await settle(a, b);
+    expect(a.activeContextId()).toBe(made.id);
+    expect(b.contexts().map((c) => c.id)).toEqual([made.id]);
+    expect(b.activeContextId()).toBe(made.id);
+    expect(b.working.name).toBe('After the race');
   });
 });

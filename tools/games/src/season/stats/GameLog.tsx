@@ -1,8 +1,7 @@
 // One player's season, round by round: where they placed, how far off they
 // were, whether they found it, when they posted and where the race left them.
 
-import { For, Show, createMemo } from 'solid-js';
-import { A } from '@solidjs/router';
+import { createMemo, For, Show } from 'solid-js';
 import { PlayerCombobox } from '@tpg-kit/widgets';
 import { fmtDist } from '@tpg-kit/board';
 import { ordinal } from '@tpg-kit/format';
@@ -160,7 +159,7 @@ export function GameLog(props: {
           <PlayerCombobox options={options()} value={props.player} onChange={props.onPlayer} large ariaLabel="Pick a player" />
           <p class={`text-sm ${standout() ? 'text-accent-yellow' : 'text-text-secondary'}`}>{p() ? finishLine(props.season, p()!) : ''}</p>
         </div>
-        <A
+        <a
           href={props.links.mapPlayer(props.player)}
           class="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-white/10 text-sm text-text-primary hover:border-accent-yellow/40 hover:bg-accent-yellow/10"
         >
@@ -168,7 +167,7 @@ export function GameLog(props: {
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5-2V4l5 2m0 14l6-2m-6 2V6m6 12l5 2V6l-5-2m0 14V4m0 0L9 6" />
           </svg>
           Follow on the map
-        </A>
+        </a>
       </div>
 
       <Show when={p()}>

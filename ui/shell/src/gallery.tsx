@@ -8,13 +8,18 @@
 // At most three states a component, picked for looking the most different; each
 // names the golden case it mirrors (the "mock:" one where both exist, since the site is the mock).
 // The frame's components that read the router (Nav, UserChip, AuthCallback, ShortRedirect) run in a
-// memory router of their own, as the golden cases mount them, so nothing a state does moves the
-// gallery's page. Every name is the mock's synthetic cast (player-a …) and servers (SERVER-A …), D24.
-import { A, createMemoryHistory, MemoryRouter, Route, useLocation } from '@solidjs/router';
+// memory router of their own (createRouter over memoryHistory), as the golden cases mount them, so
+// each reads the location its state names. The gallery mounts a state in a Solid root of its own, so
+// that router isn't inside the page's (router 2 takes no router inside another), and the demo takes
+// the clicks on its own links (OwnLinks, below): a page's routers all listen for link clicks on the
+// document, and the first one mounted, the page's own, would take them. Every name is the mock's
+// synthetic cast (player-a …) and servers (SERVER-A …), D24.
+import { createRouter, memoryHistory, useLocation, useNavigate } from '@solidjs/router';
 import type { CastKey } from '@tpg-kit/client/mock';
 import type { GalleryEntry } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
-import { type Component, createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Component, createSignal } from 'solid-js';
 import { siteMockBackend } from './api/site-api';
 import { handleCallback, isAuthenticated, logout, mockLogin } from './auth/community-auth';
 import type { MockBackend } from './auth/mock-discord';
@@ -22,8 +27,10 @@ import { defineTool } from './define';
 import { AuthCallback } from './frame/AuthCallback';
 import { MockLoginForm } from './frame/MockLoginForm';
 import { Nav } from './frame/Nav';
+import { FrameError, PageError } from './frame/PageError';
 import { AuthGate, RequireAuth } from './frame/RequireAuth';
 import { ShortRedirect } from './frame/ShortRedirect';
+import { StorageNotice } from './frame/StorageNotice';
 import { UserChip } from './frame/UserChip';
 import { SettingsModal } from './settings-modal/SettingsModal';
 import { StorageTab } from './settings-modal/StorageTab';
@@ -143,9 +150,9 @@ function DemoPage() {
       <div class="max-w-3xl mx-auto px-4 py-6 space-y-2">
         <h1 class="text-2xl font-semibold text-text-primary">{label()}</h1>
         <p class="text-sm text-text-secondary">A placeholder page, so the nav has something to show. The components are in the gallery.</p>
-        <A href="/gallery" class="text-sm text-accent-blue hover:underline">
+        <a href="/gallery" class="text-sm text-accent-blue hover:underline">
           Open the gallery
-        </A>
+        </a>
       </div>
     </div>
   );
@@ -294,23 +301,45 @@ const SEEDED: Record<string, string> = {
 
 /**
  * `frame` inside a memory router at `path` (as the golden cases mount the frame), with `page` under
- * it at every path: the demo's placeholder by default.
+ * it at every path: the demo's placeholder by default. The demo's links are that router's (OwnLinks).
  */
 function routed(path: string, frame: () => JSX.Element, page: Component = DemoPage): JSX.Element {
-  const history = createMemoryHistory();
-  history.set({ value: path, replace: true });
+  const Router = createRouter({ routes: [{ path: '*all', component: page }], history: memoryHistory(path) });
   return (
-    <MemoryRouter
-      history={history}
-      root={(props) => (
-        <>
+    <Router>
+      {(props) => (
+        <OwnLinks>
           {frame()}
           {props.children}
-        </>
+        </OwnLinks>
       )}
-    >
-      <Route path="*all" component={page} />
-    </MemoryRouter>
+    </Router>
+  );
+}
+
+/**
+ * A demo's box (it lays nothing out itself), which takes the clicks on the demo's own links and
+ * moves the demo's router. Every router on a page listens for link clicks on the document, and the
+ * one mounted first hears a click first and takes it: in the gallery that's the page's own router,
+ * which would leave the state for one of the site's pages. Taken here, the click's default is
+ * prevented, which both routers leave alone. The click comes through Solid's delegation: after the
+ * link's own handler (a menu that closes), and from what the demo portals out too.
+ */
+function OwnLinks(props: { children: JSX.Element }): JSX.Element {
+  const navigate = useNavigate();
+  const take = (e: MouseEvent) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) return;
+    const a = e.target instanceof Element ? e.target.closest('a') : null;
+    if (!a?.getAttribute('href') || a.target || a.hasAttribute('download')) return;
+    const to = new URL(a.href, document.baseURI);
+    if (to.origin !== window.location.origin) return;
+    e.preventDefault();
+    navigate(to.pathname + to.search + to.hash, { replace: a.hasAttribute('replace'), scroll: !a.hasAttribute('noscroll') });
+  };
+  return (
+    <div class="contents" onClick={take}>
+      {props.children}
+    </div>
   );
 }
 
@@ -596,6 +625,73 @@ export const gallery: GalleryEntry[] = [
           </div>
         ),
         play: () => until(() => shows('Sign-in failed'), 'the sign-in didn’t fail'),
+      },
+    ],
+  },
+  {
+    id: 'shell/storage-notice',
+    title: 'StorageNotice',
+    covers: ['StorageNotice'],
+    notes:
+      'The frame’s notice that the browser’s storage refused a call: under the nav, once a session, until it’s put away. “Check storage” opens the Settings modal on its Storage tab.',
+    frame: 'block',
+    states: [
+      {
+        id: 'shown',
+        title: 'the storage failed',
+        golden: 'StorageNotice: Check storage, then Dismiss',
+        render: () => <StorageNotice onCheck={() => {}} onDismiss={() => {}} />,
+      },
+    ],
+  },
+  {
+    id: 'shell/page-error',
+    title: 'PageError',
+    covers: ['PageError'],
+    notes:
+      'What the page’s area shows once a page has thrown with nothing of its own to catch it: the frame’s last line of defence, under a nav that goes on working. “Try again” runs what failed once more; the error’s message is under Details.',
+    frame: 'block',
+    states: [
+      {
+        id: 'shown',
+        title: 'the page threw',
+        golden: 'PageError: Details, Try again, then Reload',
+        render: () => <PageError error={new TypeError("Cannot read properties of undefined (reading 'name')")} onRetry={() => {}} onReload={() => {}} />,
+      },
+      {
+        id: 'long',
+        title: 'a long message, opened',
+        render: () => (
+          <PageError
+            error={
+              new Error(
+                'Failed to fetch dynamically imported module: https://site.example.invalid/assets/SeasonExplorerPage-0a1b2c3d.js, after a new version of the site went out while this tab was open',
+              )
+            }
+            onRetry={() => {}}
+            onReload={() => {}}
+          />
+        ),
+        play: (root) => {
+          const details = root.querySelector('details');
+          if (details) details.open = true;
+        },
+      },
+    ],
+  },
+  {
+    id: 'shell/frame-error',
+    title: 'FrameError',
+    covers: ['FrameError'],
+    notes:
+      'What the whole site shows once something outside the page’s area has thrown with nothing to catch it (the nav, the user menu, the Settings modal): the frame’s last boundary, in place of the nav and the page. There is nothing to try again, so it has “Reload” only; the error’s message is under Details.',
+    frame: 'block',
+    states: [
+      {
+        id: 'shown',
+        title: 'the frame threw',
+        golden: 'FrameError: Details, then Reload',
+        render: () => <FrameError error={new TypeError('currentUser(...).username.charAt is not a function')} onReload={() => {}} />,
       },
     ],
   },

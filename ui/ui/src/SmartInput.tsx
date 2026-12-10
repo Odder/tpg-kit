@@ -15,8 +15,8 @@
  * outside-close is detected on *mousedown* (a row click may swap the dropdown
  * content and detach the clicked node before a click listener runs).
  */
-import { createSignal, createMemo, createEffect, For, Show, onCleanup, type JSX } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { type JSX, Portal } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, flush, For, Show } from 'solid-js';
 import { FlagText } from './FlagText';
 import { MobileSearchOverlay } from './MobileSearchOverlay';
 import { useIsMobile } from '@tpg-kit/solid';
@@ -104,8 +104,9 @@ export function SmartInput(props: SmartInputProps) {
   /** Mobile: open the full-screen overlay from the (input-less) tap target. */
   function openMobileSearch() {
     openDropdown();
-    // Solid mounts the overlay synchronously — focusing here stays inside the
-    // tap gesture, which is what makes iOS show the keyboard.
+    // iOS shows the keyboard only for a focus made inside the tap, and the overlay mounts when
+    // Solid flushes: flush now, so its input is there to focus before the tap is over.
+    flush();
     overlayInputRef?.focus();
   }
 
@@ -160,23 +161,21 @@ export function SmartInput(props: SmartInputProps) {
     }
   }
 
-  createEffect(() => {
-    if (open() && !isMobile()) {
+  createEffect(
+    () => open() && !isMobile(),
+    (dropdownOpen) => {
+      if (!dropdownOpen) return;
       updateDropdownPosition();
       document.addEventListener('mousedown', handleOutside);
       window.addEventListener('scroll', updateDropdownPosition, true);
       window.addEventListener('resize', updateDropdownPosition);
-    } else {
-      document.removeEventListener('mousedown', handleOutside);
-      window.removeEventListener('scroll', updateDropdownPosition, true);
-      window.removeEventListener('resize', updateDropdownPosition);
-    }
-    onCleanup(() => {
-      document.removeEventListener('mousedown', handleOutside);
-      window.removeEventListener('scroll', updateDropdownPosition, true);
-      window.removeEventListener('resize', updateDropdownPosition);
-    });
-  });
+      return () => {
+        document.removeEventListener('mousedown', handleOutside);
+        window.removeEventListener('scroll', updateDropdownPosition, true);
+        window.removeEventListener('resize', updateDropdownPosition);
+      };
+    },
+  );
 
   const hint = () => props.hint?.(rawText()) ?? null;
 
@@ -186,7 +185,7 @@ export function SmartInput(props: SmartInputProps) {
    * the remove buttons visible (there's no hover on touch).
    */
   function RowsList(p: { large?: boolean }) {
-    const rowPad = p.large ? 'px-3 py-2.5 min-h-[44px]' : 'px-3 py-1.5';
+    const rowPad = () => (p.large ? 'px-3 py-2.5 min-h-[44px]' : 'px-3 py-1.5');
     return (
       <>
         <For each={rows()}>
@@ -196,7 +195,7 @@ export function SmartInput(props: SmartInputProps) {
                 <div class="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted">{row.section}</div>
               </Show>
               <div
-                class={`group flex items-center gap-2 ${rowPad} cursor-pointer transition-colors ${
+                class={`group flex items-center gap-2 ${rowPad()} cursor-pointer transition-colors ${
                   highlightIndex() === i() ? accent().highlight : 'hover:bg-white/5'
                 }`}
                 onClick={() => runRow(row)}

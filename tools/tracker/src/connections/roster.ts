@@ -8,7 +8,7 @@
 // their points re-read from the tracker when it loads (fresh after a
 // re-import, and tiny); anything else keeps its points inline.
 
-import { createEffect, createSignal, on } from 'solid-js';
+import { createMemo, createSignal } from 'solid-js';
 import type { Point } from '@tpg-kit/geo';
 import { trackerIndex, combinedAliases, initTracker } from '@tpg-kit/shell/tracker';
 import { fetchUserList, fetchUserPoints, trackerPlayerPoints } from '@tpg-kit/shell/sources';
@@ -68,31 +68,63 @@ export function createRoster() {
     try { localStorage.setItem(SCOPE_KEY, s); } catch {}
   };
 
-  const [players, setPlayersRaw] = createSignal<CustomPlayer[]>(load());
-  const setPlayers = (next: CustomPlayer[]) => { setPlayersRaw(next); save(next); };
+  // The list as it was made and is stored. A stored tracker player has no points of its own.
+  const loaded = load();
+  const [stored, setStored] = createSignal<CustomPlayer[]>(loaded);
+  /**
+   * A change of the list, made from the setter's own value, which has every write so far (players()
+   * shows one at the next flush, so two changes in one tick would lose the first), and saved.
+   */
+  const change = (make: (list: CustomPlayer[]) => CustomPlayer[]) => {
+    let next: CustomPlayer[] = [];
+    setStored((list) => {
+      next = make(list);
+      return next;
+    });
+    save(next);
+  };
   // Stored tracker players have no points until the tracker has loaded; until
   // then the list isn't ready (a link's ?from= would look up an empty list).
-  const [ready, setReady] = createSignal(!players().some(p => p.id.startsWith(TRACKER)));
+  const [ready, setReady] = createSignal(!loaded.some((p) => p.id.startsWith(TRACKER)));
   void initTracker().then(() => setReady(true));
 
-  // Tracker players' points come from the tracker itself — once it's loaded,
-  // and again after a re-import or an alias change.
-  createEffect(on([trackerIndex, combinedAliases], ([idx]) => {
-    if (!idx) return;
-    setPlayersRaw(ps => ps.map(p => (p.id.startsWith(TRACKER) ? { ...p, points: trackerPlayerPoints(keyOf(p.id)) } : p)));
-  }));
+  // Tracker players' points come from the tracker itself: once it's loaded, and again after a
+  // re-import or an alias change. Each is asked for once per tracker (its index and aliases) and
+  // kept by its stored entry, so a list that changes asks only for who's new and the others keep
+  // their place on the page.
+  const fromTracker = createMemo(() => {
+    combinedAliases();
+    return trackerIndex() ? new WeakMap<CustomPlayer, CustomPlayer>() : null;
+  });
+  const players = createMemo<CustomPlayer[]>(() => {
+    const list = stored();
+    const fresh = fromTracker();
+    if (!fresh) return list;
+    return list.map((p) => {
+      if (!p.id.startsWith(TRACKER)) return p;
+      let withPoints = fresh.get(p);
+      if (!withPoints) {
+        withPoints = { ...p, points: trackerPlayerPoints(keyOf(p.id)) };
+        fresh.set(p, withPoints);
+      }
+      return withPoints;
+    });
+  });
 
   /** Add (or refresh) players; the same id replaces the old entry in place. */
   function add(incoming: CustomPlayer[]) {
-    const next = [...players()];
-    for (const p of incoming) {
-      const at = next.findIndex(x => x.id === p.id);
-      if (at >= 0) next[at] = p; else next.push(p);
-    }
-    setPlayers(next);
+    change((list) => {
+      const next = [...list];
+      for (const p of incoming) {
+        const at = next.findIndex((x) => x.id === p.id);
+        if (at >= 0) next[at] = p;
+        else next.push(p);
+      }
+      return next;
+    });
   }
-  const remove = (id: string) => setPlayers(players().filter(p => p.id !== id));
-  const clear = () => setPlayers([]);
+  const remove = (id: string) => change((list) => list.filter((p) => p.id !== id));
+  const clear = () => change(() => []);
 
   /**
    * Paste → players. A Discord thread adds everyone who posted a guess;

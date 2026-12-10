@@ -1,5 +1,4 @@
-import { For, Show, createMemo } from 'solid-js';
-import type { Accessor } from 'solid-js';
+import { type Accessor, createMemo, For, Show } from 'solid-js';
 import { computeMatchupStats, percentileDistance } from '@tpg-kit/worldcup';
 import { formatDistance } from '@tpg-kit/shell/settings';
 import { type WCViewProps, Panel, PlayerLink, TriBar, WinMap, fmtPct, COLOR_A, COLOR_B, COLOR_DRAW } from './shared';
@@ -63,11 +62,16 @@ export function HeadToHeadTab(props: HeadToHeadProps) {
         {(g) => (
           <optgroup label={g.group}>
             <For each={g.members}>
-              {(name) => (
-                <option value={name} selected={name === value()}>
-                  {name}
-                </option>
-              )}
+              {(name) => {
+                // Each option's own "am I the pick", as the Tournament's matchup has it: a new pick writes
+                // the two options it touches, not every option's unchanged state again.
+                const picked = createMemo(() => name === value());
+                return (
+                  <option value={name} selected={picked()}>
+                    {name}
+                  </option>
+                );
+              }}
             </For>
           </optgroup>
         )}

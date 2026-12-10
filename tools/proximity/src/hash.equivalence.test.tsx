@@ -16,151 +16,35 @@
 //
 // The hash client is the page's one (a module singleton: its field ids and counters run on from case to
 // case), so the cases run here in the recording's order, all of them, in one module graph.
-import { MapSettingsProvider } from '@tpg-kit/map';
-import { createMockMapSettings } from '@tpg-kit/map/mock';
-import { installSite } from '@tpg-kit/shell';
-import { type Services, ServicesProvider } from '@tpg-kit/widgets';
-import { createMockServices } from '@tpg-kit/widgets/mock';
-import type { JSX } from 'solid-js';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { COLOR_TOKENS, channels, DEFAULT_THEME, THEMES } from '../../../packages/tokens/src/index';
+import { describe, expect, it, vi } from 'vitest';
 import { firstDifference, fromGoldens, type Goldens, type Run, expectSource, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
+import { RECORDED_VERSIONS_WITH_ROUTER, RECORDED_WITH_ROUTER } from '../../../tooling/vitest/goldens.test-utils';
 import goldenFile from './__fixtures__/hash-goldens.json';
 import { cases, type Kit, playCase } from './hash.cases.test-utils';
+import { CHANNELS, kit, onTheTestSite } from './hash.kit.test-utils';
 import * as w from './hash.world.test-utils';
-import tools from './tool';
 
-vi.mock('@tpg-kit/map', async (original) => {
-  const p = await import('./hash.probes.test-utils');
-  const { Map, MapDisplayOptions, LayerIcons, useMapContext } = p;
-  const { MarkerLayer, CircleLayer, ArcLayer, BatchedArcLayer, BatchedCircleLayer, BatchedMarkerLayer, PinLayer, ContourLayer, GeoJsonAreaLayer } = p;
-  return {
-    ...(await original<object>()),
-    Map,
-    MapDisplayOptions,
-    LayerIcons,
-    useMapContext,
-    MarkerLayer,
-    CircleLayer,
-    ArcLayer,
-    BatchedArcLayer,
-    BatchedCircleLayer,
-    BatchedMarkerLayer,
-    PinLayer,
-    ContourLayer,
-    GeoJsonAreaLayer,
-  };
-});
-vi.mock('@tpg-kit/widgets', async (original) => {
-  const { TargetCard, DataSourcePicker } = await import('./hash.probes.test-utils');
-  return { ...(await original<object>()), TargetCard, DataSourcePicker };
-});
-vi.mock('@tpg-kit/shell/settings', async () => {
-  const x = await import('./hash.world.test-utils');
-  const {
-    settings,
-    setSettings,
-    computeBackend,
-    landOnlyDerived,
-    mapTheme,
-    defaultMapTheme,
-    distanceFormat,
-    formatDistance,
-    convertDistance,
-    kmFromDisplay,
-    getDistanceUnitLabel,
-    getSmallDistanceUnit,
-  } = x;
-  return {
-    settings,
-    setSettings,
-    computeBackend,
-    landOnlyDerived,
-    mapTheme,
-    defaultMapTheme,
-    distanceFormat,
-    formatDistance,
-    convertDistance,
-    kmFromDisplay,
-    getDistanceUnitLabel,
-    getSmallDistanceUnit,
-  };
-});
-vi.mock('@tpg-kit/shell/sources', async () => {
-  const { fetchPlayers, findPlayerByName, fetchPlayerData, fetchUserList, fetchUserPoints, loadEditorFilePoints } = await import('./hash.world.test-utils');
-  return { fetchPlayers, findPlayerByName, fetchPlayerData, fetchUserList, fetchUserPoints, loadEditorFilePoints };
-});
-vi.mock('@tpg-kit/shell/auth', async (original) => ({ ...(await original<object>()), accessToken: (await import('./hash.world.test-utils')).accessToken }));
-// The site's client, with the world's community CSVs (siteApi()'s one the page reads).
-vi.mock('@tpg-kit/shell/api', async (original) => {
-  const real = await original<typeof import('@tpg-kit/shell/api')>();
-  const x = await import('./hash.world.test-utils');
-  return { ...real, siteApi: () => ({ ...real.siteApi(), community: x.community }) };
-});
-vi.mock('@tpg-kit/browser/datasets', async (original) => ({
-  ...(await original<object>()),
-  loadEditorFiles: (await import('./hash.world.test-utils')).loadEditorFiles,
-}));
-vi.mock('@tpg-kit/import', async (original) => ({
-  ...(await original<object>()),
-  identifyLocationsBatch: (await import('./hash.world.test-utils')).identifyLocationsBatch,
-}));
-// maplibre-gl's protocol registry is the world's recording one (the rest of the library as it is).
-vi.mock('maplibre-gl', async (original) => {
-  const real = await original<object>();
-  const { protocolHost } = await import('./hash.world.test-utils');
-  return { ...real, addProtocol: protocolHost.addProtocol, removeProtocol: protocolHost.removeProtocol };
-});
+// The stand-ins (hash.mocks.test-utils.ts says what each is).
+vi.mock('@tpg-kit/map', (o) => import('./hash.mocks.test-utils').then((m) => m.mocks['@tpg-kit/map'](o)));
+vi.mock('@tpg-kit/widgets', (o) => import('./hash.mocks.test-utils').then((m) => m.mocks['@tpg-kit/widgets'](o)));
+vi.mock('@tpg-kit/shell/settings', (o) => import('./hash.mocks.test-utils').then((m) => m.mocks['@tpg-kit/shell/settings'](o)));
+vi.mock('@tpg-kit/shell/sources', (o) => import('./hash.mocks.test-utils').then((m) => m.mocks['@tpg-kit/shell/sources'](o)));
+vi.mock('@tpg-kit/shell/auth', (o) => import('./hash.mocks.test-utils').then((m) => m.mocks['@tpg-kit/shell/auth'](o)));
+vi.mock('@tpg-kit/shell/api', (o) => import('./hash.mocks.test-utils').then((m) => m.mocks['@tpg-kit/shell/api'](o)));
+vi.mock('@tpg-kit/browser/datasets', (o) => import('./hash.mocks.test-utils').then((m) => m.mocks['@tpg-kit/browser/datasets'](o)));
+vi.mock('@tpg-kit/import', (o) => import('./hash.mocks.test-utils').then((m) => m.mocks['@tpg-kit/import'](o)));
+vi.mock('maplibre-gl', (o) => import('./hash.mocks.test-utils').then((m) => m.mocks['maplibre-gl'](o)));
 
 const goldens = goldenFile as unknown as Goldens;
-/** The dark theme's channels: the widgets' colours that became token references (D38) resolve to the recorded literals. */
-const CHANNELS = Object.fromEntries(COLOR_TOKENS.map((t) => [t, channels(THEMES[DEFAULT_THEME][t])]));
 
-/** The test's Frame: the site's services with the world's settings, and the map's settings (the mock's). */
-function portFrame(): (props: { children: JSX.Element }) => JSX.Element {
-  const { services } = createMockServices();
-  const theirs: Services = {
-    ...services,
-    settings: {
-      ...services.settings,
-      mapTheme: w.mapTheme,
-      distanceFormat: w.distanceFormat,
-      formatDistance: w.formatDistance,
-      convertDistance: w.convertDistance,
-      kmFromDisplay: w.kmFromDisplay,
-      getDistanceUnitLabel: w.getDistanceUnitLabel,
-    },
-  };
-  const { settings } = createMockMapSettings();
-  return (props) => (
-    <ServicesProvider services={theirs}>
-      <MapSettingsProvider settings={settings}>{props.children}</MapSettingsProvider>
-    </ServicesProvider>
-  );
-}
+onTheTestSite();
 
-beforeAll(() => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(() => Promise.resolve(new Response('', { status: 503 }))),
-  );
-  installSite({
-    name: "Cellery's TPG Tools",
-    description: 'For the Hashed TPG tests.',
-    home: '/analysis/proximity',
-    nav: [{ id: 'analysis', label: 'Analysis', color: 'accent-blue', icon: 'M0 0', defaultPath: '/analysis/proximity' }],
-    tools,
-    backend: { kind: 'worker', url: 'https://api.example.invalid', discordClientId: 'test-client-id' },
-  });
-});
-afterAll(() => {
-  vi.unstubAllGlobals();
-});
-
-const { default: Hash } = await import('./HashProximity');
-const kit = (): Kit => ({ Hash, Frame: portFrame() });
 const all = cases({} as Kit);
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/hash-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/hash-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH_ROUTER,
+});
 
 const run = (id: string) => fromGoldens(goldens, id)!;
 const at = (r: Run, step: string) => r.frames.find((f) => f.step === step)!.dom;
@@ -169,14 +53,7 @@ const FIELD = all[3].id;
 describe.skipIf(recording())('the goldens', () => {
   it('carry their source and the versions they were recorded with', () => {
     expectSource(goldens.source);
-    expect(goldens.recordedWith).toEqual({
-      'solid-js': '1.9.20',
-      jsdom: '31.0.1',
-      'vite-plugin-solid': '2.11.17',
-      vitest: '5.1.2',
-      'babel-preset-solid': '1.9.19',
-      '@solidjs/router': '1.0.3',
-    });
+    expect(goldens.recordedWith).toEqual(RECORDED_VERSIONS_WITH_ROUTER);
   });
 
   it('hold one recording per case, no more and no fewer', () => {

@@ -1,5 +1,5 @@
-import { type JSX, Show } from 'solid-js';
-import { A } from '@solidjs/router';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 
 interface HeroProps {
   eyebrow?: string;
@@ -29,12 +29,12 @@ export function Hero(props: HeroProps) {
       />
       <div class="relative max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <Show when={props.backHref}>
-          <A href={props.backHref!} class="inline-flex items-center gap-1.5 text-xs text-text-muted hover:text-text-secondary transition-colors mb-3">
+          <a href={props.backHref!} class="inline-flex items-center gap-1.5 text-xs text-text-muted hover:text-text-secondary transition-colors mb-3">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
             </svg>
             {props.backLabel ?? 'Back'}
-          </A>
+          </a>
         </Show>
         <div class="flex items-start justify-between gap-4 flex-wrap">
           <div class="min-w-0">

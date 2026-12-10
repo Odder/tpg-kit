@@ -5,7 +5,7 @@
 // their tracker coverage, and Monte-Carlos the rest of the tournament to
 // answer "what are the odds?" for every player, group and match.
 
-import { createMemo, createSignal, createEffect, onMount, Show, Switch, Match } from 'solid-js';
+import { createEffect, createMemo, createSignal, Match, onSettled, Show, Switch } from 'solid-js';
 import type { Coordinate, Point } from '@tpg-kit/geo';
 import type { User } from '@tpg-kit/import';
 import { Tabs } from '@tpg-kit/ui';
@@ -127,20 +127,31 @@ export function WorldCup() {
   // Exact strength/performance/upset analytics — heavy (up to ~100M distance
   // comparisons at large pools), so it runs in the worker. Debounced: the
   // matrix updates several times during a pipeline run.
+  // The effect hands the job its inputs and starts the wait; what it returns stops a wait that the
+  // next matrix (or leaving the page) has overtaken. A worker that fails is warned about, and the
+  // tabs go on without the analytics, as they do until the first answer.
   const [analytics, setAnalytics] = createSignal<WCAnalytics | null>(null);
-  let analyticsTimer: ReturnType<typeof setTimeout> | undefined;
-  createEffect(() => {
-    const d = data();
-    const seedCount = seeds().length;
-    const rows = rowByName();
-    if (!d || seedCount === 0) return;
-    clearTimeout(analyticsTimer);
-    const rowArr = d.players.map((p) => rows.get(p.name) ?? null);
-    analyticsTimer = setTimeout(async () => {
-      const result = await analyticsInWorker(d, rowArr, seedCount);
-      if (result) setAnalytics(result);
-    }, 150);
-  });
+  createEffect(
+    () => {
+      const d = data();
+      const seedCount = seeds().length;
+      const rows = rowByName();
+      if (!d || seedCount === 0) return null;
+      return { d, seedCount, rowArr: d.players.map((p) => rows.get(p.name) ?? null) };
+    },
+    (job) => {
+      if (!job) return;
+      const timer = setTimeout(() => {
+        analyticsInWorker(job.d, job.rowArr, job.seedCount).then(
+          (result) => {
+            if (result) setAnalytics(result);
+          },
+          (e) => console.warn('[worldcup] the analytics failed:', e),
+        );
+      }, 150);
+      return () => clearTimeout(timer);
+    },
+  );
 
   // One pipeline run at a time; a new run cancels the previous one.
   let runToken: { cancelled: boolean } = { cancelled: false };
@@ -189,6 +200,7 @@ export function WorldCup() {
 
       // 4. Distance matrix — only for sources we haven't measured yet.
       const cached = rowsBySource();
+      let rows = cached;
       const need = new Map<string, Point[]>();
       for (const m of matched.values()) {
         if (!m.sourceId || cached.has(m.sourceId) || need.has(m.sourceId)) continue;
@@ -208,18 +220,17 @@ export function WorldCup() {
           token,
         );
         if (token.cancelled) return;
-        setRowsBySource((prev) => {
-          const merged = new Map(prev);
-          for (const [k, v] of newRows) merged.set(k, v);
-          return merged;
-        });
+        // The rows as they are now, with the new ones: kept in hand for the simulation below, which
+        // starts before the signal shows this write.
+        rows = new Map(rowsBySource());
+        for (const [k, v] of newRows) rows.set(k, v);
+        setRowsBySource(rows);
       }
 
       // 5. Simulate the tournament.
       setStage('simulate');
       setStageDetail('Simulating tournaments…');
       setStageProgress(0);
-      const rows = rowsBySource();
       const rowArr = d.players.map((p) => {
         const m = matched.get(p.name);
         return m?.sourceId ? (rows.get(m.sourceId) ?? null) : null;
@@ -285,13 +296,15 @@ export function WorldCup() {
   const [trackerChecked, setTrackerChecked] = createSignal(false);
   const needsTrackers = createMemo(() => trackerChecked() && playerSource() === 'tracker' && !trackerReady());
 
-  onMount(async () => {
-    loadConfig().catch(() => {});
-    await initTracker();
-    setTrackerChecked(true);
-    if (!(playerSource() === 'tracker' && !trackerReady())) {
-      runForecast();
-    }
+  onSettled(() => {
+    void (async () => {
+      loadConfig().catch(() => {});
+      await initTracker();
+      setTrackerChecked(true);
+      if (!(playerSource() === 'tracker' && !trackerReady())) {
+        runForecast();
+      }
+    })();
   });
 
   function handleOverride(wcName: string, sourceId: string | null | undefined) {
@@ -473,7 +486,7 @@ export function WorldCup() {
 
           {/* Analysis tabs */}
           <div class="wc-tabs wc-reveal" style={{ '--wc-delay': '120ms' }}>
-            <Tabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} size="sm" />
+            <Tabs tabs={tabs} activeTab={activeTab()} onTabChange={setActiveTab} size="sm" />
           </div>
 
           <Switch>

@@ -1,8 +1,7 @@
 // The stat book's sections. Each is a heading, a line on what it measures, and
 // one or two sortable tables over the season file.
 
-import { For, Show, createMemo, createSignal } from 'solid-js';
-import { A } from '@solidjs/router';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { fmtDist } from '@tpg-kit/board';
 import { ordinal } from '@tpg-kit/format';
 import { CONTINENTS, finderSpeedTable, fmtHours, pct } from '@tpg-kit/board';
@@ -30,11 +29,12 @@ function wentOut(season: SeasonFile, p: SeasonPlayer): string {
   return `Round ${p.outRound}${p.outVia === 'tiebreak' ? ' (tiebreak)' : ''}`;
 }
 
-function playerCol<T>(links: StatsLinks, get: (row: T) => SeasonPlayer): Col<T> {
+/** The player column. The links come as an accessor: a column is made once, as its section is set up, and reads them where its cells render. */
+function playerCol<T>(links: () => StatsLinks, get: (row: T) => SeasonPlayer): Col<T> {
   return {
     key: 'player', label: 'Player', align: 'left', first: 'asc', pin: true, pinEdge: true,
     value: r => get(r).name,
-    cell: r => <PlayerLink name={get(r).name} aka={get(r).aka} links={links} />,
+    cell: r => <PlayerLink name={get(r).name} aka={get(r).aka} links={links()} />,
   };
 }
 
@@ -49,7 +49,7 @@ export function Standings(props: SectionProps) {
       key: 'place', label: '#', first: 'asc', pin: true, width: '1.75rem', value: p => p.place,
       cell: p => <span class={s().winner === p.name ? 'text-accent-yellow font-bold' : 'text-text-secondary'}>{p.place ?? '–'}</span>,
     },
-    playerCol(props.links, p => p),
+    playerCol(() => props.links, p => p),
     {
       key: 'out', label: 'Went out', align: 'left', first: 'desc', title: 'The round they went out in',
       value: p => (s().winner === p.name ? 999 : p.outRound),
@@ -106,7 +106,7 @@ export function Finding(props: SectionProps) {
   const fewer = () => s().players.filter(p => p.finds > 0 && p.finds < 5).length;
   const maxSpeed = () => Math.max(3, ...fast().map(p => p.finder!.speed));
   const cols: Col<SeasonPlayer>[] = [
-    playerCol(props.links, p => p),
+    playerCol(() => props.links, p => p),
     { key: 'finds', label: 'Finds', value: p => p.finds },
     {
       key: 'rate', label: 'Of their rounds', title: 'Share of the rounds they played that they found', value: p => p.finder!.rate,
@@ -172,7 +172,7 @@ export function Accuracy(props: SectionProps) {
   const c = () => s().stats.closest;
   const rows = () => s().players.filter(p => p.closest);
   const cols: Col<SeasonPlayer>[] = [
-    playerCol(props.links, p => p),
+    playerCol(() => props.links, p => p),
     { key: 'rounds', label: 'Rounds', value: p => p.rounds },
     {
       key: 'rate', label: 'Played their closest', title: 'Share of rounds where the photo they played was the closest one they had', value: p => p.closest!.rate,
@@ -198,7 +198,7 @@ export function Timing(props: SectionProps) {
   const s = () => props.season;
   const rows = () => s().players.filter(p => p.timing);
   const cols: Col<SeasonPlayer>[] = [
-    playerCol(props.links, p => p),
+    playerCol(() => props.links, p => p),
     { key: 'rounds', label: 'Rounds', value: p => p.rounds },
     {
       key: 'before', label: 'Typically posted', first: 'asc', title: 'Median time before the round closed that their counted post went up', value: p => p.timing!.hoursBeforeClose,
@@ -232,7 +232,7 @@ export function Survival(props: SectionProps) {
   const hot = createMemo(() => hotSeatRows(s()));
   const cuts = createMemo(() => cutRows(s()));
   const hotCols: Col<HotSeatRow>[] = [
-    playerCol(props.links, r => r.player),
+    playerCol(() => props.links, r => r.player),
     { key: 'seats', label: 'Hot seats', value: r => r.seats },
     {
       key: 'away', label: 'Got away', title: 'Still in after the next round', value: r => r.gotAway,
@@ -241,8 +241,8 @@ export function Survival(props: SectionProps) {
           <For each={r.rounds}>
             {(n, i) => {
               // Only the last hot seat can be the one they went out after.
-              const outNext = r.gotAway < r.seats && i() === r.seats - 1;
-              return <span class={`w-2.5 h-2.5 rounded-[2px] ${outNext ? 'bg-accent-red' : 'bg-accent-yellow'}`} title={`After round ${n}${outNext ? ': out the next round' : ''}`} />;
+              const outNext = () => r.gotAway < r.seats && i() === r.seats - 1;
+              return <span class={`w-2.5 h-2.5 rounded-[2px] ${outNext() ? 'bg-accent-red' : 'bg-accent-yellow'}`} title={`After round ${n}${outNext() ? ': out the next round' : ''}`} />;
             }}
           </For>
           <span class="ml-1.5 w-12 text-right text-text-primary">{r.gotAway} of {r.seats}</span>
@@ -344,9 +344,9 @@ export function Rounds(props: SectionProps) {
         empty="No round matches those filters."
         toolbar={
           <>
-            <button type="button" aria-pressed={hostOnly()} class={chip(hostOnly())} onClick={() => setHostOnly(v => !v)}>Host's photos</button>
-            <button type="button" aria-pressed={nobody()} class={chip(nobody())} onClick={() => setNobody(v => !v)}>Nobody found it</button>
-            <button type="button" aria-pressed={fiveK()} class={chip(fiveK())} onClick={() => setFiveK(v => !v)}>Had a 5K</button>
+            <button type="button" aria-pressed={hostOnly() ? 'true' : 'false'} class={chip(hostOnly())} onClick={() => setHostOnly(v => !v)}>Host's photos</button>
+            <button type="button" aria-pressed={nobody() ? 'true' : 'false'} class={chip(nobody())} onClick={() => setNobody(v => !v)}>Nobody found it</button>
+            <button type="button" aria-pressed={fiveK() ? 'true' : 'false'} class={chip(fiveK())} onClick={() => setFiveK(v => !v)}>Had a 5K</button>
             <label class="sr-only" for="rounds-continent">Continent</label>
             <select
               id="rounds-continent"
@@ -385,7 +385,7 @@ export function Records(props: SectionProps) {
                         <td class="py-1.5 pr-2 min-w-0">
                           <Show
                             when={r.player}
-                            fallback={<Show when={r.round != null} fallback={<span class="text-text-primary">{r.label}</span>}><A href={props.links.round(r.round!)} class="text-text-primary hover:text-accent-yellow hover:underline underline-offset-2">{r.label}</A></Show>}
+                            fallback={<Show when={r.round != null} fallback={<span class="text-text-primary">{r.label}</span>}><a href={props.links.round(r.round!)} class="text-text-primary hover:text-accent-yellow hover:underline underline-offset-2">{r.label}</a></Show>}
                           >
                             <PlayerLink name={r.player!} links={props.links} />
                           </Show>
@@ -393,7 +393,7 @@ export function Records(props: SectionProps) {
                         </td>
                         <td class="py-1.5 text-right font-semibold text-text-primary whitespace-nowrap align-top">
                           <Show when={r.player && r.round != null} fallback={r.value}>
-                            <A href={props.links.round(r.round!)} class="hover:text-accent-yellow hover:underline underline-offset-2">{r.value}</A>
+                            <a href={props.links.round(r.round!)} class="hover:text-accent-yellow hover:underline underline-offset-2">{r.value}</a>
                           </Show>
                         </td>
                       </tr>

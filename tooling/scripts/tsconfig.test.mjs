@@ -56,7 +56,7 @@ test("ui-test.json is ui.json plus Node types: DOM, Solid's JSX and @types/node 
     ['es2022', 'dom', 'dom.iterable'],
   );
   assert.equal(options.jsx, 'preserve');
-  assert.equal(options.jsxImportSource, 'solid-js');
+  assert.equal(options.jsxImportSource, '@solidjs/web');
   const checked = runNode(TSC, ['-p', join(dir, 'tsconfig.json')], { cwd: dir });
   assert.equal(checked.code, 0, checked.out); // document (DOM) and process (Node) both type-check
 });

@@ -1,4 +1,4 @@
-import { Match, Show, Switch as Branch, createMemo, createResource, createSignal, onCleanup } from 'solid-js';
+import { createDeferred, createMemo, createSignal, Loading, Match, onSettled, Show, Switch as Branch } from 'solid-js';
 import { useLocation, useSearchParams } from '@solidjs/router';
 import { siteApi } from '@tpg-kit/shell/api';
 import { roundByN } from '@tpg-kit/board';
@@ -30,17 +30,31 @@ const PLAY_MS = 1800;
  * so any view can be linked.
  */
 export function SeasonExplorer(props: { seasonId: string }) {
-  const [season] = createResource(
-    () => props.seasonId,
-    (id) => siteApi().seasons.load(id),
-  );
-  usePageTitle(() => (season() ? `${season()!.title} · Season ${season()!.season}` : 'Season'), installedSite().name);
+  // The page waits for the season under its <Loading>. A failure is caught here and warned about, and
+  // answers null: the page says the season could not be loaded.
+  const season = createMemo(() => {
+    const id = props.seasonId;
+    return siteApi()
+      .seasons.load(id)
+      .catch((e) => {
+        console.warn(`[games] the season ${id} failed to load:`, e);
+        return null;
+      });
+  });
+  // The tab's title doesn't wait for it: "Season" until it has loaded.
+  const loaded = createDeferred<SeasonFile | null>(() => season(), { loadingValue: null });
+  usePageTitle(() => {
+    const s = loaded();
+    return s ? `${s.title} · Season ${s.season}` : 'Season';
+  }, installedSite().name);
 
   return (
     <div class="h-full bg-bg-primary">
-      <Show when={season()} fallback={<div class="p-10 text-text-secondary">{season.error ? 'This season could not be loaded.' : 'Loading the season…'}</div>}>
-        {(s) => <Explorer season={s()} />}
-      </Show>
+      <Loading fallback={<div class="p-10 text-text-secondary">Loading the season…</div>}>
+        <Show when={season()} fallback={<div class="p-10 text-text-secondary">This season could not be loaded.</div>}>
+          {(s) => <Explorer season={s()} />}
+        </Show>
+      </Loading>
     </div>
   );
 }
@@ -100,7 +114,10 @@ function Explorer(props: { season: SeasonFile }) {
       go({ r: rounds()[i + 1].n });
     }, PLAY_MS);
   };
-  onCleanup(stop);
+  // Leaving the page stops the play's timer.
+  onSettled(() => () => {
+    if (timer) clearInterval(timer);
+  });
   const pick = (n: number) => {
     stop();
     go({ r: n });
@@ -131,7 +148,7 @@ function Explorer(props: { season: SeasonFile }) {
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={view() === v.id}
+                  aria-selected={view() === v.id ? 'true' : 'false'}
                   onClick={() => go({ v: v.id })}
                   class={`flex-1 h-9 rounded-md transition-colors ${view() === v.id ? 'bg-accent-yellow/20 text-yellow-100 font-semibold' : 'text-text-secondary hover:text-text-primary'}`}
                 >

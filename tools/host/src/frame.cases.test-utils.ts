@@ -98,25 +98,44 @@ const cardOf = (title: string) => card(title).parentElement?.parentElement?.pare
 /** The control beside the caption with these words (a caption and its control in one box). */
 const beside = (caption: string, tag = 'input') => find('span', caption).parentElement?.querySelector(tag) as HTMLInputElement;
 
-export const click = (e: HTMLElement) => e.click();
+// A person's events are a browser task each, and Solid has flushed before the next one (it flushes in a
+// microtask). The cases fire theirs in one go, so each is followed by the tab's own flush (the mount's:
+// the cases module isn't in the tab's registry, and its Solid isn't the tab's).
+let flushTab: () => void = () => {};
+/** The flush that follows each event: the mounted page's, set as a case mounts. */
+export function settleWith(flush: () => void): void {
+  flushTab = flush;
+}
+/** After an event fired some other way (a click). */
+export const afterEvent = (): void => flushTab();
+/** Fire an event as a person's: the page handles it, then Solid flushes. */
+export function fire(target: EventTarget, event: Event): void {
+  target.dispatchEvent(event);
+  flushTab();
+}
+
+export const click = (e: HTMLElement) => {
+  e.click();
+  afterEvent();
+};
 export function typeInto(e: HTMLElement, value: string): void {
   const input = e as HTMLInputElement;
   input.value = value;
-  input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  fire(input, new InputEvent('input', { bubbles: true }));
 }
 export function choose(e: HTMLElement, value: string): void {
   const select = e as HTMLSelectElement;
   select.value = value;
-  select.dispatchEvent(new Event('change', { bubbles: true }));
+  fire(select, new Event('change', { bubbles: true }));
 }
 function pickFile(e: HTMLElement, name: string, text: string): void {
   const input = e as HTMLInputElement;
   // jsdom's File has no text(): what the page reads of one.
   const file = { name, type: 'text/yaml', size: text.length, text: async () => text };
   Object.defineProperty(input, 'files', { configurable: true, value: [file] });
-  input.dispatchEvent(new Event('change', { bubbles: true }));
+  fire(input, new Event('change', { bubbles: true }));
 }
-const mousedown = (e: Element) => e.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+const mousedown = (e: Element) => fire(e, new MouseEvent('mousedown', { bubbles: true }));
 
 /** Every form control's state, in document order: what the attributes don't show. */
 function controls(): string[] {
@@ -132,7 +151,7 @@ function controls(): string[] {
 
 /**
  * What Solid's dev build says because each tab is a fresh registry: a second copy of
- * Solid loading, and the dev build's hot-refresh wrapper (vite-plugin-solid's, around the shell's
+ * Solid loading, and the dev build's hot-refresh wrapper (the Solid plugin's, around the shell's
  * components) making its memo with the first registry's Solid, outside the tab's render. Neither is
  * the pages' doing; every other warning or error is written down.
  */
@@ -171,6 +190,7 @@ async function playOne(c: FrameCase, load: () => Promise<FrameModules>, bodies: 
       const tab = await t.tab('a');
       await c.before?.(tab.host, t);
       const page = tab.mount(tab.parts, c.url, { menu: c.menu, signedOut: c.signedOut, ...(c.bench ? { bench: c.bench } : {}) });
+      settleWith(page.flush);
       const s: FrameSteps = {
         t,
         page,

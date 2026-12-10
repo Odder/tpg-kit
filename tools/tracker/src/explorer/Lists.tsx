@@ -2,7 +2,7 @@
 // by game (game › season › round) and by place. Clicking a row narrows the
 // query to it; the + on a player adds them to the ones you're comparing.
 
-import { For, Show, createEffect, createMemo, createSignal, on } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { FlagText } from '@tpg-kit/ui';
 import { countryCodeToFlag } from '@tpg-kit/geo';
 import { playersLens, gamesLens, placesLens, sortPlayers, seasonLabel, shortRound, type GameRef, type PlayerSort } from '@tpg-kit/explorer';
@@ -32,9 +32,16 @@ export function PlayersList(props: ListProps) {
       sel = ex.selection();
     return t && sel ? playersLens(t, sel, 'wins') : [];
   });
-  const rows = createMemo(() => sortPlayers(ex.table()!, [...base()], ex.state().sort));
-  const [shown, setShown] = createSignal(PAGE);
-  createEffect(on(rows, () => setShown(PAGE), { defer: true }));
+  // Each row with its player's key, read from the table that made the row: what the list keeps it by.
+  const rows = createMemo(() => {
+    const t = ex.table()!;
+    return sortPlayers(t, [...base()], ex.state().sort).map((r) => ({ ...r, key: t.persons[r.person].key }));
+  });
+  // A page of them, and again from the first page for each new list.
+  const [shown, setShown] = createSignal(() => {
+    rows();
+    return PAGE;
+  });
   const picked = () => ex.query().players;
 
   return (
@@ -55,9 +62,10 @@ export function PlayersList(props: ListProps) {
         </For>
       </div>
       <div class="px-1.5 space-y-px">
-        <For each={rows().slice(0, shown())}>
+        {/* The rows are worked out anew for every table (an alias change builds one): a row is kept by its player's key. */}
+        <For each={rows().slice(0, shown())} keyed={(r) => r.key}>
           {(r) => {
-            const person = () => ex.table()!.persons[r.person];
+            const person = () => ex.table()!.persons[r().person];
             const inQuery = () => picked().includes(person().key);
             return (
               <div
@@ -65,7 +73,7 @@ export function PlayersList(props: ListProps) {
                 role="button"
                 tabindex="0"
                 title={`Look at ${person().name}`}
-                onMouseEnter={() => props.point.person(r.person)}
+                onMouseEnter={() => props.point.person(r().person)}
                 onMouseLeave={() => props.point.person(null)}
                 onClick={() => ex.setQuery({ players: [person().key] })}
                 onKeyDown={(e) => {
@@ -73,7 +81,7 @@ export function PlayersList(props: ListProps) {
                 }}
               >
                 <span class="flex-1 min-w-0 flex items-center gap-1.5">
-                  <Show when={ex.personColour(r.person)}>{(c) => <span class="w-2 h-2 rounded-full shrink-0" style={{ background: c() }} />}</Show>
+                  <Show when={ex.personColour(r().person)}>{(c) => <span class="w-2 h-2 rounded-full shrink-0" style={{ background: c() }} />}</Show>
                   <span class="truncate text-xs text-text-primary">{person().name}</span>
                   <Show when={!inQuery()}>
                     <button
@@ -90,9 +98,9 @@ export function PlayersList(props: ListProps) {
                     </button>
                   </Show>
                 </span>
-                <span class={`${NUM} w-12 text-right`}>{r.rounds.toLocaleString()}</span>
-                <span class={`${NUM} w-10 text-right`}>{r.wins.toLocaleString()}</span>
-                <span class={`${NUM} w-16 text-right !text-text-primary`}>{km(r.median)}</span>
+                <span class={`${NUM} w-12 text-right`}>{r().rounds.toLocaleString()}</span>
+                <span class={`${NUM} w-10 text-right`}>{r().wins.toLocaleString()}</span>
+                <span class={`${NUM} w-16 text-right !text-text-primary`}>{km(r().median)}</span>
               </div>
             );
           }}
@@ -129,53 +137,54 @@ export function GamesList(props: ListProps) {
     <Show when={tree().length} fallback={<Nothing ex={ex} />}>
       <div class={`${SECTION_LABEL} px-4 pt-2 pb-1`}>{plural(tree().length, 'game', 'games')}</div>
       <div class="px-1.5 space-y-px">
-        <For each={tree()}>
+        {/* The tree is worked out anew for every table: a game, a season and a round are each kept by their own. */}
+        <For each={tree()} keyed={(g) => g.game}>
           {(g) => {
-            const name = () => t().games[g.game];
-            const gk = `g${g.game}`;
-            const gOpen = () => isOpen(gk, tree().length === 1);
+            const name = () => t().games[g().game];
+            const gk = () => `g${g().game}`;
+            const gOpen = () => isOpen(gk(), tree().length === 1);
             return (
               <div>
                 <TreeRow
                   depth={0}
                   open={gOpen()}
-                  onToggle={() => toggle(gk)}
+                  onToggle={() => toggle(gk())}
                   onPick={() => narrow({ game: name() })}
                   label={name()}
-                  meta={`${g.rounds.toLocaleString()} rds`}
+                  meta={`${g().rounds.toLocaleString()} rds`}
                 />
                 <Show when={gOpen()}>
-                  <For each={g.seasons}>
+                  <For each={g().seasons} keyed={(s) => s.season}>
                     {(s) => {
-                      const sk = `${gk}|${s.season}`;
-                      const sOpen = () => isOpen(sk, g.seasons.length === 1);
+                      const sk = () => `${gk()}|${s().season}`;
+                      const sOpen = () => isOpen(sk(), g().seasons.length === 1);
                       return (
                         <div>
                           <TreeRow
                             depth={1}
                             open={sOpen()}
-                            onToggle={() => toggle(sk)}
-                            onPick={() => narrow({ game: name(), season: s.season })}
-                            label={seasonLabel(s.season)}
-                            meta={`${s.rounds.length} rds`}
+                            onToggle={() => toggle(sk())}
+                            onPick={() => narrow({ game: name(), season: s().season })}
+                            label={seasonLabel(s().season)}
+                            meta={`${s().rounds.length} rds`}
                           />
                           <Show when={sOpen()}>
-                            <For each={s.rounds}>
+                            <For each={s().rounds} keyed={(rr) => rr.round}>
                               {(rr) => {
-                                const R = () => t().rounds[rr.round];
+                                const R = () => t().rounds[rr().round];
                                 return (
                                   <button
                                     type="button"
                                     class={`${ROW} pl-12`}
-                                    onMouseEnter={() => props.point.round(rr.round)}
+                                    onMouseEnter={() => props.point.round(rr().round)}
                                     onMouseLeave={() => props.point.round(null)}
-                                    onClick={() => narrow({ game: name(), season: s.season, round: R().round })}
+                                    onClick={() => narrow({ game: name(), season: s().season, round: R().round })}
                                   >
                                     <span class="w-9 text-[11px] font-mono text-text-muted shrink-0">{shortRound(R().round)}</span>
                                     <Show when={R().target}>
                                       <Country
                                         places={ex.places()}
-                                        id={ex.places()?.target[rr.round] ?? -1}
+                                        id={ex.places()?.target[rr().round] ?? -1}
                                         short
                                         class="text-[10px] text-text-muted shrink-0"
                                       />
@@ -209,12 +218,12 @@ function TreeRow(props: { depth: number; open: boolean; onToggle: () => void; on
       <button
         type="button"
         class="p-1.5 text-text-muted hover:text-text-primary shrink-0"
-        onClick={props.onToggle}
+        onClick={() => props.onToggle()}
         aria-label={props.open ? 'Collapse' : 'Expand'}
       >
         <Icon d={props.open ? ICONS.chevronDown : ICONS.chevronRight} class="w-3 h-3" />
       </button>
-      <button type="button" class="flex-1 min-w-0 flex items-center gap-2 py-1.5 pr-2.5 text-left" onClick={props.onPick} title={`Only ${props.label}`}>
+      <button type="button" class="flex-1 min-w-0 flex items-center gap-2 py-1.5 pr-2.5 text-left" onClick={() => props.onPick()} title={`Only ${props.label}`}>
         <span class={`truncate text-xs ${props.depth ? 'text-text-secondary' : 'text-text-primary'}`}>{props.label}</span>
         <span class={`${NUM} ml-auto`}>{props.meta}</span>
       </button>
@@ -250,21 +259,22 @@ export function PlacesList(props: ListProps) {
             <span class={`${SECTION_LABEL} w-12 text-right`}>Players</span>
           </div>
           <div class="px-1.5 space-y-px">
-            <For each={rows()}>
+            {/* Worked out anew for every table: a row is kept by its country. */}
+            <For each={rows()} keyed={(r) => r.country}>
               {(r) => (
                 <button
                   type="button"
                   class={`${ROW} disabled:cursor-default disabled:hover:bg-transparent`}
-                  disabled={r.country < 0}
-                  onClick={() => r.country >= 0 && ex.setQuery({ area: { kind: 'country', code: pl().codes[r.country] } })}
+                  disabled={r().country < 0}
+                  onClick={() => r().country >= 0 && ex.setQuery({ area: { kind: 'country', code: pl().codes[r().country] } })}
                 >
                   <span class="flex-1 min-w-0 truncate text-xs text-text-primary">
-                    <Show when={r.country >= 0} fallback={<span class="text-text-muted">At sea or unknown</span>}>
-                      <FlagText text={`${countryCodeToFlag(pl().codes[r.country])} ${pl().names[r.country]}`} />
+                    <Show when={r().country >= 0} fallback={<span class="text-text-muted">At sea or unknown</span>}>
+                      <FlagText text={`${countryCodeToFlag(pl().codes[r().country])} ${pl().names[r().country]}`} />
                     </Show>
                   </span>
-                  <span class={`${NUM} w-20 text-right`}>{r.submissions.toLocaleString()}</span>
-                  <span class={`${NUM} w-12 text-right`}>{r.players.toLocaleString()}</span>
+                  <span class={`${NUM} w-20 text-right`}>{r().submissions.toLocaleString()}</span>
+                  <span class={`${NUM} w-12 text-right`}>{r().players.toLocaleString()}</span>
                 </button>
               )}
             </For>

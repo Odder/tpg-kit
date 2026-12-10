@@ -34,7 +34,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CombinationResult, Coordinate, Point } from '@tpg-kit/geo';
-import { createSignal } from 'solid-js';
+import { worldValue } from './world-value.test-utils';
 import { getDistance, getMidpoint } from '../../../packages/geo/src/calculations';
 import {
   convertDistance as convertIn,
@@ -202,14 +202,14 @@ const THEME = {
   targetBorders: true,
   highlightBorders: true,
 };
-const [backend, setBackend] = createSignal<'wasm' | 'gpu' | 'delusional'>('wasm');
-const [landOnly, setLandOnly] = createSignal(false);
+const [backend, setBackend] = worldValue<'wasm' | 'gpu' | 'delusional'>('wasm');
+const [landOnly, setLandOnly] = worldValue(false);
 export const mapTheme = () => THEME;
 export const defaultMapTheme = THEME;
 export const computeBackend = () => backend();
 export const landOnlyDerived = () => landOnly();
-const [unit, setUnit] = createSignal<'km' | 'miles'>('km');
-const [precision, setPrecision] = createSignal<'smart' | 'fixed'>('smart');
+const [unit, setUnit] = worldValue<'km' | 'miles'>('km');
+const [precision, setPrecision] = worldValue<'smart' | 'fixed'>('smart');
 export const distanceUnit = () => unit();
 export const settings = () => ({ distanceUnit: unit(), precisionMode: precision(), landOnlyDerived: landOnly(), computeBackend: backend(), mapTheme: THEME });
 /** The unit and precision the pages pass to @tpg-kit/format's exports (D45). */

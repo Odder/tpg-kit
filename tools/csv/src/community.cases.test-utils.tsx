@@ -12,12 +12,13 @@
 // revoked; the library
 // filtered and searched; a CSV's page public, list-only and private, for its owner and for others.
 // The data is the mock's synthetic community (D24, D60).
-import { createMemoryHistory, MemoryRouter, Route, useLocation } from '@solidjs/router';
+import { createRouter, type MemoryHistoryAdapter, memoryHistory, useLocation } from '@solidjs/router';
 import type { Point } from '@tpg-kit/geo';
-import { createSignal, type JSX, onCleanup, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, onCleanup, Show } from 'solid-js';
 import type { Case, Step } from '../../../tooling/vitest/equiv.test-utils';
 import { resetTrace } from '../../../ui/map/src/fake-maplibre.test-utils';
-import { button, choose, chooseFiles, field, find, type Handoff, later, step } from './cases.test-utils';
+import { button, choose, chooseFiles, field, find, type Handoff, later, step, type } from './cases.test-utils';
 import { chooseServer, closePreview, pickDataset, resetWidgets, saveVisibility, viewCard } from './community.probes.test-utils';
 import { COMMUNITY_CLOCK, type CommunitySetup, community, DAY, installCommunity, saveDatasets, tick } from './community.install.test-utils';
 import { logout } from './community.world.test-utils';
@@ -39,7 +40,7 @@ export interface CommunityKit {
   takeEditorHandoff: () => Handoff | null;
 }
 
-let nav: { history: ReturnType<typeof createMemoryHistory>; open: () => void } | null = null;
+let nav: { history: MemoryHistoryAdapter; open: () => void } | null = null;
 const router = () => {
   if (!nav) throw new Error('no community case is running');
   return nav;
@@ -53,10 +54,11 @@ function Elsewhere() {
 
 /**
  * A case: the section's routes in a router at `setup.url`, over the case's world, with localStorage
- * seeded and the cast member signed in (if any) before the page opens. The page mounts at the first
- * step, "open", after the saved datasets are written.
+ * seeded. The page mounts at the first step, "open", after the cast member (if any) is signed in and
+ * the saved datasets are written. `opening` makes that step (a test that holds the requests passes one
+ * that doesn't wait for them).
  */
-export function communityCase(k: CommunityKit, id: string, setup: CommunitySetup, steps: Step[]): Case {
+export function communityCase(k: CommunityKit, id: string, setup: CommunitySetup, steps: Step[], opening: typeof step = step): Case {
   return {
     id,
     viewport: setup.viewport,
@@ -67,10 +69,8 @@ export function communityCase(k: CommunityKit, id: string, setup: CommunitySetup
       resetProbe();
       resetWidgets();
       const installed = installCommunity(setup, log);
-      if (setup.signedIn) installed.world.signIn(setup.signedIn);
       const [opened, setOpened] = createSignal(false);
-      const history = createMemoryHistory();
-      history.set({ value: setup.url, replace: true, scroll: false });
+      const history = memoryHistory(setup.url);
       nav = { history, open: () => setOpened(true) };
       onCleanup(() => {
         installed.restore();
@@ -81,19 +81,28 @@ export function communityCase(k: CommunityKit, id: string, setup: CommunitySetup
           <k.MyCsv />
         </k.RequireAuth>
       );
+      // One router a mount: made as the page opens, over the case's history.
+      const Site = () => {
+        const Router = createRouter({
+          routes: [
+            { path: '/csv/mine', component: Mine },
+            { path: '/csv/community', component: k.CommunityLibrary },
+            { path: '/csv/community/:id', component: k.CommunityCsvDetail },
+            { path: '*rest', component: Elsewhere },
+          ],
+          history,
+        });
+        return <Router>{(p) => <>{p.children}</>}</Router>;
+      };
       return (
         <Show when={opened()}>
-          <MemoryRouter history={history}>
-            <Route path="/csv/mine" component={Mine} />
-            <Route path="/csv/community" component={k.CommunityLibrary} />
-            <Route path="/csv/community/:id" component={k.CommunityCsvDetail} />
-            <Route path="*rest" component={Elsewhere} />
-          </MemoryRouter>
+          <Site />
         </Show>
       );
     },
     steps: [
-      step('open', async () => {
+      opening('open', async () => {
+        if (setup.signedIn) community().signIn(setup.signedIn);
         await saveDatasets(setup.datasets ?? []);
         router().open();
       }),
@@ -126,11 +135,7 @@ const polls = (name: string, n: number, before?: () => unknown): Step =>
 /** A cast member signs in (elsewhere on the site: the nav's button). */
 const signsIn = (name: string, who: Parameters<ReturnType<typeof community>['signIn']>[0]): Step => step(name, () => community().signIn(who));
 /** Text typed into the library's search. */
-const search = (text: string) => {
-  const input = field('input[placeholder="Search by name…"]');
-  input.value = text;
-  input.dispatchEvent(new InputEvent('input', { bubbles: true }));
-};
+const search = (text: string) => type(field('input[placeholder="Search by name…"]'), text);
 
 const csv = (name: string, lines: string[]) => new File([`${lines.join('\n')}\n`], name, { type: 'text/csv' });
 
@@ -180,7 +185,7 @@ function updateHostsCsv(state: MockState): void {
 const linkTo = (datasetId: string, lastSyncedModTime: number) => ({ tpg_community_link: JSON.stringify({ datasetId, lastSyncedModTime }) });
 
 /** What the editor picker hands over for a saved dataset: its points as the picker reads them, checked as it checks them. */
-async function pickOf(datasetId: string, label: string) {
+export async function pickOf(datasetId: string, label: string) {
   const { loadDatasetPoints } = await import('@tpg-kit/shell/sources');
   const { pointsToPublishCsv, validateCommunityCsv } = await import('@tpg-kit/import');
   const points = await loadDatasetPoints(datasetId);

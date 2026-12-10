@@ -1,5 +1,5 @@
 /* Entry for the standalone, single-file offline Fair Draw verifier. */
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { setBoundariesLoader } from '@tpg-kit/targets';
 import './main.css';
 import { loadBoundaries } from './boundaries';

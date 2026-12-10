@@ -16,6 +16,8 @@
 //   (analysis/radius-client.ts), with the global Worker this one and maplibre-gl's registry one that
 //   logs.
 // - My Maps: the mock's map of areas (MOCK_AREA_MAP) at its KML export URL; any other map is a 404.
+// - The official games: none, so a game's rounds are a 404, unless a case's setup gives a game its
+//   rounds (`rounds`), which the site's client then reads as the official API's.
 // - The platform: timers with a delay and animation frames are held until `settle` fires them (a zero
 //   delay runs as it would), crypto.randomUUID counts, Math.random is seeded, Date.now stands still,
 //   the clipboard writes to the log, the console is quiet.
@@ -37,7 +39,7 @@ import {
 import { createRadiusClient } from '@tpg-kit/maplibre/radius';
 
 export { radiusFieldUrl, radiusTileUrl } from '@tpg-kit/maplibre/radius';
-import { createSignal } from 'solid-js';
+import { worldValue } from './world-value.test-utils';
 
 type Log = (line: string) => void;
 
@@ -99,7 +101,7 @@ const FILE_POINTS = scatter(461, 4, EUROPE, 'player-r');
 
 // ── the case in play ──
 
-const current: { log: Log; inflight: number } = { log: () => {}, inflight: 0 };
+const current: { log: Log; inflight: number; rounds: Record<number, GameRound[]> } = { log: () => {}, inflight: 0, rounds: {} };
 export const log: Log = (line) => current.log(line);
 
 /** Count something async the page waits on (a fetch, a lookup) until it settles. */
@@ -136,7 +138,7 @@ const DEFAULT_SETTINGS = {
   computeBackend: 'wasm' as const,
   mapTheme: MAP_THEME,
 };
-const [settingsSignal, setSettingsSignal] = createSignal({ ...DEFAULT_SETTINGS });
+const [settingsSignal, setSettingsSignal] = worldValue({ ...DEFAULT_SETTINGS });
 export const settings = settingsSignal;
 export function setSettings(patch: Partial<typeof DEFAULT_SETTINGS>): void {
   log(`setSettings ${JSON.stringify(patch)}`);
@@ -284,9 +286,25 @@ export const oldRadiusClient = createRadiusClient(protocolHost, () => new Radius
 // ── My Maps ──
 
 const KML_EXPORT = 'https://www.google.com/maps/d/kml?mid=';
+/** A game's rounds on the test site's backend (the Worker's passthrough to the official API). */
+const ROUNDS = 'https://api.example.invalid/official/rounds/';
+/** A round as the official API lists it. */
+export interface GameRound {
+  number: number;
+  latitude: number;
+  longitude: number;
+  ongoing: boolean;
+  country: string | null;
+  start_timestamp: string | null;
+  end_timestamp: string | null;
+  season: number;
+  game: number;
+}
 /** The mock's map of areas, as a link carries it (MOCK_AREA_MAP's mid; the equivalence test checks it is). */
 export const AREA_MID = 'mock-area-1';
 async function answer(url: string): Promise<Response> {
+  const rounds = url.startsWith(ROUNDS) ? current.rounds[Number(url.slice(ROUNDS.length))] : undefined;
+  if (rounds) return new Response(JSON.stringify(rounds), { status: 200, headers: { 'Content-Type': 'application/json' } });
   const { MOCK_AREA_MAP } = await import('@tpg-kit/client/mock');
   const mid = url.startsWith(KML_EXPORT) ? new URL(url).searchParams.get('mid') : null;
   return mid === AREA_MID && mid === MOCK_AREA_MAP.mid
@@ -305,6 +323,8 @@ export const NOW = 1_767_225_600_000;
 export interface Setup {
   /** Settings other than the defaults. */
   settings?: Partial<typeof DEFAULT_SETTINGS>;
+  /** The official games that have rounds, by id. */
+  rounds?: Record<number, GameRound[]>;
 }
 
 /** Install the case's world; `restore` takes it down. */
@@ -318,6 +338,7 @@ export function install(setup: Setup, caseLog: Log): { restore: () => void } {
   };
   current.log = caseLog;
   current.inflight = 0;
+  current.rounds = setup.rounds ?? {};
   setSettingsSignal({ ...DEFAULT_SETTINGS, ...setup.settings });
 
   held.length = 0;
@@ -385,7 +406,12 @@ export function install(setup: Setup, caseLog: Log): { restore: () => void } {
   // jsdom scrolls nothing: the router scrolls to the top as it moves, the standings bring a picked row into view.
   replace(window, 'scrollTo', () => {});
   replace(Element.prototype, 'scrollIntoView', () => {});
-  for (const level of ['log', 'info', 'warn', 'debug'] as const) replace(console, level, () => {});
+  for (const level of ['log', 'info', 'debug'] as const) replace(console, level, () => {});
+  // The page's own warnings are quiet, and Solid's development diagnostics, which arrive there too, are not.
+  const realWarn = console.warn;
+  replace(console, 'warn', (...args: unknown[]) => {
+    if (/^\[[A-Z_]{8,}\]/.test(String(args[0]))) realWarn(...args);
+  });
 
   return {
     restore: () => {
@@ -409,6 +435,14 @@ export async function settle(): Promise<void> {
     next.fn();
   }
   throw new Error('the page never settled');
+}
+
+/**
+ * Fires the timers and frames held right now, each once, and comes back at once: what they start (a
+ * request to a Worker) is on its way, and a test can act before its answer.
+ */
+export function fireHeld(): void {
+  for (const h of held.splice(0)) h.fn();
 }
 
 /** Waits until nothing is on its way, without firing a held timer: the page as it is before a delay runs out. */

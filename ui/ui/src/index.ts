@@ -21,7 +21,7 @@ export { ImagePreview, type ImagePreviewProps } from './ImagePreview';
 export { Input } from './Input';
 export { MobileSearchOverlay, type MobileSearchOverlayProps } from './MobileSearchOverlay';
 export { Modal } from './Modal';
-export { setUiPlatform, type UiPlatform, type UiStorage } from './platform';
+export { setUiPlatform, type UiPlatform, type UiStorage, type UiStorageFailure } from './platform';
 export { ScoreAsIcon } from './ScoreAsIcon';
 export { SmartInput, type SmartInputProps, type SmartInputRow } from './SmartInput';
 export { Switch } from './Switch';

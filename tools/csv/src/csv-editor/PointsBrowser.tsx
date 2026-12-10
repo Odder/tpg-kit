@@ -1,4 +1,4 @@
-import { createSignal, For, onCleanup, Show } from 'solid-js';
+import { createSignal, For, onSettled, Show } from 'solid-js';
 import { CountryFlag } from '@tpg-kit/ui';
 import { VirtualList } from '@tpg-kit/ui';
 import { formatCoordinate, getDistance } from '@tpg-kit/geo';
@@ -32,12 +32,19 @@ export function PointsBrowser(props: { ed: DatasetEditor; rowHeight: number; lis
   // Pointer events, not HTML5 drag-and-drop: they work for touch too, and the
   // list is virtualized, so the drop slot comes from the pointer's Y and the
   // row height — rows scrolled out of view don't exist to be dropped on.
-  const [drag, setDrag] = createSignal<Drag | null>(null);
+  // The drag, for the rows that show it, and as it is now (`dragging`) for the pointer's own
+  // handlers: a move and the release can come in one turn, before the signal shows the move.
+  const [drag, showDrag] = createSignal<Drag | null>(null);
+  let dragging: Drag | null = null;
+  const setDrag = (next: Drag | null) => {
+    dragging = next;
+    showDrag(next);
+  };
   let listEl: HTMLElement | null = null;
   let lastY = 0;
   let scrollFrame = 0;
   let stopDrag: (() => void) | null = null;
-  onCleanup(() => stopDrag?.());
+  onSettled(() => () => stopDrag?.());
 
   const slotAt = (clientY: number) => {
     if (!listEl) return 0;
@@ -55,17 +62,17 @@ export function PointsBrowser(props: { ed: DatasetEditor; rowHeight: number; lis
 
     const move = (ev: PointerEvent) => {
       lastY = ev.clientY;
-      setDrag((d) => (d ? { ...d, slot: slotAt(ev.clientY) } : d));
+      if (dragging) setDrag({ ...dragging, slot: slotAt(ev.clientY) });
     };
     // Near the top or bottom edge, scroll — faster the closer the pointer gets.
     const edgeScroll = () => {
-      if (listEl && drag()) {
+      if (listEl && dragging) {
         const box = listEl.getBoundingClientRect();
         const edge = 48;
         const dy = lastY < box.top + edge ? lastY - (box.top + edge) : lastY > box.bottom - edge ? lastY - (box.bottom - edge) : 0;
         if (dy) {
           listEl.scrollTop += Math.max(-24, Math.min(24, dy / 2));
-          setDrag((d) => (d ? { ...d, slot: slotAt(lastY) } : d));
+          setDrag({ ...dragging, slot: slotAt(lastY) });
         }
       }
       scrollFrame = requestAnimationFrame(edgeScroll);
@@ -73,7 +80,7 @@ export function PointsBrowser(props: { ed: DatasetEditor; rowHeight: number; lis
     scrollFrame = requestAnimationFrame(edgeScroll);
 
     const end = (commit: boolean) => {
-      const d = drag();
+      const d = dragging;
       cleanup();
       if (!commit || !d) return;
       // slot k = "before row k"; past the row's own slot it lands one higher
@@ -140,22 +147,23 @@ export function PointsBrowser(props: { ed: DatasetEditor; rowHeight: number; lis
           </Show>
         </label>
         <div class="flex flex-wrap gap-1.5">
-          <For each={chips()}>
+          {/* The chips are made anew whenever a count changes: a chip is kept by its id, so its button stays (and the focus on it). */}
+          <For each={chips()} keyed={(c) => c.id}>
             {(c) => (
               <button
                 type="button"
                 class={`text-[11px] px-2 py-1 md:py-0.5 rounded-full border transition-colors ${
-                  activeFilter() === c.id
-                    ? c.warn
+                  activeFilter() === c().id
+                    ? c().warn
                       ? 'bg-accent-orange/15 border-accent-orange/40 text-accent-orange'
                       : 'bg-accent-green/15 border-accent-green/40 text-accent-green'
-                    : c.warn
+                    : c().warn
                       ? 'border-accent-orange/30 text-accent-orange/90 hover:bg-accent-orange/10'
                       : 'border-white/10 text-text-secondary hover:bg-white/5'
                 }`}
-                onClick={() => ed.setFilter(activeFilter() === c.id && c.id !== 'all' ? 'all' : c.id)}
+                onClick={() => ed.setFilter(activeFilter() === c().id && c().id !== 'all' ? 'all' : c().id)}
               >
-                {c.label} <span class="font-mono text-[10px] opacity-80">{c.n.toLocaleString()}</span>
+                {c().label} <span class="font-mono text-[10px] opacity-80">{c().n.toLocaleString()}</span>
               </button>
             )}
           </For>
@@ -252,7 +260,7 @@ export function PointsBrowser(props: { ed: DatasetEditor; rowHeight: number; lis
             rowHeight={props.rowHeight}
             class={`flex-1 min-h-0 px-1.5 pb-2 ${props.listClass ?? ''}`}
             scrollToIndex={ed.selectedViewIndex()}
-            onRange={(start, end) => ed.requestPlaces(ed.view().slice(start, end))}
+            onRange={(start, end) => ed.requestPlaces(start, end)}
           >
             {(i) => <PointRow ed={ed} viewIndex={i} height={props.rowHeight} drag={drag()} onGrip={startDrag} />}
           </VirtualList>
@@ -354,15 +362,15 @@ function PointRow(props: {
                 </span>
                 <span class="block truncate text-[11px] text-text-muted">
                   <Show when={p().placed} fallback={<span class="text-accent-orange">No location</span>}>
-                    <Show when={place()?.countryName}>{place()!.countryName} · </Show>
+                    <Show when={place()?.countryName}>{(country) => <>{country()} · </>}</Show>
                     <span class="font-mono">{formatCoordinate(p().lat, p().lng, 4)}</span>
                   </Show>
                 </span>
               </span>
-              <Show when={ed.searchCoord() && p().placed}>
-                <span class="shrink-0 text-[11px] font-mono text-text-secondary">
-                  {formatDistance(getDistance(ed.searchCoord()!, { lat: p().lat, lng: p().lng }))}
-                </span>
+              <Show when={p().placed && ed.searchCoord()}>
+                {(near) => (
+                  <span class="shrink-0 text-[11px] font-mono text-text-secondary">{formatDistance(getDistance(near(), { lat: p().lat, lng: p().lng }))}</span>
+                )}
               </Show>
               <Show when={p().tracked}>
                 <span class="shrink-0 text-[9px] font-semibold uppercase tracking-wider text-accent-cyan" title="This spot is in the tracker">

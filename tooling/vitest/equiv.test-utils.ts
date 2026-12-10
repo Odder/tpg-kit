@@ -16,11 +16,16 @@
 // colour it is when the test passes the theme's channels. ui/ui needs none, and ui/map folds the
 // colours of its whole recording itself (foldColours, in its layers harness).
 //
+// Solid shows a write at its next flush, a microtask later, and runs a new effect there. `play`
+// flushes after mounting, after every step and after disposing, then waits a timer's turn (what a
+// promise or a timer in the component needs), and only then records. A step that reads the DOM
+// itself, straight after its own event, flushes first (`flush` from solid-js).
+//
 // The viewport is the shared jsdom setup's (jsdom.test-utils.ts, next to this file), the module the
 // preset (solid.ts) sets up before every test file, so `play` drives the same `matchMedia` the
 // components read.
-import type { JSX } from 'solid-js';
-import { render } from 'solid-js/web';
+import { type JSX, render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import type { GoldenFormat } from './goldens.test-utils';
 import { setViewport } from './jsdom.test-utils';
 
@@ -91,7 +96,11 @@ export interface Run {
   storage: Record<string, string>;
 }
 
-const flush = () => new Promise<void>((r) => setTimeout(r, 0));
+/** Solid's pending writes and effects now, then one turn of the timers. */
+const settle = () => {
+  flush();
+  return new Promise<void>((r) => setTimeout(r, 0));
+};
 
 /** Plays one case in a fresh document and records it. */
 export async function play(c: Case, opts: SerialiseOptions = {}): Promise<Run> {
@@ -109,15 +118,15 @@ export async function play(c: Case, opts: SerialiseOptions = {}): Promise<Run> {
   const frame = (step: string) => frames.push({ step, dom: serialise(document.body, opts), bodyStyle: document.body.getAttribute('style') ?? '' });
   c.before?.();
   const dispose = render(() => c.view(push), root);
-  await flush();
+  await settle();
   frame('mount');
   for (const s of c.steps ?? []) {
     await s.act(push);
-    await flush();
+    await settle();
     frame(s.name);
   }
   dispose();
-  await flush();
+  await settle();
   frame('dispose');
   const storage: Record<string, string> = {};
   for (let i = 0; i < localStorage.length; i++) {

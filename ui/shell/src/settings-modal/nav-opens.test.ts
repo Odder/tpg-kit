@@ -4,19 +4,22 @@
 // close button closes it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setViewport } from '../../../../tooling/vitest/jsdom.test-utils';
-import { page, renderShell, shown, siteWith } from '../shell-app.test-utils';
+import { page, quietWarnings, renderShell, shown, siteWith } from '../shell-app.test-utils';
 
 let shell: Awaited<ReturnType<typeof renderShell>> | null = null;
+let diagnostics: () => string[] = () => [];
 beforeEach(() => {
   vi.resetModules();
   localStorage.clear();
-  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  diagnostics = quietWarnings();
   Object.defineProperty(window, 'scrollTo', { configurable: true, value: () => {} });
   window.history.replaceState({}, '', '/');
 });
 afterEach(() => {
   shell?.dispose();
   shell = null;
+  // No Solid diagnostic went by under the silenced console.warn.
+  expect(diagnostics()).toEqual([]);
   setViewport('desktop');
   document.body.removeAttribute('style');
   vi.unstubAllGlobals();

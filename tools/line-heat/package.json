@@ -13,6 +13,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@solidjs/web": "catalog:",
     "@tpg-kit/base": "workspace:*",
     "@tpg-kit/browser": "workspace:*",
     "@tpg-kit/client": "workspace:*",
@@ -28,6 +29,7 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
+    "@solidjs/vite-plugin": "catalog:",
     "@tpg-kit/geodata": "workspace:*",
     "@tpg-kit/tsconfig": "workspace:*",
     "@types/node": "catalog:",
@@ -35,7 +37,6 @@
     "jsdom": "catalog:",
     "maplibre-gl": "catalog:",
     "typescript": "catalog:",
-    "vite-plugin-solid": "catalog:",
     "vitest": "catalog:"
   }
 }

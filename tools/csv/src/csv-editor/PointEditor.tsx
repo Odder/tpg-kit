@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { CountryFlag } from '@tpg-kit/ui';
 import { RoundsByServer } from '@tpg-kit/map';
 import { formatOccurrence } from '@tpg-kit/import';
@@ -23,7 +23,6 @@ export function PointEditor(props: { ed: DatasetEditor; layout: 'strip' | 'sheet
   const [copied, setCopied] = createSignal(false);
   const [showAllFields, setShowAllFields] = createSignal(false);
   const [coordError, setCoordError] = createSignal(false);
-  let nameInput: HTMLInputElement | undefined;
 
   const point = createMemo(() => {
     ed.version();
@@ -57,18 +56,24 @@ export function PointEditor(props: { ed: DatasetEditor; layout: 'strip' | 'sheet
   });
   const [showRounds, setShowRounds] = createSignal(false);
 
-  // Focus the name when asked (new point, double-click, E key).
-  createEffect(
-    on(
-      ed.focusName,
-      () =>
-        queueMicrotask(() => {
-          nameInput?.focus();
-          nameInput?.select();
-        }),
-      { defer: true },
-    ),
-  );
+  // What the two boxes hold: the point's name and position as saved, until someone types. Each
+  // starts over with the point and with what's saved for it, and with nothing else: the boxes share
+  // a template with the rest of the strip, so a box bound to the saved value would be rewritten, and
+  // what's being typed lost, whenever anything beside it changed (a sync landing, the red edge of a
+  // refused coordinate going away).
+  const draftOf = (saved: (p: NonNullable<ReturnType<typeof point>>) => string) => {
+    const of = createMemo(
+      () => {
+        const p = point();
+        return { id: p?.id, text: p ? saved(p) : '' };
+      },
+      { equals: (a, b) => a.id === b.id && a.text === b.text },
+    );
+    return createSignal(() => of().text);
+  };
+  const coordsOf = (p: { placed: boolean; lat: number; lng: number }) => (p.placed ? formatCoordinate(p.lat, p.lng, 6) : '');
+  const [nameDraft, setNameDraft] = draftOf((p) => p.name);
+  const [coordsDraft, setCoordsDraft] = draftOf(coordsOf);
 
   const fields = () => {
     const all = point()?.fields ?? [];
@@ -81,13 +86,15 @@ export function PointEditor(props: { ed: DatasetEditor; layout: 'strip' | 'sheet
     const p = point();
     if (!p) return;
     const text = el.value.trim();
-    const current = p.placed ? formatCoordinate(p.lat, p.lng, 6) : '';
+    const current = coordsOf(p);
     if (text === current) return;
     const cell = parseCoordCell(text);
     const c = cell ? { lat: cell[0], lng: cell[1] } : parseCoordinate(text);
     if (!c) {
       setCoordError(true);
+      // back to the saved position, in the box itself too: a draft set back to what it last showed rewrites nothing
       el.value = current;
+      setCoordsDraft(current);
       setTimeout(() => setCoordError(false), 1600);
       return;
     }
@@ -103,21 +110,23 @@ export function PointEditor(props: { ed: DatasetEditor; layout: 'strip' | 'sheet
         <div class={props.layout === 'strip' ? 'px-3 py-2.5 space-y-2' : 'px-4 pb-4 space-y-3'}>
           <div class={`flex items-center gap-2 ${props.layout === 'sheet' ? 'flex-wrap' : ''}`}>
             <Show when={props.onBack}>
-              <IconButton icon="back" title="Back to the list" onClick={() => props.onBack!()} />
+              <IconButton icon="back" title="Back to the list" onClick={() => props.onBack?.()} />
             </Show>
             <span class="w-5 flex justify-center text-sm shrink-0">
               <CountryFlag code={p().placed ? ed.placeOf(p().lat, p().lng)?.countryCode : undefined} />
             </span>
             <input
-              ref={nameInput}
+              ref={ed.nameField.ref({ select: true })}
               class={`${inputBase} flex-1 min-w-[10rem] ${props.layout === 'sheet' ? 'py-2.5 text-base' : 'py-1.5 text-sm'}`}
               placeholder="Name this point"
-              value={p().name}
+              value={nameDraft()}
               aria-label="Point name"
+              onInput={(e) => setNameDraft(e.currentTarget.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') e.currentTarget.blur();
                 if (e.key === 'Escape') {
                   e.currentTarget.value = p().name;
+                  setNameDraft(p().name);
                   e.currentTarget.blur();
                 }
               }}
@@ -125,14 +134,16 @@ export function PointEditor(props: { ed: DatasetEditor; layout: 'strip' | 'sheet
             />
             <input
               class={`${inputBase} font-mono text-xs py-1.5 ${props.layout === 'sheet' ? 'w-full' : 'w-48'} ${coordError() ? 'border-accent-red/70' : ''}`}
-              value={p().placed ? formatCoordinate(p().lat, p().lng, 6) : ''}
+              value={coordsDraft()}
               placeholder="lat, lng or a Maps link"
               title="Paste coordinates or a Google Maps link to move this point"
               aria-label="Coordinates"
+              onInput={(e) => setCoordsDraft(e.currentTarget.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') e.currentTarget.blur();
                 if (e.key === 'Escape') {
-                  e.currentTarget.value = p().placed ? formatCoordinate(p().lat, p().lng, 6) : '';
+                  e.currentTarget.value = coordsOf(p());
+                  setCoordsDraft(coordsOf(p()));
                   e.currentTarget.blur();
                 }
               }}
@@ -175,7 +186,7 @@ export function PointEditor(props: { ed: DatasetEditor; layout: 'strip' | 'sheet
                       <button
                         type="button"
                         class="inline-flex items-center gap-0.5 text-text-secondary hover:text-text-primary transition-colors"
-                        aria-expanded={showRounds()}
+                        aria-expanded={showRounds() ? 'true' : 'false'}
                         onClick={() => setShowRounds((s) => !s)}
                       >
                         used in {rounds().length} rounds

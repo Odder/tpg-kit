@@ -4,7 +4,7 @@
  */
 
 import { createMemo, For, Show } from 'solid-js';
-import type { FixResult, ClueSource } from '@tpg-kit/sky';
+import type { FixResult, ClueSource, FixContribution } from '@tpg-kit/sky';
 import type { AnalyzeResponse } from '@tpg-kit/sky';
 import type { Coordinate } from '@tpg-kit/base';
 import { formatKm, formatLatLng, TO_95 } from './format';
@@ -31,6 +31,10 @@ const CLUE_LABEL: Record<ClueSource, string> = {
   verticals: 'Verticals',
   horizon: 'Sea horizon',
 };
+
+/** What a clue pins down on its own, in words: a radius, a line's width, or nothing. */
+const reach = (c: FixContribution): string =>
+  c.sigmaKm !== null ? `±${formatKm(c.sigmaKm * TO_95)}` : c.lineKm !== null ? `a line ±${formatKm(c.lineKm * TO_95)}` : "can't tell";
 
 function haversineKm(a: Coordinate, b: Coordinate): number {
   const r = Math.PI / 180;
@@ -70,6 +74,20 @@ export function AnswerBar(props: Props) {
   const r95 = createMemo(() => (props.fix ? props.fix.sigmaMajorKm * TO_95 : 0));
   const disagreements = createMemo(() => (props.fix?.agreement ?? []).filter((a) => a.offsetDeg > 3 * a.sigmaDeg + 0.05));
   const noVerticalClue = () => !props.accelAvailable && !props.hasVerticals && !props.hasHorizon;
+  /** The analysis once the sky is recognised: its plate, and how many dots it was found among. */
+  const solved = createMemo(() => {
+    const a = props.analysis;
+    return a?.plate ? { plate: a.plate, dots: a.detections.length } : null;
+  });
+  /** How far the photo's GPS tag is from a placed answer, or from a line answer's line (for reference only). */
+  const gpsGap = createMemo(() => {
+    const f = props.fix,
+      gps = props.exifGps;
+    if (!f || !gps) return null;
+    if (f.quality === 'fix' || f.quality === 'weak') return { km: haversineKm(gps, f), fromLine: false };
+    if (f.quality === 'line' && f.line) return { km: kmFromPath(gps, f.line.path), fromLine: true };
+    return null;
+  });
 
   return (
     <Show when={props.hasPhoto}>
@@ -99,16 +117,18 @@ export function AnswerBar(props: Props) {
                       </div>
                     }
                   >
-                    <div class="flex flex-wrap items-baseline gap-x-2">
-                      <span class="text-lg font-semibold text-accent-orange">
-                        {props.timeKnown ? 'Somewhere along the line on the map' : 'Somewhere along a line'}
-                      </span>
-                      <span class="text-text-secondary">±{formatKm(medianOf(f().line!.halfWidthKm))} across</span>
-                      <span class="text-xs text-text-muted">
-                        (95 %{f().agreement.some((a) => a.source === 'level') ? ', assuming you held the phone level' : ''})
-                      </span>
-                      <span class="text-text-secondary">— a vertical edge, the sea horizon or your tilt would say where along it.</span>
-                    </div>
+                    {(line) => (
+                      <div class="flex flex-wrap items-baseline gap-x-2">
+                        <span class="text-lg font-semibold text-accent-orange">
+                          {props.timeKnown ? 'Somewhere along the line on the map' : 'Somewhere along a line'}
+                        </span>
+                        <span class="text-text-secondary">±{formatKm(medianOf(line().halfWidthKm))} across</span>
+                        <span class="text-xs text-text-muted">
+                          (95 %{f().agreement.some((a) => a.source === 'level') ? ', assuming you held the phone level' : ''})
+                        </span>
+                        <span class="text-text-secondary">— a vertical edge, the sea horizon or your tilt would say where along it.</span>
+                      </div>
+                    )}
                   </Show>
                 }
               >
@@ -155,28 +175,28 @@ export function AnswerBar(props: Props) {
           {(f) => (
             <div class="flex flex-wrap items-center gap-1.5 text-xs">
               <span class="text-text-muted mr-1">Each clue on its own:</span>
-              <For each={f().contributions}>
+              {/* Every solve makes these anew: a chip is kept by its clue. */}
+              <For each={f().contributions} keyed={(c) => c.source}>
                 {(c) => (
                   <span
                     class="px-2 py-0.5 rounded-full border border-white/10 bg-bg-tertiary text-text-secondary"
                     title={
-                      c.source === 'refraction'
+                      c().source === 'refraction'
                         ? 'From how the air lifts stars near the horizon'
-                        : c.source === 'level'
+                        : c().source === 'level'
                           ? "Assuming the picture's long edge was level — switch it off in the toolbar if you tilted the phone on purpose"
                           : undefined
                     }
                   >
-                    {CLUE_LABEL[c.source]}{' '}
-                    {c.sigmaKm !== null ? `±${formatKm(c.sigmaKm * TO_95)}` : c.lineKm !== null ? `a line ±${formatKm(c.lineKm * TO_95)}` : "can't tell"}
+                    {CLUE_LABEL[c().source]} {reach(c())}
                   </span>
                 )}
               </For>
               <Show when={disagreements().length}>
-                <For each={disagreements()}>
+                <For each={disagreements()} keyed={(d) => d.source}>
                   {(d) => (
                     <span class="px-2 py-0.5 rounded-full border border-accent-orange/40 bg-accent-orange/10 text-accent-orange">
-                      {CLUE_LABEL[d.source]} is {d.offsetDeg.toFixed(1)}° off the rest
+                      {CLUE_LABEL[d().source]} is {d().offsetDeg.toFixed(1)}° off the rest
                       {
                         {
                           accelerometer: ' — was the phone moving?',
@@ -184,7 +204,7 @@ export function AnswerBar(props: Props) {
                           level: ' — did you tilt the phone on purpose? Switch "Held level" off',
                           verticals: ' — is one of them leaning?',
                           horizon: ' — is that really the sea horizon?',
-                        }[d.source]
+                        }[d().source]
                       }
                     </span>
                   )}
@@ -194,26 +214,26 @@ export function AnswerBar(props: Props) {
           )}
         </Show>
 
-        <Show when={props.analysis?.plate}>
-          {(p) => (
+        <Show when={solved()}>
+          {(s) => (
             <div class="text-[11px] text-text-muted flex flex-wrap gap-x-3">
               <span>
-                {p().matched} stars recognised (to mag {p().depthMag.toFixed(1)}) out of {props.analysis!.detections.length} dots
+                {s().plate.matched} stars recognised (to mag {s().plate.depthMag.toFixed(1)}) out of {s().dots} dots
               </span>
-              <span>fit {(props.fix?.rmsPx ?? p().rmsPx).toFixed(2)} px rms</span>
+              <span>fit {(props.fix?.rmsPx ?? s().plate.rmsPx).toFixed(2)} px rms</span>
               <Show when={props.fix}>{(f) => <span>air refraction ×{f().kappa.toFixed(2)}</span>}</Show>
-              <Show when={props.fix && props.fix.warpPx >= 0.1}>
-                <span title="Smooth distortion the phone's processing left in the picture (frame merging, lens correction) — measured from the stars and allowed for, so it isn't mistaken for the air's bending">
-                  image wobble {props.fix!.warpPx.toFixed(1)} px
-                </span>
+              <Show when={props.fix && props.fix.warpPx >= 0.1 && props.fix}>
+                {(f) => (
+                  <span title="Smooth distortion the phone's processing left in the picture (frame merging, lens correction) — measured from the stars and allowed for, so it isn't mistaken for the air's bending">
+                    image wobble {f().warpPx.toFixed(1)} px
+                  </span>
+                )}
               </Show>
-              <Show when={props.fix && props.exifGps && (props.fix.quality === 'fix' || props.fix.quality === 'weak')}>
-                <span>The photo's GPS tag is {formatKm(haversineKm(props.exifGps!, props.fix!))} away — shown for reference only, never used</span>
+              <Show when={!gpsGap()?.fromLine && gpsGap()}>
+                {(gap) => <span>The photo's GPS tag is {formatKm(gap().km)} away — shown for reference only, never used</span>}
               </Show>
-              <Show when={props.fix?.quality === 'line' && props.fix.line && props.exifGps}>
-                <span>
-                  The photo's GPS tag is {formatKm(kmFromPath(props.exifGps!, props.fix!.line!.path))} from the line — shown for reference only, never used
-                </span>
+              <Show when={gpsGap()?.fromLine && gpsGap()}>
+                {(gap) => <span>The photo's GPS tag is {formatKm(gap().km)} from the line — shown for reference only, never used</span>}
               </Show>
             </div>
           )}

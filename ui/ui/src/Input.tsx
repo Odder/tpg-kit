@@ -1,4 +1,5 @@
-import { type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { omit } from 'solid-js';
 
 interface InputProps extends JSX.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -6,11 +7,11 @@ interface InputProps extends JSX.InputHTMLAttributes<HTMLInputElement> {
 }
 
 export function Input(props: InputProps) {
-  const [local, rest] = splitProps(props, ['label', 'error', 'class']);
+  const rest = omit(props, 'label', 'error', 'class');
 
   return (
     <div class="space-y-1">
-      {local.label && <label class="block text-xs font-medium text-text-secondary">{local.label}</label>}
+      {props.label && <label class="block text-xs font-medium text-text-secondary">{props.label}</label>}
       <input
         class={`
           w-full bg-bg-tertiary border rounded-lg
@@ -18,12 +19,12 @@ export function Input(props: InputProps) {
           placeholder:text-text-muted
           focus:outline-none focus:ring-2 focus:ring-accent-blue/50
           transition-colors
-          ${local.error ? 'border-accent-red' : 'border-white/10 focus:border-accent-blue'}
-          ${local.class ?? ''}
+          ${props.error ? 'border-accent-red' : 'border-white/10 focus:border-accent-blue'}
+          ${props.class ?? ''}
         `}
         {...rest}
       />
-      {local.error && <p class="text-xs text-accent-red">{local.error}</p>}
+      {props.error && <p class="text-xs text-accent-red">{props.error}</p>}
     </div>
   );
 }

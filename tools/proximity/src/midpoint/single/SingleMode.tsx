@@ -1,4 +1,4 @@
-import { Show, For, createSignal, createEffect, type Accessor, type Setter } from 'solid-js';
+import { type Accessor, createSignal, For, type Setter, Show, untrack } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { ExportButtons } from '@tpg-kit/ui';
 import { TargetCard } from '@tpg-kit/widgets';
@@ -98,26 +98,23 @@ const MILES_TO_KM = 1.609344;
 export function SingleMode(props: SingleModeProps) {
   const pagination = useShowMore(() => props.results().length, 20);
 
-  // Local state for Top N input - only applies on blur/Enter
-  const [topNInput, setTopNInput] = createSignal(String(props.midpointsLimit() || ''));
-  // Local state for min distance - stored in km internally, display may be miles.
-  // Defaults to the global unit; this field only supports km/mi, so smoots → km.
-  const [minDistUnit, setMinDistUnit] = createSignal<'km' | 'mi'>(distanceUnit() === 'miles' ? 'mi' : 'km');
-  const [minDistInput, setMinDistInput] = createSignal(props.minDistanceKm() > 0 ? String(props.minDistanceKm()) : '');
-
-  // Sync local inputs when actual values change externally (e.g., performance cap)
-  createEffect(() => {
+  // Local state for Top N input - only applies on blur/Enter. It follows the actual value when that
+  // changes externally (e.g., performance cap), and typing writes over it.
+  const [topNInput, setTopNInput] = createSignal(() => {
     const limit = props.midpointsLimit();
-    setTopNInput(limit ? String(limit) : '');
+    return limit ? String(limit) : '';
   });
-  createEffect(() => {
+  // Local state for min distance - stored in km internally, display may be miles.
+  // Defaults to the global unit; this field only supports km/mi, so smoots → km. Seeded from the
+  // setting when the page opens and the page's own from then on, hence untrack.
+  const [minDistUnit, setMinDistUnit] = createSignal<'km' | 'mi'>(untrack(distanceUnit) === 'miles' ? 'mi' : 'km');
+  // A switch of unit shows whole numbers, until a value is next applied.
+  const [wholeKm, setWholeKm] = createSignal(false);
+  // The field shows the minimum in the unit picked, started over when either changes, and typing writes over it.
+  const [minDistInput, setMinDistInput] = createSignal(() => {
     const km = props.minDistanceKm();
-    const unit = minDistUnit();
-    if (km > 0) {
-      setMinDistInput(String(unit === 'mi' ? Math.round(km * KM_TO_MILES) : km));
-    } else {
-      setMinDistInput('');
-    }
+    if (!(km > 0)) return '';
+    return String(minDistUnit() === 'mi' ? Math.round(km * KM_TO_MILES) : wholeKm() ? Math.round(km) : km);
   });
 
   function applyTopNValue() {
@@ -129,15 +126,12 @@ export function SingleMode(props: SingleModeProps) {
     const val = parseFloat(minDistInput()) || 0;
     const km = minDistUnit() === 'mi' ? val * MILES_TO_KM : val;
     props.updateLayer('minDistanceKm', Math.max(0, km));
+    setWholeKm(false);
   }
 
   function toggleMinDistUnit() {
-    const currentKm = props.minDistanceKm();
-    const newUnit = minDistUnit() === 'km' ? 'mi' : 'km';
-    setMinDistUnit(newUnit);
-    if (currentKm > 0) {
-      setMinDistInput(String(Math.round(newUnit === 'mi' ? currentKm * KM_TO_MILES : currentKm)));
-    }
+    setMinDistUnit(minDistUnit() === 'km' ? 'mi' : 'km');
+    setWholeKm(true);
   }
 
   return (
@@ -309,7 +303,7 @@ export function SingleMode(props: SingleModeProps) {
                   <span class="text-text-muted">({props.results().length} results)</span>
                 </Show>
               </div>
-              <button class="text-xs text-text-muted hover:text-text-primary px-1.5 py-0.5 rounded hover:bg-white/10" onClick={props.clearFilter}>
+              <button class="text-xs text-text-muted hover:text-text-primary px-1.5 py-0.5 rounded hover:bg-white/10" onClick={() => props.clearFilter()}>
                 ✕
               </button>
             </div>
@@ -330,17 +324,20 @@ export function SingleMode(props: SingleModeProps) {
               visibleCount={pagination.visibleCount()}
               onShowMore={pagination.showMore}
             >
-              <For each={pagination.slice(props.results())}>
+              {/* A row is a place in the ranking (its badge, its highlight and the selection go by its
+                  number), and the pairs are worked out anew at every change: kept by position, a row
+                  stays and shows whichever pair holds its place. */}
+              <For each={pagination.slice(props.results())} keyed={false}>
                 {(result, index) => (
                   <LeaderboardItemMidpoint
-                    index={index()}
-                    pointA={result.pointA}
-                    pointB={result.pointB}
-                    midpoint={result.midpoint}
-                    distance={result.distanceToTarget}
-                    distanceAB={result.distanceAB}
+                    index={index}
+                    pointA={result().pointA}
+                    pointB={result().pointB}
+                    midpoint={result().midpoint}
+                    distance={result().distanceToTarget}
+                    distanceAB={result().distanceAB}
                     getCachedLocation={props.getCachedLocation}
-                    matchedTargetIndex={result.matchedTargetIndex}
+                    matchedTargetIndex={result().matchedTargetIndex}
                     isMultiTarget={props.isMultiTarget}
                   />
                 )}
@@ -380,7 +377,7 @@ export function SingleMode(props: SingleModeProps) {
           <button
             class={`w-full py-2 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2
               ${props.isDistanceSimulating() ? 'bg-bg-tertiary text-text-muted cursor-not-allowed' : 'bg-accent-green text-white hover:bg-accent-green/80'}`}
-            onClick={props.runDistanceSimulation}
+            onClick={() => props.runDistanceSimulation()}
             disabled={props.isDistanceSimulating()}
           >
             <Show

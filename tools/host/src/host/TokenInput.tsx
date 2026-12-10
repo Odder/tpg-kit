@@ -1,4 +1,4 @@
-import { onMount, createEffect, Show, createSignal } from 'solid-js';
+import { createEffect, createSignal, onSettled, Show } from 'solid-js';
 import { isKnownVariable, describeToken } from '@tpg-kit/format';
 import type { ScorerKind } from '@tpg-kit/scoring';
 
@@ -171,26 +171,33 @@ function serialize(root: Node): string {
 export function TokenInput(props: TokenInputProps) {
   let el!: HTMLDivElement;
   let lastSerialized = '';
-  const [empty, setEmpty] = createSignal(props.value === '');
+  // Follows the value until the editor says otherwise (render and emit, below).
+  const [empty, setEmpty] = createSignal<boolean>(() => props.value === '');
   const vocab = () => props.vocab ?? exportVocabulary(props.scorer);
 
-  function render(value: string) {
-    const nodes = buildNodes(value, vocab());
+  /** What the editor draws from, as the effect below last read it: the editor's DOM is outside Solid. */
+  const reading = () => ({ value: props.value, vocab: vocab(), multiline: props.multiline, onActiveToken: props.onActiveToken, api: props.api });
+  let shown: ReturnType<typeof reading> | null = null;
+
+  function render(next: ReturnType<typeof reading>) {
+    const { value } = next;
+    const nodes = buildNodes(value, next.vocab);
     // pre-wrap swallows a trailing newline — a <br> keeps the empty last line
     // visible (it serializes back to nothing, so the value is untouched).
-    if (props.multiline && value.endsWith('\n')) nodes.push(document.createElement('br'));
+    if (next.multiline && value.endsWith('\n')) nodes.push(document.createElement('br'));
     el.replaceChildren(...nodes);
     lastSerialized = value;
     setEmpty(value === '');
     // The previous chip nodes are gone — drop the stale reference.
     activeChip = null;
-    props.onActiveToken?.(null);
+    next.onActiveToken?.(null);
   }
 
   // Re-render only when `value` changes from the outside (preset/reset/insert),
   // never on our own echoed input — that's what keeps the caret put.
-  createEffect(() => {
-    if (props.value !== lastSerialized) render(props.value);
+  createEffect(reading, (next) => {
+    shown = next;
+    if (next.value !== lastSerialized) render(next);
   });
 
   function emit() {
@@ -302,9 +309,12 @@ export function TokenInput(props: TokenInputProps) {
     }
   }
 
-  onMount(() => {
-    render(props.value);
-    props.api?.({ insert, applyModifier, wrapSelection });
+  // Once the page has settled (the effect above has run by then): the first full draw, and the
+  // editor's handle for whoever asked for one.
+  onSettled(() => {
+    if (!shown) return;
+    render(shown);
+    shown.api?.({ insert, applyModifier, wrapSelection });
   });
 
   function onKeyDown(e: KeyboardEvent) {
@@ -355,7 +365,7 @@ export function TokenInput(props: TokenInputProps) {
     // back. Re-rendering here would clear the active chip and close the panel.
     const to = e.relatedTarget as HTMLElement | null;
     if (to?.closest('[data-chip-format-panel]')) return;
-    render(value);
+    render({ ...reading(), value });
   }
 
   return (
@@ -363,7 +373,7 @@ export function TokenInput(props: TokenInputProps) {
       <div
         ref={el}
         contenteditable
-        spellcheck={false}
+        spellcheck="false"
         class={`min-h-[38px] w-full px-3 py-2 bg-bg-tertiary border border-white/10 rounded-lg
                text-xs font-mono text-text-primary leading-7 whitespace-pre-wrap break-words
                focus:outline-none focus:border-accent-blue/50 ${props.class ?? ''}`}

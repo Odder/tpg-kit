@@ -1,5 +1,5 @@
 // What My CSV hands the editor (src/handoff.ts): parked in memory, taken once. The editor takes it as
-// it opens (CsvEditor.tsx's onMount), so a second take, a later visit, finds nothing: a file handed
+// it opens (CsvEditor.tsx's onSettled), so a second take, a later visit, finds nothing: a file handed
 // over is imported once (the cases in editor.equivalence.test.tsx show each kind taken on opening).
 import { describe, expect, it } from 'vitest';
 import { type EditorHandoff, handToEditor, takeEditorHandoff } from './handoff';

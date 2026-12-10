@@ -1,5 +1,5 @@
-import { Show, For, createSignal, createMemo, createContext, useContext } from 'solid-js';
-import type { SetStoreFunction } from 'solid-js/store';
+import type { JSX } from '@solidjs/web';
+import { createContext, createMemo, createSignal, For, Show, type StoreSetter, useContext } from 'solid-js';
 import { Modal } from '@tpg-kit/ui';
 import { Card } from '@tpg-kit/ui';
 import { DataSourcePicker } from '../../DataSourcePicker';
@@ -14,6 +14,7 @@ import { fuzzySearchUsers } from '@tpg-kit/import';
 import { useServices } from '../../services';
 import { getColor } from '@tpg-kit/base';
 import type { ClosestGroup, ClosestGroupMember, PlayerData } from '@tpg-kit/geo';
+import { saveWhenLanded } from './saveWhenLanded';
 
 /**
  * The page's groups, as the closest store exports them (the same names and signatures):
@@ -21,7 +22,7 @@ import type { ClosestGroup, ClosestGroupMember, PlayerData } from '@tpg-kit/geo'
  */
 export interface GroupsRoster {
   groups: ClosestGroup[];
-  setGroups: SetStoreFunction<ClosestGroup[]>;
+  setGroups: StoreSetter<ClosestGroup[]>;
   addGroup(group?: ClosestGroup): ClosestGroup;
   removeGroup(id: string): void;
   renameGroup(id: string, name: string): void;
@@ -36,7 +37,6 @@ export interface GroupsRoster {
 
 /** The roster, handed to GroupRow, MemberRow and AddMemberInline through context (so it stays off their props). */
 const RosterContext = createContext<GroupsRoster>();
-const useRoster = () => useContext(RosterContext)!;
 
 export interface TeamManagementModalProps {
   isOpen: boolean;
@@ -120,9 +120,9 @@ export function TeamManagementModal(props: TeamManagementModalProps) {
         })),
       }));
 
-      setGroups(newGroups);
+      setGroups(() => newGroups);
       reassignGroupColors();
-      queueMicrotask(() => saveGroupsToStorage());
+      saveWhenLanded(saveGroupsToStorage);
 
       setExcelText('');
       setExcelMatches([]);
@@ -134,17 +134,11 @@ export function TeamManagementModal(props: TeamManagementModalProps) {
   };
 
   return (
-    <RosterContext.Provider value={props.roster}>
+    <RosterContext value={props.roster}>
     <Modal isOpen={props.isOpen} onClose={props.onClose} title="Manage Teams" size="lg">
       <div class="p-4 md:p-6 space-y-4 max-h-[calc(95vh-4rem)] overflow-y-auto">
         {/* Excel Import */}
-        <Card
-          title="Import from Excel"
-          collapsible
-          defaultCollapsed={groups.length > 0}
-          storageKey="closest_group_import"
-          keepMounted
-        >
+        <ImportCard>
           <div class="space-y-3">
             <p class="text-xs text-text-muted">
               <Show
@@ -257,7 +251,7 @@ export function TeamManagementModal(props: TeamManagementModalProps) {
                   : 'Import Teams'}
             </button>
           </div>
-        </Card>
+        </ImportCard>
 
         {/* Current Groups */}
         <div class="space-y-2">
@@ -292,7 +286,25 @@ export function TeamManagementModal(props: TeamManagementModalProps) {
         </div>
       </div>
     </Modal>
-    </RosterContext.Provider>
+    </RosterContext>
+  );
+}
+
+// ============================================================================
+// ImportCard — the "Import from Excel" card, folded when the modal opens over teams
+// ============================================================================
+
+/**
+ * The sheet import's card. Modal makes its content at each opening, so this runs then: the card
+ * starts folded when there are teams as the modal opens, and open when there are none (unless its
+ * header was clicked before: Card remembers that under its storage key).
+ */
+function ImportCard(props: { children: JSX.Element }) {
+  const { groups } = useContext(RosterContext);
+  return (
+    <Card title="Import from Excel" collapsible defaultCollapsed={groups.length > 0} storageKey="closest_group_import" keepMounted>
+      {props.children}
+    </Card>
   );
 }
 
@@ -301,10 +313,10 @@ export function TeamManagementModal(props: TeamManagementModalProps) {
 // ============================================================================
 
 function GroupRow(props: { group: ClosestGroup }) {
-  const { removeGroup, renameGroup } = useRoster();
+  const { removeGroup, renameGroup } = useContext(RosterContext);
   const [collapsed, setCollapsed] = createSignal(false);
   const [editing, setEditing] = createSignal(false);
-  const [draftName, setDraftName] = createSignal(props.group.name);
+  const [draftName, setDraftName] = createSignal(() => props.group.name);
 
   const enabledCount = () => props.group.members.filter(m => m.enabled).length;
   const totalPoints = () =>
@@ -424,10 +436,10 @@ function GroupRow(props: { group: ClosestGroup }) {
 // ============================================================================
 
 function MemberRow(props: { groupId: string; member: ClosestGroupMember }) {
-  const { removeMemberFromGroup, toggleMemberEnabled, renameMember, updateMemberData } = useRoster();
+  const { removeMemberFromGroup, toggleMemberEnabled, renameMember, updateMemberData } = useContext(RosterContext);
   const [editing, setEditing] = createSignal(false);
   const [expanded, setExpanded] = createSignal(false);
-  const [draftName, setDraftName] = createSignal(props.member.name);
+  const [draftName, setDraftName] = createSignal(() => props.member.name);
 
   const commitName = () => {
     const name = draftName().trim();
@@ -584,7 +596,7 @@ function MemberRow(props: { groupId: string; member: ClosestGroupMember }) {
 // ============================================================================
 
 function AddMemberInline(props: { groupId: string }) {
-  const { addMemberToGroup, updateMemberData } = useRoster();
+  const { addMemberToGroup, updateMemberData } = useContext(RosterContext);
   const {
     sources: { fetchUserList, fetchUserPoints },
   } = useServices();

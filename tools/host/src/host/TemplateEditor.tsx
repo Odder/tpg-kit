@@ -1,5 +1,5 @@
-import { Index, For, Show, createSignal, createMemo, createEffect } from 'solid-js';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { TokenInput, exportVocabulary, type TokenInputApi, type TokenVocabulary } from './TokenInput';
 import type { ScorerKind } from '@tpg-kit/scoring';
 
@@ -163,11 +163,17 @@ const TOKEN_SCAN = /\{([a-zA-Z][a-zA-Z0-9]*)(?::[^}]*)?\}/g;
 
 export function TemplateEditor(props: TemplateEditorProps) {
   const apis = new Map<string, TokenInputApi>();
-  const [active, setActive] = createSignal(props.fields[0]?.id ?? '');
+  // The first field until one is focused. Through a memo of its id: the fields are a new list at
+  // every keystroke, and only another first field starts this over.
+  const firstField = createMemo(() => props.fields[0]?.id ?? '');
+  const [active, setActive] = createSignal<string>(() => firstField());
   // The selected variable chip and which field it lives in — the format panel
   // renders directly under that field.
   const [activeToken, setActiveToken] = createSignal<string | null>(null);
   const [activeTokenField, setActiveTokenField] = createSignal('');
+  // The same, kept plainly: a field reports its chip while it draws (an effect's second half),
+  // where the signal isn't read.
+  let tokenField = '';
 
   // Toolbar/palette buttons must not steal focus, or the caret is lost.
   const keepFocus = (e: MouseEvent) => e.preventDefault();
@@ -177,8 +183,9 @@ export function TemplateEditor(props: TemplateEditorProps) {
   const onToken = (fieldId: string) => (raw: string | null) => {
     if (raw !== null) {
       setActiveToken(raw);
+      tokenField = fieldId;
       setActiveTokenField(fieldId);
-    } else if (activeTokenField() === fieldId) {
+    } else if (tokenField === fieldId) {
       setActiveToken(null);
     }
   };
@@ -194,7 +201,12 @@ export function TemplateEditor(props: TemplateEditorProps) {
     activeField: active,
   });
 
-  createEffect(() => props.onActiveChip?.(activeToken()));
+  createEffect(
+    () => [activeToken(), props.onActiveChip] as const,
+    ([raw, report]) => {
+      report?.(raw);
+    },
+  );
 
   /** Format groups of the selected chip (null → no panel). */
   const activeGroups = createMemo(() => {
@@ -248,7 +260,7 @@ export function TemplateEditor(props: TemplateEditorProps) {
 
   return (
     <div class="space-y-3">
-      <Index each={props.fields}>
+      <For keyed={false} each={props.fields}>
         {field => (
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
@@ -373,7 +385,7 @@ export function TemplateEditor(props: TemplateEditorProps) {
             </Show>
           </div>
         )}
-      </Index>
+      </For>
 
       {/* Shared palette — inserts into whichever field was focused last */}
       <Show when={props.variables?.length}>

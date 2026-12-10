@@ -1,4 +1,5 @@
-import { type JSX, Show, createSignal } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show, untrack } from 'solid-js';
 import { uiStorage } from './platform';
 
 const COLLAPSE_STORAGE_PREFIX = 'tpg_collapse_';
@@ -24,18 +25,14 @@ interface CardProps {
   children: JSX.Element;
 }
 
+// uiStorage never throws: a storage that fails is reported by the platform, and reads as empty.
 function loadCollapseState(key: string, defaultValue: boolean): boolean {
-  try {
-    const stored = uiStorage.getItem(COLLAPSE_STORAGE_PREFIX + key);
-    if (stored !== null) return stored === 'true';
-  } catch {}
-  return defaultValue;
+  const stored = uiStorage.getItem(COLLAPSE_STORAGE_PREFIX + key);
+  return stored !== null ? stored === 'true' : defaultValue;
 }
 
 function saveCollapseState(key: string, collapsed: boolean) {
-  try {
-    uiStorage.setItem(COLLAPSE_STORAGE_PREFIX + key, String(collapsed));
-  } catch {}
+  uiStorage.setItem(COLLAPSE_STORAGE_PREFIX + key, String(collapsed));
 }
 
 /** Open (or fold) a remembered card before its page mounts: a link that says "change it there" lands on it open. */
@@ -44,8 +41,12 @@ export function setCardCollapsed(storageKey: string, collapsed: boolean): void {
 }
 
 export function Card(props: CardProps) {
-  const initialState = props.storageKey ? loadCollapseState(props.storageKey, props.defaultCollapsed ?? false) : (props.defaultCollapsed ?? false);
-  const [collapsed, setCollapsed] = createSignal(initialState);
+  // `defaultCollapsed` is a default: read once, as the card is made, and never followed, so a
+  // caller's computed default can't fold or open the card under the person who toggled it.
+  const fallback = untrack(() => props.defaultCollapsed ?? false);
+  // What's remembered under the key, or that default. A new `storageKey` is another thing to
+  // remember and takes its own state; nothing else overwrites a toggle.
+  const [collapsed, setCollapsed] = createSignal(() => (props.storageKey ? loadCollapseState(props.storageKey, fallback) : fallback));
 
   function toggleCollapse() {
     const newState = !collapsed();

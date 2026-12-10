@@ -2,8 +2,9 @@
 // router at its URL over a fresh world (tracker.world.test-utils.ts), and finding things the way a
 // person does, by their words. A case file uses only DOM events, the world and these; the
 // equivalence tests play them on the pages.
-import { createMemoryHistory, MemoryRouter } from '@solidjs/router';
-import { type JSX, onCleanup } from 'solid-js';
+import { createRouter, memoryHistory, useLocation } from '@solidjs/router';
+import type { JSX } from '@solidjs/web';
+import { Errored, onCleanup } from 'solid-js';
 import type { Case, Log, Run, Step } from '../../../tooling/vitest/equiv.test-utils';
 import { resetTrace } from '../../../ui/map/src/fake-maplibre.test-utils';
 import { newTrace, probe, resetSeen } from './map-probe.test-utils';
@@ -25,14 +26,16 @@ export interface Kit {
 /** 2026-11-20 12:00 UTC. Date is frozen here while the cases run. */
 export const CLOCK = Date.UTC(2026, 10, 20, 12, 0, 0);
 
-/** Where the router is, for a step that logs it. */
+/** Where the router is, for a step that logs it: the last case's location, set inside its router. */
 let where: () => string = () => '';
 export const logLocation = (name = 'where the page is') => ({ name, act: (log: Log) => log(`location ${where()}`) });
 export const logTitle = (): Step => ({ name: 'the title', act: (log) => log(`document.title ${document.title}`) });
 
 /**
- * A case: the page (`page`, a Kit key) in a router at its URL, over the case's world. Its first
- * step, "open", lets the page start (its onMount reads, held timers fired).
+ * A case: the page (`page`, a Kit key) in a router at its URL, over the case's world, one router a
+ * case. The page is the route for every path, as it was the router's root. Its first step, "open",
+ * lets the page start (its first reads, held timers fired). A page that throws shows its error in
+ * the case's own boundary; none of the cases gets there.
  */
 export function pageCase(
   k: Kit,
@@ -58,19 +61,19 @@ export function pageCase(
         for (const line of newTrace()) log(`map: ${line}`);
         installed.restore();
       });
-      const history = createMemoryHistory();
-      history.set({ value: setup.url, replace: true, scroll: false });
-      where = () => history.get();
-      const Page = k[page];
+      const Router = createRouter({ routes: [{ path: '*all', component: k[page] }], history: memoryHistory(setup.url) });
       return (
-        <MemoryRouter
-          history={history}
-          root={() => (
-            <k.Frame>
-              <Page />
-            </k.Frame>
-          )}
-        />
+        <Router>
+          {(p) => {
+            const location = useLocation();
+            where = () => `${location.pathname}${location.search}${location.hash}`;
+            return (
+              <k.Frame>
+                <Errored fallback={(e) => <div data-probe="error">{String(e())}</div>}>{p.children}</Errored>
+              </k.Frame>
+            );
+          }}
+        </Router>
       );
     },
     steps: [step('open', () => {}), ...steps(() => world!)],

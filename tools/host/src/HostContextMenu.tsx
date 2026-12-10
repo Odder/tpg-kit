@@ -1,5 +1,5 @@
-import { createSignal, For, Show, onCleanup } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
+import { createSignal, For, onSettled, Show } from 'solid-js';
 import { contexts, activeContextId, activeContextName, switchContext, hostHydrated, hostLoadError, startHostStore } from './stores/host';
 import { NewContextWizard } from './host/NewContextWizard';
 
@@ -45,7 +45,7 @@ export function HostContextMenu() {
     document.addEventListener('mousedown', docHandler);
   }
 
-  onCleanup(() => {
+  onSettled(() => () => {
     if (docHandler) document.removeEventListener('mousedown', docHandler);
   });
 
@@ -91,22 +91,22 @@ export function HostContextMenu() {
                 </div>
               }
             >
-              <For each={contexts()}>
+              <For each={contexts()} keyed={(c) => c.id}>
                 {(c) => (
                   <button
                     class={`flex items-center gap-2 w-full text-left px-3 py-1.5 text-xs transition-colors ${
-                      c.id === activeContextId() ? 'text-accent-blue font-medium bg-accent-blue/5' : 'text-text-secondary hover:bg-white/5'
+                      c().id === activeContextId() ? 'text-accent-blue font-medium bg-accent-blue/5' : 'text-text-secondary hover:bg-white/5'
                     }`}
-                    onClick={() => pick(c.id)}
+                    onClick={() => pick(c().id)}
                   >
                     <span class="w-3 flex-shrink-0">
-                      <Show when={c.id === activeContextId()}>
+                      <Show when={c().id === activeContextId()}>
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
                         </svg>
                       </Show>
                     </span>
-                    <span class="truncate">{c.name}</span>
+                    <span class="truncate">{c().name}</span>
                   </button>
                 )}
               </For>

@@ -1,4 +1,4 @@
-import { Show, For, createEffect, type Accessor, type Setter } from 'solid-js';
+import { type Accessor, createEffect, For, type Setter, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { ExportButtons } from '@tpg-kit/ui';
 import { DataSourcePicker } from '@tpg-kit/widgets';
@@ -34,9 +34,12 @@ export function SingleMode(props: SingleModeProps) {
   const pagination = useShowMore(() => props.results().length, 20);
 
   // Notify parent when visible count changes
-  createEffect(() => {
-    props.onVisibleCountChange?.(pagination.visibleCount());
-  });
+  createEffect(
+    () => pagination.visibleCount(),
+    (count) => {
+      props.onVisibleCountChange?.(count);
+    },
+  );
 
   return (
     <>
@@ -88,14 +91,17 @@ export function SingleMode(props: SingleModeProps) {
             visibleCount={pagination.visibleCount()}
             onShowMore={pagination.showMore}
           >
-            <For each={pagination.slice(props.results())}>
+            {/* A row is a place in the ranking (its badge, its highlight and the selection go by its
+                number), and the results are worked out anew at every change: kept by position, a row
+                stays and shows whichever point holds its place. */}
+            <For each={pagination.slice(props.results())} keyed={false}>
               {(result, index) => (
                 <LeaderboardItemPoint
-                  index={index()}
-                  point={result.point}
-                  distance={result.distanceToTarget}
+                  index={index}
+                  point={result().point}
+                  distance={result().distanceToTarget}
                   getCachedLocation={props.getCachedLocation}
-                  matchedTargetIndex={result.matchedTargetIndex}
+                  matchedTargetIndex={result().matchedTargetIndex}
                   isMultiTarget={props.isMultiTarget}
                 />
               )}

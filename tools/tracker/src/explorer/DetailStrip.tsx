@@ -1,7 +1,7 @@
 // The strip under the map for a picked submission: whose it is, where, the
 // round, and how it placed.
 
-import { Show, createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, Show } from 'solid-js';
 import { copyToClipboard } from '@tpg-kit/browser';
 import { usesOf } from '@tpg-kit/explorer';
 import type { Explorer } from './state';

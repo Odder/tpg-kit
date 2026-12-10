@@ -193,7 +193,7 @@ beforeAll(async () => {
   window.history.replaceState({}, '', '/analysis/proximity');
   site = (await import('./site.config')).default;
   const solid = await import('solid-js');
-  const { render } = await import('solid-js/web');
+  const { render } = await import('@solidjs/web');
   const { ShellApp } = await import('@tpg-kit/shell');
   const container = document.createElement('div');
   document.body.append(container);

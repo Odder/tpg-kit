@@ -1,6 +1,6 @@
 // Mounting the host's round pages and pieces for their cases (round.cases.test-utils.ts), as
 // frame.mount.test-utils.tsx mounts the frame: each tab a fresh module registry, so this module is
-// imported in the tab's own registry (the tab's `load`) and its JSX, render() and MemoryRouter are the
+// imported in the tab's own registry (the tab's `load`) and its JSX, render() and router are the
 // pages' copies. The cases module itself touches only the DOM.
 //
 // Two views: the app's (the sign-in gate around the page, inside the test's Frame), or a bench: one of the
@@ -8,9 +8,9 @@
 // Communications pages' pieces), mounted on its own with what its page would
 // hand it, and what it hands back written into the DOM (`data-bench`).
 import { parseDelimitedSubmissions as parseDelimited } from '@tpg-kit/import';
-import { createMemoryHistory, MemoryRouter } from '@solidjs/router';
-import { createSignal, type JSX } from 'solid-js';
-import { render } from 'solid-js/web';
+import { createRouter, memoryHistory } from '@solidjs/router';
+import { type JSX, render } from '@solidjs/web';
+import { createSignal, flush } from 'solid-js';
 import { caseSite } from './site-cases.test-utils';
 
 // biome-ignore lint/suspicious/noExplicitAny: the pages' components are taken as they are
@@ -35,6 +35,8 @@ export type Bench = 'csv' | 'kml' | 'tokens' | 'formula' | 'scoreAs' | 'cards';
 export interface Mounted {
   where(): string;
   go(url: string): void;
+  /** This tab's Solid, flushed: what a browser does between two events (the cases fire theirs in one go). */
+  flush(): void;
   dispose(): void;
 }
 
@@ -200,30 +202,38 @@ export function mount(parts: RoundParts, url: string, opts: { bench?: Bench } = 
   const site = caseSite();
   const [user] = createSignal(site.user);
   Object.defineProperty(site, 'user', { configurable: true, enumerable: true, get: user });
-  const history = createMemoryHistory();
-  history.set({ value: url, replace: true, scroll: false });
+  // One router for the mount, on a memory history that starts at `url`. The page is the router's
+  // layout, as the app's frame is; the one route under it matches everything and renders nothing.
+  const history = memoryHistory(url);
+  const Router = createRouter({ routes: [{ path: '*all', component: () => null }], history });
   const root = document.createElement('div');
   root.id = 'root';
   document.body.append(root);
   const { Host, RequireAuth, Frame } = parts;
   const dispose = render(
     () => (
-      <MemoryRouter
-        history={history}
-        root={() => (
+      <Router>
+        {() => (
           <Frame>
             <RequireAuth>{opts.bench ? bench(parts, opts.bench) : <Host />}</RequireAuth>
           </Frame>
         )}
-      />
+      </Router>
     ),
     root,
   );
+  // What mounted shows before this returns, as it did when a render was synchronous.
+  flush();
   return {
     where: () => history.get(),
-    go: (to) => history.set({ value: to, scroll: false }),
+    flush,
+    go: (to) => {
+      history.set({ value: to, scroll: false });
+      flush();
+    },
     dispose: () => {
       dispose();
+      flush();
       root.remove();
     },
   };

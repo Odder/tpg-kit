@@ -1,4 +1,4 @@
-import solid from 'vite-plugin-solid';
+import solid from '@solidjs/vite-plugin';
 import { configDefaults, defineProject, mergeConfig } from 'vitest/config';
 import { solidTests } from '../../tooling/vitest/solid';
 

@@ -1,4 +1,4 @@
-import { createSignal, Show, createMemo, onMount, createEffect } from 'solid-js';
+import { createEffect, createMemo, createSignal, onSettled, Show } from 'solid-js';
 import { initWasm } from '@tpg-kit/geo-wasm';
 import { loadGeocoder } from '@tpg-kit/geocoder';
 import { usePageTitle } from '@tpg-kit/solid';
@@ -75,24 +75,24 @@ export function MidpointEgg() {
     })(),
   );
 
-  createEffect(() => {
+  createEffect(showTarget, (on) => {
     try {
-      localStorage.setItem('egg_show_target', String(showTarget()));
+      localStorage.setItem('egg_show_target', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(showSource, (on) => {
     try {
-      localStorage.setItem('egg_show_source', String(showSource()));
+      localStorage.setItem('egg_show_source', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(showHeatmap, (on) => {
     try {
-      localStorage.setItem('egg_show_heatmap', String(showHeatmap()));
+      localStorage.setItem('egg_show_heatmap', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(showContours, (on) => {
     try {
-      localStorage.setItem('egg_show_contours', String(showContours()));
+      localStorage.setItem('egg_show_contours', String(on));
     } catch {}
   });
 
@@ -110,7 +110,7 @@ export function MidpointEgg() {
     setPopupPos(pos);
   }
 
-  onMount(async () => {
+  async function start() {
     const mountStart = performance.now();
 
     const boundariesPromise = loadGeocoder();
@@ -134,6 +134,9 @@ export function MidpointEgg() {
     setLoadingStatus('');
     setIsPageReady(true);
     console.log(`[MidpointEgg] Ready in ${(performance.now() - mountStart).toFixed(0)}ms`);
+  }
+  onSettled(() => {
+    void start();
   });
 
   // Heatmap data

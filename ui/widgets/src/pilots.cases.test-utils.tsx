@@ -6,7 +6,8 @@
 // genesis and a recorded round's signature, as in @tpg-kit/fairdraw's tests). No number shown here
 // reaches 1,000 where a component calls toLocaleString(), so the recordings don't depend on the
 // machine's locale.
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import { $, $$, type Case, click, key, type Log, typeInto } from './equiv.test-utils';
 
 /** The components the cases play on (the Kit). */

@@ -1,4 +1,4 @@
-import { createSignal, createMemo, createResource, createEffect, Show, For, Switch, Match, type Accessor } from 'solid-js';
+import { type Accessor, createDeferred, createEffect, createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import { ExportFormatModal } from './ExportFormatModal';
@@ -20,6 +20,7 @@ import {
   activeFormulaName,
   activeContext,
   competitionFormat,
+  hostNow,
   lockedRounds,
   liveCurrentRound,
   teams,
@@ -134,29 +135,46 @@ function GamesListingRow(props: { slug: string }) {
   const [error, setError] = createSignal<string | null>(null);
   const [refresh, setRefresh] = createSignal(0);
 
-  const [state] = createResource(
-    () => `${props.slug}:${refresh()}`,
-    async () => {
+  // The board's state on the Worker, asked again for another board and after each change here.
+  // Nothing shows until it answers (the row has no loading line), and what it last answered stays
+  // while it's asked again. A request that fails answers with nothing, and says so in the console.
+  async function listingOf(slug: string) {
+    try {
       const token = await ensureFreshToken();
-      const meta = token ? await leaderboardBackend.getMeta(props.slug, token) : null;
+      const meta = token ? await leaderboardBackend.getMeta(slug, token) : null;
       // The Worker tells the owner directly. (An older Worker doesn't; then the
       // directory, which only lists your own servers' boards, has to do.)
       const inDirectory =
         meta?.on_games ??
-        (await leaderboardBackend.directory(token).catch(() => [])).some(e => e.slug === props.slug);
+        (await leaderboardBackend.directory(token).catch(() => [])).some(e => e.slug === slug);
       return { meta, inDirectory };
+    } catch (e) {
+      console.warn("[host] the board's listing failed to load:", e);
+      return null;
     }
+  }
+  const state = createDeferred<Awaited<ReturnType<typeof listingOf>>>(
+    () => {
+      refresh();
+      return listingOf(props.slug);
+    },
+    { loadingValue: null },
   );
 
   // The server is the truth for live/final — an admin may have ended this game.
-  // Only ever written onto the context that still owns this slug.
-  createEffect(() => {
-    const meta = state()?.meta;
-    const pub = working.published;
-    if (meta && pub && pub.slug === meta.slug && pub.status !== meta.status) {
-      setContextPublished({ ...pub, status: meta.status });
-    }
-  });
+  // Only ever written onto the context that still owns this slug. It runs when the server answers:
+  // the pointer is read from the engine as it is then (hostNow), so an answer from before a publish
+  // made here is never set against the pointer that publish wrote.
+  createEffect(
+    () => {
+      const meta = state()?.meta;
+      return meta ? { slug: meta.slug, status: meta.status } : null;
+    },
+    (meta) => {
+      const pub = hostNow.published();
+      if (meta && pub && pub.slug === meta.slug && pub.status !== meta.status) setContextPublished({ ...pub, status: meta.status });
+    },
+  );
 
   const status = createMemo<'loading' | 'off' | 'pending' | 'listed' | 'private' | 'noServer'>(() => {
     const s = state();
@@ -538,7 +556,7 @@ export function LeaderboardMode(props: LeaderboardModeProps) {
               standalone
               headerRight={
                 <Show when={published()}>
-                  <span class="text-[11px] text-accent-green">{published()!.status === 'final' ? 'published' : 'live'}</span>
+                  {pub => <span class="text-[11px] text-accent-green">{pub().status === 'final' ? 'published' : 'live'}</span>}
                 </Show>
               }
             >
@@ -556,22 +574,24 @@ export function LeaderboardMode(props: LeaderboardModeProps) {
                     </div>
                   }
                 >
+                  {pub => (
                   <div class="space-y-2">
                     <a
-                      href={link('boards:board', { slug: published()!.slug }) ?? undefined}
+                      href={link('boards:board', { slug: pub().slug }) ?? undefined}
                       target="_blank"
                       rel="noopener"
                       class="flex items-center gap-2 px-3 py-2 rounded-lg bg-accent-green/10 border border-accent-green/20 text-xs text-accent-green hover:bg-accent-green/15 transition-colors"
                     >
                       <span class="w-1.5 h-1.5 rounded-full bg-accent-green animate-pulse" />
-                      <span class="font-medium">{published()!.status === 'final' ? 'Final' : 'Live'}</span>
-                      <span class="text-text-muted truncate">/leaderboard/{published()!.slug}</span>
+                      <span class="font-medium">{pub().status === 'final' ? 'Final' : 'Live'}</span>
+                      <span class="text-text-muted truncate">/leaderboard/{pub().slug}</span>
                     </a>
                     <LiveBoardUpdateButton />
                     <Button fullWidth size="sm" variant="secondary" onClick={() => setPublishOpen(true)} title="Title, URL, visibility, screenshots, final/live">
                       Publish settings…
                     </Button>
                   </div>
+                  )}
                 </Show>
 
                 {/* Which pages the board shows */}
@@ -636,7 +656,8 @@ export function LeaderboardMode(props: LeaderboardModeProps) {
                         onChange={e => {
                           setContextFiveKMeters(e.currentTarget.value);
                           // a clamped or cleared entry shows what was actually kept
-                          e.currentTarget.value = String(working.fiveKMeters ?? DEFAULT_FIVE_K_METERS);
+                          // (asked of the engine, which has the edit: the view shows it at the next flush)
+                          e.currentTarget.value = String(hostNow.working().fiveKMeters ?? DEFAULT_FIVE_K_METERS);
                         }}
                       />
                       <span class="text-[11px] text-text-muted">m</span>
@@ -646,9 +667,11 @@ export function LeaderboardMode(props: LeaderboardModeProps) {
 
                 {/* Site-wide Games page listing (request → my review) */}
                 <Show when={published()}>
-                  <div class="pt-3 border-t border-white/10">
-                    <GamesListingRow slug={published()!.slug} />
-                  </div>
+                  {pub => (
+                    <div class="pt-3 border-t border-white/10">
+                      <GamesListingRow slug={pub().slug} />
+                    </div>
+                  )}
                 </Show>
 
                 <Show when={published()}>
@@ -689,7 +712,7 @@ export function LeaderboardMode(props: LeaderboardModeProps) {
 
       <PublishModal isOpen={publishOpen()} onClose={() => setPublishOpen(false)} />
       <Show when={published()}>
-        <KmlTrackerModal isOpen={kmlTrackerOpen()} onClose={() => setKmlTrackerOpen(false)} slug={published()!.slug} />
+        {pub => <KmlTrackerModal isOpen={kmlTrackerOpen()} onClose={() => setKmlTrackerOpen(false)} slug={pub().slug} />}
       </Show>
       <ExportFormatModal
         open={formatOpen()}

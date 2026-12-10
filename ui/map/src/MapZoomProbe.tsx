@@ -1,4 +1,4 @@
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect } from 'solid-js';
 import { useMapContext } from './MapContext';
 
 /**
@@ -8,18 +8,25 @@ import { useMapContext } from './MapContext';
 export function MapZoomProbe(props: { onZoom: (zoom: number) => void }) {
   const { map, isReady } = useMapContext();
 
-  createEffect(() => {
-    const m = map();
-    if (!m || !isReady()) return;
-    const report = () => props.onZoom(m.getZoom());
-    report();
-    m.on('moveend', report);
-    m.on('zoomend', report);
-    onCleanup(() => {
-      m.off('moveend', report);
-      m.off('zoomend', report);
-    });
-  });
+  createEffect(
+    () => {
+      const m = map();
+      if (!m || !isReady()) return null;
+      return { m, onZoom: props.onZoom };
+    },
+    (next) => {
+      if (!next) return;
+      const { m, onZoom } = next;
+      const report = () => onZoom(m.getZoom());
+      report();
+      m.on('moveend', report);
+      m.on('zoomend', report);
+      return () => {
+        m.off('moveend', report);
+        m.off('zoomend', report);
+      };
+    },
+  );
 
   return null;
 }

@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@solidjs/web": "catalog:",
     "@tpg-kit/base": "workspace:*",
     "@tpg-kit/client": "workspace:*",
     "@tpg-kit/fairdraw": "workspace:*",
@@ -24,17 +25,17 @@
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
+    "@solidjs/vite-plugin": "catalog:",
+    "@tailwindcss/postcss": "catalog:",
     "@tpg-kit/geodata": "workspace:*",
     "@tpg-kit/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "@tailwindcss/postcss": "catalog:",
     "jsdom": "catalog:",
     "postcss": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plugin-singlefile": "catalog:",
-    "vite-plugin-solid": "catalog:",
     "vitest": "catalog:"
   }
 }

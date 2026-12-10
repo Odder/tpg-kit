@@ -12,7 +12,16 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setFlagOverride } from '@tpg-kit/shell/flags';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { firstDifference, fromGoldens, type Goldens, play, goldenRecorder, recording, RUNS } from '../../../tooling/vitest/equiv.test-utils';
+import {
+  firstDifference,
+  fromGoldens,
+  type Goldens,
+  goldenRecorder,
+  play,
+  RECORDED_WITH_ROUTER,
+  recording,
+  RUNS,
+} from '../../../tooling/vitest/equiv.test-utils';
 import goldenFile from './__fixtures__/board-goldens.json';
 import { boardCases } from './board.cases.test-utils';
 import { VERIFY } from './boards.site.test-utils';
@@ -72,7 +81,11 @@ const ROUNDS = 'scored-cup finished: the rounds, their breakdowns and the verify
 const triggerOf = (label: string) => `aria-label="${label}`;
 
 onTheTestSite([VERIFY]);
-const recorder = goldenRecorder(import.meta.url, './__fixtures__/board-goldens.json', { ids: all.map((c) => c.id), format: RUNS });
+const recorder = goldenRecorder(import.meta.url, './__fixtures__/board-goldens.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH_ROUTER,
+});
 equivalence(goldens, all, recorder);
 
 describe.skipIf(recording())('the breakdowns (a row whose replayed total differs from its published points shows none)', () => {

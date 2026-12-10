@@ -14,7 +14,6 @@ import {
   resolveColour,
   paintRows,
   upQuery,
-  EMPTY_QUERY,
   PLAIN,
   HIDDEN,
   type ExplorerState,
@@ -52,7 +51,7 @@ export function createExplorer() {
   const go = (next: ExplorerState, push: boolean) => navigate(`${location.pathname}${writeState(next)}`, { replace: !push, scroll: false });
 
   // The query alone, so a lens or colour change doesn't re-run it.
-  const query = createMemo<Query>(() => state().query, EMPTY_QUERY, { equals: sameJson });
+  const query = createMemo<Query>(() => state().query, { equals: sameJson });
 
   /** Query changes go into history, so Back undoes a step. */
   const setQuery = (patch: Partial<Query>) => go({ ...state(), query: { ...query(), ...patch } }, true);
@@ -68,29 +67,47 @@ export function createExplorer() {
     return idx ? buildTable(idx, combinedAliases()) : null;
   });
 
-  // Countries: per tracker index, not per table — an alias change rebuilds the
-  // table but moves no locations.
-  const [places, setPlaces] = createSignal<Places | null>(null);
-  const [placesState, setPlacesState] = createSignal<PlacesState>('loading');
-  let placesFor: PlayerIndex | null = null;
-  createEffect(() => {
-    const t = table();
-    const idx = trackerIndex();
-    if (!t || !idx || placesFor === idx) return;
-    placesFor = idx;
-    setPlaces(null);
-    setPlacesState('loading');
-    void (async () => {
-      if (!(await loadGeocoder())) throw new Error('no boundaries');
-      // An area several countries claim, or none (Bir Tawil), has no single code: no country area.
-      const p = await tagPlaces(t, (coords) => geocodeMany(coords).map((pl) => (pl?.code ? { code: pl.code, name: pl.name } : null)));
-      if (placesFor !== idx) return;
-      setPlaces(p);
-      setPlacesState('ready');
-    })().catch(() => {
-      if (placesFor === idx) setPlacesState('unavailable');
-    });
+  // Countries: per tracker index, not per table. An alias change rebuilds the table but moves no
+  // locations, so a run keeps the one it started with, and another of the same index starts no run.
+  const tagSource = createMemo<{ idx: PlayerIndex; t: Table } | null>(
+    () => {
+      const idx = trackerIndex();
+      const t = table();
+      return idx && t ? { idx, t } : null;
+    },
+    { equals: (a, b) => a?.idx === b?.idx },
+  );
+  // Both start over with the index: the last one's countries would number another index's locations.
+  const [places, setPlaces] = createSignal<Places | null>(() => {
+    tagSource();
+    return null;
   });
+  const [placesState, setPlacesState] = createSignal<PlacesState>((): PlacesState => {
+    tagSource();
+    return 'loading';
+  });
+  // The work itself runs in the background: the effect starts it, and returns what keeps a run that
+  // was overtaken from answering.
+  createEffect(
+    () => tagSource(),
+    (source) => {
+      if (!source) return;
+      let live = true;
+      void (async () => {
+        if (!(await loadGeocoder())) throw new Error('no boundaries');
+        // An area several countries claim, or none (Bir Tawil), has no single code: no country area.
+        const p = await tagPlaces(source.t, (coords) => geocodeMany(coords).map((pl) => (pl?.code ? { code: pl.code, name: pl.name } : null)));
+        if (!live) return;
+        setPlaces(p);
+        setPlacesState('ready');
+      })().catch(() => {
+        if (live) setPlacesState('unavailable');
+      });
+      return () => {
+        live = false;
+      };
+    },
+  );
 
   // A country area needs the countries; anything else doesn't wait for them.
   const placesForQuery = createMemo(() => (query().area?.kind === 'country' ? places() : null));
@@ -109,7 +126,6 @@ export function createExplorer() {
         .players.map((k) => t.personByKey.get(k))
         .filter((p): p is number => p !== undefined);
     },
-    [],
     { equals: sameJson },
   );
 
@@ -125,7 +141,6 @@ export function createExplorer() {
       if (q.area?.kind === 'circle' && !q.games.length) return { kind: 'spot', lat: q.area.lat, lng: q.area.lng, km: q.area.km };
       return { kind: 'lists' };
     },
-    { kind: 'lists' },
     { equals: sameJson },
   );
 

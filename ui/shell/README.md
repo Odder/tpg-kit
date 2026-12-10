@@ -30,7 +30,7 @@ One per area (D47). A tool imports a store from its entry.
 | `./markdown` | `renderMathMarkdown(md)` (marked, katex and dompurify, loaded on demand) |
 | `./tailwind` | `navColorClasses(color)`, `navSafelist(sections)`, `navSourceInline(sections)`, `DEFAULT_NAV_COLOR`: the classes the nav builds from a section's colour, and the `@source inline(…)` line that names them in the site's stylesheet. Imports nothing |
 | `./base.css` | the site's base styles, which the site's Tailwind processes |
-| `./gallery` | the frame's gallery entries (`gallery: GalleryEntry[]`), which [`tools/gallery`](../../tools/gallery/README.md) renders on its mock-backed site, and the demo nav that site installs (`DEMO_NAV`, `DEMO_TOOLS`: synthetic sections and placeholder pages, which the Nav and UserChip entries show). `.` never loads it; `src/gallery.test.ts` checks every component has one, Nav, UserChip, AuthCallback and ShortRedirect too |
+| `./gallery` | the frame's gallery entries (`gallery: GalleryEntry[]`), which [`tools/gallery`](../../tools/gallery/README.md) renders on its mock-backed site, and the demo nav that site installs (`DEMO_NAV`, `DEMO_TOOLS`: synthetic sections and placeholder pages, which the Nav and UserChip entries show). `.` never loads it; `src/gallery.test.ts` checks every component has one, Nav, UserChip, AuthCallback, ShortRedirect and StorageNotice too |
 
 ## The contract (`src/types.ts`)
 
@@ -130,10 +130,17 @@ manifests (a broken one throws and installs nothing), then starts the stores, in
 Installing the same site again does nothing; another site throws. `installedSite()` and
 `installedRegistry()` give them back (and throw before the install), `siteOrigin()` and
 `shortLinkOrigin()` the site's origins (or null; D60), and `siteStorageRules()` gives the
-Storage tab its rules. ShellApp calls `installSite` in its body, so all of this runs inside its reactive
-owner, before the first render.
+Storage tab its rules. ShellApp calls `installSite` in its body, before the first render, with no
+owner (`runWithOwner(null, …)`): the install is the page's and outlives the component, and each start
+writes its store's first values, which Solid lets nothing under an owner do. They are flushed
+(`flush()`) before what reads them next: the flags and the session by their own start (the platform
+and the stores start after them), the other three stores once together, at the end of
+`startStores` (no start reads another store's signals: what a store asks of itself, it asks
+plainly). So a tool's `start()` and the first render read those values, and nothing sees the
+start-up as a change. A test that calls `installSite` or a start function itself calls it outside any
+owner too.
 
-**Once the frame is on screen** (its `onMount`), on a
+**Once the frame is on screen** (its `onSettled`), on a
 first page that isn't `standalone` (the matched route's `info`), ShellApp runs `startPage()`
 (`src/start-stores.ts`): the tracker dataset's load and then the daily background import
 (`initTracker().then(maybeAutoUpdateTracker)`), and the copy of the old editor's files when the browser
@@ -149,7 +156,15 @@ and texts:
 - the sign-in: PKCE S256 (a 32-byte verifier, a 16-byte state), the `identify guilds` scope, the
   `redirect_uri` `<origin>/auth/callback`, `location.assign` to Discord's authorize page;
   `handleCallback(code, state)` exchanges the code, reads `/users/@me` and, non-fatally, the guilds.
-  a page at exactly `/auth/callback` calls it;
+  A page at exactly `/auth/callback` calls it. It answers with how it ended (`CallbackOutcome`:
+  `signed-in`; `denied`, a 4xx from Discord for the code or the profile; `state-mismatch`;
+  `failed`, anything else), and the page goes on by that answer, not by `authState()`, which shows a
+  sign-in a flush later and later still while something on screen holds it;
+- `accessToken()` is followed like a signal and answers with the token as it is now. Solid holds a
+  write back while a request on screen that reads it asks again ("held", below), and a held sign-out
+  must not go on handing the dropped token to whoever sends it. `isAuthenticatedNow()` (the file's,
+  not the entry's) is the plain "signed in or not" for the shell's own calls, as `computeBackendNow`
+  is the settings';
 - the renewal: due 10 minutes before expiry; one at a time across tabs under the Web Lock
   `tpg-auth-refresh` (bare without `navigator.locks`); the session re-read under the lock (a renewal
   made elsewhere is adopted) and again before writing (a session signed out meanwhile never comes
@@ -228,6 +243,25 @@ reactivity. Each store's start-up is a start function the site install runs (`sr
 after the sign-in, in a fixed order); until then a store reads as a fresh page's would (the defaults,
 no alias map, the tracker empty), so a memo created before the install sees the start as a change.
 
+**A write shows at Solid's next flush** ([docs/solid.md](../../docs/solid.md)), a microtask after the
+call: `setSettings(…)`, `setFlagOverride(…)`, `toggleServer(…)`, `mockLogin(…)` and `logout()` return
+before `settings()`, `flagEnabled(…)` or `isAuthenticated()` show what they did. A caller that needs
+the new value has it in hand (it just passed it), and a test flushes before it reads. Inside the
+stores nothing reads back what it wrote:
+
+- a change made from the value before it (a flag's override, the map theme, a tracker selection, an
+  alias group) is made in the setter's own updater, which has every write so far, so two changes in one
+  tick both count. `setSettings` takes a function for the same reason;
+- what a store's own functions ask about themselves is kept plainly beside the signal (`@tpg-kit/solid`'s `cell`:
+  the signal for what renders it, the same value for the store): the session's state and servers
+  (`ensureGuilds`, the refresh), the tracker's sheet, rows and games (`loadFacets`, `startImport`), and
+  whether a load or an import is running, and `ensureAliasMap`'s two questions (is anyone signed in:
+  the sign-in's `isAuthenticatedNow()`; is a map loaded). Those functions are called from effects and
+  straight after a write, where a signal is a flush behind and Solid warns about reading it, and a
+  signal is further behind still while something on screen holds the write;
+- `startImport` selects from the rows and the games it has just loaded, not from the signals it has
+  just set.
+
 - **The settings** (`src/settings/settings.ts`): `localStorage` `tpg_settings` (the JSON of the whole
   object) and `tpg_force_wasm_off_delusional` (the one-time switch off the Delusional backend). The
   migrations: an unknown player source becomes `tracker`, any geocoding source but
@@ -272,7 +306,7 @@ page has both:
 ```tsx
 <ServicesProvider services={createServices()}>
   <MapSettingsProvider settings={createMapSettings()}>
-    <Router root={Frame}>{routes}</Router>
+    <Router>{Frame}</Router>
   </MapSettingsProvider>
 </ServicesProvider>
 ```
@@ -324,7 +358,7 @@ Every slot the lower packages hold (D31, D44), filled from the site at the insta
 
 | Slot | What the shell passes |
 |---|---|
-| `setUiPlatform` (`@tpg-kit/ui`) | `{ storage: localStorage, twemojiBaseUrl }`; no storage where reading `localStorage` throws or there's none. Installed first: the primitives read it when they mount |
+| `setUiPlatform` (`@tpg-kit/ui`) | `{ storage: localStorage, twemojiBaseUrl, onStorageError }`. `onStorageError` is the storage notice's `reportStorageFailure` (`src/storage-notice.ts`): a call the storage refuses is what the frame's notice tells the person about. Where the browser won't hand `localStorage` over at all (site data blocked) the storage is one that refuses every call with the browser's own error (`refusedStorage()`), so the first Card that asks is reported; no storage where there's no browser. Installed first: the primitives read it when they mount |
 | `setGeoBackend` (`@tpg-kit/geo`) | the WebGPU kernels, the site's WASM and Delusional kernels, and `computeBackend` asked on every call; then the WASM module's `init(source, { threads })`, threads defaulting to `navigator.hardwareConcurrency \|\| 4`, warning "[Geo] WASM not available, using JS fallback" when it fails |
 | `setLandLoader` (`@tpg-kit/geo`) | `loadLandCheck` from `@tpg-kit/geocoder` |
 | `setGeocoderPlatform` (`@tpg-kit/geocoder`) | the data folder, the global `fetch` (looked up per call), `geocodingSource` asked as each load starts, and a client on the site's geocoder Worker (made when the first map loads). Not installed without `platform.dataUrl` |
@@ -350,9 +384,12 @@ The site supplies:
 - **`platform.googleMapsKey`** and **`platform.twemojiBaseUrl`**.
 
 Two slots read user settings: the compute backend and the geocoding source. The install passes the
-settings store's own getters (`computeBackend`, `geocodingSource`), asked on every call, so they read
-the user's stored settings once those are loaded (the stores' start, after the platform's) and follow
-every change.
+settings store's plain readers (`computeBackendNow`, `geocodingSourceNow`, in `settings/settings.ts`),
+asked on every call, so they read the user's stored settings once those are loaded (the stores'
+start, after the platform's) and follow every change. Plain, not the store's reactive getters: a slot
+is asked from wherever a kernel or the geocoder was called, an effect's second half or a promise,
+where nothing tracks a signal and Solid warns of one read there (`platform.test.ts` asks them from an
+effect and expects no warning).
 
 **The dev handles:**
 
@@ -364,7 +401,13 @@ every change.
 ## The Settings modal and its Storage tab (`src/settings-modal/`)
 
 `SettingsModal` and `StorageTab`, exported from the root entry. The Nav's Settings buttons open the
-modal (`frame/settings-modal.ts` points at it). What they read:
+modal (`frame/settings-modal.ts` points at it), and so does a request for one of its tabs: the
+modal's `request` prop (`{ tab }`, a new object each time) shows that tab until the person picks
+another, which is how the storage notice's "Check storage" lands on Storage. The frame's ask for
+that is an event, not a value the nav keeps finding: the frame counts its asks (`SettingsAsk`, the
+tab and a count that only goes up), and the nav opens the modal once per count, keeping the count it
+took beside the modal's state. A nav made anew (back from a standalone page) starts at the count it
+finds, so an ask from before it opens nothing. What they read:
 
 - **`SettingsModal`**: the settings store, the players facade's `clearAllUserCache` and the tracker's
   `trackerMeta` are the shell's stores'; `isGpuAvailable` is `@tpg-kit/geo-gpu`'s, `Tabs` `@tpg-kit/ui`'s,
@@ -373,7 +416,8 @@ modal (`frame/settings-modal.ts` points at it). What they read:
   live as long as the page). The Portal is on `document.body`. The
   seven swatches that are theme values are the tokens' constants, the same strings (D38, D47).
 - **`StorageTab`**: `scanStorage(siteStorageRules())`, the site's rules (the shell's and its tools', in
-  order, below); `storageEstimate` is `@tpg-kit/browser/storage`'s.
+  order, below); `storageEstimate` is `@tpg-kit/browser/storage`'s. Where the browser refuses the
+  read (site data blocked) the tab says so instead of throwing.
 
 ## The Storage tab's rules (`src/storage-rules.ts`)
 
@@ -401,8 +445,63 @@ ShellApp's layout and what's on it, built from the installed site (D47).
   with the nav and `<main class="flex-1 overflow-hidden">`. On a standalone page (a route's `standalone`,
   and `/s/:code`) there's no nav and the root takes the status-bar inset (`pt-safe`). A route that
   requires a sign-in (its own `requiresAuth` or its tool's) is wrapped in `RequireAuth`, so its page
-  isn't loaded until signed in. A tool whose `flag` is off keeps its routes (a
+  isn't loaded until signed in. Under the gate the page has a `<Loading>` of its own: its code starts
+  loading at the sign-in, and under the frame's boundary alone Solid would hold the sign-in itself
+  for it (the gate staying, the nav not yet showing who signed in). A tool whose `flag` is off keeps its routes (a
   direct link still works, as for an unlisted tool); only its nav entries go.
+- **The router** (`@solidjs/router` 2): ShellApp builds the routes as config objects from the registry
+  and makes the router once, in its body (`createRouter({ routes })`, which only compiles the table;
+  the session starts where the instance renders), with the layout as its root. A page has one
+  ShellApp, so one router: the router's link handling and link state are the document's. Every page
+  is `lazy()` under one `<Loading on={location.pathname}>` around the page's area: while a page's
+  code loads the nav stays and the area is empty, on the first page and on each later one. Around
+  it, one `<Errored>` (below: a page's error notice). The
+  redirects (`/` to the site's home, the tools') are routes whose component navigates in its setup
+  with `replace` and renders nothing, keeping the query string and the hash (`redirect.ts`).
+- **Links** are plain `<a href>`: the router takes same-origin clicks, and marks the anchor for this
+  exact page `aria-current="page"` and those for this page or one above it `data-active`. The nav
+  styles neither: its active classes come from the registry's entries and the location.
+- **The storage notice** (`StorageNotice.tsx`, `src/storage-notice.ts`): one small row under the nav
+  (`role="status"`), once the browser's storage has refused a call this session, however many do,
+  until it's dismissed (in memory: storage is what's broken). "Check storage" opens the Settings
+  modal on its Storage tab, once per press. Never on a standalone page.
+- **A page's error notice** (`PageError.tsx`, and `PageFailed` in `ShellApp.tsx`): the frame's last
+  line of defence. Since Solid 2, an error thrown while rendering or in an effect that nothing
+  catches stops every update on the page for good
+  ([docs/solid.md](../../docs/solid.md#an-error-nobody-catches-stops-solid)). So the page's area
+  sits under one `<Errored>`, over its `<Loading>`: a page that throws as it renders, in a later
+  update, in an effect, from a request, or whose code fails to load, leaves the nav working and
+  shows a small row in the storage notice's look (`role="alert"`): "This page ran into an error and
+  stopped.", "Try again, or reload the page if it keeps happening.", **Try again** (the boundary's
+  reset: what failed runs once more, on the same page), **Reload**, and the error's message under
+  a closed **Details**. The error goes to `console.error` too. Going to another page clears it, and
+  so does the same route at another address (the reset is asked for: the page stays mounted there).
+  A standalone page has it as well. It is for what nobody expected: a tool still catches what it
+  can explain better (a request that failed, a file it can't read), where it happens or under an
+  `<Errored>` of its own. The nav itself, the storage notice and the providers are outside it: the
+  next two are for those.
+- **A tool's slot** (`ToolSlot.tsx`): what a manifest hands the nav is another package's component,
+  shown outside the page's area, so each one sits under an `<Errored>` and a `<Loading>` of its
+  own: a section's `subNav`, the `shareFallback`, each `userMenu.status`. One that throws (as it
+  renders, in a later update, in an effect) or whose code fails to load shows nothing, is said once
+  on `console.error` with the tool's id and the slot's name, and leaves the nav, the page and
+  Settings working. One that is still loading shows nothing and holds nothing.
+  - The two lazy ones are asked for again on the next page: the boundary resets when the path
+    changes, and `lazy()` forgets a load that was rejected, so the reset asks for the code again. A
+    status line is made again each time the menu opens.
+  - While the Share fallback has failed, the Share button shows only for a page with its own share,
+    as on a site with no fallback, and a fallback that failed while open comes back closed.
+  - `userMenu.links` are data the registry has checked. `roundAction` isn't the frame's to show:
+    the Host's Round page renders it, under the page's boundary.
+- **The frame's own error notice** (`FrameError` in `PageError.tsx`, `FrameFailed` in
+  `ShellApp.tsx`): the last boundary, one `<Errored>` around the providers, the router and the
+  layout. What throws outside the page's area with nothing to catch it (the nav reading a stored
+  session of a shape it can't read is one way) would leave a blank page, or one that looks alive and
+  answers nothing. The whole frame gives way to the page notice's row instead: "The site ran into an
+  error and stopped.", "Reload the page to get it going again.", **Reload**, and the error's message
+  under **Details**. No "Try again": the nav, the router and the page would all be made anew over the
+  state that threw, which a reload does properly. The error goes to `console.error` too. A manifest
+  the registry refuses still stops the app at start-up, before any of this.
 - **The shell's own routes**, which the registry reserves: `/auth/callback` (`AuthCallback`, with the
   nav) and `/s/:code` (`ShortRedirect`, standalone).
 - **`Nav`**: the sections are the registry's (`site.nav` with each
@@ -410,13 +509,28 @@ ShellApp's layout and what's on it, built from the installed site (D47).
   page is a route's nav entry, its badge the route's or "Beta" for a beta tool. The gating fields: an
   entry whose tool's flag is off isn't listed (reactively), one that requires a sign-in is hidden while
   signed out, and so is a section that requires one; a section with nothing left
-  to show isn't shown. The slots: the active section's `subNav` at the right of the sub-nav row (loaded
-  lazily), the `shareFallback` the Share button opens where the page hasn't taken it over (without a
-  fallback the button shows only while a page has its own share), the user chip's `userMenu`. The logo
+  to show isn't shown. The slots, each under a boundary of its own (above): the active section's `subNav` at the right of
+  the sub-nav row (loaded lazily), the `shareFallback` the Share button opens where the page hasn't
+  taken it over (without a fallback the button shows only while a page has its own share), the user
+  chip's `userMenu`. The logo
   and the names are the site's (`logo`, `name`; the drawer's alt text `shortName`). The Settings
   buttons open `frame/settings-modal.ts`'s `SettingsModal`.
 - **`UserChip`**: each tool's `userMenu.status` under the user's name and its `links` above "Sign out",
   in the site's tool order. The CDN avatar template stays (D47).
+- **The session, as the frame shows it** (`session.ts`): the chip, its menu, the drawer's sign-in row
+  and the nav's entries that need a sign-in read who is signed in through `latest()`, Solid's read of
+  a value that is on its way. Solid holds a write back while a request on screen that reads it asks
+  again ([docs/solid.md](../../docs/solid.md#async-is-a-computation-and-loading-is-a-boundary)), so a
+  page whose request follows the session, under a `<Loading>` without `on`, would hold a sign-out:
+  read plainly, the chip would go on showing who was signed in, its menu open, until that request
+  came back. The frame isn't part of that page, so it shows the session as it is; "Sign out" closes
+  the menu and the drawer from `onFlush`, an update of their own; and `accessToken()` answers with
+  no token at once (above). No page holds the session today. What a page that did would still owe is
+  its own content: the signed-in list stays until its request answers unless the page gives its
+  `<Loading>` an `on` that reads the session, or asks through `createDeferred`; and a request
+  takes its token from `ensureFreshToken()` (or `accessToken()`), never from a value it kept. A
+  route behind the sign-in gate can't hold a sign-out at all: the write that signs out takes the
+  page from under `RequireAuth`, so it never asks again.
 - **`RequireAuth` and `AuthGate`**, exported.
 - **`MockLoginForm`**, exported (D47): a picker of the mock's cast (`CAST`, from the mock as it
   loads: `siteMockBackend()`, never a static import) plus "a new account" (a username and an optional
@@ -463,8 +577,19 @@ ShellApp's layout and what's on it, built from the installed site (D47).
 ## Tests
 
 The tests run on the ui packages' shared preset (`vitest.config.ts`; `tooling/vitest/solid.ts`), in vitest's
-jsdom environment on Solid's browser production build (`src/browser-build.test.ts` checks it), and
-vite-plugin-solid compiles the frame's components and the ui packages' under them. Two files run in
+jsdom environment on Solid's browser development build (`src/browser-build.test.ts` checks it's the
+browser's), where Solid's checks are on: a write from a scope throws, and a read nothing tracks warns.
+The tests that silence `console.warn` keep those warnings and expect none (`quietWarnings()`,
+`src/shell-app.test-utils.ts`). The ShellApp tests render in a fresh module graph per test, with a
+Solid of its own that the shared check of Solid's diagnostics doesn't hear
+([tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), so `renderShell`
+switches the attribution engine on in that graph and `quietWarnings()` reads back what either tier
+says; `src/shell-app.diagnostics.test.ts` checks that both are heard (a signal read in a page's body,
+an effect that writes what it reads) and that the frame with a plain page draws neither.
+`@solidjs/vite-plugin` compiles the frame's components and the ui
+packages' under them. A test that needs a page in a router mounts one of its own
+(`createRouter({ routes, history: memoryHistory('/start') })`, as `frame.cases.test-utils.tsx`'s
+`routed` does). Two files run in
 the node environment
 (`@vitest-environment node` at their top): `stores-equiv/stores.equivalence.test.ts`, whose page defines
 its own globals, and `auth/mock-session.test.ts`, which checks the mock's default origin where there's
@@ -483,7 +608,8 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
   - Each case logs what the module answers, what it leaves under `tpg_flags`, and how often a memo over
     `flagEnabled` re-ran, after the load and after every step.
 - **The flags entry:** `flags/flags.entry.test.ts`: its names, a live `FLAGS`, undeclared names off,
-  and `FlagName` widened by declaration merging through `@tpg-kit/shell/flags`.
+  `FlagName` widened by declaration merging through `@tpg-kit/shell/flags`, and two flips made in one
+  tick (both show after the flush, both are stored).
 - **The registry:**
   - `registry.test.ts`: the skeleton's 37 tests. Their exact expectations gained the new fields
     (`requiresAuth` and `standalone` on routes; `label`, `classic` and the beta `badge` on nav
@@ -548,9 +674,17 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
   install passes the site's sheet to the mock. On a Worker site the requests are the recorded ones, byte for
   byte: the stores' equivalence run replays the store's imports against its recorded fetches.
 - **The stores:**
-  - **The tracker's scope tests:** `tracker/tracker-scope.test.ts` (12). It mocks `./tracker-lib`,
+  - **The tracker's scope tests:** `tracker/tracker-scope.test.ts` (17). It mocks `./tracker-lib`,
     `./official-import` and `@tpg-kit/tracker`, and imports `./tracker.tab.test-utils`, which starts the
-    fresh store as the install does.
+    fresh store as the install does. Beside the scoping: what the store asks of itself in the tick of
+    a write. Two selections and two alias changes in one tick both count; two `startImport` calls run
+    one import; `setTrackerSheetUrl` then `loadFacets` asks for the new sheet; `setTrackerSheetUrl`
+    then `startImport` loads the new sheet and selects from its rows.
+  - **The settings' and the alias map's own tests:** `settings/settings.test.ts` (two writes, and two
+    theme changes, in one tick: all show and all are stored) and `aliases/aliases.test.ts`, on the
+    real sign-in over the mock: `ensureAliasMap` signed out asks for nothing; straight after a
+    sign-in, in the same tick, it fetches the map; called again while the loaded map's write is held
+    by a request on screen, it doesn't fetch again.
   - **Against the goldens:** `stores-equiv/stores.equivalence.test.ts` plays the 194 cases of
     `stores-equiv/cases.test-utils.ts` on fresh copies of the stores, started as the install starts them,
     and requires the recordings (`__fixtures__/stores-goldens.json`). After loading and after
@@ -590,7 +724,9 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
     and the tracker, then the tools' `start()`, before the first render; the page's start once the frame
     is on screen: the tracker's load, the idle copy, the auto-update), all inside ShellApp's owner; the
     session restored before any store starts (a memo made in a tool's `start()` runs once, one made before
-    the install sees the restore); a standalone first page skips the page's start for the visit; the 1.5 s
+    the install sees the restore); what the stores loaded read once by a memo made in a tool's
+    `start()` (the stored settings, the cached alias map, the tracker's sheet and selections: never the
+    defaults first); a standalone first page skips the page's start for the visit; the 1.5 s
     fallback without `requestIdleCallback`.
   - `providers.test.ts`: a real widget (ImportModal) and a real map component (InfoPopup) on one page
     read one unit, two probes the same theme, through the two providers; every member is the store's own
@@ -642,7 +778,7 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
     the CDN avatar template (UserChip; D47) and the mock's three `example.invalid` defaults.
   - `redirect.test.ts`: `redirectHref` keeps the query string and the hash.
 - **The frame**:
-  - **Against the goldens (D44):** `frame/frame.equivalence.test.tsx` plays the 65 Worker cases of
+  - **Against the goldens (D44):** `frame/frame.equivalence.test.tsx` plays the 68 Worker cases of
     `frame/frame.cases.test-utils.tsx` on the recorded nav as a test site
     (`frame/frame.site.test-utils.tsx`, on the Worker), and requires the recordings
     (`__fixtures__/frame-goldens.json`): the same `<body>` after every step, the same body style, the same
@@ -653,16 +789,21 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
     and sign-out, the host's sub-nav and backup line; the user chip in each state of the servers
     (in one, in none, unreadable, no scope, refreshing) and the backup line's; RequireAuth and AuthGate
     signed out, signed in, servers needed, authenticating, in error; every branch of the callback; the
-    short links. Each case signs out first and gets its state the way a person does: signed in through
-    the sign-in's return over a fake Discord (the platform's fetch), authenticating while the fake holds
-    its answers back. `location` is a fake that logs `assign` and `replace`. Date is frozen at the mock's
-    epoch. No Worker case shows the mock login form (D52).
+    short links; the storage notice, the page's error notice and the frame's own. Each case signs out
+    first and gets its state the way a person does: signed in through the sign-in's return over a
+    fake Discord (the platform's fetch), authenticating while the fake holds its answers back.
+    `location` is a fake that logs `assign` and `replace`. Date is frozen at the mock's epoch. No
+    Worker case shows the mock login form (D52).
   - **On the mock:** `frame/frame.mock.equivalence.test.tsx` plays the 6 mock cases on a mock site against
-    their recordings, the mock login form and the drawer's way to it among them.
+    their recordings, the mock login form and the drawer's way to it among them. The recordings hold
+    the form as it opens before the mock has loaded ("Loading the mock…"; a test pins that they do),
+    so the file holds the mock's chunk for good: left to load, the cases passed only while the chunk
+    was slower than they were, and failed on a second run in a warm vitest (watch mode).
   - **Where the goldens don't reach:** `frame/frame.test.tsx` renders ShellApp in a fresh module graph per test:
     the site installed before any child (the order install, services, nav, page; the page reads the
     installed site), the layout (the nav and main, a standalone page's inset), `/s/:code` and
-    `/auth/callback`, a route and a tool behind the sign-in gate (the page not loaded until signed in),
+    `/auth/callback`, a route and a tool behind the sign-in gate (the page not loaded until signed in; a
+    sign-in on the page takes the gate away at once, however long the page's code takes),
     the nav's gating fields (a flag-gated tool, reactively; entries and sections that need a sign-in; a
     section left empty; the default colour) and slots (no fallback, a page's own share, a section's
     sub-nav, several tools' user-menu lines and links in order, the logo). `frame/mock-login.test.tsx`
@@ -670,6 +811,47 @@ The cases import the harness as the other ui packages do, from `src/equiv.test-u
     sign-in, the ids running out, a sign-in before the mock has loaded (onLogin only once signed in, no
     unhandled rejection), a Worker site's form; and the drawer's, the user chip's (closing its menu clears
     the mock login a reconnect opened) and the gate's way to it.
+  - **A page that throws:** `frame/page-error.test.ts`, in ShellApp, a fresh module graph per test: a
+    page that throws as it first renders, in a later update, in an effect's second half and from an
+    async memo each shows the notice, word for word, in the page's area, logs the error once, and
+    leaves the nav taking clicks (the next page renders, the notice gone); "Try again" keeps the
+    notice while the cause stays and brings the page back once it's gone (the same page after an
+    effect threw); navigating away clears it, and back on a page that still throws it shows again;
+    the same route at another address is another try, and so is the same path at another query; a
+    page whose code fails to load shows it and
+    loads on "Try again"; a standalone page has it, and a thrown string shows as it is. No test sees
+    `[REACTIVITY_HALTED]` or a Solid diagnostic. "Reload" is a call of `location.reload()`, which
+    jsdom can't observe: the golden case holds the button's click, and a browser the reload.
+  - **The storage notice:** `frame/storage-notice.test.ts`, in ShellApp the same way: not there while
+    the storage works; shown once a write fails, under the nav, word for word, once for many
+    failures; put away by Dismiss for the session; never on a standalone page; shown where the
+    browser hands no storage over at all. "Check storage" opens the Settings modal on Storage each
+    time it's pressed, and only then: closed, the modal stays closed when the nav is made again after
+    a standalone page (the ask was an event, taken once), the new nav's Settings button opens a modal
+    on General, and the notice asks again.
+  - **A session a page holds:** `frame/held-session.test.ts`, in ShellApp the same way, with a page
+    whose list is asked for with the token under a `<Loading>` without `on`. A sign-out from the
+    user menu: at once, with the page's request still out, the chip is signed out, the menu closed,
+    the members' entries gone from the nav, `accessToken()` null and the storage cleared, while the
+    page's own list and a plain `isAuthenticated()` wait for the answer. From the phone's drawer: the
+    drawer closes and its row offers the sign-in. From another tab, the menu open: it closes (D53).
+    On a route behind the gate nothing is held. And a sign-in that something on screen holds: the
+    sign-in's return still goes on to the page it started from, and the chip shows who signed in.
+  - **A slot that fails:** `frame/slots.test.ts`, in ShellApp the same way: a sub-nav control and a
+    Share fallback whose code fails to load, that throw as they render, in a later update and in an
+    effect's second half, and a status line that throws the last three ways. Each shows nothing, is
+    said once on the console with the tool's id and the slot's name, and leaves the nav taking
+    clicks, the page on screen and Settings opening. A lazy slot that failed is asked for again on
+    the next page and shows once its code arrives (and isn't asked for again after that); a control
+    that failed in one section doesn't take the next section's with it; a failed fallback leaves the
+    Share button to a page's own share, comes back closed if it failed while open, and is asked for
+    again by a nav made anew after a standalone page; a status line is made again at the menu's next
+    opening. The control case: with nothing failing, all three show.
+  - **The frame's last boundary:** `frame/frame-error.test.ts`: a stored session whose name isn't
+    text (the nav throws as it first renders) and one whose server list isn't a list (the user menu
+    throws as it opens) each end in the frame's notice, word for word, with "Reload" alone, the error
+    under Details and on the console once, and no `[REACTIVITY_HALTED]`; "Reload" calls
+    `location.reload()`; a page that throws still gets the page's notice under a working nav.
 - **Links:** `link.test.ts`: `link()`'s cases (the parameters filled, the rest in the
   query, null for a tool the site doesn't ship, the throws), optional parameters, splats, encoding, a bare
   tool id, before the install; and `toolPath` against its golden, the flag off and on, on the 10 cases

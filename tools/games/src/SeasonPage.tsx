@@ -1,27 +1,58 @@
-import { Show, Suspense, createMemo, createResource, createSignal } from 'solid-js';
-import { A, useParams } from '@solidjs/router';
+import { createDeferred, createMemo, createSignal, Loading, Show } from 'solid-js';
+import { useParams } from '@solidjs/router';
 import { CountryFlag } from '@tpg-kit/ui';
 import { getDistance } from '@tpg-kit/geo';
 import { usePageTitle } from '@tpg-kit/solid';
 import { installedSite, toolLinkOptions } from '@tpg-kit/shell';
 import { Hero, StandingsTable, RoundLeaderboard, RoundSelector, GamesMap, LiveBadge, type MapField, type RoundSelection } from '@tpg-kit/widgets';
-import { roundsInSeason, isLiveRound, type SeasonProgress } from '@tpg-kit/client';
-import { normalizeName, formatRoundDate, flagCode, type ScoredSubmission } from '@tpg-kit/board';
+import { roundsInSeason, isLiveRound, type GameSummary, type SeasonProgress, type StandingsResult } from '@tpg-kit/client';
+import { normalizeName, formatRoundDate, flagCode, type Game, type ScoredSubmission } from '@tpg-kit/board';
 import { roundTargetLink, roundFieldLink } from '@tpg-kit/links';
 import { siteApi } from '@tpg-kit/shell/api';
+
+const NO_GAMES: Game[] = [];
+const NO_NAMES = new Map<string, string>();
+const NO_FIELD: ScoredSubmission[] = [];
+/** Standings that failed to load read as a season with none. */
+const NO_STANDINGS: StandingsResult = { source: 'api', standings: [], roundsFailed: 0 };
 
 export function SeasonPage() {
   const params = useParams();
   const gameId = () => Number(params.id);
   const season = () => Number(params.season);
 
-  const [games] = createResource(() => siteApi().games.fetchGames());
-  const game = () => games()?.find((g) => g.id === gameId());
+  // The page doesn't wait for these three: it opens with what it has ("Game", ids for names, no rounds)
+  // and each fills in. A failure is caught here and warned about, and reads as nothing loaded.
+  const games = createDeferred(
+    () =>
+      siteApi()
+        .games.fetchGames()
+        .catch((e): Game[] => {
+          console.warn('[games] the games failed to load:', e);
+          return NO_GAMES;
+        }),
+    { loadingValue: NO_GAMES },
+  );
+  const game = () => games().find((g) => g.id === gameId());
   usePageTitle(() => `${game()?.name ?? `Game ${gameId()}`} · Season ${season()}`, installedSite().name);
-  const [names] = createResource(() => siteApi().games.fetchPlayerNames());
-  const [summary] = createResource(gameId, (id) => siteApi().games.loadGameSummary(id));
+  const names = createDeferred(() => siteApi().games.fetchPlayerNames(), { loadingValue: NO_NAMES });
+  const summary = createDeferred<GameSummary | null>(
+    () => {
+      const id = gameId();
+      return siteApi()
+        .games.loadGameSummary(id)
+        .catch((e) => {
+          console.warn(`[games] game ${id} failed to load:`, e);
+          return null;
+        });
+    },
+    { loadingValue: null },
+  );
 
-  const seasonRounds = createMemo(() => (summary() ? roundsInSeason(summary()!.rounds, season()) : []));
+  const seasonRounds = createMemo(() => {
+    const s = summary();
+    return s ? roundsInSeason(s.rounds, season()) : [];
+  });
   const activeRoundOfSeason = createMemo(() => {
     const a = summary()?.active;
     return a && a.season === season() ? a : null;
@@ -29,14 +60,26 @@ export function SeasonPage() {
 
   // Standings — official sheet when we have one, else reconstructed from the API
   // (the API path fans out a request per round, hence the progress callback).
-  const [progress, setProgress] = createSignal<SeasonProgress | null>(null);
-  const [standings] = createResource(
-    () => ({ g: gameId(), s: season() }),
-    (src) => {
-      setProgress(null);
-      return siteApi().games.loadStandings(src.g, src.s, setProgress);
-    },
-  );
+  // The list waits for them under its <Loading>, behind that progress, which starts over with the game
+  // and the season. A failure is caught here and warned about: the season reads as one with no standings.
+  const [progress, setProgress] = createSignal<SeasonProgress | null>(() => {
+    gameId();
+    season();
+    return null;
+  });
+  const standings = createMemo(() => {
+    const g = gameId();
+    const s = season();
+    return siteApi()
+      .games.loadStandings(g, s, setProgress)
+      .catch((e) => {
+        console.warn(`[games] the standings of game ${g}, season ${s} failed to load:`, e);
+        return NO_STANDINGS;
+      });
+  });
+  // What the rest of the page takes of them (the "Official" tag, the rounds that failed, the sheet's points
+  // on a round): the standings that have loaded, without waiting.
+  const standingsSoFar = createDeferred<StandingsResult | null>(() => standings(), { loadingValue: null });
 
   // "All" = season standings (map shows the latest round); a number = that round.
   const [selected, setSelected] = createSignal<RoundSelection>('all');
@@ -51,39 +94,56 @@ export function SeasonPage() {
     return !!r && isLiveRound(r);
   });
 
-  const [field] = createResource(
-    () => {
-      const r = displayRound();
-      return r ? ({ g: gameId(), r } as const) : null;
-    },
-    (src) => siteApi().games.loadRoundField(src.g, src.r),
-  );
+  // The shown round's scored field. A round's list waits for it under its <Loading>. The map and the
+  // Analyse link take `fieldSoFar`: no field at first, then the last one loaded until the next lands. A
+  // failure is caught here and warned about: the round reads as one with no submissions.
+  const field = createMemo(() => {
+    const r = displayRound();
+    if (!r) return NO_FIELD;
+    return siteApi()
+      .games.loadRoundField(gameId(), r)
+      .catch((e) => {
+        console.warn(`[games] round ${r.number}'s submissions failed to load:`, e);
+        return NO_FIELD;
+      });
+  });
+  const fieldSoFar = createDeferred(() => field(), { loadingValue: NO_FIELD });
 
-  // Active-round breakdown (submitted vs pending) for the live round.
-  const [active] = createResource(
-    () => (activeRoundOfSeason() ? gameId() : null),
-    (g) => siteApi().games.loadActiveRound(g),
+  // Active-round breakdown (submitted vs pending) for the live round. It fills in; a failure is caught
+  // here and warned about, and reads as no breakdown.
+  const active = createDeferred(
+    () => {
+      if (!activeRoundOfSeason()) return null;
+      const id = gameId();
+      return siteApi()
+        .games.loadActiveRound(id)
+        .catch((e) => {
+          console.warn(`[games] game ${id}'s live round failed to load:`, e);
+          return null;
+        });
+    },
+    { loadingValue: null },
   );
   const pendingOnDisplay = createMemo(() => (displayIsLive() ? (active()?.pendingList ?? []) : []));
 
   // True when the shown round's points come from the official sheet.
   const roundOfficial = createMemo(() => {
     const r = displayRound();
-    const st = standings();
+    const st = standingsSoFar();
     return !!(st?.source === 'sheet' && r && st.roundPoints?.has(r.number));
   });
 
   // The round leaderboard: API field for geometry/distance, the official
   // per-round points overlaid (and re-ranked) when the sheet has them, plus
   // pending (unscored) submissions appended on the live round.
-  const roundFieldDisplay = createMemo<ScoredSubmission[]>(() => {
+  const ranked = (scored: ScoredSubmission[]): ScoredSubmission[] => {
     const r = displayRound();
-    const st = standings();
+    const st = standingsSoFar();
     const nm = names();
     const sheetPts = st?.source === 'sheet' && r ? st.roundPoints?.get(r.number) : undefined;
 
-    const list: ScoredSubmission[] = (field() ?? []).map((s) => {
-      const key = normalizeName(nm?.get(s.discordId) ?? s.discordId);
+    const list: ScoredSubmission[] = scored.map((s) => {
+      const key = normalizeName(nm.get(s.discordId) ?? s.discordId);
       const p = sheetPts?.get(key);
       return p === undefined ? { ...s } : { ...s, points: { distance: 0, ranking: 0, bonus: 0, total: p } };
     });
@@ -119,17 +179,18 @@ export function SeasonPage() {
       prev = s.points.total;
     });
     return list;
-  });
+  };
+  const roundFieldDisplay = createMemo(() => ranked(field()));
 
   // Map field derived from the round leaderboard (so the map and list agree),
   // carrying the submitter name for the right-click popup.
   const mapField = createMemo<MapField[]>(() => {
     const nm = names();
-    return roundFieldDisplay().map((s) => ({
+    return ranked(fieldSoFar()).map((s) => ({
       coord: s.coord,
       place: s.place,
       pending: s.pending,
-      name: nm?.get(s.discordId) || s.discordId,
+      name: nm.get(s.discordId) || s.discordId,
       points: s.pending ? undefined : s.points.total,
       distanceKm: s.distanceKm,
     }));
@@ -138,12 +199,12 @@ export function SeasonPage() {
   // Deep-link field entries (named) — scored + pending for the live round.
   const deepLinkField = createMemo(() => {
     const nm = names();
-    const named = (field() ?? []).map((f) => ({
-      name: nm?.get(f.discordId) || f.discordId,
+    const named = fieldSoFar().map((f) => ({
+      name: nm.get(f.discordId) || f.discordId,
       coord: f.coord,
     }));
     for (const p of pendingOnDisplay()) {
-      named.push({ name: nm?.get(p.player) || p.player, coord: { lat: p.latitude, lng: p.longitude } });
+      named.push({ name: nm.get(p.player) || p.player, coord: { lat: p.latitude, lng: p.longitude } });
     }
     return named;
   });
@@ -172,7 +233,7 @@ export function SeasonPage() {
                 Standings
               </Show>
             </h2>
-            <Show when={standings()?.source === 'sheet'}>
+            <Show when={standingsSoFar()?.source === 'sheet'}>
               <span class="text-[11px] text-accent-green/90 flex items-center gap-1" title="Points read from the official leaderboard sheet">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -180,36 +241,40 @@ export function SeasonPage() {
                 Official
               </span>
             </Show>
-            <Show when={selected() === 'all' && standings()?.roundsFailed}>
-              <span class="text-[11px] text-accent-orange" title="Some rounds failed to load">
-                {standings()!.roundsFailed} round(s) unavailable
-              </span>
+            <Show when={selected() === 'all' && standingsSoFar()?.roundsFailed}>
+              {(failed) => (
+                <span class="text-[11px] text-accent-orange" title="Some rounds failed to load">
+                  {failed()} round(s) unavailable
+                </span>
+              )}
             </Show>
           </div>
 
           <Show
             when={selected() === 'all'}
             fallback={
-              <Show when={!field.loading} fallback={<div class="text-text-muted text-sm py-10 text-center">Loading round…</div>}>
+              // `on`: another round shows the line again, in place of the round before.
+              <Loading on={displayRound()} fallback={<div class="text-text-muted text-sm py-10 text-center">Loading round…</div>}>
                 <Show
                   when={roundFieldDisplay().length > 0}
                   fallback={<div class="text-text-muted text-sm py-10 text-center">No submissions for this round yet.</div>}
                 >
                   <RoundLeaderboard field={roundFieldDisplay()} names={names()} live={displayIsLive()} estimate={!roundOfficial()} />
                 </Show>
-              </Show>
+              </Loading>
             }
           >
-            <Suspense>
-              <Show when={!standings.loading && standings()} fallback={<StandingsLoading progress={progress()} />}>
-                <Show
-                  when={standings()!.standings.length > 0}
-                  fallback={<div class="text-text-muted text-sm py-10 text-center">No standings yet for this season.</div>}
-                >
-                  <StandingsTable standings={standings()!.standings} estimate={standings()!.source === 'api'} />
-                </Show>
+            {/* `on`: another game or season shows the progress again, in place of the season before. No link
+                leads from a season to another, but the history does (an entry more than one step back), and
+                the router hands this same page the new params. */}
+            <Loading on={[gameId(), season()]} fallback={<StandingsLoading progress={progress()} />}>
+              <Show
+                when={standings().standings.length > 0}
+                fallback={<div class="text-text-muted text-sm py-10 text-center">No standings yet for this season.</div>}
+              >
+                <StandingsTable standings={standings().standings} estimate={standings().source === 'api'} />
               </Show>
-            </Suspense>
+            </Loading>
           </Show>
         </section>
 
@@ -229,18 +294,18 @@ export function SeasonPage() {
             >
               <div class="text-sm font-semibold text-text-primary flex items-center gap-2">
                 <Show when={displayRound()} fallback="Round">
-                  <span class="flex items-center gap-1.5">
-                    Round {displayRound()!.number}
-                    <CountryFlag code={flagCode(displayRound()!.country)} />
-                  </span>
+                  {(round) => (
+                    <span class="flex items-center gap-1.5">
+                      Round {round().number}
+                      <CountryFlag code={flagCode(round().country)} />
+                    </span>
+                  )}
                 </Show>
                 <Show when={displayIsLive()}>
                   <LiveBadge />
                 </Show>
               </div>
-              <Show when={displayRound()?.endTs}>
-                <span class="text-xs text-text-muted">{formatRoundDate(displayRound()!.endTs)}</span>
-              </Show>
+              <Show when={displayRound()?.endTs}>{(endTs) => <span class="text-xs text-text-muted">{formatRoundDate(endTs())}</span>}</Show>
             </div>
 
             <div class="h-64 sm:h-72">
@@ -249,30 +314,32 @@ export function SeasonPage() {
 
             {/* Live submitted/pending breakdown */}
             <Show when={displayIsLive() && active()}>
-              <div class="flex items-center gap-4 px-4 py-2.5 border-t border-white/10 text-xs">
-                <span class="flex items-center gap-1.5 text-text-secondary">
-                  <span class="w-2 h-2 rounded-full bg-accent-blue" /> {active()!.submitted} submitted
-                </span>
-                <span class="flex items-center gap-1.5 text-text-secondary">
-                  <span class="w-2 h-2 rounded-full bg-accent-orange" /> {active()!.pending} pending
-                </span>
-              </div>
+              {(live) => (
+                <div class="flex items-center gap-4 px-4 py-2.5 border-t border-white/10 text-xs">
+                  <span class="flex items-center gap-1.5 text-text-secondary">
+                    <span class="w-2 h-2 rounded-full bg-accent-blue" /> {live().submitted} submitted
+                  </span>
+                  <span class="flex items-center gap-1.5 text-text-secondary">
+                    <span class="w-2 h-2 rounded-full bg-accent-orange" /> {live().pending} pending
+                  </span>
+                </div>
+              )}
             </Show>
 
             {/* Deep links into Analysis (target = the round shown above) */}
             <div class="grid grid-cols-2 gap-2 p-3 border-t border-white/10">
-              <A
+              <a
                 href={displayRound() ? roundTargetLink(displayRound()!.target, toolLinkOptions()) : '#'}
                 class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white/[0.04] text-text-secondary hover:text-text-primary hover:bg-white/[0.08] border border-white/10 transition-all"
               >
                 Analyse · Target
-              </A>
-              <A
+              </a>
+              <a
                 href={displayRound() ? roundFieldLink(displayRound()!.target, deepLinkField(), toolLinkOptions()) : '#'}
                 class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-accent-yellow/15 text-accent-yellow hover:bg-accent-yellow/25 border border-accent-yellow/30 transition-all"
               >
                 Analyse · Whole field
-              </A>
+              </a>
             </div>
           </div>
           <p class="text-[11px] text-text-muted px-1">
@@ -298,10 +365,14 @@ function StandingsLoading(props: { progress: SeasonProgress | null }) {
         <span>
           Computing standings…
           <Show when={props.progress}>
-            {' '}
-            <span class="text-text-muted">
-              {props.progress!.loaded + props.progress!.failed}/{props.progress!.total} rounds
-            </span>
+            {(p) => (
+              <>
+                {' '}
+                <span class="text-text-muted">
+                  {p().loaded + p().failed}/{p().total} rounds
+                </span>
+              </>
+            )}
           </Show>
         </span>
       </div>

@@ -1,5 +1,4 @@
-import { createSignal, createMemo, createEffect, For, Show, onCleanup } from 'solid-js';
-import type { SetStoreFunction } from 'solid-js/store';
+import { createEffect, createMemo, createSignal, For, Show, type StoreSetter } from 'solid-js';
 import { InternalLink } from '../../InternalLink';
 import { Card } from '@tpg-kit/ui';
 import { SmartInput, type SmartInputRow } from '@tpg-kit/ui';
@@ -17,6 +16,7 @@ import type { EditorFile, DatasetRecentEntry } from '@tpg-kit/browser/datasets';
 import { getColor } from '@tpg-kit/base';
 import type { ClosestPlayer, PlayerData, Point } from '@tpg-kit/geo';
 import { useServices } from '../../services';
+import { saveWhenLanded } from './saveWhenLanded';
 
 /**
  * The page's players, as the closest store exports them (the same names and signatures):
@@ -24,7 +24,7 @@ import { useServices } from '../../services';
  */
 export interface PlayersRoster {
   players: ClosestPlayer[];
-  setPlayers: SetStoreFunction<ClosestPlayer[]>;
+  setPlayers: StoreSetter<ClosestPlayer[]>;
   addPlayer(player?: ClosestPlayer): ClosestPlayer;
   removePlayer(id: string): void;
   updatePlayer(playerId: string, data: Partial<PlayerData>): void;
@@ -141,14 +141,21 @@ export function DatasetsPlayers(props: DatasetsPlayersProps) {
         .then(setCommunity)
         .catch((e) => console.warn('[DatasetsPlayers] failed to load community list:', e));
     }
-    if (!users().length && !usersLoading()) {
+    if (!users().length && !usersRequested) {
+      usersRequested = true;
       setUsersLoading(true);
       void fetchPlayers()
         .then(setUsers)
         .catch((e) => console.warn('[DatasetsPlayers] failed to load players:', e))
-        .finally(() => setUsersLoading(false));
+        .finally(() => {
+          usersRequested = false;
+          setUsersLoading(false);
+        });
     }
   }
+  // Whether the players are being asked for, outside Solid: a second open in the same task gets
+  // here before `usersLoading` shows the first one's write.
+  let usersRequested = false;
 
   const needsTrackerImport = () => playerSource() === 'tracker' && !trackerReady();
 
@@ -171,31 +178,38 @@ export function DatasetsPlayers(props: DatasetsPlayersProps) {
     return p.kind === 'names' ? p.lines : [];
   };
 
-  const [nameMatches, setNameMatches] = createSignal<MatchedPlayerRow[]>([]);
-  const [matching, setMatching] = createSignal(false);
-  let matchTimer: ReturnType<typeof setTimeout> | undefined;
-  createEffect(() => {
-    const text = raw();
-    const lines = nameLines();
-    clearTimeout(matchTimer);
-    if (lines.length === 0) {
-      setNameMatches([]);
-      return;
-    }
-    setMatching(true);
-    matchTimer = setTimeout(async () => {
+  // The matching waits on a timer (a debounce) and a request, both outside Solid: an effect starts
+  // them, and only their answer is written. What shows meanwhile is read off the pasted names, in the
+  // flush they change: the last matches stay listed while the next are worked out, none are once there
+  // are no names, and the matching is on until the names asked about are the ones answered. The
+  // question is the text with its lines, a new one for every change of the text.
+  //
+  // An answer lands only while its question is still the one asked: the next question (or the card
+  // going away) overtakes it, and what it found is dropped. So the newest names' matches are the ones
+  // listed, and the matching goes off when they arrive, whatever order the requests answer in.
+  const nameQuery = createMemo(() => ({ text: raw(), lines: nameLines() }));
+  const [nameMatches, setNameMatches] = createSignal<MatchedPlayerRow[]>((last = []) => (nameLines().length === 0 && last.length > 0 ? [] : last));
+  const [namesMatched, setNamesMatched] = createSignal<unknown>(null);
+  const matching = () => nameLines().length > 0 && namesMatched() !== nameQuery();
+  createEffect(nameQuery, (query) => {
+    if (query.lines.length === 0) return;
+    let overtaken = false;
+    const timer = setTimeout(async () => {
+      let matches: MatchedPlayerRow[] = [];
       try {
-        const matches = await matchPlayersToUsers(parseExcelPlayers(text), userSource);
-        setNameMatches(matches);
+        matches = await matchPlayersToUsers(parseExcelPlayers(query.text), userSource);
       } catch (e) {
         console.warn('[DatasetsPlayers] name matching failed:', e);
-        setNameMatches([]);
-      } finally {
-        setMatching(false);
       }
+      if (overtaken) return;
+      setNameMatches(matches);
+      setNamesMatched(query);
     }, 300);
+    return () => {
+      overtaken = true;
+      clearTimeout(timer);
+    };
   });
-  onCleanup(() => clearTimeout(matchTimer));
 
   // Single-line query → live search across ALL dataset sources, at parity
   // with the DataSourcePicker omnibox: playerbase, community CSVs and your
@@ -268,13 +282,15 @@ export function DatasetsPlayers(props: DatasetsPlayersProps) {
   }
 
   function replaceRoster(newPlayers: ClosestPlayer[]) {
-    setPlayers(newPlayers);
-    queueMicrotask(() => savePlayersToStorage());
+    setPlayers(() => newPlayers);
+    saveWhenLanded(savePlayersToStorage);
   }
 
   function appendRoster(newPlayers: ClosestPlayer[]) {
-    setPlayers((p) => [...p, ...newPlayers]);
-    queueMicrotask(() => savePlayersToStorage());
+    setPlayers((list) => {
+      list.push(...newPlayers);
+    });
+    saveWhenLanded(savePlayersToStorage);
   }
 
   /** New player entity with its dataset loading in the background. */

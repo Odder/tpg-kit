@@ -16,13 +16,17 @@ import windowsFile from './__fixtures__/components-goldens-windows.json';
 import { flagCases, PINNED_SITE_TWEMOJI } from './cases.test-utils';
 import { firstDifference, fromGoldens, type Goldens, play, goldenRecorder, recording, RUNS } from './equiv.test-utils';
 import { isWindows } from './FlagText';
-import { installOldSite, kit } from './kit.test-utils';
+import { installOldSite, kit, RECORDED_WITH } from './kit.test-utils';
 import { setUiPlatform } from './platform';
 
 const onWindows = windowsFile as unknown as Goldens;
 const offWindows = offWindowsFile as unknown as Goldens;
 const all = flagCases(kit);
-const windows = goldenRecorder(import.meta.url, './__fixtures__/components-goldens-windows.json', { ids: all.map((c) => c.id), format: RUNS });
+const windows = goldenRecorder(import.meta.url, './__fixtures__/components-goldens-windows.json', {
+  ids: all.map((c) => c.id),
+  format: RUNS,
+  recordedWith: RECORDED_WITH,
+});
 
 afterEach(() => setUiPlatform(null));
 

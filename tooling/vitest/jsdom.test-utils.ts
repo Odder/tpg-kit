@@ -63,3 +63,11 @@ class ResizeObserverStub {
 (globalThis as { ResizeObserver?: unknown }).ResizeObserver = ResizeObserverStub;
 
 setViewport('desktop');
+
+// ─── Solid's diagnostics: a test that draws one fails ───
+//
+// The check lives in solid-diagnostics.test-utils.ts, which needs no DOM, so a node-environment file
+// can import it too. Importing it here sets it up before every test file of a `dom: true` package.
+// A test file that sets jsdom up for itself (a package without `dom: true`) is under it once it
+// imports this file, or the harness (equiv.test-utils.ts), which does.
+export { allowSolidDiagnostics, hearFreshSolid, lateSolidDiagnostics, takeSolidDiagnostics } from './solid-diagnostics.test-utils';

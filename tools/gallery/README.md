@@ -26,10 +26,26 @@ Its package entry is its manifest, `src/tool.ts`
 Each page sets `data-gallery-ready` on `<html>` once it's on screen, or `data-gallery-error` with the
 message. The solo page, in order: lets the document scroll as a whole (ShellApp's frame stops clipping,
 so a screenshot and the phone's overflow check see everything), installs a fresh in-memory UI storage
-(keeping the site's Twemoji folder), runs the state's `setup`, renders it in its frame, runs its `play`,
-waits for the fonts and two frames, and marks the document ready. A render error (an `ErrorBoundary`), a
-failing `setup` or `play`, or an unknown package, entry or state marks it failed. The query string is
-the page's own, so a state that reads it gets it.
+(keeping the site's Twemoji folder), runs the state's `setup`, puts its frame on the page and mounts the
+state in it, runs its `play`, waits for the fonts and two frames, and marks the document ready. A render
+error (an `<Errored>` around the state), a failing `setup` or `play`, or an unknown package, entry or
+state marks it failed. The query string is the page's own, so a state that reads it gets it.
+
+**A state is an app in a box.** The solo page mounts it in a Solid root of its own (`render()` into
+the frame, unmounted when the page goes), not as a child of the page:
+
+- It gets nothing from the contexts above the page, and needs nothing: an entry brings its own
+  providers (fresh mocks), and the shell's entries read the installed site, which is module state.
+- Above all it isn't inside the page's router. A state that shows the frame's parts at an address
+  (the shell's Nav, UserChip, AuthCallback, ShortRedirect) has a memory router of its own, and
+  `@solidjs/router` takes no router inside another (its development build warns, and the state's
+  links would read the page's location).
+- Two routers on one page still share the document, where each listens for link clicks, and the one
+  mounted first (the page's) would take a click on the demo's link. So those demos take the clicks
+  on their own links themselves (`OwnLinks` in `ui/shell/src/gallery.tsx`): a link in the demo moves
+  the demo's router, and the page stays at the state's address.
+- A root of its own doesn't contain an error: one that nothing catches stops Solid for the whole
+  page. The state is rendered inside an `<Errored>`, which is what marks the page failed.
 
 **Why one state per document:** portals (modals) would stack on a shared page, the shell's sign-in and
 the UI platform are module-level state, and a phone layout needs a 390 px viewport (`useIsMobile` reads
@@ -78,7 +94,14 @@ In `ci:local`:
   (relative and package-name imports, across packages) and finds no gallery file and no `./gallery`
   specifier; `src/entries.test.ts` loads all four packages' entries (ids unique across packages, each in
   its own package, every state in the run's list) and checks the manifest against the shell's registry;
-  `src/search.test.ts`; `src/coverage.test.ts` checks that the coverage helper sees what it looks for.
+  `src/search.test.ts`; `src/coverage.test.ts` checks that the coverage helper sees what it looks for;
+  `src/pages.test.tsx` plays the three pages on a smoke entry list (the solo page's sequence and its
+  failures, a state as a root of its own, the entry page's iframes, the index and its search);
+  `src/index-loading.test.tsx` holds the index's request: its loading line, then the list, and a
+  failed load as the page's own line with the page marked failed, never the shell's error notice;
+  `src/routed.test.tsx` mounts the gallery's site and opens the shell's Nav entry alone: no router
+  inside the page's, the demo's links (a portaled menu's too) move the demo's router while the page
+  stays, and leaving the page unmounts the state.
 - `apps/gallery/src/site.test.ts`: the site passes `createSiteRegistry`, and its stylesheet names its nav's classes.
 
 ## The browser run (`scripts/shoot.mjs`)

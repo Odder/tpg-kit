@@ -1,4 +1,4 @@
-import { createSignal, createEffect, createMemo, onMount, untrack } from 'solid-js';
+import { createEffect, createMemo, createSignal, onSettled, untrack } from 'solid-js';
 import { useLocation } from '@solidjs/router';
 import { usePageTitle } from '@tpg-kit/solid';
 import { installedSite } from '@tpg-kit/shell';
@@ -89,7 +89,7 @@ export function MidpointMulti() {
       });
     }
     if (next.length > 0) {
-      setTeams(next);
+      setTeams(() => next);
       queueMicrotask(() => saveTeamsToStorage());
     }
   }
@@ -150,29 +150,29 @@ export function MidpointMulti() {
   );
 
   // Persist display options
-  createEffect(() => {
+  createEffect(showTarget, (on) => {
     try {
-      localStorage.setItem('analysis_show_target', String(showTarget()));
+      localStorage.setItem('analysis_show_target', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(showPoints, (on) => {
     try {
-      localStorage.setItem('analysis_show_points', String(showPoints()));
+      localStorage.setItem('analysis_show_points', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(showPaths, (on) => {
     try {
-      localStorage.setItem('analysis_show_paths', String(showPaths()));
+      localStorage.setItem('analysis_show_paths', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(showVoronoi, (on) => {
     try {
-      localStorage.setItem('analysis_show_voronoi', String(showVoronoi()));
+      localStorage.setItem('analysis_show_voronoi', String(on));
     } catch {}
   });
-  createEffect(() => {
+  createEffect(voronoiOpacity, (on) => {
     try {
-      localStorage.setItem('analysis_voronoi_opacity', String(voronoiOpacity()));
+      localStorage.setItem('analysis_voronoi_opacity', String(on));
     } catch {}
   });
 
@@ -214,9 +214,9 @@ export function MidpointMulti() {
       }
     })(),
   );
-  createEffect(() => {
+  createEffect(minDistanceKm, (on) => {
     try {
-      localStorage.setItem('tpg_midpoint_multi_min_dist', String(minDistanceKm()));
+      localStorage.setItem('tpg_midpoint_multi_min_dist', String(on));
     } catch {}
   });
 
@@ -237,39 +237,56 @@ export function MidpointMulti() {
     return locationCache().get(key);
   }
 
+  // The leaderboard, filled in by the debounced computation further down. Declared here: an effect's
+  // compute runs as the effect is made, and the one below reads it.
+  // The leaderboard is what the debounced computation below last worked out, and empty as soon as
+  // there's nothing to rank (the page isn't ready, or no target is set): read off those two in the
+  // flush they change, so the effect that starts the computation writes nothing itself.
+  const [leaderboardResults, setLeaderboardResults] = createSignal<TeamLeaderboardResult[]>((last = []) =>
+    (!isPageReady() || allTargetCoords().length === 0) && last.length > 0 ? [] : last,
+  );
+  const leaderboard = () => leaderboardResults();
+
   // Batch load locations for leaderboard when it changes
-  createEffect(() => {
-    const results = leaderboard();
-    if (results.length === 0) return;
+  createEffect(
+    (): Array<{ lat: number; lng: number }> => {
+      const results = leaderboard();
+      if (results.length === 0) return [];
 
-    const coordsToLookup: Array<{ lat: number; lng: number }> = [];
-    const cache = untrack(() => locationCache());
+      const coordsToLookup: Array<{ lat: number; lng: number }> = [];
+      // The cache as it is, unfollowed: the lookup below writes it, and must not ask again for that.
+      const cache = untrack(() => locationCache());
 
-    for (const result of results) {
-      const keyA = getCoordKey(result.pointA);
-      if (!cache.has(keyA)) coordsToLookup.push(result.pointA);
+      for (const result of results) {
+        const keyA = getCoordKey(result.pointA);
+        if (!cache.has(keyA)) coordsToLookup.push(result.pointA);
 
-      const keyB = getCoordKey(result.pointB);
-      if (!cache.has(keyB)) coordsToLookup.push(result.pointB);
+        const keyB = getCoordKey(result.pointB);
+        if (!cache.has(keyB)) coordsToLookup.push(result.pointB);
 
-      const keyMid = getCoordKey(result.midpoint);
-      if (!cache.has(keyMid)) coordsToLookup.push(result.midpoint);
-    }
+        const keyMid = getCoordKey(result.midpoint);
+        if (!cache.has(keyMid)) coordsToLookup.push(result.midpoint);
+      }
 
-    if (coordsToLookup.length === 0) return;
+      // plain copies: the points are the store's, and the apply half must not read a store
+      return coordsToLookup.map((c) => ({ lat: c.lat, lng: c.lng }));
+    },
+    (coordsToLookup) => {
+      if (coordsToLookup.length === 0) return;
 
-    identifyLocationsBatch(coordsToLookup).then((locationResults) => {
-      setLocationCache((prev) => {
-        const next = new Map(prev);
-        for (const [key, info] of locationResults) {
-          if (info) {
-            next.set(key, info.formatted);
+      identifyLocationsBatch(coordsToLookup).then((locationResults) => {
+        setLocationCache((prev) => {
+          const next = new Map(prev);
+          for (const [key, info] of locationResults) {
+            if (info) {
+              next.set(key, info.formatted);
+            }
           }
-        }
-        return next;
+          return next;
+        });
       });
-    });
-  });
+    },
+  );
 
   // Precompute polygon inside-set for all team points combined
   const allTeamPoints = createMemo(() => {
@@ -328,49 +345,44 @@ export function MidpointMulti() {
   }
 
   // Debounced leaderboard computation
-  const [leaderboardResults, setLeaderboardResults] = createSignal<TeamLeaderboardResult[]>([]);
-  let leaderboardDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-  createEffect(() => {
-    const ready = isPageReady();
-    const targetCoords = allTargetCoords();
-    const minDist = minDistanceKm();
-    void teams.length;
-    // Track polygon filter changes
-    const insideSet = teamInsideSet();
-    polygonFilterActive();
-    polygonFilterMode();
-    const totalPoints = teams.reduce((sum, team) => sum + team.playerA.points.length + team.playerB.points.length, 0);
+  createEffect(
+    () => {
+      const ready = isPageReady();
+      const targetCoords = allTargetCoords();
+      const minDist = minDistanceKm();
+      void teams.length;
+      // Track polygon filter changes
+      const insideSet = teamInsideSet();
+      polygonFilterActive();
+      polygonFilterMode();
+      const totalPoints = teams.reduce((sum, team) => sum + team.playerA.points.length + team.playerB.points.length, 0);
+      return { ready, targetCoords, minDist, insideSet, totalPoints };
+    },
+    ({ ready, targetCoords, minDist, insideSet, totalPoints }) => {
+      if (!ready || targetCoords.length === 0) return;
 
-    if (leaderboardDebounceTimer) {
-      clearTimeout(leaderboardDebounceTimer);
-    }
+      // The timer reads the teams as they are when it fires.
+      const timer = setTimeout(() => {
+        const startTime = performance.now();
+        const results: TeamLeaderboardResult[] = [];
 
-    if (!ready || targetCoords.length === 0) {
-      setLeaderboardResults([]);
-      return;
-    }
-
-    leaderboardDebounceTimer = setTimeout(() => {
-      const startTime = performance.now();
-      const results: TeamLeaderboardResult[] = [];
-
-      for (const team of teams) {
-        const best = findBestPairForTeam(team, targetCoords, minDist, insideSet);
-        if (best) {
-          results.push(best);
+        for (const team of teams) {
+          const best = findBestPairForTeam(team, targetCoords, minDist, insideSet);
+          if (best) {
+            results.push(best);
+          }
         }
-      }
 
-      results.sort((a, b) => a.distanceToTarget - b.distanceToTarget);
-      setLeaderboardResults(results);
+        results.sort((a, b) => a.distanceToTarget - b.distanceToTarget);
+        setLeaderboardResults(results);
 
-      const elapsed = (performance.now() - startTime).toFixed(1);
-      console.log(`[MidpointMulti] Leaderboard computed: ${results.length} teams (${totalPoints} points) in ${elapsed}ms`);
-    }, 50);
-  });
-
-  const leaderboard = () => leaderboardResults();
+        const elapsed = (performance.now() - startTime).toFixed(1);
+        console.log(`[MidpointMulti] Leaderboard computed: ${results.length} teams (${totalPoints} points) in ${elapsed}ms`);
+      }, 50);
+      return () => clearTimeout(timer);
+    },
+  );
 
   // Bounds to fly to when a leaderboard result is selected
   const selectedLeaderboardBounds = createMemo((): [Coordinate, Coordinate] | null => {
@@ -529,7 +541,7 @@ export function MidpointMulti() {
   }
 
   // Load saved targets and teams on mount with staged initialization
-  onMount(async () => {
+  async function start() {
     const mountStart = performance.now();
     console.log('[MidpointMulti] Mount starting...');
 
@@ -573,6 +585,9 @@ export function MidpointMulti() {
     setLoadingStatus('');
     setIsPageReady(true);
     console.log(`[MidpointMulti] Page ready in ${(performance.now() - mountStart).toFixed(0)}ms total`);
+  }
+  onSettled(() => {
+    void start();
   });
 
   function handleSetTarget(coord: Coordinate) {

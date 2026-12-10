@@ -14,7 +14,8 @@
 // equivalence test to check them. Buttons call back what a person would: a click on the map, a right-click on a
 // layer's first point, a layer switched in the menu, a target typed, a dataset loaded.
 import { createHash } from 'node:crypto';
-import { For, type JSX, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, omit, untrack } from 'solid-js';
 import { DATASETS, userPoints } from './closest.world.test-utils';
 
 // biome-ignore lint/suspicious/noExplicitAny: the probes take the props the page passes
@@ -60,7 +61,8 @@ export const MAP_CLICK = { lat: 47.3769, lng: 8.5417 };
 export const LayerIcons = new Proxy({} as Record<string, string>, { get: (_, k) => `icon:${String(k)}` });
 
 export function Map(props: Props) {
-  const [own, rest] = splitProps(props, ['children']);
+  const own = props;
+  const rest = omit(props, 'children');
   seen.Map = props;
   return (
     <div data-probe="Map" data-props={json(rest)} data-fns={fns(rest)}>
@@ -88,7 +90,8 @@ export function Map(props: Props) {
 }
 
 export function MapDisplayOptions(props: Props) {
-  const [own, rest] = splitProps(props, ['layers', 'settings']);
+  const own = props;
+  const rest = omit(props, 'layers', 'settings');
   const sub = (layer: Props, s: Props) => {
     const name = `${layer.id}:${s.label}`;
     if (s.type === 'toggle') return <button type="button" data-probe-sub={name} onClick={() => s.onChange(!s.value)}>{`${name} ${s.value}`}</button>;
@@ -106,20 +109,25 @@ export function MapDisplayOptions(props: Props) {
       </button>
     );
   };
+  // As Analysis' stand-in for the menu (analysis.probes.test-utils.tsx): the page hands new option objects
+  // for the same layers and settings at every change, and a row is kept by its option's id, a layer's
+  // settings by their place.
   return (
     <div data-probe="MapDisplayOptions" data-props={json(rest)}>
-      <For each={own.layers as Props[]}>
+      <For each={own.layers as Props[]} keyed={(l) => l.id}>
         {(l) => (
-          <div data-probe-layer={l.id} data-props={json(l, ['subSettings'])}>
-            <button type="button" onClick={() => l.onChange(!l.checked)}>{`layer ${l.id}`}</button>
-            <For each={(l.subSettings ?? []) as Props[]}>{(s) => <span data-props={json(s, ['options'])}>{sub(l, s)}</span>}</For>
+          <div data-probe-layer={l().id} data-props={json(l(), ['subSettings'])}>
+            <button type="button" onClick={() => l().onChange(!l().checked)}>{`layer ${l().id}`}</button>
+            <For each={(l().subSettings ?? []) as Props[]} keyed={false}>
+              {(s) => <span data-props={json(s(), ['options'])}>{sub(l(), s())}</span>}
+            </For>
           </div>
         )}
       </For>
-      <For each={(own.settings ?? []) as Props[]}>
+      <For each={(own.settings ?? []) as Props[]} keyed={(s) => s.id}>
         {(s) => (
-          <button type="button" data-probe-setting={s.id} data-props={json(s)} onClick={() => s.onChange(!s.checked)}>
-            {`setting ${s.id}`}
+          <button type="button" data-probe-setting={s().id} data-props={json(s())} onClick={() => s().onChange(!s().checked)}>
+            {`setting ${s().id}`}
           </button>
         )}
       </For>
@@ -148,7 +156,8 @@ export const getPolygonFilterLayerOption = (_state?: unknown) => ({
 /** A layer: its props written down, and the buttons that call back what a right-click or a click would. */
 function layer(name: string, actions: (props: Props) => [string, () => void][] = () => []) {
   return (props: Props): JSX.Element => {
-    seen[`${name} ${props.id}`] = props;
+    // a layer's id is its own for good: read once, never followed
+    seen[`${name} ${untrack(() => props.id)}`] = props;
     return (
       <div data-probe={name} data-props={json(props)} data-fns={fns(props)}>
         <For each={actions(props)}>
