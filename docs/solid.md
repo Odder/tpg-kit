@@ -341,6 +341,8 @@ a page that draws either kind isn't done.
 - Over the mock a request answers in the first turn, so a golden's first frame is the loaded page: it can't show a
   loading state. A page with loading UI has a test that holds the mock's requests and looks before, between and after
   the answers, and at each failure (`tools/games/src/loading.test.tsx`).
+- A test over a page with lazy content loads that content's chunk up front, so it doesn't pass only while the chunk
+  loads cold (a warm rerun, the mutant runner, watch mode).
 - A DOM golden records elements, attributes and text, not what a field holds: a typed value or a select's chosen
   option never shows in one. A draft that keeps what's typed needs a test of its own.
 - A golden moves only for a reason Solid 2 gives (markers, attribute spelling, the frame a write shows in), and its
