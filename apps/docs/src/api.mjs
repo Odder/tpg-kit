@@ -408,7 +408,11 @@ async function main() {
   const start = performance.now();
   let stale = 0;
   const packages = readPackages();
-  const texts = await reports(packages);
+  const texts = await reports(packages).catch((/** @type {Error} */ error) => {
+    // TypeDoc reads a package only when it compiles: TypeScript's errors are printed above this
+    console.log(`\n${check ? 'check:api' : 'api'}: ${error.message}`);
+    process.exit(1);
+  });
   for (const pkg of packages) {
     const file = reportFile(pkg);
     const path = relative(root, fileURLToPath(file)).replaceAll('\\', '/');
