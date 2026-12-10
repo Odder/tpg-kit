@@ -132,6 +132,10 @@ one-copy-of-Solid check ([architecture.md § The private/ checkout](../../docs/a
   `@solidjs/web` and `@solidjs/router` (which is why the app depends on all three), and every app
   build fails unless `solid-js/dist/solid.js`, `@solidjs/signals/dist/prod/index.js` (the reactive
   graph, under solid-js) and `@solidjs/web/dist/web.js` are in the module graph exactly once.
+  The dev server has no such guard: there, `optimizeDeps.include` pre-bundles
+  `@solidjs/web/server-functions`, which the router (served unbundled) imports, so it shares the
+  pre-bundled Solid's chunks instead of loading a second `@solidjs/signals` of its own (the gallery's
+  config does the same).
 
 ## Tests
 
