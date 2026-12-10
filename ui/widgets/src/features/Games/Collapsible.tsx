@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { createSignal, Show } from 'solid-js';
+import { createSignal, Show, untrack } from 'solid-js';
 import { useServices, type WidgetStorage } from '../../services';
 
 function load(key: string | undefined, dflt: boolean, storage: WidgetStorage): boolean {
@@ -28,8 +28,11 @@ interface CollapsibleProps {
  */
 export function Collapsible(props: CollapsibleProps) {
   const { storage } = useServices();
-  // Seeded from what's remembered, or from the default: it follows those props until it's toggled.
-  const [open, setOpen] = createSignal(() => load(props.storageKey, props.defaultOpen ?? false, storage));
+  // `defaultOpen` is a default: read once, as the card is made, and never followed, so a caller's
+  // computed default (the player page opens its first game) can't fold or open the card under the
+  // person who toggled it. A new `storageKey` is another thing to remember and takes its own state.
+  const fallback = untrack(() => props.defaultOpen ?? false);
+  const [open, setOpen] = createSignal(() => load(props.storageKey, fallback, storage));
   const toggle = () => {
     const next = !open();
     setOpen(next);
