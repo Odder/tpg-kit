@@ -41,7 +41,7 @@ To test one package, use its name: `pnpm --filter @tpg-kit/geo test` takes about
 | `ui/` | The Solid side: Solid helpers (`solid`), building blocks (`ui`), the map (`map`), TPG components (`widgets`), and the `shell`, which turns a list of tools into a site |
 | `tools/` | One folder per tool (Proximity, Pinpoint, Tracker, Host, …): its pages, and its manifest in `src/tool.ts`, which gives its routes and its place in the nav |
 | `apps/` | What runs: `cellery` (the site), `worker` (its backend, a Cloudflare Worker), `verify` (the offline Fair Draw checker), `gallery` (every component in every state, for UI work) and `docs` (the packages' docs site: guides, and an API reference built from the code) |
-| `tooling/` | The checks behind `pnpm ci:local`, the deploy script, and the shared TypeScript and test setup |
+| `tooling/` | The checks behind `pnpm ci:local`, the deploy and release scripts, and the shared TypeScript and test setup |
 | `docs/` | How it all fits together, and why: the docs for working on the repo |
 
 Where to start reading:
@@ -73,6 +73,13 @@ and prints how to roll back. It needs the site's maps key and Cloudflare account
 `pnpm deploy:preview --dry-run` walks every step and deploys nothing (it still needs the key). The docs site goes out
 on its own with `pnpm deploy:docs` (on `main`, everything committed; `--dry-run` too). The details are in
 [CLAUDE.md](CLAUDE.md#deploying) and [apps/worker/README.md](apps/worker/README.md#after-the-cut-over-2026-11-27-how-production-runs-now).
+
+## Releasing packages
+
+Change a package and commit as usual; `pnpm changeset` is optional, for a changelog line in your words or a bigger bump.
+`pnpm release` shows the plan (which packages move, from what to what, and why) and writes nothing. `pnpm release --go`
+(on `main`, everything committed) bumps only the packages that changed, writes their changelogs, commits and tags each
+release. It pushes and publishes nothing.
 
 ## More
 

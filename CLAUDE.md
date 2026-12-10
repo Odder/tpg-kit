@@ -94,6 +94,11 @@ pnpm check:packages   # package conventions: name, private, README, typecheck/bu
 pnpm api              # writes each package's public API report, packages/<name>/api.md (D81), from TypeDoc's model
 pnpm check:api        # fails when the code's API differs from a report, with the lines: you changed a package's
                       # API, on purpose or not. Read the diff, run `pnpm api`, commit the api.md with the change
+pnpm changeset        # optional: a changeset (.changeset/*.md), a package's bump and changelog line in your words (D81).
+                      # A changed package without one gets a patch, with its commits' subjects as its changelog
+pnpm release          # the release plan for packages/*: which move, from what to what, and why. Writes nothing
+pnpm release --go     # the release (the owner's to run), on main with a clean tree: versions, changelogs, engine.ts's
+                      # version, a commit and a tag per package. Pushes and publishes nothing
 pnpm check:docs       # type-checks the docs site's TypeScript examples against the packages (D82), naming page and
                       # line: a guide that stops compiling is fixed in the same change
 pnpm check:links      # relative links and #anchors in every tracked *.md, and private/**/*.md
