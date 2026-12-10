@@ -38,7 +38,8 @@ where nothing reads it.
 `verify.equivalence.test.tsx` plays every case of `verify.cases.test-utils.tsx` on the page and compares
 it with its golden (`src/__fixtures__/verify-goldens.json`). The proofs are synthetic: one draw that verifies, one edited after
 its fingerprint was shared, one draw under each generation algorithm id (v1 to v5, and one nobody
-knows), three rounds mixed, drand unreachable or offline (the randomness by hand), a draw still to come
+knows), three rounds mixed, drand unreachable or offline (the randomness by hand, and back to
+automatic, which offers the button and doesn't run the draw again), a draw still to come
 (the countdown, the example draw), and the offline verifier's download. The relays answer with made-up
 signatures (nothing checks a BLS signature), and the map is a probe
 (`map-probe.test-utils.tsx`) that writes what the page hands it into the DOM: the map itself is
@@ -66,6 +67,9 @@ one loads. Followed while the first run waits for drand, the new draw runs, and 
 after it (or failing late), changes nothing on the page. A paste the page takes while the link's draw
 is on its way is the newer question: what the link's read answers after it (a draw, none, a failure)
 doesn't land. A paste it refuses asks nothing, and the link's draw lands when it comes.
+
+`clock.test.tsx`: the page's one-second clock, on vitest's clock. The countdown ticks while the page is
+up, and the clock stops with the page.
 
 `attribution.test.tsx` plays the equivalence cases with Solid's attribution engine on (it switches it
 on itself: [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and no

@@ -378,6 +378,21 @@ export function cases(k: Kit): Case[] {
     },
   ]);
 
+  add('drand unreachable: back to automatic, then by hand again', { path: '/verify?c=Draw1', draws: { Draw1: DRAW }, relays: 'down' }, (release) => [
+    // The page has run this draw by itself once: back to automatic, it offers the button, and doesn't run it again.
+    load(release),
+    { name: 'try again', act: () => click(button('Try again')) },
+    { name: 'paste the round', act: () => typeInto($('textarea'), roundPage(contractRounds(DRAW)[0])) },
+    {
+      name: 'back to automatic',
+      act: async () => {
+        click(button('← back to automatic'));
+        await until('the button', () => quiet() && has('Verify the draw'));
+      },
+    },
+    { name: 'enter it by hand', act: () => click(button('No connection? Enter the randomness yourself')) },
+  ]);
+
   add('offline from the start, then back online', { path: '/verify?c=Lines1', draws: { Lines1: LINES }, online: false }, (release) => [
     load(release, 'the manual entry'),
     {
