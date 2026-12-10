@@ -2,25 +2,56 @@
 // every read answers within the page's first turn, so its first frame is the page already loaded.
 // Here a case holds answers back (the world's `hold`) and reads the page before them, between them
 // and after: the one loading line where the verdict goes, what the rest of the page shows meanwhile,
-// what stays while another game's rounds load, and the simulation's progress.
+// what stays while another game's rounds load (and what doesn't: its failure), the other land model
+// on its way, and the simulation's progress, and which question its seasons are of.
 //
 // Set up as data-lab.equivalence.test.tsx is. The land's case comes first: the country maps are read
-// once a file, so only the first page to ask can be made to wait for them.
+// once a file, so only the first page to ask can be made to wait for them. A land model built from
+// them can be held too (`land`), and the simulation's two stages are counted as they start and end
+// (`runs`), so a case can wait for a run the page called off. Neither changes when anything answers.
 import { installSite } from '@tpg-kit/shell';
+import { flush } from 'solid-js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { $, $$, type Case, click, type Log, play, type Run, type Step } from '../../../tooling/vitest/equiv.test-utils';
 import { install, pinLocale, release, type Setup, settle } from './data-lab.world.test-utils';
 import { DataLab } from './DataLab';
 import tool from './tool';
 
+/** The land models held back while a case says so, and the simulation's stages under way. */
+const land = vi.hoisted(() => ({ held: new Set<string>(), waiting: [] as (() => void)[] }));
+const runs = vi.hoisted(() => ({ started: 0, ended: 0 }));
 vi.mock('@tpg-kit/shell/api', async () => {
   const world = await import('./data-lab.world.test-utils');
   return { siteApi: () => ({ games: world.games }) };
 });
 vi.mock('@tpg-kit/shell/settings', async () => ({ formatDistance: (await import('./data-lab.world.test-utils')).formatDistance }));
 vi.mock('@tpg-kit/map', () => import('./map-probe.test-utils'));
+vi.mock('./continents', async (original) => {
+  const real = await original<typeof import('./continents')>();
+  return {
+    ...real,
+    loadContinentIndex: (model: Parameters<typeof real.loadContinentIndex>[0]) =>
+      land.held.has(model) ? new Promise<void>((go) => land.waiting.push(go)).then(() => real.loadContinentIndex(model)) : real.loadContinentIndex(model),
+  };
+});
+vi.mock('./simulate', async (original) => {
+  const real = await original<typeof import('./simulate')>();
+  const counted =
+    <A extends unknown[], R>(stage: (...args: A) => Promise<R>) =>
+    (...args: A) => {
+      runs.started++;
+      const answer = stage(...args);
+      const ended = () => {
+        runs.ended++;
+      };
+      answer.then(ended, ended);
+      return answer;
+    };
+  return { ...real, buildLandPool: counted(real.buildLandPool), simulateUnderRule: counted(real.simulateUnderRule) };
+});
 
 const LOADING = 'Loading the rounds and the map they’re measured against…';
+const FAILED = 'Could not reach the official TPG API. Try again in a moment.';
 const PROGRESS = 'Showing plain land shares until the rule-aware seasons finish.';
 /** The plain land shares: no simulation. */
 const BY_LAND = { tpg_labs_data_null_model: 'area' };
@@ -163,6 +194,49 @@ describe('another game', () => {
     expect(words(run, 'game-3 in')).toContain('Verdict|0| rounds|Too little data');
     expect(words(run, 'game-3 in')).not.toContain('Seasons');
   });
+
+  it('shows the loading line, not the last game’s failure, while its rounds load', async () => {
+    const run = await play(
+      page(
+        'game-1 failed, game-3 held',
+        { worldTpg: true, fail: ['rounds/1'], hold: ['rounds/3'] },
+        [quiet('open'), quiet('game-3 asked for', () => game('3')), quiet('game-3 in', () => release('rounds/3'))],
+        BY_LAND,
+      ),
+    );
+    expect(words(run, 'open')).toContain(`Verdict|${FAILED}`);
+    expect(words(run, 'game-3 asked for')).toContain(`Verdict|${LOADING}`);
+    expect(words(run, 'game-3 asked for')).not.toContain(FAILED);
+    expect(words(run, 'game-3 in')).toContain('Verdict|0| rounds|Too little data');
+  });
+});
+
+describe('the other land model', () => {
+  it('stands the loading line there while it loads: the verdict isn’t measured against the last one meanwhile', async () => {
+    const run = await play(
+      page(
+        'whole countries held',
+        { worldTpg: true },
+        [
+          quiet('open'),
+          quiet('whole countries asked for', () => {
+            land.held.add('whole');
+            press('Whole countries');
+          }),
+          quiet('whole countries in', () => {
+            land.held.clear();
+            for (const go of land.waiting.splice(0)) go();
+          }),
+        ],
+        BY_LAND,
+      ),
+    );
+    expect(words(run, 'open')).toContain('Verdict|31| rounds');
+    expect(words(run, 'whole countries asked for')).toContain(`Verdict|${LOADING}`);
+    expect(words(run, 'whole countries asked for')).not.toContain('Verdict|31| rounds');
+    expect(words(run, 'whole countries in')).toContain('Verdict|31| rounds');
+    expect(words(run, 'whole countries in')).not.toContain(LOADING);
+  });
 });
 
 describe('the simulation', () => {
@@ -199,4 +273,79 @@ describe('the simulation', () => {
     expect(words(run, 'even over land')).toContain('Verdict|31| rounds');
     expect(words(run, 'settled')).not.toContain('simulated seasons');
   }, 120_000);
+
+  it('measures against no other question’s seasons while the new ones run, the same number of rounds on another land model', async () => {
+    // The audit takes a simulation only of as many rounds as it measures, so a question with other
+    // rounds can't use the last one's. On the other land model the rounds are the same 31.
+    const run = await play(
+      page('a finished simulation, then the other land model', { worldTpg: true }, [
+        until('simulating', 'Simulating seasons'),
+        quiet('split, simulated'),
+        {
+          name: 'whole countries, simulating',
+          act: async () => {
+            press('Whole countries');
+            await until('', 'Sampling land').act(() => {});
+          },
+        },
+        quiet('whole countries, simulated'),
+      ]),
+    );
+    expect(words(run, 'split, simulated')).toContain('Verdict|31| rounds');
+    expect(words(run, 'split, simulated')).toContain('100,000| simulated seasons');
+    // The split model's seasons are done, but they're of another question: the plain land shares stand in.
+    expect(words(run, 'whole countries, simulating')).toContain('Verdict|31| rounds');
+    expect(words(run, 'whole countries, simulating')).toContain(PROGRESS);
+    expect(words(run, 'whole countries, simulating')).not.toContain('simulated seasons');
+    expect(words(run, 'whole countries, simulated')).toContain('100,000| simulated seasons');
+  }, 180_000);
+
+  it('shows the next run from its start in the flush it is asked, and the answer asked for last stands', async () => {
+    /** The land sampling's share done, as the page shows it, or null. */
+    const sampled = () => {
+      const m = /Sampling land(\d+)%/.exec(document.body.textContent ?? '');
+      return m ? Number(m[1]) : null;
+    };
+    const run = await play(
+      page('called off while it samples the land', { worldTpg: true }, [
+        {
+          name: 'part of the land sampled',
+          act: async (log) => {
+            const end = performance.now() + 60_000;
+            while (!((sampled() ?? 0) > 0)) {
+              if (performance.now() > end) throw new Error('the land was never part sampled');
+              await new Promise((r) => setTimeout(r, 1));
+            }
+            log(`sampled before ${sampled()}%`);
+            // Another question, read in the very flush it is asked: its run hasn't said a word yet.
+            press('S5');
+            flush();
+            log(`sampled after ${sampled()}%`);
+          },
+        },
+        quiet('season 5'),
+        {
+          // The run called off goes on working until it next looks (its land sampled): every stage
+          // that started has ended, and the page is quiet.
+          name: 'every run ended',
+          act: async () => {
+            const end = performance.now() + 120_000;
+            while (runs.ended < runs.started) {
+              if (performance.now() > end) throw new Error('a run never ended');
+              await new Promise((r) => setTimeout(r, 20));
+            }
+            await settle('every run ended');
+          },
+        },
+      ]),
+    );
+    const [before, after] = run.log.filter((l) => l.startsWith('sampled '));
+    expect(before).toMatch(/^sampled before [1-9]\d*%$/);
+    expect(after).toBe('sampled after 0%');
+    expect(words(run, 'season 5')).toContain('Verdict|9| rounds');
+    expect(words(run, 'season 5')).toContain('100,000| simulated seasons');
+    expect(words(run, 'every run ended')).toContain('Verdict|9| rounds');
+    expect(words(run, 'every run ended')).toContain('100,000| simulated seasons');
+    expect(words(run, 'every run ended')).not.toContain(PROGRESS);
+  }, 240_000);
 });

@@ -424,6 +424,9 @@ export function DataLab() {
     return { index: idx, n, radii: observed, lapse };
   });
 
+  // The land pool depends on where continents end, so it's kept with the land model it was drawn from.
+  let landPool: { index: ContinentIndex; pool: LandPool } | null = null;
+
   // A run's answer and its progress carry the question they're of, so both are gone the moment the
   // question changes, not a flush later when the next run starts.
   const [simulated, setSimulated] = createSignal<{ of: SimQuestion; sample: SimulationResult } | null>(null);
@@ -432,16 +435,23 @@ export function DataLab() {
     const s = simulated();
     return s && s.of === simQuestion() ? s.sample : null;
   });
+  // A question with no word from its run yet shows where the run starts, from the flush it is asked:
+  // the land sampled first unless this land model's pool is in hand. None once it has answered.
   const simProgress = createMemo(() => {
+    const q = simQuestion();
+    if (!q) return null;
     const p = runProgress();
-    return p && p.of === simQuestion() ? p : null;
+    if (p && p.of === q) return p;
+    const s = simulated();
+    if (s && s.of === q) return null;
+    return landPool?.index === q.index
+      ? { of: q, label: 'Simulating seasons', done: 0, total: SIM_RUNS }
+      : { of: q, label: 'Sampling land', done: 0, total: POOL_SIZE };
   });
 
-  // The land pool depends on where continents end, so it's kept with the land model it was drawn from.
-  let landPool: { index: ContinentIndex; pool: LandPool } | null = null;
-
   // The simulation runs in chunks, reports its progress and can be called off: the effect starts
-  // it and returns what calls it off.
+  // it and returns what calls it off. It writes nothing itself: the run starts once this flush is
+  // done (its first chunk reports before it yields), and what shows until then is `simProgress`'s.
   createEffect(simQuestion, question => {
     if (!question) return;
     let cancelled = false;
@@ -449,14 +459,15 @@ export function DataLab() {
       if (!cancelled) setRunProgress({ of: question, label, done, total });
     };
     void (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
       let pool = landPool?.index === question.index ? landPool.pool : null;
       if (!pool) {
-        progress('Sampling land')(0, POOL_SIZE);
         pool = await buildLandPool(question.index, POOL_SIZE, POOL_SEED, progress('Sampling land'));
         if (cancelled) return;
         landPool = { index: question.index, pool };
+        progress('Simulating seasons')(0, SIM_RUNS);
       }
-      progress('Simulating seasons')(0, SIM_RUNS);
       const run = await simulateUnderRule(
         pool,
         { n: question.n, radii: question.radii, lapseRate: question.lapse, runs: SIM_RUNS, seed: SIM_SEED },

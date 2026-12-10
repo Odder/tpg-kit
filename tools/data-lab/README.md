@@ -40,8 +40,12 @@ The stored keys: `tpg_labs_data_continent_model`, `tpg_labs_data_null_model` and
 - `data-lab.loading.test.tsx`: what the page shows while its reads are on their way, which the golden
   can't say (over the world every read answers within the page's first turn). The world holds answers
   back (`hold`, `release`): the loading line until the land and the rounds are in, the last game's
-  verdict while another game's rounds load, and the simulation's progress, gone with what it was
-  simulating.
+  verdict while another game's rounds load (and not its failure), the loading line while the other
+  land model loads, and the simulation's progress, gone with what it was simulating. The file holds a
+  land model back too, and counts the simulation's stages: a finished simulation isn't used for
+  another question of as many rounds (the other land model), and a run asked while another samples
+  the land shows from its start in the flush it's asked, its answer the one that stands once every
+  run has ended.
 - `data-lab.storage.test.ts`: the three keys, and that no rule (the recorded list's, the site's) claims
   them.
 - `attribution.test.tsx`: the layers case with Solid's attribution engine on (the file switches it on
