@@ -6,7 +6,8 @@
 // - A page's first block is the setup, at the top level. Each later block is checked in its own { } scope, inside the
 //   one before it: it can use the names of the setup and of every block above it (the guides build on their first
 //   example, and some on the one before: "Continue with `parsed` from the last example"), and declare its own again.
-// - Imports are taken out of every block and put at the top. Two blocks that import one name differently are an error.
+// - Imports are taken out of every block and put at the top, read by TypeScript's own parser. Two blocks that import
+//   one name differently are an error, and so is an import it can't read.
 // - A block that can't compile (a pseudo-signature, say) opts out with `no-check="<why>"` after its language:
 //   ```ts no-check="…". Expressive Code reads only the options it knows, so the page renders as before.
 // - Each error names the page and its line, not the generated file's.
@@ -17,6 +18,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+// TypeScript's parser, to read the imports: TypeScript 6, as TypeDoc has it (the repo's TypeScript 7 has no JavaScript API)
+import { TypeScript as ts } from 'typedoc';
 
 /** The site's pages. */
 const PAGES = new URL('./content/docs/', import.meta.url);
@@ -85,69 +88,74 @@ export function blocks(text) {
 }
 
 /**
- * A block's import statements, each with its first line in the block and its text. An import ends at its module's
- * string (`from '…'`, or `import '…'` on its own).
+ * A block's imports, read with TypeScript's own parser, so a comment anywhere and every form TypeScript accepts read
+ * as it reads them: `import{ x }from'y'`, `import { a } from 'm'; // why`. Each name an import brings in is one import,
+ * on the page line its name is on. The imports' own text comes out of the block (a line left with nothing on it goes),
+ * so code beside one stays. An import this can't read (a syntax error in it, or `import x = require('…')`) is an
+ * error, at its page line, never left out without one.
  * @param {string[]} code
- * @returns {{ start: number, end: number, text: string }[]}
+ * @param {number} first the page line of the block's first line
+ * @returns {{ imports: Import[], body: Source[], errors: { line: number, message: string }[] }}
  */
-function importStatements(code) {
-  const out = [];
-  for (let i = 0; i < code.length; i++) {
-    if (!/^import[\s{*]/.test(code[i]) || /^import\s*\(/.test(code[i])) continue;
-    let end = i;
-    while (end < code.length - 1 && !/(?:from\s*|^import\s*)(['"])[^'"]*\1/.test(code.slice(i, end + 1).join('\n'))) end++;
-    out.push({ start: i, end, text: code.slice(i, end + 1).join('\n') });
-    i = end;
-  }
-  return out;
-}
-
-/**
- * The names an import statement brings in, one import each. Its page line is the line its name is on.
- * @param {string} statement
- * @param {number} line the page line of its first line
- * @returns {Import[]}
- */
-export function importsOf(statement, line) {
-  const flat = statement.replace(/\s+/g, ' ').trim();
-  const m = flat.match(/^import (type )?(.*?) ?from ?(['"])([^'"]*)\3;?$/);
-  if (!m) return flat.match(/^import ?(['"])[^'"]*\1;?$/) ? [{ local: '', text: flat.endsWith(';') ? flat : `${flat};`, what: flat, line }] : [];
-  const [, typeWord = '', clause, , from] = m;
-  const lineOf = (/** @type {string} */ name) => {
-    const index = statement.split('\n').findIndex((l) => new RegExp(`\\b${name.replace(/\$/g, '\\$')}\\b`).test(l));
-    return line + Math.max(0, index);
-  };
+export function importsIn(code, first) {
+  const text = code.join('\n');
+  const file = ts.createSourceFile('block.ts', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const lineOf = (/** @type {number} */ pos) => first + file.getLineAndCharacterOfPosition(pos).line;
+  const syntax = ts.transpileModule(text, { reportDiagnostics: true, fileName: 'block.ts' }).diagnostics ?? [];
   /** @type {Import[]} */
-  const out = [];
-  const named = clause.match(/\{(.*)\}/);
-  const rest = clause
-    .replace(/\{.*\}/, '')
-    .replace(/,/g, ' ')
-    .trim();
-  for (const part of rest.split(/\s+/).filter(Boolean)) {
-    if (part === '*' || part === 'as') continue;
-    const star = rest.match(/\*\s*as\s+([\w$]+)/);
-    if (star && star[1] === part) {
-      out.push({ local: part, text: `import ${typeWord}* as ${part} from '${from}';`, what: `* from ${from}`, line: lineOf(part) });
-    } else {
-      out.push({ local: part, text: `import ${typeWord}${part} from '${from}';`, what: `default from ${from}`, line: lineOf(part) });
+  const imports = [];
+  /** @type {{ line: number, message: string }[]} */
+  const errors = [];
+  const chars = [...text];
+  /** @type {Set<number>} the page lines an import is on */
+  const importLines = new Set();
+  for (const node of file.statements) {
+    if (!ts.isImportDeclaration(node) && !ts.isImportEqualsDeclaration(node)) continue;
+    const [start, end] = [node.getStart(file), node.end];
+    for (let i = start; i < end; i++) if (chars[i] !== '\n') chars[i] = ' ';
+    for (let l = lineOf(start); l <= lineOf(end); l++) importLines.add(l);
+    const wrong = syntax.find((d) => d.start !== undefined && d.start >= start && d.start < end);
+    if (wrong || ts.isImportEqualsDeclaration(node)) {
+      const why = wrong ? ts.flattenDiagnosticMessageText(wrong.messageText, ' ') : "write it as import … from '…'";
+      errors.push({ line: lineOf(wrong?.start ?? start), message: `can't read this import: ${why}` });
+      continue;
+    }
+    const from = /** @type {import('typedoc').TypeScript.StringLiteral} */ (node.moduleSpecifier).text;
+    const attributes = node.attributes ? ` ${node.attributes.getText(file)}` : '';
+    const tail = `from '${from}'${attributes};`;
+    const clause = node.importClause;
+    if (!clause) {
+      const own = `import '${from}'${attributes};`;
+      imports.push({ local: '', text: own, what: own, line: lineOf(start) });
+      continue;
+    }
+    const typeWord = clause.isTypeOnly ? 'type ' : '';
+    if (clause.name) {
+      const local = clause.name.text;
+      imports.push({ local, text: `import ${typeWord}${local} ${tail}`, what: `default from ${from}`, line: lineOf(clause.name.getStart(file)) });
+    }
+    const bindings = clause.namedBindings;
+    if (bindings && ts.isNamespaceImport(bindings)) {
+      const local = bindings.name.text;
+      imports.push({ local, text: `import ${typeWord}* as ${local} ${tail}`, what: `* from ${from}`, line: lineOf(bindings.name.getStart(file)) });
+    }
+    for (const spec of bindings && ts.isNamedImports(bindings) ? bindings.elements : []) {
+      const local = spec.name.text;
+      const name = spec.propertyName?.getText(file) ?? local;
+      imports.push({
+        local,
+        text: `import ${typeWord}{ ${spec.isTypeOnly ? 'type ' : ''}${name}${name === local ? '' : ` as ${local}`} } ${tail}`,
+        what: `${name} from ${from}`,
+        line: lineOf(spec.name.getStart(file)),
+      });
     }
   }
-  for (const spec of (named?.[1] ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)) {
-    const s = spec.match(/^(type )?([\w$]+)(?: as ([\w$]+))?$/);
-    if (!s) continue;
-    const [, specType = '', name, local = name] = s;
-    out.push({
-      local,
-      text: `import ${typeWord}{ ${specType}${name}${local === name ? '' : ` as ${local}`} } from '${from}';`,
-      what: `${name} from ${from}`,
-      line: lineOf(local),
-    });
-  }
-  return out;
+  const body = chars
+    .join('')
+    .split('\n')
+    .map((line, i) => ({ text: line, line: first + i }))
+    .filter((l) => !(importLines.has(l.line) && l.text.trim() === ''));
+  return { imports, body, errors };
 }
 
 /** Does an import bring in only a type? @param {Import} imp */
@@ -173,22 +181,20 @@ export function program(page, pageBlocks) {
       if (!block.skip) errors.push(`${page}:${block.line - 1}: no-check needs its reason: no-check="why it can't compile"`);
       continue;
     }
-    const statements = importStatements(block.code);
-    for (const s of statements) {
-      for (const imp of importsOf(s.text, block.line + s.start)) {
-        if (!imp.local) {
-          if (!sideEffects.some((e) => e.text === imp.text)) sideEffects.push(imp);
-          continue;
-        }
-        const before = imports.get(imp.local);
-        if (!before) imports.set(imp.local, imp);
-        else if (before.what !== imp.what) {
-          errors.push(`${page}:${imp.line}: imports ${imp.local} as ${imp.what}, but line ${before.line} imports it as ${before.what}`);
-        } else if (typeOnly(before) && !typeOnly(imp)) imports.set(imp.local, imp); // a value import covers the type
+    const found = importsIn(block.code, block.line);
+    errors.push(...found.errors.map((e) => `${page}:${e.line}: ${e.message}`));
+    for (const imp of found.imports) {
+      if (!imp.local) {
+        if (!sideEffects.some((e) => e.text === imp.text)) sideEffects.push(imp);
+        continue;
       }
+      const before = imports.get(imp.local);
+      if (!before) imports.set(imp.local, imp);
+      else if (before.what !== imp.what) {
+        errors.push(`${page}:${imp.line}: imports ${imp.local} as ${imp.what}, but line ${before.line} imports it as ${before.what}`);
+      } else if (typeOnly(before) && !typeOnly(imp)) imports.set(imp.local, imp); // a value import covers the type
     }
-    const inImport = (/** @type {number} */ i) => statements.some((s) => i >= s.start && i <= s.end);
-    bodies.push(block.code.flatMap((text, i) => (inImport(i) ? [] : [{ text, line: block.line + i }])));
+    bodies.push(found.body);
   }
   const [setup = [], ...later] = bodies;
   return {
