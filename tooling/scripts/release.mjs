@@ -20,7 +20,7 @@
 //   3. runs `changeset version`: the versions, the changelogs, the changesets used up;
 //   4. syncs SCORING_ENGINE.version in packages/scoring/src/engine.ts with @tpg-kit/scoring's version (D48, D50);
 //   5. checks that `pnpm install --frozen-lockfile` still passes, then 6. `pnpm check:api`;
-//   7. commits `:bookmark: Release: <name>@<version>, ...`;
+//   7. commits `:bookmark: Release: <n> packages`, each release listed in the body (one: `Release: <name>@<version>`);
 //   8. tags each release @tpg-kit/<name>@<version> (annotated, as Changesets tags).
 // If a step from 3 to 6 fails, it puts the tree back as it was (it was clean): nothing is committed or tagged.
 
@@ -311,6 +311,15 @@ export function syncEngine(text, version) {
   return at.test(text) ? text.replace(at, (_, before, after) => `${before}${version}${after}`) : null;
 }
 
+/**
+ * The release commit's subject and body: `:bookmark: Release: geo@0.1.1` for one package; for more,
+ * `:bookmark: Release: 3 packages`, with each release (`- @tpg-kit/geo@0.1.1`, its tag) in the body.
+ */
+export function releaseMessage(rows) {
+  if (rows.length === 1) return { subject: `:bookmark: Release: ${short(rows[0].name)}@${rows[0].to}`, body: '' };
+  return { subject: `:bookmark: Release: ${rows.length} packages`, body: rows.map((r) => `- ${r.name}@${r.to}`).join('\n') };
+}
+
 /** The last lines of a step's output, for a failure. */
 const tail = (r, n = 30) =>
   `${r.stdout}\n${r.stderr}`
@@ -421,9 +430,9 @@ export async function main(argv, deps = {}) {
       if (r.status !== 0) return stop(`pnpm ${check.join(' ')} failed (its last lines are above)`, r);
     }
     // 7. the commit, and 8. the tags
-    const subject = `:bookmark: Release: ${plan.rows.map((r) => `${short(r.name)}@${r.to}`).join(', ')}`;
+    const { subject, body } = releaseMessage(plan.rows);
     git(['add', '--all']);
-    const committed = git.run(['commit', '--quiet', '-m', subject, '-m', CO_AUTHOR]);
+    const committed = git.run(['commit', '--quiet', '-m', subject, ...(body ? ['-m', body] : []), '-m', CO_AUTHOR]);
     if (committed.status !== 0) return stop('git commit failed (its last lines are above)', committed);
     const sha = git(['rev-parse', '--short', 'HEAD']).trim();
     for (const r of plan.rows) {

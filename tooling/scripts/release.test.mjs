@@ -159,15 +159,19 @@ test('the engine version is synced, and each release is tagged on the release co
     assert.equal(git(dir, ['cat-file', '-t', tag]).trim(), 'tag', `${tag} is annotated`);
     assert.equal(git(dir, ['rev-list', '-n', '1', tag]).trim(), head(dir));
   }
-  assert.equal(git(dir, ['log', '-1', '--format=%B']).trim(), `:bookmark: Release: a@0.1.0, b@0.1.0, scoring@0.1.0\n\n${CO_AUTHOR}`);
+  assert.equal(
+    git(dir, ['log', '-1', '--format=%B']).trim(),
+    `:bookmark: Release: 3 packages\n\n- @tpg-kit/a@0.1.0\n- @tpg-kit/b@0.1.0\n- @tpg-kit/scoring@0.1.0\n\n${CO_AUTHOR}`,
+  );
 
-  // a scoring release moves the engine too
+  // a scoring release moves the engine too; one package's release names it in the subject
   write(dir, 'packages/scoring/src/index.ts', 'export function run(): void {\n  // faster\n}\n');
   commit(dir, ':zap: Faster scoring');
   const r = await release(dir, ['--go']);
   assert.equal(r.code, 0, r.out);
   assert.equal(git(dir, ['show', 'HEAD:packages/scoring/src/engine.ts']), engine('0.1.1'));
   assert.deepEqual(tags(dir), ['@tpg-kit/a@0.1.0', '@tpg-kit/b@0.1.0', '@tpg-kit/scoring@0.1.0', '@tpg-kit/scoring@0.1.1']);
+  assert.equal(git(dir, ['log', '-1', '--format=%B']).trim(), `:bookmark: Release: scoring@0.1.1\n\n${CO_AUTHOR}`);
 });
 
 test('unchanged since its last release: left alone; nothing changed: nothing to release', async (t) => {
