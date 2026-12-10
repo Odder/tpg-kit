@@ -127,7 +127,7 @@ test("pnpm dev, the README's way to run the site, is Cellery's dev server", () =
   assert.equal(cellery.scripts.dev, 'vite');
 });
 
-test('check:format is `biome format .` (check mode), right after the install, over the JS and TS at width 160', () => {
+test('check:format is `biome format .` (check mode), right after the install, over the JS and TS (and .astro frontmatter) at width 160', () => {
   const { scripts } = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'));
   assert.equal(scripts['check:format'], 'biome format .');
   const local = scripts['ci:local'].split(' && ');
@@ -138,7 +138,7 @@ test('check:format is `biome format .` (check mode), right after the install, ov
   assert.equal(formatter.enabled, true);
   assert.deepEqual(
     formatter.includes.filter((p) => !p.startsWith('!')),
-    ['**/*.ts', '**/*.tsx', '**/*.mjs', '**/*.js', '**/*.cjs'],
+    ['**/*.ts', '**/*.tsx', '**/*.mjs', '**/*.js', '**/*.cjs', '**/*.astro'],
   );
   assert.deepEqual([formatter.indentStyle, formatter.indentWidth, formatter.lineEnding, formatter.lineWidth], ['space', 2, 'lf', 160]);
   assert.deepEqual(javascript.formatter, { quoteStyle: 'single', quoteProperties: 'preserve' });

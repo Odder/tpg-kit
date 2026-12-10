@@ -34,10 +34,11 @@
       "!tools/boards/src/demo-fixtures.ts"
     ]
   },
-  // The formatter: JS and TS only, checked by `pnpm check:format` (`biome format .`) in ci:local.
+  // The formatter: JS and TS only, checked by `pnpm check:format` (`biome format .`) in ci:local, and the docs site's
+  // .astro components, of which Biome reads only the frontmatter (TypeScript).
   // Fix with `pnpm exec biome format --write .`. Not JSON (data, goldens, the allowlist; package.json and
-  // tsconfig*.json, which pnpm and the packages' own tooling write), CSS, Markdown, YAML or HTML. Besides what files
-  // leaves out, it leaves alone the JSX below.
+  // tsconfig*.json, which pnpm and the packages' own tooling write), CSS, Markdown (the docs site's MDX too), YAML or
+  // HTML (an .astro component's template too). Besides what files leaves out, it leaves alone the JSX below.
   "formatter": {
     "enabled": true,
     "indentStyle": "space",
@@ -50,6 +51,7 @@
       "**/*.mjs",
       "**/*.js",
       "**/*.cjs",
+      "**/*.astro",
       // JSX: Biome would move a space at a line's end into {' '} or back, and Solid compiles that as a separate
       // text node, so the page's DOM would change (the equivalence goldens see it)
       "!apps/verify/src/OfflineVerify.tsx",
@@ -118,7 +120,8 @@
       "quoteProperties": "preserve"
     }
   },
-  // The linter: the same JS and TS, the JSX above included (no lint fix touches JSX text), checked by
+  // The linter: the same JS and TS, the JSX above included (no lint fix touches JSX text), but not the .astro components
+  // (reading only their frontmatter, Biome calls every value their template uses unused), checked by
   // `pnpm check:lint` (`biome lint --error-on-warnings .`) in ci:local. Fix with `pnpm exec biome lint --write .`
   // (Biome's safe fixes; review them, as a safe fix can still change what code does). A rule is off below when the
   // existing code breaks it as a matter of style, or its fix isn't provably the same. Existing files keep their bytes:

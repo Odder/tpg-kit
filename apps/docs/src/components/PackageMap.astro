@@ -1,0 +1,88 @@
+---
+// The architecture page's map of the packages: a Mermaid diagram and a table for each depth, built from
+// packages/*/package.json at every build (astro.config.mjs reads them), so they can't fall behind the code.
+// A package's depth is 0 when it uses no other package, else 1 + the depth of the deepest one it uses.
+import packages from 'virtual:tpg-kit-packages';
+import Mermaid from './Mermaid.astro';
+
+const maxDepth = Math.max(...packages.map((p) => p.depth));
+const depths = Array.from({ length: maxDepth + 1 }, (_, depth) => packages.filter((p) => p.depth === depth));
+
+/** A package's node in the diagram. */
+const node = (folder: string) => `pkg_${folder.replaceAll('-', '_')}`;
+
+/** Its colour: adapters, design tokens, the core packages that use no other, and the rest of the core. */
+const kind = (p: (typeof packages)[number]) => (p.layer === 'core' ? (p.depth === 0 ? 'independent' : 'core') : p.layer);
+
+// The deepest packages at the top; each arrow points from a package to one it uses.
+const diagram = [
+  'flowchart TD',
+  ...depths
+    .toReversed()
+    .flatMap((ps) => [
+      `  subgraph depth${ps[0]?.depth}["Depth ${ps[0]?.depth}"]`,
+      '    direction LR',
+      ...ps.map((p) => `    ${node(p.folder)}["${p.folder}"]`),
+      '  end',
+    ]),
+  ...packages.flatMap((p) => p.dependencies.map((d) => `  ${node(p.folder)} --> ${node(d)}`)),
+  '  classDef adapter fill:#ede9fe,stroke:#8b5cf6,color:#5b21b6',
+  '  classDef independent fill:#dcfce7,stroke:#22c55e,color:#166534',
+  '  classDef core fill:#dbeafe,stroke:#60a5fa,color:#1e40af',
+  '  classDef tokens fill:#fef3c7,stroke:#d97706,color:#92400e',
+  ...['adapter', 'independent', 'core', 'tokens'].flatMap((k) => {
+    const ids = packages.filter((p) => kind(p) === k).map((p) => node(p.folder));
+    return ids.length ? [`  class ${ids.join(',')} ${k}`] : [];
+  }),
+].join('\n');
+---
+
+<p>
+  Green: core packages that use no other package. Blue: the rest of the core. Purple: adapters. Amber: the design
+  tokens.
+</p>
+
+<Mermaid code={diagram} />
+
+{
+  depths.map((ps, depth) => (
+    <>
+      <h3 id={`depth-${depth}`}>
+        Depth {depth} ({ps.length})
+      </h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Package</th>
+            <th>Uses</th>
+            <th>What it's for</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ps.map((p) => (
+            <tr>
+              <td>
+                <a href={`/reference/${p.folder}/`}>
+                  <code>{p.folder}</code>
+                </a>
+                <br />
+                <a href={p.github}>code</a>
+              </td>
+              <td>
+                {p.dependencies.length === 0
+                  ? 'nothing'
+                  : p.dependencies.map((d, i) => (
+                      <>
+                        {i > 0 && ', '}
+                        <code>{d}</code>
+                      </>
+                    ))}
+              </td>
+              <td>{p.description}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  ))
+}
