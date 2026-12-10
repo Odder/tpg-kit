@@ -9,12 +9,25 @@ import { blocks, importsOf, program } from '../../apps/docs/src/check-docs.mjs';
 
 const fence = '```';
 
-/** A report, as api.mjs writes one: a section per entry point, a ts block of declarations. */
-const reportOf = (/** @type {string[]} */ lines) => ['# @tpg-kit/x', '', 'Generated…', '', '## @tpg-kit/x', '', `${fence}ts`, ...lines, fence, ''].join('\n');
+/** A report, as api.mjs writes one: a section per entry point, a ts block of declarations, then the types they use. */
+const reportOf = (/** @type {string[]} */ lines, /** @type {string[]} */ used = []) =>
+  [
+    '# @tpg-kit/x',
+    '',
+    'Generated…',
+    '',
+    '## @tpg-kit/x',
+    '',
+    `${fence}ts`,
+    ...lines,
+    fence,
+    ...(used.length ? ['', "### Types it uses but doesn't export", '', `${fence}ts`, ...used, fence] : []),
+    '',
+  ].join('\n');
 
 test('check:api: the same report has no diff', () => {
   const text = reportOf(['function a(x: number): void;']);
-  assert.deepEqual(diff(text, text), []);
+  assert.deepEqual(diff(text, text), { lines: [], reordered: [] });
 });
 
 test("check:api: a changed declaration is a line out and a line in, under its section; a member, under its declaration's first line", () => {
@@ -38,7 +51,7 @@ test("check:api: a changed declaration is a line out and a line in, under its se
     '  name: string;',
     '}',
   ]);
-  assert.deepEqual(diff(before, after), [
+  assert.deepEqual(diff(before, after).lines, [
     '## @tpg-kit/x',
     '- function a(x: number): void;',
     '+ function a(x: string): void;',
@@ -48,10 +61,35 @@ test("check:api: a changed declaration is a line out and a line in, under its se
   ]);
 });
 
+test("check:api: a change inside a type the package uses but doesn't export is a line out and a line in, under its part", () => {
+  const before = reportOf(['function a(r: Resolver): void;'], ['type Resolver = () => string | undefined;']);
+  const after = reportOf(['function a(r: Resolver): void;'], ['type Resolver = () => string;']);
+  assert.deepEqual(diff(before, after).lines, [
+    '## @tpg-kit/x',
+    "  ### Types it uses but doesn't export",
+    '- type Resolver = () => string | undefined;',
+    '+ type Resolver = () => string;',
+  ]);
+});
+
+test('check:api: overloads in a new order are shown, every one of them, in the new order, and named', () => {
+  const before = reportOf(['function a(x: number): void;', 'function a(x: string): void;', 'function b(): void;']);
+  const after = reportOf(['function a(x: string): void;', 'function a(x: number): void;', 'function b(): void;']);
+  assert.deepEqual(diff(before, after), {
+    lines: ['## @tpg-kit/x', '~ function a(x: string): void;', '~ function a(x: number): void;'],
+    reordered: ['function a'],
+  });
+  const methods = (/** @type {string[]} */ order) => reportOf(['class C {', ...order, '}']);
+  assert.deepEqual(diff(methods(['  m(x: number): void;', '  m(x: string): void;']), methods(['  m(x: string): void;', '  m(x: number): void;'])), {
+    lines: ['## @tpg-kit/x', '  class C {', '~   m(x: string): void;', '~   m(x: number): void;'],
+    reordered: ['m in class C'],
+  });
+});
+
 test('check:api: an added or a removed export is one line', () => {
   const before = reportOf(['const A: 1;', 'function b(): void;']);
-  assert.deepEqual(diff(before, reportOf(['const A: 1;', 'function b(): void;', 'function c(): void;'])), ['## @tpg-kit/x', '+ function c(): void;']);
-  assert.deepEqual(diff(before, reportOf(['function b(): void;'])), ['## @tpg-kit/x', '- const A: 1;']);
+  assert.deepEqual(diff(before, reportOf(['const A: 1;', 'function b(): void;', 'function c(): void;'])).lines, ['## @tpg-kit/x', '+ function c(): void;']);
+  assert.deepEqual(diff(before, reportOf(['function b(): void;'])).lines, ['## @tpg-kit/x', '- const A: 1;']);
 });
 
 test('check:docs: blocks are the ts and typescript fences, with the page line of their first line, their indent taken off', () => {

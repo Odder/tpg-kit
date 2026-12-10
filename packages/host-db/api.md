@@ -127,3 +127,49 @@ function set(path: Path, value: unknown): Op;
 function unset(path: Path): Op;
 function upsert(path: Path, match: Sel, value: unknown): Op;
 ```
+
+### Types it uses but doesn't export
+
+```ts
+interface IdbCursorLike {
+  continue(): void;
+  readonly key: unknown;
+  readonly value: unknown;
+}
+interface IdbDatabaseLike {
+  close(): void;
+  createObjectStore(name: string): unknown;
+  readonly objectStoreNames: { contains(name: string): boolean };
+  onversionchange: IdbHandler;
+  transaction(store: string, mode: "readonly" | "readwrite", options?: { durability?: "default" | "relaxed" | "strict" }): IdbTransactionLike;
+}
+type IdbHandler = ((ev: never) => unknown) | null;
+interface IdbOpenRequestLike extends IdbRequestLike<IdbDatabaseLike> {
+  readonly error: unknown;
+  onblocked: IdbHandler;
+  onerror: IdbHandler;
+  onsuccess: IdbHandler;
+  onupgradeneeded: IdbHandler;
+  readonly result: IdbDatabaseLike;
+}
+interface IdbRequestLike<T> {
+  readonly error: unknown;
+  onerror: IdbHandler;
+  onsuccess: IdbHandler;
+  readonly result: T;
+}
+interface IdbStoreLike {
+  delete(key: string): unknown;
+  get(key: string): IdbRequestLike<unknown>;
+  openCursor(): IdbRequestLike<IdbCursorLike | null>;
+  put(value: unknown, key: string): unknown;
+}
+interface IdbTransactionLike {
+  abort(): void;
+  readonly error: unknown;
+  objectStore(name: string): IdbStoreLike;
+  onabort: IdbHandler;
+  oncomplete: IdbHandler;
+  onerror: IdbHandler;
+}
+```

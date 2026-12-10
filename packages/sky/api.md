@@ -396,3 +396,13 @@ function wahba(from: V3[], to: V3[], weights?: number[]): M3;
 function wrapDeg(a: number): number;
 function zenithOf(latRad: number, lonRad: number, gastRad: number): V3;
 ```
+
+### Types it uses but doesn't export
+
+```ts
+interface PlateState {
+  K: Intrinsics;
+  R: M3;
+}
+type Stage = "decoding" | "detecting" | "matching";
+```

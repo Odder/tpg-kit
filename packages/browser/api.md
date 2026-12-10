@@ -208,6 +208,12 @@ function v1UsesLegacyLocalStorage(): boolean;
 function writeKvState(s: PersistedHostState): Promise<boolean>;
 ```
 
+### Types it uses but doesn't export
+
+```ts
+type TopLevelLive = "circleRadius" | "fairDraw" | "generation" | "targetMode" | "targets" | "threadMessages";
+```
+
 ## @tpg-kit/browser/datasets
 
 ```ts
@@ -276,6 +282,16 @@ function saveDataset(ds: Dataset, placed: number, positions?: { lat: ArrayLike<n
 function saveToStorage(key: string, content: string, filename?: null | string): boolean;
 function setCsvBytesParser(parser: CsvBytesParser | null): void;
 function upsertMeta(meta: DatasetMeta): DatasetMeta[];
+```
+
+### Types it uses but doesn't export
+
+```ts
+interface StoredData {
+  content: string;
+  filename: null | string;
+  savedAt: number;
+}
 ```
 
 ## @tpg-kit/browser/players

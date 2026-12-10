@@ -18,7 +18,8 @@
     "mermaid": "catalog:",
     "starlight-typedoc": "catalog:",
     "typedoc": "catalog:",
-    "typedoc-plugin-markdown": "catalog:"
+    "typedoc-plugin-markdown": "catalog:",
+    "typedoc-plugin-missing-exports": "catalog:"
   },
   "devDependencies": {
     "@tpg-kit/base": "workspace:*",

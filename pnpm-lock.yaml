@@ -141,6 +141,9 @@ catalogs:
     typedoc-plugin-markdown:
       specifier: 4.14.1
       version: 4.14.1
+    typedoc-plugin-missing-exports:
+      specifier: 4.1.4
+      version: 4.1.4
     typescript:
       specifier: 7.0.2
       version: 7.0.2
@@ -402,6 +405,9 @@ importers:
       typedoc-plugin-markdown:
         specifier: 'catalog:'
         version: 4.14.1(typedoc@0.28.20)
+      typedoc-plugin-missing-exports:
+        specifier: 'catalog:'
+        version: 4.1.4(typedoc@0.28.20)
     devDependencies:
       '@tpg-kit/base':
         specifier: workspace:*
@@ -7594,6 +7600,11 @@ packages:
     peerDependencies:
       typedoc: 0.28.x
 
+  typedoc-plugin-missing-exports@4.1.4:
+    resolution: {integrity: sha512-tIay6z6MRb/4+mfWgKNPR6qEM5rz9S8rTiz0JWmSb/66A6AlZIl9q+1lAFygj4n8GHH1fsqKYQNt9JbNcuE0Uw==}
+    peerDependencies:
+      typedoc: ^0.28.1
+
   typedoc@0.28.20:
     resolution: {integrity: sha512-uSKqkh8Cr48vllnEy+jdaAgOeR6Y+QCBW7usgUsKj7gJEfR7stw9U/fE49LBnj2tPRKPY0c0EBJSWe9Appmplg==}
     engines: {node: '>= 18', pnpm: '>= 10'}
@@ -13983,6 +13994,10 @@ snapshots:
       reflect.getprototypeof: 1.0.10
 
   typedoc-plugin-markdown@4.14.1(typedoc@0.28.20):
+    dependencies:
+      typedoc: 0.28.20
+
+  typedoc-plugin-missing-exports@4.1.4(typedoc@0.28.20):
     dependencies:
       typedoc: 0.28.20
 

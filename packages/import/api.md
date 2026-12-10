@@ -581,6 +581,18 @@ function withTrackerRounds(points: Point[], bySpot?: ReadonlyMap<string, PointOc
 function yieldToMain(): Promise<void>;
 ```
 
+### Types it uses but doesn't export
+
+```ts
+interface FetchMethod {
+  fetch(url: string, init?: FetchInitLike): Promise<FetchResponseLike>;
+}
+interface SheetRow {
+  cells: string[];
+  key: string;
+}
+```
+
 ## @tpg-kit/import/allow-list
 
 ```ts

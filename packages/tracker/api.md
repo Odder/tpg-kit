@@ -194,3 +194,19 @@ function stem(handle: string): string;
 function summarizeTrackers(trackers: TrackerRow[]): TrackerFacets;
 function toGeoJson(index: PlayerIndex): string;
 ```
+
+### Types it uses but doesn't export
+
+```ts
+interface DiscordAliases {
+  handleToAliases: Map<string, string[]>;
+}
+interface StdDocSummary {
+  file: string;
+  game: string;
+  participants: number;
+  rounds: number;
+  season: string;
+  submissions: number;
+}
+```

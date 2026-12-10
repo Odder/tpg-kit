@@ -768,3 +768,42 @@ function variablesIn(expr: string): string[];
 function whenBranchMatched(term: WhenTerm, ctx: ScoreContext): number;
 function withScoringSpots(messages: ParsedThreadMessage[], warnings?: string[]): ScoredMessage[];
 ```
+
+### Types it uses but doesn't export
+
+```ts
+interface Competitor {
+  key: string;
+  name: string;
+}
+type ExplainerMap = { [K in ScoreTermKind]: TermExplainer<Extract<ScoreTerm, { kind: K }>> };
+interface LegacyPlayer {
+  aliases?: string[];
+  discord?: string;
+  discordUserId?: string;
+  id?: string;
+  name?: string;
+  nickname?: string;
+  username?: string;
+}
+interface LegacyTeam {
+  id?: string;
+  memberIds?: string[];
+  members?: string[];
+  name?: string;
+}
+interface RuleBase {
+  enabled: boolean;
+  id: string;
+}
+interface RuledRow {
+  scoreAs?: { note?: string };
+  scoredAt?: unknown;
+}
+interface ScoreTermBase {
+  enabled: boolean;
+  id: string;
+  label?: string;
+  note?: string;
+}
+```

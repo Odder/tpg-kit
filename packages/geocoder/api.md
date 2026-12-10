@@ -131,3 +131,14 @@ function setGeocoderPlatform(p: GeocoderPlatform | null): void;
 function territoriesUrl(): string;
 function tileGrid(t: { file: string; size: number; x: number; y: number }): { nx: number; ny: number; x0: number; y0: number };
 ```
+
+### Types it uses but doesn't export
+
+```ts
+interface LandIndex {
+  cells: Uint8Array;
+  coarse: string;
+  tileOf: Int32Array;
+  tiles: { file: string; size: number; x: number; y: number }[];
+}
+```

@@ -214,3 +214,9 @@ function tiltFromVerticals(g1: PhotoSegment, g2: PhotoSegment, focalPx: number, 
 function toGroups(raw: Record<string, unknown>): MetadataGroup[];
 function webpExifTiff(buf: ArrayBuffer): ArrayBuffer | null;
 ```
+
+### Types it uses but doesn't export
+
+```ts
+type Mat3 = number[];
+```

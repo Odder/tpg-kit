@@ -672,6 +672,75 @@ function trackerMaps(): Map<string, string>;
 function trackersSheet(worker: string): string;
 ```
 
+### Types it uses but doesn't export
+
+```ts
+type BoardSeed = {
+  accent?: string;
+  admin_final?: boolean;
+  allowed_users?: string[];
+  format_label?: string;
+  listed?: boolean;
+  owner: MockUser;
+  season?: number;
+  server?: string;
+  slug: string;
+  status: "final" | "live";
+  title: string;
+  updated: number;
+  visibility?: "list" | "private" | "public";
+};
+interface BotWorld {
+  actions: Map<string, { answer: unknown; body: unknown; guildId: string; name: string }>;
+  events: Map<string, { at: string; id: string; type: string }[]>;
+  games: Map<string, { guildId: string; hosts: string[]; id: string; posts: { end: boolean; start: boolean }; status: string; title: string }>;
+  guilds: Map<string, { admins: string[]; name: string }>;
+  heldEdits: Map<string, { entries: BotEntry[]; text: null | string }>;
+  keys: Map<string, { expiresAt: string; gameId: string; guildId: string; id: string; key: string; prefix: string; revokedAt: null | string; scopes: string[] }>;
+  photos: Map<string, { guildId: string; label: string }>;
+  rounds: Map<string, { closes_at: null | string; id: string; opens_at: null | string; ordinal: number; resultsPosted?: true; seasonId: string; status: "closed" | "open" | "scheduled"; targets: BotRoundTarget[]; title: string }>;
+  seasons: Map<string, { ended_at: null | string; gameId: string; id: string; number: number; status: string; thread_id: string; title: null | string }>;
+  sessions: Map<string, { expiresAt: number; userId: string }>;
+  submissions: Map<string, BotSubmission[]>;
+}
+interface MockClock {
+  advance(ms: number): void;
+  now(): number;
+  set(ms: number): void;
+}
+interface MockToken {
+  foreignApp: boolean;
+  userId: string;
+  valid: boolean;
+}
+interface ShortLinkRecord {
+  created_ms: number;
+  schema_version: 1;
+  url: string;
+}
+interface StoredBackups {
+  blobs: Map<string, string>;
+  contexts: Map<string, StoredContext>;
+}
+interface StoredBoard {
+  kml: null | string;
+  live: null | { gameId: string; guildId: string; key: string; salt: string; seasonId: string };
+  meta: LeaderboardMeta & { discord_id: string; listing_toggled_ms?: number };
+  snapshot: string;
+}
+interface StoredContext {
+  latest: string;
+  uploadedAt: number;
+  versions: Map<number, string>;
+}
+type StoredModeration = "approved" | "featured" | "hidden" | { discord_id?: string; state: "approved" | "featured" | "hidden" };
+interface StoredSeasonFiles {
+  bodies: Map<string, { body: string; type: string }>;
+  files: Omit<SeasonDownload, "url">[];
+}
+function createMockControl(options: MockControlOptions): { advance(ms: number): void; cast: Readonly<Record<CastKey, MockUser>>; clearFaults(route?: string): void; clearLatency(): void; clock: MockClock; discord(status: { guilds?: "ok" | "unavailable"; tokens?: "ok" | "unreachable" }): void; edit(change: (state: MockState) => void): void; expireSession(): void; fail(route: string, fault: MockFault, opts?: { times?: number }): void; fetch: ApiFetch; latency(ms: "never" | number, route?: string): void; origin: string; outbound: (input: Request) => Promise<Response>; registerUser(input: MockUserInput): MockUser; requests(): MockRequestRecord[]; reset(seed?: MockSeed): void; revokeSession(): void; session(): MockSession | null; setBotEvents(gameId: string, events: { at?: string; type: string }[]): void; signIn(who: string, opts?: { foreignApp?: boolean }): string; signOut(): void; state(): Record<string, unknown>; tokenFor(who: string): string; updateUser(who: string, patch: Partial<Omit<MockUser, "id">>): void; urls: { bot: string; challonge: string; trackersSheet: string; worker: string } } & { getToken: () => Promise<null | string>; refresh: (rejectedToken: string) => Promise<boolean> };
+```
+
 ## @tpg-kit/client/contract
 
 ```ts
@@ -732,4 +801,10 @@ function rawDifferences(want: Answer, got: "network" | Response): string[];
 function scenarios(): Scenario[];
 function scriptedSubject(): Subject;
 function workerSubject(name: string, start: (control: { advance(ms: number): void; cast: Readonly<Record<CastKey, MockUser>>; clearFaults(route?: string): void; clearLatency(): void; clock: MockClock; discord(status: { guilds?: "ok" | "unavailable"; tokens?: "ok" | "unreachable" }): void; edit(change: (state: MockState) => void): void; expireSession(): void; fail(route: string, fault: MockFault, opts?: { times?: number }): void; fetch: ApiFetch; latency(ms: "never" | number, route?: string): void; origin: string; outbound: (input: Request) => Promise<Response>; registerUser(input: MockUserInput): MockUser; requests(): MockRequestRecord[]; reset(seed?: MockSeed): void; revokeSession(): void; session(): MockSession | null; setBotEvents(gameId: string, events: { at?: string; type: string }[]): void; signIn(who: string, opts?: { foreignApp?: boolean }): string; signOut(): void; state(): Record<string, unknown>; tokenFor(who: string): string; updateUser(who: string, patch: Partial<Omit<MockUser, "id">>): void; urls: { bot: string; challonge: string; trackersSheet: string; worker: string } } & { getToken: () => Promise<null | string>; refresh: (rejectedToken: string) => Promise<boolean> }) => Promise<WorkerOnWorld>, routes?: Set<string>): Subject;
+```
+
+### Types it uses but doesn't export
+
+```ts
+type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 ```

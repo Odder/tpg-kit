@@ -180,3 +180,17 @@ function tpgTSV(results: TPGResult[]): string;
 function unknownAnnouncementTokens(template: string, targetLine: string): string[];
 function unknownTokens(template: string): string[];
 ```
+
+### Types it uses but doesn't export
+
+```ts
+type LocationResolver = (coord: { lat: number; lng: number }) => string | undefined;
+interface ResultsArg {
+  a: number;
+  b: null | number;
+  fact: null | string;
+  factArgs: string[];
+  kind: string;
+  spec: string;
+}
+```

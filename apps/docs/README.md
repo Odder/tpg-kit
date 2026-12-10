@@ -38,8 +38,10 @@ Two checks keep the docs and the packages in step. Both run in `pnpm ci:local` a
   reference's own entry points and options (`src/typedoc-options.mjs`), so the two show the same exports. It holds one
   declaration per export, without doc comments or source paths, so moving code or rewording a comment doesn't change it.
   When the check fails, you changed a package's API, on purpose or by accident: read the lines it prints, run
-  `pnpm api`, and commit the `api.md` with your change. A type the API uses but the package doesn't export shows by its
-  name only, so a change inside it isn't caught.
+  `pnpm api`, and commit the `api.md` with your change. A type the API uses but the package doesn't export is in it
+  too, under its entry point's "Types it uses but doesn't export", so a change inside one is caught. TypeDoc finds them
+  with `typedoc-plugin-missing-exports` (`src/typedoc-missing-exports.mjs` says how it's loaded), and the reference
+  lists them in each entry point's `<internal>` module.
 - **`pnpm check:docs`** ([D82](../../docs/decisions.md)): every `ts` block in the pages (not the reference) is
   type-checked against today's packages (`src/check-docs.mjs`), into `.examples/` (gitignored). A page's first block
   is the setup; each later block can use the names of every block above it, and declare its own again. An error names

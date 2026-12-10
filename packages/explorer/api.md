@@ -288,3 +288,23 @@ function usesByGame(t: Table, rows: number[]): { game: number; rows: number[] }[
 function usesOf(t: Table, row: number): number[];
 function writeState(s: ExplorerState): string;
 ```
+
+### Types it uses but doesn't export
+
+```ts
+type AbortSignal = {
+  readonly aborted: boolean;
+};
+interface Parsed {
+  round?: string;
+  season?: string;
+  server?: string;
+  words: string[];
+}
+interface Version extends PaintVersion {
+  colour: Uint8Array;
+  order: Uint8Array;
+  palette: string[];
+  visible: Uint32Array;
+}
+```

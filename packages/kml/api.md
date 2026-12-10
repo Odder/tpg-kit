@@ -26,3 +26,12 @@ interface RoundKML {
 }
 function competitionKML(name: string, rounds: RoundKML[], includeImages?: boolean): string;
 ```
+
+### Types it uses but doesn't export
+
+```ts
+type Coordinate = {
+  lat: number;
+  lng: number;
+};
+```

@@ -11,6 +11,9 @@ import { ROUTER } from './typedoc-names.mjs';
 /** The TypeDoc plugin that names each entry point by its import path (typedoc-names.mjs). */
 const NAMES_PLUGIN = fileURLToPath(new URL('./typedoc-names.mjs', import.meta.url));
 
+/** The TypeDoc plugin that adds the types an API uses but doesn't export (typedoc-missing-exports.mjs). */
+const MISSING_EXPORTS_PLUGIN = fileURLToPath(new URL('./typedoc-missing-exports.mjs', import.meta.url));
+
 /**
  * TypeDoc's options for a package. starlight-typedoc gives it the entry points, the tsconfig and the output folder
  * (api.mjs gives it the first two).
@@ -20,7 +23,7 @@ export const typeDocOptions = (pkg) => ({
   name: pkg.name,
   // the `.` entry is the package's index page (/reference/<folder>/), the others have folders of their own
   entryModule: pkg.name,
-  plugin: [NAMES_PLUGIN],
+  plugin: [NAMES_PLUGIN, MISSING_EXPORTS_PLUGIN],
   router: ROUTER,
   // the warnings and errors, not each run's "Loaded plugin" lines
   logLevel: /** @type {const} */ ('Warn'),

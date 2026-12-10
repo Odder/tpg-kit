@@ -72,3 +72,19 @@ function timeAsync<T>(category: string, name: string, fn: () => Promise<T>, deta
 function timeSync<T>(category: string, name: string, fn: () => T, details?: Record<string, unknown>): T;
 function uid(): string;
 ```
+
+### Types it uses but doesn't export
+
+```ts
+interface AggregateStats {
+  avgMs: number;
+  count: number;
+  firstCall: number;
+  history: number[];
+  lastCall: number;
+  lastMs: number;
+  maxMs: number;
+  minMs: number;
+  totalMs: number;
+}
+```

@@ -446,3 +446,57 @@ function voronoiCellsToGeoJSON(options: VoronoiGeoJSONOptions): FeatureCollectio
 function withoutUrls(line: string): string;
 function worldFrame(lng?: number): MapFrame;
 ```
+
+### Types it uses but doesn't export
+
+```ts
+interface AdjustResult {
+  coords: LngLat[];
+  method: "none" | "offset" | "pole";
+  polePoint: LngLat | null;
+}
+interface AntimeridianCrossing {
+  fromSide: number;
+  lat: number;
+}
+interface BBox {
+  maxLat: number;
+  maxLng: number;
+  minLat: number;
+  minLng: number;
+}
+interface ClosestTarget {
+  coord: Coordinate;
+  lineEnd?: Coordinate | null;
+}
+type ClosestTargets = { coord: Coordinate; lineEnd?: Coordinate | null }[];
+interface Field {
+  graph: RadiusGraph;
+  info: FieldInfo;
+  site: number;
+}
+interface IndexedPolygon {
+  bbox: BBox;
+  feature: Feature<MultiPolygon | Polygon>;
+}
+interface InterpolateOptions {
+  npoints?: number;
+  polePoint?: LngLat | null;
+  useOffset?: boolean;
+}
+type LngLat = [number, number];
+type PointList = (Coordinate | Point)[];
+interface SplitResult {
+  crossings: AntimeridianCrossing[];
+  parts: LngLat[][];
+}
+interface Tileset {
+  index: GeoJSONVT;
+  info: OutlineInfo;
+}
+interface UnwrapResult {
+  closingLng: number;
+  ring: LngLat[];
+  winding: number;
+}
+```

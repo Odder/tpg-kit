@@ -252,6 +252,66 @@ function toSamplableAreas(features: Feature<Geometry, GeoJsonProperties>[]): { b
 function zoneFeatures(zone: FieldZone): Feature<Geometry, GeoJsonProperties>[];
 ```
 
+### Types it uses but doesn't export
+
+```ts
+interface BandPiece {
+  hi: number;
+  lo: number;
+  weight: number;
+  wrap: boolean;
+}
+type Bbox = [number, number, number, number];
+type Bbox = [number, number, number, number];
+interface CountriesInfo {
+  landKm2?: number[];
+  metrics: Record<string, Record<string, number>>;
+  shapes: string;
+}
+interface DrawContext {
+  bandStratified: boolean;
+  biasWeights: number[];
+  carriedZones: number;
+  densities: number[];
+  excludes: CompiledExclusion[];
+  includeBbox: Bbox | null;
+  includes: CompiledMask[];
+  maxBias: number;
+  maxDensity: number;
+  oceanWeight: number;
+  regions: SamplableArea[];
+  resolved: ResolvedArea;
+  rng: Rng;
+  softs: CompiledSoft[];
+  totalWeight: number;
+  weights: number[];
+}
+interface LengthBand {
+  pieces: BandPiece[];
+}
+interface ResolvedArea {
+  osm?: OsmSampling;
+  regions: SamplableArea[] | null;
+  scope: "all" | "inside" | "outside";
+}
+interface SamplableArea {
+  areaM2?: number;
+  bbox: [number, number, number, number];
+  contains?: (c: Coordinate) => boolean;
+  feature: Feature;
+  key: string;
+  osmParts?: () => { bbox: Bbox; contains: (c: Coordinate) => boolean }[];
+  parts?: SamplablePart[];
+  partsBbA?: number;
+}
+interface SamplablePart {
+  bbA: number;
+  bbox: [number, number, number, number];
+  contains?: (c: Coordinate) => boolean;
+  feature?: Feature<Geometry, GeoJsonProperties>;
+}
+```
+
 ## @tpg-kit/targets/testing/seeded-stream
 
 ```ts

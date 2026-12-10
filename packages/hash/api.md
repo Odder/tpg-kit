@@ -173,3 +173,18 @@ const work: Work;
 function writeNear(lat: number, lng: number, cell: Pick<Reach, "a" | "b" | "i" | "j">, withinKm: number, decimals: readonly number[]): null | { decimals: number; km: number; lat: string; lng: string };
 function zoneRing(cell: { latMax: number; latMin: number; lngMax: number; lngMin: number }, withinKm: number): [number, number][];
 ```
+
+### Types it uses but doesn't export
+
+```ts
+interface LevelBasis {
+  a: Int32Array;
+  at: Int8Array;
+  b: Int32Array;
+  h: Int32Array;
+  l: Int32Array;
+  next: Int8Array;
+  pivot: Int8Array;
+  size: number;
+}
+```

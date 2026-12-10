@@ -146,3 +146,9 @@ interface TileRun {
 function createHashClient(maplibre: ProtocolHost, spawnWorker: () => WorkerLike, options?: HashClientOptions): HashClient;
 function hashFieldMaxZoom(detail: FieldDetail): number;
 ```
+
+### Types it uses but doesn't export
+
+```ts
+type Part = "marks" | "wash";
+```

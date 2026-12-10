@@ -115,3 +115,9 @@ function readoutAt(g: HeatGrid, s: HeatSums, mean: number, lat: number, lng: num
 function trafficOf(g: HeatGrid, s: HeatSums): Float32Array;
 function withinOf(g: HeatGrid, s: HeatSums, k: number): Float32Array;
 ```
+
+### Types it uses but doesn't export
+
+```ts
+type Vec = [number, number, number];
+```
