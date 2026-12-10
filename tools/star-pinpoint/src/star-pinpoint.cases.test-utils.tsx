@@ -113,9 +113,12 @@ function workerClass(log: Log, answers: Answer[], fixes: unknown[], later: (fn: 
     postMessage(msg: Any) {
       log(`worker gets ${JSON.stringify({ ...msg, blob: msg.blob ? `photo (${msg.blob.size} bytes, ${msg.blob.type})` : undefined })}`);
       if (msg.type === 'fix') {
-        // Each fix asked for takes the next answer; the last one stays for every fix after it.
+        // Each fix asked for takes the next answer; the last one stays for every fix after it. An
+        // answer that is a promise goes out once it settles (a test holding a fix back).
         const result = fixes.length > 1 ? fixes.shift() : (fixes[0] ?? null);
-        later(() => this.onmessage?.({ data: { type: 'fixed', id: msg.id, result, matchedDets: [0, 1, 2] } }));
+        const send = (r: unknown) => later(() => this.onmessage?.({ data: { type: 'fixed', id: msg.id, result: r, matchedDets: [0, 1, 2] } }));
+        if (result instanceof Promise) void result.then(send);
+        else send(result);
         return;
       }
       if (msg.type !== 'analyze') return;

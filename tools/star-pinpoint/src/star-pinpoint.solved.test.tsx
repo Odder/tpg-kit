@@ -31,7 +31,7 @@ afterAll(() => {
   vi.useRealTimers();
 });
 
-const page = (id: string, fixes: FixResult[], steps: Step[], answers: Answer[] = SOLVES): Case => ({
+const page = (id: string, fixes: (FixResult | Promise<FixResult>)[], steps: Step[], answers: Answer[] = SOLVES): Case => ({
   id,
   view: pageView({ StarPinpoint }, answers, fixes),
   steps,
@@ -168,6 +168,34 @@ describe('a vertical', () => {
     expect(asked.some((f) => f.verticals.length === 1 && f.verticals[0].a.x !== undefined && f.verticals[0].b.y > f.verticals[0].a.y)).toBe(true);
     expect(asked.at(-1).verticals).toEqual([]);
   });
+
+  it('is dropped by Escape while it is drawn: letting go of the pointer adds nothing', async () => {
+    const pointer = (type: string, x: number, y: number) => {
+      const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 });
+      Object.defineProperty(e, 'pointerId', { value: 1 });
+      $('div.touch-none')?.dispatchEvent(e);
+    };
+    const run = await play(
+      page(
+        'a vertical let go of',
+        [fixAt(48.2, 16.4)],
+        [
+          solved,
+          then('Verticals: drawing', () => click(byText('Verticals')), /Drawing verticals/),
+          step('the pointer goes down', () => pointer('pointerdown', 300, 200)),
+          step('and moves', () => pointer('pointermove', 300, 420)),
+          then('Escape', pressEscape, /Verticals/),
+          step('and comes up', () => pointer('pointerup', 300, 420)),
+          fixed('a while after'),
+        ],
+      ),
+    );
+    expect(run.frames.find((f) => f.step === 'and moves')?.dom).toContain('stroke-dasharray="6 4"');
+    expect(words(run, 'Escape')).not.toContain('Drawing verticals');
+    expect(words(run, 'and comes up')).not.toContain('V1');
+    expect(words(run, 'a while after')).not.toMatch(/Verticals \(1\)/);
+    expect(fixesAsked(run).every((f) => f.verticals.length === 0)).toBe(true);
+  });
 });
 
 describe('another photo over a solved one', () => {
@@ -194,5 +222,79 @@ describe('another photo over a solved one', () => {
     expect(second).toContain('I found only 3 stars');
     expect(run.log).toContain('revokeObjectURL blob:case/1');
     expect(words(run, 'Layers')).toContain('Constellation figures');
+  });
+
+  /** A fix held back until the test lets it go. */
+  const heldFix = () => {
+    let letGo: (r: FixResult) => void = () => {};
+    const answer = new Promise<FixResult>((r) => {
+      letGo = r;
+    });
+    return { answer, letGo };
+  };
+  const WORKING = 'Working out where you were…';
+
+  it('drops a fix the last photo asked for that answers after another photo is open', async () => {
+    const held = heldFix();
+    const run = await play(
+      page(
+        'a fix on its way, then another photo',
+        [held.answer],
+        [
+          step('a night photo, its fix on its way', async () => {
+            pick(photoInput(), [NIGHT()]);
+            await until(() => text().includes(WORKING), 'the fix is asked for');
+          }),
+          step('another photo, too few stars', async () => {
+            pick(photoInput(), [NIGHT()]);
+            await until(() => /I found only 3 stars/.test(text()), 'the second analysis');
+          }),
+          step('the first photo’s fix answers', async () => {
+            held.letGo(fixAt(48.2, 16.4));
+            for (let k = 0; k < 10; k++) await new Promise((r) => setTimeout(r, 0));
+          }),
+          then('Layers', () => click(byText('Layers')), /Constellation figures/),
+        ],
+        [{ stars: 12, solved: true }, { stars: 3 }],
+      ),
+    );
+    expect(fixesAsked(run)).toHaveLength(1);
+    const after = words(run, 'the first photo’s fix answers');
+    expect(after).toContain('I found only 3 stars');
+    expect(after).not.toContain('Within');
+    expect(after).not.toContain('48.200°N');
+  });
+
+  it('stops “working out where you were” with the photo whose fix it was waiting for', async () => {
+    const held = heldFix();
+    let working: boolean | undefined;
+    const run = await play(
+      page(
+        'a fix on its way, then another sky',
+        [held.answer, fixAt(40.4, -3.7)],
+        [
+          step('a night photo, its fix on its way', async () => {
+            pick(photoInput(), [NIGHT()]);
+            await until(() => text().includes(WORKING), 'the fix is asked for');
+          }),
+          step('another sky, recognised', async () => {
+            pick(photoInput(), [NIGHT()]);
+            await until(() => !/stars recognised/.test(text()), 'the first sky goes');
+            await until(() => /stars recognised/.test(text()), 'the second sky is recognised');
+            // Read at once: its own fix is asked for 120 ms after the sky is recognised, and only
+            // then is the page working it out.
+            working = text().includes(WORKING);
+          }),
+          then('its own fix', () => {}, /40\.400°N/),
+        ],
+        [
+          { stars: 12, solved: true },
+          { stars: 12, solved: true },
+        ],
+      ),
+    );
+    expect(working).toBe(false);
+    expect(words(run, 'its own fix')).toContain('40.400°N 3.700°W');
+    held.letGo(fixAt(48.2, 16.4));
   });
 });
