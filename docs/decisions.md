@@ -645,3 +645,26 @@ every commit from here on. The history before it is kept as a git bundle outside
 - FairDraw and Delusional (`@delusional/*`) are the owner's own work, so they need no third-party licence or credit.
 - Using the TPG name in the project is fine.
 - The public repo is `github.com/Odder/tpg-kit`.
+
+### D81: Packages are versioned by `pnpm release`, and a first release is 0.1.0 (2026-12-10, owner)
+Adds versioning to D10. Publishing stays D10's: one package at a time, each a promise about its API.
+- The packages in `packages/` are versioned with Changesets, through one command, `pnpm release`. It bumps only a
+  package whose shipped files changed since its last release, and leaves the rest alone.
+- A changeset (`pnpm changeset`) is optional. A changed package without one gets a patch, with the subjects of the
+  commits that touched it as its changelog.
+- Each package's public API is a committed report, `packages/<name>/api.md`, and it sets the least bump: before 1.0, any
+  change to the API is at least a minor; from 1.0, an added export is at least a minor, and a removed or changed one a
+  major.
+- A package's first release is 0.1.0, whatever its changesets say. A package with no release tag has never been
+  released.
+- Nothing blocks a commit except an out-of-date API report (`pnpm check:api`; `pnpm api` writes it).
+- `ui/`, `tools/`, `apps/` and `tooling/` aren't versioned until the UI packages ship for the template.
+
+### D82: The toolkit's docs are a site in `apps/docs`, at `tpg-kit.odder.dev` (2026-12-10, owner)
+- An Astro Starlight site in `apps/docs`. `docs/` stays the contributors' docs: how the repo works, and why.
+- Its API reference is built by TypeDoc from every entry point in each package's `exports`, at every build, and never
+  committed, so it can't fall behind the code. The guides' code examples are type-checked against the packages, so an
+  API change that breaks one fails the gate.
+- It's the Cloudflare Pages project `tpg-kit-docs`, on the custom domain `tpg-kit.odder.dev`: one level below
+  `odder.dev`, because Cloudflare's free certificate covers `*.odder.dev` but not `*.tpg.odder.dev`. It's deployed with
+  `pnpm deploy:docs`, and once packages are published, with each release.
