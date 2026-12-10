@@ -341,12 +341,13 @@ module.exports = {
     // Our own build output only (dist/, and dist-labs/ for an app's labs build), anchored to the
     // repo root and the workspace packages. An unanchored dist/ would also drop every dependency
     // whose entry file is in its dist/ (maplibre-gl, @solidjs/router, exifr …) from the graph, and
-    // with it the rules about them. And .astro/: the types and modules Astro writes for the docs site.
+    // with it the rules about them. And .astro/: the types and modules Astro writes for the docs site,
+    // and .examples/: the docs' examples as check:docs writes them.
     exclude: {
       path: [
         '^\\.git/',
         '^(?:dist|dist-labs|coverage|\\.wrangler)/',
-        '^(?:packages|ui|tools|apps|tooling)/[^/]+/(?:dist|dist-labs|coverage|\\.wrangler|\\.astro)/',
+        '^(?:packages|ui|tools|apps|tooling)/[^/]+/(?:dist|dist-labs|coverage|\\.wrangler|\\.astro|\\.examples)/',
       ],
     },
     // Type-only imports count: a core package doesn't even reference Solid's types.

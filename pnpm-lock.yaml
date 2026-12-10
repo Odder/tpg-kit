@@ -403,9 +403,99 @@ importers:
         specifier: 'catalog:'
         version: 4.14.1(typedoc@0.28.20)
     devDependencies:
+      '@tpg-kit/base':
+        specifier: workspace:*
+        version: link:../../packages/base
+      '@tpg-kit/board':
+        specifier: workspace:*
+        version: link:../../packages/board
+      '@tpg-kit/bracket':
+        specifier: workspace:*
+        version: link:../../packages/bracket
+      '@tpg-kit/browser':
+        specifier: workspace:*
+        version: link:../../packages/browser
+      '@tpg-kit/client':
+        specifier: workspace:*
+        version: link:../../packages/client
+      '@tpg-kit/connections':
+        specifier: workspace:*
+        version: link:../../packages/connections
+      '@tpg-kit/explorer':
+        specifier: workspace:*
+        version: link:../../packages/explorer
+      '@tpg-kit/fairdraw':
+        specifier: workspace:*
+        version: link:../../packages/fairdraw
+      '@tpg-kit/format':
+        specifier: workspace:*
+        version: link:../../packages/format
+      '@tpg-kit/game-state':
+        specifier: workspace:*
+        version: link:../../packages/game-state
+      '@tpg-kit/geo':
+        specifier: workspace:*
+        version: link:../../packages/geo
+      '@tpg-kit/geo-gpu':
+        specifier: workspace:*
+        version: link:../../packages/geo-gpu
+      '@tpg-kit/geo-wasm':
+        specifier: workspace:*
+        version: link:../../packages/geo-wasm
+      '@tpg-kit/geocoder':
+        specifier: workspace:*
+        version: link:../../packages/geocoder
+      '@tpg-kit/geodata':
+        specifier: workspace:*
+        version: link:../../packages/geodata
+      '@tpg-kit/hash':
+        specifier: workspace:*
+        version: link:../../packages/hash
+      '@tpg-kit/host-db':
+        specifier: workspace:*
+        version: link:../../packages/host-db
+      '@tpg-kit/import':
+        specifier: workspace:*
+        version: link:../../packages/import
+      '@tpg-kit/kml':
+        specifier: workspace:*
+        version: link:../../packages/kml
+      '@tpg-kit/line-heat':
+        specifier: workspace:*
+        version: link:../../packages/line-heat
+      '@tpg-kit/links':
+        specifier: workspace:*
+        version: link:../../packages/links
+      '@tpg-kit/maplibre':
+        specifier: workspace:*
+        version: link:../../packages/maplibre
+      '@tpg-kit/pinpoint':
+        specifier: workspace:*
+        version: link:../../packages/pinpoint
+      '@tpg-kit/scoring':
+        specifier: workspace:*
+        version: link:../../packages/scoring
+      '@tpg-kit/sky':
+        specifier: workspace:*
+        version: link:../../packages/sky
+      '@tpg-kit/strategy':
+        specifier: workspace:*
+        version: link:../../packages/strategy
+      '@tpg-kit/targets':
+        specifier: workspace:*
+        version: link:../../packages/targets
+      '@tpg-kit/tokens':
+        specifier: workspace:*
+        version: link:../../packages/tokens
+      '@tpg-kit/tracker':
+        specifier: workspace:*
+        version: link:../../packages/tracker
       '@tpg-kit/tsconfig':
         specifier: workspace:*
         version: link:../../tooling/tsconfig
+      '@tpg-kit/worldcup':
+        specifier: workspace:*
+        version: link:../../packages/worldcup
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11

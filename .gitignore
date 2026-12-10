@@ -18,4 +18,6 @@ coverage/
 
 # The docs site's generated files (apps/docs): the API reference that TypeDoc writes at every build, and Astro's types
 /apps/docs/src/content/docs/reference/
+# ... and the docs' examples as check:docs type-checks them (apps/docs/src/check-docs.mjs)
+/apps/docs/.examples/
 .astro/
