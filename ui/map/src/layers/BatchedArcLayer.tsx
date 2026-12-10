@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, createMemo, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createMade } from '../made';
 import { createLayerPlace } from '../place';
 import type { Coordinate } from '@tpg-kit/geo';
 import { greatCircleSegments } from '@tpg-kit/geo';
@@ -165,9 +166,9 @@ export function BatchedArcLayer(props: BatchedArcLayerProps) {
   // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
   const place = createLayerPlace();
   let lastArcsSignature = '';
-  // Whether the last run found the layer or made it: until then the effect also reads what only
-  // making it uses.
-  let made = false;
+  // What it made, and under which id (src/made.ts): until it's made the effect also reads what only
+  // making it uses, and a new id makes it again.
+  const made = createMade(place, (id) => ({ source: `${id}-batched-arc-source`, layers: [`${id}-batched-arc-layer`] }));
 
   // Memoize GeoJSON generation - only recalculate when arcs change
   const geoJsonData = createMemo(() => {
@@ -202,7 +203,7 @@ export function BatchedArcLayer(props: BatchedArcLayerProps) {
 
       // What only making the layer uses is read only until it's made, and the data only when it
       // goes to the source, so a later change to either re-runs nothing.
-      const make = made ? null : { dashArray: plainOf(props.dashArray), data: geoJsonData() };
+      const make = made.holds(m, id) ? null : { dashArray: plainOf(props.dashArray), data: geoJsonData() };
       return {
         id,
         m,
@@ -215,15 +216,17 @@ export function BatchedArcLayer(props: BatchedArcLayerProps) {
         make,
       };
     },
-    (next) => {
+    function apply(next) {
       const effectTimer = startTimer('EFFECT', `BatchedArcLayer:update:${next.id}`);
       detectExcessiveCalls(`BatchedArcLayer:effect:${next.id}`, 10);
 
       if (!next.m) {
-        made = false;
+        made.lost();
         effectTimer.stop({ status: 'not_ready' });
         return;
       }
+      // Another layer still holds this id: made when it lets go.
+      if (made.claim(next.m, next.id, () => apply(next)) === 'waiting') return;
       const { m } = next;
 
       const sourceId = `${next.id}-batched-arc-source`;
@@ -269,24 +272,11 @@ export function BatchedArcLayer(props: BatchedArcLayerProps) {
 
         effectTimer.stop({ arcs: next.arcs, isUpdate: false });
       }
-      made = true;
     },
   );
 
-  onSettled(() => () => {
-    const m = map();
-    if (!m) return;
-
-    const sourceId = `${props.id}-batched-arc-source`;
-    const layerId = `${props.id}-batched-arc-layer`;
-
-    if (m.getLayer(layerId)) {
-      m.removeLayer(layerId);
-    }
-    if (m.getSource(sourceId)) {
-      m.removeSource(sourceId);
-    }
-  });
+  // What was made comes down, under the id it was made under.
+  onSettled(() => () => made.remove());
 
   return place.mark;
 }

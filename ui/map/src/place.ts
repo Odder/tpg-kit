@@ -61,6 +61,14 @@ export interface LayerPlace {
  * basemap's labels passes them to `add` as the layer to stay under:
  * `place.add(m, layer, m.getStyle().layers.find((l) => l.type === 'symbol')?.id)`.
  */
+/**
+ * Forgets the layers `place` added: its component took them down, or is to make them under another
+ * id, and a name it had may be another component's next (src/made.ts). Not exported by the package.
+ */
+export function forgetPlace(place: LayerPlace): void {
+  held.delete(place.mark);
+}
+
 export function createLayerPlace(): LayerPlace {
   const mark = document.createTextNode('');
 

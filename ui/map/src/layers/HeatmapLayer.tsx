@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createMade } from '../made';
 import { createLayerPlace } from '../place';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
 import { plainOf } from '../plain';
@@ -23,9 +24,9 @@ export function HeatmapLayer(props: HeatmapLayerProps) {
   const { map, isReady } = useMapContext();
   // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
   const place = createLayerPlace();
-  // Whether the last run found the layer or made it: until then the effect also reads what only
-  // making it uses.
-  let made = false;
+  // What it made, and under which id (src/made.ts): until it's made the effect also reads what only
+  // making it uses, and a new id makes it again.
+  const made = createMade(place, (id) => ({ source: `${id}-source`, layers: [`${id}-fill`] }));
 
   createEffect(
     () => {
@@ -43,14 +44,16 @@ export function HeatmapLayer(props: HeatmapLayerProps) {
         valueProperty: props.valueProperty ?? 'distance',
         // What only making the layer uses is read only until it's made, so a later change to it
         // re-runs nothing.
-        make: made ? null : { opacity: props.opacity ?? 0.55 },
+        make: made.holds(m, id) ? null : { opacity: props.opacity ?? 0.55 },
       };
     },
-    (next) => {
+    function apply(next) {
       if (!next) {
-        made = false;
+        made.lost();
         return;
       }
+      // Another layer still holds this id: made when it lets go.
+      if (made.claim(next.m, next.id, () => apply(next)) === 'waiting') return;
       const { m, make, data, minDist, maxDist } = next;
 
       const sourceId = `${next.id}-source`;
@@ -112,24 +115,11 @@ export function HeatmapLayer(props: HeatmapLayerProps) {
           },
         });
       }
-      made = true;
     },
   );
 
-  onSettled(() => () => {
-    const m = map();
-    if (!m) return;
-
-    const fillLayerId = `${props.id}-fill`;
-    const sourceId = `${props.id}-source`;
-
-    if (m.getLayer(fillLayerId)) {
-      m.removeLayer(fillLayerId);
-    }
-    if (m.getSource(sourceId)) {
-      m.removeSource(sourceId);
-    }
-  });
+  // What was made comes down, under the id it was made under.
+  onSettled(() => () => made.remove());
 
   return place.mark;
 }

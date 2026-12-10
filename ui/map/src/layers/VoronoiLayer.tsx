@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, createMemo, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createMade } from '../made';
 import { createLayerPlace } from '../place';
 import { voronoiCellsToGeoJSON } from '@tpg-kit/geo';
 import { initWasm, wasmReady as wasmReadyReadable, wasmComputeVoronoi } from '@tpg-kit/geo-wasm';
@@ -46,12 +47,12 @@ export function VoronoiLayer(props: VoronoiLayerProps) {
   // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
   const place = createLayerPlace();
   const wasmReady = fromReadable(wasmReadyReadable);
-  let clickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
-  let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
-  let highlightClickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
-  // Whether the last run of the main effect found the layers or made them: until then it also
-  // reads what only making them uses.
-  let made = false;
+  // What the main effect made, and under which id, with its listeners (src/made.ts): until it's
+  // made it also reads what only making it uses, and a new id makes it again.
+  const made = createMade(place, (id) => ({
+    source: `${id}-source`,
+    layers: [`${id}-highlight-line`, `${id}-highlight-fill`, `${id}-selected`, `${id}-stroke`, `${id}-fill`],
+  }));
 
   // Cell highlighted by clicking it on the map (independent of selectedIndex,
   // which tracks list selections from the page). Not a signal: only the map
@@ -120,14 +121,17 @@ export function VoronoiLayer(props: VoronoiLayerProps) {
         data: voronoiData(),
         // What only making the layers uses is read only until they're made, so a later change to
         // it re-runs nothing here (the opacity has its own effect below).
-        make: made ? null : { opacity: props.opacity ?? 0.3, onCellContextMenu: !!props.onCellContextMenu, onCellClick: !!props.onCellClick },
+        make: made.holds(m, id) ? null : { opacity: props.opacity ?? 0.3, onCellContextMenu: !!props.onCellContextMenu, onCellClick: !!props.onCellClick },
       };
     },
-    (next) => {
+    function apply(next) {
       if (!next) {
-        made = false;
+        made.lost();
         return;
       }
+      // Another layer still holds this id: made when it lets go.
+      const claim = made.claim(next.m, next.id, () => apply(next));
+      if (claim === 'waiting') return;
       const { m, make, data } = next;
 
       const sourceId = `${next.id}-source`;
@@ -207,65 +211,63 @@ export function VoronoiLayer(props: VoronoiLayerProps) {
             'line-opacity': 0.9,
           },
         });
+      }
 
-        // Left-click highlights the cell under the cursor (clicking outside any
-        // cell clears it). Map-level handler so it never consumes the click —
-        // pages that also act on map clicks keep working.
-        highlightClickHandler = (e: maplibregl.MapMouseEvent) => {
-          if (!m.getLayer(fillLayerId)) return;
+      // The listeners go on with the layers, made or found, and come off with them (src/made.ts).
+      if (claim !== 'fresh' || !make) return;
+      // Left-click highlights the cell under the cursor (clicking outside any
+      // cell clears it). Map-level handler so it never consumes the click —
+      // pages that also act on map clicks keep working.
+      const highlightClick = (e: maplibregl.MapMouseEvent) => {
+        if (!m.getLayer(fillLayerId)) return;
+        const features = m.queryRenderedFeatures(e.point, { layers: [fillLayerId] });
+        const index = features[0]?.properties?.index;
+        setHighlighted(typeof index === 'number' ? index : null);
+      };
+      made.on('click', highlightClick);
+
+      // Context menu handler — used for both right-click and left-click on cells
+      if (make.onCellContextMenu) {
+        const handleContextAction = (e: maplibregl.MapMouseEvent) => {
           const features = m.queryRenderedFeatures(e.point, { layers: [fillLayerId] });
-          const index = features[0]?.properties?.index;
-          setHighlighted(typeof index === 'number' ? index : null);
-        };
-        m.on('click', highlightClickHandler);
-
-        // Context menu handler — used for both right-click and left-click on cells
-        if (make.onCellContextMenu) {
-          const handleContextAction = (e: maplibregl.MapMouseEvent) => {
-            const features = m.queryRenderedFeatures(e.point, { layers: [fillLayerId] });
-            if (features.length > 0) {
-              (e.originalEvent as any)._layerHandled = true;
-              const index = features[0].properties?.index;
-              if (index !== undefined) {
-                setHighlighted(index);
-                const clickedAt: Coordinate = { lat: e.lngLat.lat, lng: e.lngLat.lng };
-                props.onCellContextMenu!(index, clickedAt, {
-                  x: e.originalEvent.clientX,
-                  y: e.originalEvent.clientY,
-                });
-              }
+          if (features.length > 0) {
+            (e.originalEvent as any)._layerHandled = true;
+            const index = features[0].properties?.index;
+            if (index !== undefined) {
+              setHighlighted(index);
+              const clickedAt: Coordinate = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+              props.onCellContextMenu!(index, clickedAt, {
+                x: e.originalEvent.clientX,
+                y: e.originalEvent.clientY,
+              });
             }
-          };
-          contextMenuHandler = handleContextAction;
-          m.on('contextmenu', fillLayerId, contextMenuHandler);
-          // Desktop summons the menu via right-click only; on touch a tap opens it.
-          if (isTouchDevice) {
-            clickHandler = handleContextAction;
-            m.on('click', fillLayerId, clickHandler);
           }
-        } else if (make.onCellClick) {
-          clickHandler = (e: maplibregl.MapMouseEvent) => {
-            const features = m.queryRenderedFeatures(e.point, { layers: [fillLayerId] });
-            if (features.length > 0) {
-              e.originalEvent.stopPropagation();
-              const index = features[0].properties?.index;
-              if (index !== undefined) {
-                props.onCellClick!(index);
-              }
-            }
-          };
-          m.on('click', fillLayerId, clickHandler);
+        };
+        made.on('contextmenu', fillLayerId, handleContextAction);
+        // Desktop summons the menu via right-click only; on touch a tap opens it.
+        if (isTouchDevice) {
+          made.on('click', fillLayerId, handleContextAction);
         }
-
-        // Cursor change on hover
-        m.on('mouseenter', fillLayerId, () => {
-          m.getCanvas().style.cursor = 'pointer';
-        });
-        m.on('mouseleave', fillLayerId, () => {
-          m.getCanvas().style.cursor = '';
+      } else if (make.onCellClick) {
+        made.on('click', fillLayerId, (e: maplibregl.MapMouseEvent) => {
+          const features = m.queryRenderedFeatures(e.point, { layers: [fillLayerId] });
+          if (features.length > 0) {
+            e.originalEvent.stopPropagation();
+            const index = features[0].properties?.index;
+            if (index !== undefined) {
+              props.onCellClick!(index);
+            }
+          }
         });
       }
-      made = true;
+
+      // Cursor change on hover
+      made.on('mouseenter', fillLayerId, () => {
+        m.getCanvas().style.cursor = 'pointer';
+      });
+      made.on('mouseleave', fillLayerId, () => {
+        m.getCanvas().style.cursor = '';
+      });
     },
   );
 
@@ -319,38 +321,8 @@ export function VoronoiLayer(props: VoronoiLayerProps) {
     },
   );
 
-  onSettled(() => () => {
-    const m = map();
-    if (!m) return;
-
-    const sourceId = `${props.id}-source`;
-    const fillLayerId = `${props.id}-fill`;
-    const strokeLayerId = `${props.id}-stroke`;
-    const selectedLayerId = `${props.id}-selected`;
-    const highlightFillId = `${props.id}-highlight-fill`;
-    const highlightLineId = `${props.id}-highlight-line`;
-
-    if (clickHandler && m.getLayer(fillLayerId)) {
-      m.off('click', fillLayerId, clickHandler);
-    }
-    if (contextMenuHandler && m.getLayer(fillLayerId)) {
-      m.off('contextmenu', fillLayerId, contextMenuHandler);
-    }
-    if (highlightClickHandler) {
-      m.off('click', highlightClickHandler);
-    }
-
-    // Remove layers in reverse order
-    [highlightLineId, highlightFillId, selectedLayerId, strokeLayerId, fillLayerId].forEach((layerId) => {
-      if (m.getLayer(layerId)) {
-        m.removeLayer(layerId);
-      }
-    });
-
-    if (m.getSource(sourceId)) {
-      m.removeSource(sourceId);
-    }
-  });
+  // What was made comes down, with its listeners, under the id it was made under.
+  onSettled(() => () => made.remove());
 
   return place.mark;
 }

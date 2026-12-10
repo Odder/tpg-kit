@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createMade } from '../made';
 import { createLayerPlace } from '../place';
 import type { Coordinate, Point } from '@tpg-kit/geo';
 
@@ -51,13 +52,10 @@ export function ClusteredMarkerLayer(props: ClusteredMarkerLayerProps) {
   const { map, isReady } = useMapContext();
   // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
   const place = createLayerPlace();
-  let clickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
-  let clusterClickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
-  let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let lastPointsSignature = '';
-  // Whether the last run found the layer or made it: until then the effect also reads what only
-  // making it uses.
-  let made = false;
+  // What it made, and under which id, with its listeners (src/made.ts): until it's made the effect
+  // also reads what only making it uses, and a new id makes it again.
+  const made = createMade(place, (id) => ({ source: `${id}-source`, layers: [`${id}-clusters`, `${id}-unclustered`] }));
 
   createEffect(
     () => {
@@ -74,21 +72,24 @@ export function ClusteredMarkerLayer(props: ClusteredMarkerLayerProps) {
         id,
         m,
         signature,
-        data: !made || signature !== lastPointsSignature ? toGeoJSON(points) : null,
+        data: !made.holds(m, id) || signature !== lastPointsSignature ? toGeoJSON(points) : null,
         strokeW: props.strokeWidth ?? 2,
         color: props.color,
         size: props.size ?? 6,
         opacity: props.opacity ?? 1,
         // What only making the layer uses is read only until it's made, so a later change to it
         // re-runs nothing.
-        make: made ? null : { onContextMenu: !!props.onContextMenu, onClick: !!props.onClick },
+        make: made.holds(m, id) ? null : { onContextMenu: !!props.onContextMenu, onClick: !!props.onClick },
       };
     },
-    (next) => {
+    function apply(next) {
       if (!next) {
-        made = false;
+        made.lost();
         return;
       }
+      // Another layer still holds this id: made when it lets go.
+      const claim = made.claim(next.m, next.id, () => apply(next));
+      if (claim === 'waiting') return;
 
       const sourceId = `${next.id}-source`;
       const clusterLayerId = `${next.id}-clusters`;
@@ -157,99 +158,76 @@ export function ClusteredMarkerLayer(props: ClusteredMarkerLayerProps) {
             'circle-stroke-opacity': baseOpacity,
           },
         });
-
-        // Click on cluster → zoom in
-        clusterClickHandler = (e: maplibregl.MapMouseEvent) => {
-          const features = m.queryRenderedFeatures(e.point, { layers: [clusterLayerId] });
-          if (features.length === 0) return;
-          const clusterId = features[0].properties?.cluster_id;
-          const source = m.getSource(sourceId) as maplibregl.GeoJSONSource;
-          source.getClusterExpansionZoom(clusterId).then((zoom) => {
-            const coords = (features[0].geometry as GeoJSON.Point).coordinates;
-            m.easeTo({ center: [coords[0], coords[1]], zoom });
-          });
-        };
-        m.on('click', clusterLayerId, clusterClickHandler);
-
-        // Context menu handler — used for both right-click and left-click on points
-        if (make.onContextMenu) {
-          const handleContextAction = (e: maplibregl.MapMouseEvent) => {
-            const features = m.queryRenderedFeatures(e.point, { layers: [unclusteredLayerId] });
-            if (features.length > 0) {
-              (e.originalEvent as any)._layerHandled = true;
-              const feature = features[0];
-              const index = feature.properties?.index ?? 0;
-              const point = props.points[index];
-              if (point) {
-                props.onContextMenu!(point, { x: e.originalEvent.clientX, y: e.originalEvent.clientY }, index);
-              }
-            }
-          };
-          contextMenuHandler = handleContextAction;
-          m.on('contextmenu', unclusteredLayerId, contextMenuHandler);
-          // Desktop summons the menu via right-click only; on touch a tap opens it.
-          if (isTouchDevice) {
-            clickHandler = handleContextAction;
-            m.on('click', unclusteredLayerId, clickHandler);
-          }
-        } else if (make.onClick) {
-          clickHandler = (e: maplibregl.MapMouseEvent) => {
-            const features = m.queryRenderedFeatures(e.point, { layers: [unclusteredLayerId] });
-            if (features.length > 0) {
-              e.originalEvent.stopPropagation();
-              const feature = features[0];
-              const index = feature.properties?.index ?? 0;
-              const point = props.points[index];
-              if (point) {
-                props.onClick!(point, { x: e.point.x, y: e.point.y }, index);
-              }
-            }
-          };
-          m.on('click', unclusteredLayerId, clickHandler);
-        }
-
-        // Cursor changes on hover
-        const setCursor = () => {
-          m.getCanvas().style.cursor = 'pointer';
-        };
-        const resetCursor = () => {
-          m.getCanvas().style.cursor = '';
-        };
-
-        m.on('mouseenter', clusterLayerId, setCursor);
-        m.on('mouseleave', clusterLayerId, resetCursor);
-
-        if (make.onClick || make.onContextMenu) {
-          m.on('mouseenter', unclusteredLayerId, setCursor);
-          m.on('mouseleave', unclusteredLayerId, resetCursor);
-        }
       }
-      made = true;
+
+      // The listeners go on with the layers, made or found, and come off with them (src/made.ts).
+      if (claim !== 'fresh' || !make) return;
+      // Click on cluster → zoom in
+      made.on('click', clusterLayerId, (e: maplibregl.MapMouseEvent) => {
+        const features = m.queryRenderedFeatures(e.point, { layers: [clusterLayerId] });
+        if (features.length === 0) return;
+        const clusterId = features[0].properties?.cluster_id;
+        const source = m.getSource(sourceId) as maplibregl.GeoJSONSource;
+        source.getClusterExpansionZoom(clusterId).then((zoom) => {
+          const coords = (features[0].geometry as GeoJSON.Point).coordinates;
+          m.easeTo({ center: [coords[0], coords[1]], zoom });
+        });
+      });
+
+      // Context menu handler — used for both right-click and left-click on points
+      if (make.onContextMenu) {
+        const handleContextAction = (e: maplibregl.MapMouseEvent) => {
+          const features = m.queryRenderedFeatures(e.point, { layers: [unclusteredLayerId] });
+          if (features.length > 0) {
+            (e.originalEvent as any)._layerHandled = true;
+            const feature = features[0];
+            const index = feature.properties?.index ?? 0;
+            const point = props.points[index];
+            if (point) {
+              props.onContextMenu!(point, { x: e.originalEvent.clientX, y: e.originalEvent.clientY }, index);
+            }
+          }
+        };
+        made.on('contextmenu', unclusteredLayerId, handleContextAction);
+        // Desktop summons the menu via right-click only; on touch a tap opens it.
+        if (isTouchDevice) {
+          made.on('click', unclusteredLayerId, handleContextAction);
+        }
+      } else if (make.onClick) {
+        made.on('click', unclusteredLayerId, (e: maplibregl.MapMouseEvent) => {
+          const features = m.queryRenderedFeatures(e.point, { layers: [unclusteredLayerId] });
+          if (features.length > 0) {
+            e.originalEvent.stopPropagation();
+            const feature = features[0];
+            const index = feature.properties?.index ?? 0;
+            const point = props.points[index];
+            if (point) {
+              props.onClick!(point, { x: e.point.x, y: e.point.y }, index);
+            }
+          }
+        });
+      }
+
+      // Cursor changes on hover
+      const setCursor = () => {
+        m.getCanvas().style.cursor = 'pointer';
+      };
+      const resetCursor = () => {
+        m.getCanvas().style.cursor = '';
+      };
+
+      made.on('mouseenter', clusterLayerId, setCursor);
+      made.on('mouseleave', clusterLayerId, resetCursor);
+
+      if (make.onClick || make.onContextMenu) {
+        made.on('mouseenter', unclusteredLayerId, setCursor);
+        made.on('mouseleave', unclusteredLayerId, resetCursor);
+      }
     },
   );
 
-  onSettled(() => () => {
-    const m = map();
-    if (!m) return;
-
-    const sourceId = `${props.id}-source`;
-    const clusterLayerId = `${props.id}-clusters`;
-    const unclusteredLayerId = `${props.id}-unclustered`;
-
-    if (clusterClickHandler && m.getLayer(clusterLayerId)) {
-      m.off('click', clusterLayerId, clusterClickHandler);
-    }
-    if (clickHandler && m.getLayer(unclusteredLayerId)) {
-      m.off('click', unclusteredLayerId, clickHandler);
-    }
-    if (contextMenuHandler && m.getLayer(unclusteredLayerId)) {
-      m.off('contextmenu', unclusteredLayerId, contextMenuHandler);
-    }
-
-    if (m.getLayer(clusterLayerId)) m.removeLayer(clusterLayerId);
-    if (m.getLayer(unclusteredLayerId)) m.removeLayer(unclusteredLayerId);
-    if (m.getSource(sourceId)) m.removeSource(sourceId);
-  });
+  // What was made comes down, with its listeners, under the id it was made under.
+  onSettled(() => () => made.remove());
 
   return place.mark;
 }

@@ -202,10 +202,22 @@ Every layer has the same shape ([docs/solid.md](../../docs/solid.md#effects-have
   (`tools/proximity/src/hash/HashFieldLayer.tsx`).
 - **What only making the layer uses** (a dash array, whether there's a click handler, an opacity
   that's only in the layer's spec) is read in `compute` only until the layer is made (`make`, behind
-  the `made` flag `apply` keeps), so a later change to it re-runs nothing.
-- **The teardown is `onSettled(() => () => …)`**: it takes the layers and the source off the map
-  the component is under when it unmounts. A cleanup that belongs to one run of an effect (a map's
-  listeners in `ShardedPointLayer`, `MapZoomProbe`, `DraggableMarker`) is returned from `apply`.
+  `made.holds(m, id)`), so a later change to it re-runs nothing.
+- **What a layer made belongs to the id it was made under** (`createMade`, `src/made.ts`, made in
+  the setup beside the place, with the layer's source and layer names for an id). A change of id
+  is a remake: `apply` claims the new id (`made.claim`), which takes down what was made under the
+  old one (its listeners, its layers, its source) before the run makes it again, in its written
+  place. Rows of a `<For>` whose ids come from their index trade ids when a row comes or goes, and
+  a row added at the top runs before the row whose id it takes: a run whose id another layer still
+  holds waits, and makes its layers when that one lets go. Listeners go on through `made.on` and
+  come off when what was made comes down, and also when a run ends with no ready map (a style
+  change, the map gone): MapLibre drops a style's layers but keeps their listeners, so after any
+  number of basemap or projection changes a click runs its handler once. `src/remake.test.tsx`
+  holds all eleven layers that make once to this.
+- **The teardown is `onSettled(() => () => made.remove())`**: it takes down what was made, on the
+  map and under the id it was made under, whatever the id prop says by then. A cleanup that
+  belongs to one run of an effect (a map's listeners in `ShardedPointLayer`, `MapZoomProbe`,
+  `DraggableMarker`) is returned from `apply`.
 - **MapLibre's events run outside Solid.** A handler reads `props.onClick` and the data when the
   event comes. What only the map shows (the Voronoi layers' clicked cell) is written to the map by
   the handler itself, not through a signal and an effect. `<Map>`'s own `load` handler flushes Solid
@@ -242,7 +254,7 @@ with its options, controls (which draw into the container as MapLibre's do), sty
 the Marker.
 
 - **`layers.equivalence.test.tsx`, `layers-touch.equivalence.test.tsx`: each layer against its
-  golden.** 48 cases (37 desktop, 11 touch), 1,506 trace lines: every MapLibre call, every write to an
+  golden.** 48 cases (37 desktop, 11 touch), 1,567 trace lines: every MapLibre call, every write to an
   event's `originalEvent`, every callback and warning, the canvas drawing, the object URLs, animation
   frames and style reloads; the WASM module faked (`src/fake-wasm.test-utils.ts`).
 - **`frame.equivalence.test.tsx`, `frame-touch.equivalence.test.tsx`: the frame against its
@@ -280,6 +292,12 @@ the Marker.
   that moves makes no call at all. And the fields that belong under the basemap's labels
   (`DistanceFieldLayer`, and a tool's own of two layers): under the labels on a basemap that has
   them, where they're written on one that has none, in the same three flows.
+- **`remake.test.tsx`**: what a layer made belongs to its id, for the eleven layers that make once
+  and update: an id that changes after the layer is made makes it again under the new one and
+  leaves nothing of the old; rows of a `<For>` whose ids come from their index keep their own data,
+  clicks and written order when a row goes, one comes first and they swap; two style reloads leave
+  one of each listener and a click runs its handler once (under a real `<Map>` too); a layer
+  unmounted while the style reloads leaves no listener behind.
 - **`store-data.test.tsx`**: a layer's data from a Solid store (a store's array, store items in a
   plain array, GeoJSON, a coordinate): no warning from Solid, and an edit made in place reaches
   MapLibre once. And a plain array of 50,000 points is read only as often as the layer's own

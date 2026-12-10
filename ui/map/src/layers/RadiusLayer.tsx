@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createMade } from '../made';
 import { createLayerPlace } from '../place';
 import { radiusTileUrl } from '@tpg-kit/maplibre/radius';
 import { RADIUS_TILE_LAYER, RADIUS_TILE_MAXZOOM } from '@tpg-kit/geo';
@@ -29,8 +30,9 @@ export function RadiusLayer(props: RadiusLayerProps) {
   const { map, isReady } = useMapContext();
   // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
   const place = createLayerPlace();
-  // Whether the last run found the layers or made them, and whether a label layer is among them.
-  let made = false;
+  // What it made, and under which id (src/made.ts): a new id makes it again. And whether a label
+  // layer is among what it made.
+  const made = createMade(place, (id) => ({ source: `${id}-source`, layers: [`${id}-label`, `${id}-line`, `${id}-fill`] }));
   let labelled = false;
 
   createEffect(
@@ -46,14 +48,16 @@ export function RadiusLayer(props: RadiusLayerProps) {
         color: props.color,
         // The label is read while the layers are still to make or there's a label layer to write it
         // on, so on a layer made without one a later label re-runs nothing.
-        label: !made || labelled ? { text: props.label } : null,
+        label: !made.holds(m, id) || labelled ? { text: props.label } : null,
       };
     },
-    (next) => {
+    function apply(next) {
       if (!next) {
-        made = false;
+        made.lost();
         return;
       }
+      // Another layer still holds this id: made when it lets go.
+      if (made.claim(next.m, next.id, () => apply(next)) === 'waiting') return;
       const { m, opacity, color } = next;
       const sourceId = `${next.id}-source`;
       const fillId = `${next.id}-fill`;
@@ -62,7 +66,6 @@ export function RadiusLayer(props: RadiusLayerProps) {
       const url = radiusTileUrl(next.tileset);
 
       const source = m.getSource(sourceId) as maplibregl.VectorTileSource | undefined;
-      made = true;
       if (source) {
         if (source.tiles?.[0] !== url) source.setTiles([url]);
         m.setPaintProperty(fillId, 'fill-color', color);
@@ -121,13 +124,8 @@ export function RadiusLayer(props: RadiusLayerProps) {
     },
   );
 
-  onSettled(() => () => {
-    const m = map();
-    if (!m) return;
-    const id = props.id;
-    for (const layer of [`${id}-label`, `${id}-line`, `${id}-fill`]) if (m.getLayer(layer)) m.removeLayer(layer);
-    if (m.getSource(`${id}-source`)) m.removeSource(`${id}-source`);
-  });
+  // What was made comes down, under the id it was made under.
+  onSettled(() => () => made.remove());
 
   return place.mark;
 }

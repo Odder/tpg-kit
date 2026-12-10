@@ -95,6 +95,14 @@ MapLibre, the DOM's own events, a worker, a timer: they call back with no owner 
 - **An object made once and then updated** (a map layer, a marker) is one effect: `compute` reads the map and the
   props, `apply` makes the thing when it isn't there and updates it when it is, and the teardown is an `onSettled`
   cleanup. [ui/map](../ui/map/README.md) writes every layer this way.
+  - **A change of the object's identity is a remake.** A layer whose `id` changes takes down what it made under the
+    old one (its listeners, its layers, its source) and makes it again under the new one. A "made" flag alone keeps
+    updating a name that's gone. The teardown takes down what was made, under the name it was made under, not what
+    the props say by then. Rows whose names come from their index trade names when a row comes or goes, and a new
+    row runs before the row whose name it takes: one waits for the other to let go (`ui/map`'s `src/made.ts`).
+  - **What's added to the outside thing comes off when the run that added it ends.** MapLibre drops a style's layers
+    on a basemap change but keeps their listeners, so a layer made again after it adds its click a second time unless
+    the first came off with the old style.
 - **A write and its opposite in one tick is no write.** `setFly(null); setFly(sameBounds)` used to fly again; now the
   two land together and nothing changed. A "do it again" is its own value: a counter, or a new object each time.
   `<Map>`'s camera props are the exception: it matches `flyTo` and `flyToBounds` by their coordinates, so a new object

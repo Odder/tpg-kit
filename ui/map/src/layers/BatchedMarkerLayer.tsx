@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, createMemo, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createMade } from '../made';
 import { createLayerPlace } from '../place';
 import type { Coordinate, Point } from '@tpg-kit/geo';
 import { startTimer, detectExcessiveCalls } from '@tpg-kit/base';
@@ -86,13 +87,10 @@ export function BatchedMarkerLayer(props: BatchedMarkerLayerProps) {
   const { map, isReady } = useMapContext();
   // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
   const place = createLayerPlace();
-  let clickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
-  let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
-
   const defaultSize = () => props.defaultSize ?? 6;
-  // Whether the last run found the layer or made it: until then the effect also reads what only
-  // making it uses.
-  let made = false;
+  // What it made, and under which id, with its listeners (src/made.ts): until it's made the effect
+  // also reads what only making it uses, and a new id makes it again.
+  const made = createMade(place, (id) => ({ source: `${id}-batched-marker-source`, layers: [`${id}-batched-marker-layer`] }));
 
   // Memoize GeoJSON generation
   const geoJsonData = createMemo(() => {
@@ -125,18 +123,21 @@ export function BatchedMarkerLayer(props: BatchedMarkerLayerProps) {
         markers: props.markers.length,
         // What only making the layer uses is read only until it's made, so a later change to it
         // re-runs nothing.
-        make: made ? null : { opacity: props.opacity ?? 1, onContextMenu: !!props.onContextMenu, onClick: !!props.onClick },
+        make: made.holds(m, id) ? null : { opacity: props.opacity ?? 1, onContextMenu: !!props.onContextMenu, onClick: !!props.onClick },
       };
     },
-    (next) => {
+    function apply(next) {
       const effectTimer = startTimer('EFFECT', `BatchedMarkerLayer:update:${next.id}`);
       detectExcessiveCalls(`BatchedMarkerLayer:effect:${next.id}`, 10);
 
       if (!next.m) {
-        made = false;
+        made.lost();
         effectTimer.stop({ status: 'not_ready' });
         return;
       }
+      // Another layer still holds this id: made when it lets go.
+      const claim = made.claim(next.m, next.id, () => apply(next));
+      if (claim === 'waiting') return;
 
       const sourceId = `${next.id}-batched-marker-source`;
       const layerId = `${next.id}-batched-marker-layer`;
@@ -171,87 +172,66 @@ export function BatchedMarkerLayer(props: BatchedMarkerLayerProps) {
           },
         });
 
-        // Context menu handler. When no onClick is given, it also serves taps on
-        // touch devices; with BOTH handlers, click → onClick and right-click →
-        // onContextMenu register independently.
-        if (make.onContextMenu) {
-          const handleContextAction = (e: maplibregl.MapMouseEvent) => {
-            const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
-            if (features.length > 0) {
-              (e.originalEvent as any)._layerHandled = true;
-              const feature = features[0];
-              const index = feature.properties?.index as number;
-              const marker = markerLookup().get(index);
-              if (marker) {
-                props.onContextMenu!(marker, { x: e.originalEvent.clientX, y: e.originalEvent.clientY });
-              }
-            }
-          };
-          contextMenuHandler = handleContextAction;
-          m.on('contextmenu', layerId, contextMenuHandler);
-          // Desktop summons the menu via right-click only; on touch a tap opens it
-          // (unless a click handler exists — then the tap goes to onClick below).
-          if (isTouchDevice && !make.onClick) {
-            clickHandler = handleContextAction;
-            m.on('click', layerId, clickHandler);
-          }
-        }
-        if (make.onClick) {
-          clickHandler = (e: maplibregl.MapMouseEvent) => {
-            const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
-            if (features.length > 0) {
-              // Marks the click as consumed for map-level "background click"
-              // listeners (maplibre still dispatches to them regardless).
-              (e.originalEvent as any)._layerHandled = true;
-              e.originalEvent.stopPropagation();
-              const feature = features[0];
-              const index = feature.properties?.index as number;
-              const marker = markerLookup().get(index);
-              if (marker) {
-                props.onClick!(marker, { x: e.point.x, y: e.point.y });
-              }
-            }
-          };
-          m.on('click', layerId, clickHandler);
-        }
-
-        // Change cursor on hover if interactive
-        if (make.onClick || make.onContextMenu) {
-          m.on('mouseenter', layerId, () => {
-            m.getCanvas().style.cursor = 'pointer';
-          });
-          m.on('mouseleave', layerId, () => {
-            m.getCanvas().style.cursor = '';
-          });
-        }
-
         effectTimer.stop({ markers: next.markers, isUpdate: false });
       }
-      made = true;
+
+      // The listeners go on with the layer, made or found, and come off with it (src/made.ts).
+      if (claim !== 'fresh' || !make) return;
+      // Context menu handler. When no onClick is given, it also serves taps on
+      // touch devices; with BOTH handlers, click → onClick and right-click →
+      // onContextMenu register independently.
+      if (make.onContextMenu) {
+        const handleContextAction = (e: maplibregl.MapMouseEvent) => {
+          const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
+          if (features.length > 0) {
+            (e.originalEvent as any)._layerHandled = true;
+            const feature = features[0];
+            const index = feature.properties?.index as number;
+            const marker = markerLookup().get(index);
+            if (marker) {
+              props.onContextMenu!(marker, { x: e.originalEvent.clientX, y: e.originalEvent.clientY });
+            }
+          }
+        };
+        made.on('contextmenu', layerId, handleContextAction);
+        // Desktop summons the menu via right-click only; on touch a tap opens it
+        // (unless a click handler exists — then the tap goes to onClick below).
+        if (isTouchDevice && !make.onClick) {
+          made.on('click', layerId, handleContextAction);
+        }
+      }
+      if (make.onClick) {
+        made.on('click', layerId, (e: maplibregl.MapMouseEvent) => {
+          const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
+          if (features.length > 0) {
+            // Marks the click as consumed for map-level "background click"
+            // listeners (maplibre still dispatches to them regardless).
+            (e.originalEvent as any)._layerHandled = true;
+            e.originalEvent.stopPropagation();
+            const feature = features[0];
+            const index = feature.properties?.index as number;
+            const marker = markerLookup().get(index);
+            if (marker) {
+              props.onClick!(marker, { x: e.point.x, y: e.point.y });
+            }
+          }
+        });
+      }
+
+      // Change cursor on hover if interactive
+      if (make.onClick || make.onContextMenu) {
+        made.on('mouseenter', layerId, () => {
+          m.getCanvas().style.cursor = 'pointer';
+        });
+        made.on('mouseleave', layerId, () => {
+          m.getCanvas().style.cursor = '';
+        });
+      }
     },
   );
 
-  onSettled(() => () => {
-    const m = map();
-    if (!m) return;
-
-    const sourceId = `${props.id}-batched-marker-source`;
-    const layerId = `${props.id}-batched-marker-layer`;
-
-    if (clickHandler && m.getLayer(layerId)) {
-      m.off('click', layerId, clickHandler);
-    }
-    if (contextMenuHandler && m.getLayer(layerId)) {
-      m.off('contextmenu', layerId, contextMenuHandler);
-    }
-
-    if (m.getLayer(layerId)) {
-      m.removeLayer(layerId);
-    }
-    if (m.getSource(sourceId)) {
-      m.removeSource(sourceId);
-    }
-  });
+  // What was made comes down, with its listeners, under the id it was made under.
+  onSettled(() => () => made.remove());
 
   return place.mark;
 }

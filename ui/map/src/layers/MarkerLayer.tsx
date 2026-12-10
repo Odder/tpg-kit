@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createMade } from '../made';
 import { createLayerPlace } from '../place';
 import type { Coordinate, Point } from '@tpg-kit/geo';
 
@@ -55,12 +56,10 @@ export function MarkerLayer(props: MarkerLayerProps) {
   const { map, isReady } = useMapContext();
   // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
   const place = createLayerPlace();
-  let clickHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
-  let contextMenuHandler: ((e: maplibregl.MapMouseEvent) => void) | null = null;
   let lastPointsSignature = '';
-  // Whether the last run found the layer or made it: until then the effect also reads what only
-  // making it uses.
-  let made = false;
+  // What it made, and under which id, with its listeners (src/made.ts): until it's made the effect
+  // also reads what only making it uses, and a new id makes it again.
+  const made = createMade(place, (id) => ({ source: `${id}-source`, layers: [`${id}-layer`] }));
 
   createEffect(
     () => {
@@ -80,21 +79,24 @@ export function MarkerLayer(props: MarkerLayerProps) {
         id,
         m,
         signature,
-        data: !made || signature !== lastPointsSignature ? toGeoJSON(points) : null,
+        data: !made.holds(m, id) || signature !== lastPointsSignature ? toGeoJSON(points) : null,
         strokeW: hitPad > 0 ? Math.max(baseStrokeW, hitPad) : baseStrokeW,
         size: props.size ?? 6,
         color: props.color,
         opacity: props.opacity ?? 1,
         // What only making the layer uses is read only until it's made, so a later change to it
         // re-runs nothing.
-        make: made ? null : { onContextMenu: !!props.onContextMenu, onClick: !!props.onClick },
+        make: made.holds(m, id) ? null : { onContextMenu: !!props.onContextMenu, onClick: !!props.onClick },
       };
     },
-    (next) => {
+    function apply(next) {
       if (!next) {
-        made = false;
+        made.lost();
         return;
       }
+      // Another layer still holds this id: made when it lets go.
+      const claim = made.claim(next.m, next.id, () => apply(next));
+      if (claim === 'waiting') return;
 
       const sourceId = `${next.id}-source`;
       const layerId = `${next.id}-layer`;
@@ -138,79 +140,58 @@ export function MarkerLayer(props: MarkerLayerProps) {
             'circle-stroke-opacity': strokeOpacity,
           },
         });
-
-        // Context menu handler — used for both right-click and left-click on points
-        if (make.onContextMenu) {
-          const handleContextAction = (e: maplibregl.MapMouseEvent) => {
-            const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
-            if (features.length > 0) {
-              (e.originalEvent as any)._layerHandled = true;
-              const feature = features[0];
-              const index = feature.properties?.index ?? 0;
-              const point = props.points[index];
-              if (point) {
-                props.onContextMenu!(point, { x: e.originalEvent.clientX, y: e.originalEvent.clientY }, index);
-              }
-            }
-          };
-          contextMenuHandler = handleContextAction;
-          m.on('contextmenu', layerId, contextMenuHandler);
-          // Desktop summons the menu via right-click only; on touch a tap opens it.
-          if (isTouchDevice) {
-            clickHandler = handleContextAction;
-            m.on('click', layerId, clickHandler);
-          }
-        } else if (make.onClick) {
-          clickHandler = (e: maplibregl.MapMouseEvent) => {
-            const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
-            if (features.length > 0) {
-              e.originalEvent.stopPropagation();
-              const feature = features[0];
-              const index = feature.properties?.index ?? 0;
-              const point = props.points[index];
-              if (point) {
-                props.onClick!(point, { x: e.point.x, y: e.point.y }, index);
-              }
-            }
-          };
-          m.on('click', layerId, clickHandler);
-        }
-
-        // Change cursor on hover if interactive
-        if (make.onClick || make.onContextMenu) {
-          m.on('mouseenter', layerId, () => {
-            m.getCanvas().style.cursor = 'pointer';
-          });
-          m.on('mouseleave', layerId, () => {
-            m.getCanvas().style.cursor = '';
-          });
-        }
       }
-      made = true;
+
+      // The listeners go on with the layer, made or found, and come off with it (src/made.ts).
+      if (claim !== 'fresh' || !make) return;
+      // Context menu handler — used for both right-click and left-click on points
+      if (make.onContextMenu) {
+        const handleContextAction = (e: maplibregl.MapMouseEvent) => {
+          const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
+          if (features.length > 0) {
+            (e.originalEvent as any)._layerHandled = true;
+            const feature = features[0];
+            const index = feature.properties?.index ?? 0;
+            const point = props.points[index];
+            if (point) {
+              props.onContextMenu!(point, { x: e.originalEvent.clientX, y: e.originalEvent.clientY }, index);
+            }
+          }
+        };
+        made.on('contextmenu', layerId, handleContextAction);
+        // Desktop summons the menu via right-click only; on touch a tap opens it.
+        if (isTouchDevice) {
+          made.on('click', layerId, handleContextAction);
+        }
+      } else if (make.onClick) {
+        made.on('click', layerId, (e: maplibregl.MapMouseEvent) => {
+          const features = m.queryRenderedFeatures(e.point, { layers: [layerId] });
+          if (features.length > 0) {
+            e.originalEvent.stopPropagation();
+            const feature = features[0];
+            const index = feature.properties?.index ?? 0;
+            const point = props.points[index];
+            if (point) {
+              props.onClick!(point, { x: e.point.x, y: e.point.y }, index);
+            }
+          }
+        });
+      }
+
+      // Change cursor on hover if interactive
+      if (make.onClick || make.onContextMenu) {
+        made.on('mouseenter', layerId, () => {
+          m.getCanvas().style.cursor = 'pointer';
+        });
+        made.on('mouseleave', layerId, () => {
+          m.getCanvas().style.cursor = '';
+        });
+      }
     },
   );
 
-  onSettled(() => () => {
-    const m = map();
-    if (!m) return;
-
-    const sourceId = `${props.id}-source`;
-    const layerId = `${props.id}-layer`;
-
-    if (clickHandler && m.getLayer(layerId)) {
-      m.off('click', layerId, clickHandler);
-    }
-    if (contextMenuHandler && m.getLayer(layerId)) {
-      m.off('contextmenu', layerId, contextMenuHandler);
-    }
-
-    if (m.getLayer(layerId)) {
-      m.removeLayer(layerId);
-    }
-    if (m.getSource(sourceId)) {
-      m.removeSource(sourceId);
-    }
-  });
+  // What was made comes down, with its listeners, under the id it was made under.
+  onSettled(() => () => made.remove());
 
   return place.mark;
 }

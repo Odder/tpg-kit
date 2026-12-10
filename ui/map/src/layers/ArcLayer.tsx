@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { createEffect, onSettled } from 'solid-js';
 import { useMapContext } from '../MapContext';
+import { createMade } from '../made';
 import { createLayerPlace } from '../place';
 import type { Coordinate } from '@tpg-kit/geo';
 import { greatCircleSegments } from '@tpg-kit/geo';
@@ -55,9 +56,9 @@ export function ArcLayer(props: ArcLayerProps) {
   const { map, isReady } = useMapContext();
   // Where this component is written among the layers: its MapLibre layers go there (src/place.ts).
   const place = createLayerPlace();
-  // Whether the last run found the layer or made it: until then the effect also reads what only
-  // making it uses.
-  let made = false;
+  // What it made, and under which id (src/made.ts): until it's made the effect also reads what only
+  // making it uses, and a new id makes it again.
+  const made = createMade(place, (id) => ({ source: `${id}-arc-source`, layers: [`${id}-arc-layer`] }));
 
   createEffect(
     () => {
@@ -74,18 +75,20 @@ export function ArcLayer(props: ArcLayerProps) {
         opacity: props.opacity ?? 0.8,
         // What only making the layer uses is read only until it's made, so a later change to it
         // re-runs nothing.
-        make: made ? null : { dashArray: plainOf(props.dashArray) },
+        make: made.holds(m, id) ? null : { dashArray: plainOf(props.dashArray) },
       };
     },
-    (next) => {
+    function apply(next) {
       const effectTimer = startTimer('EFFECT', `ArcLayer:update:${next.id}`);
       detectExcessiveCalls(`ArcLayer:effect:${next.id}`, 10);
 
       if (!next.m) {
-        made = false;
+        made.lost();
         effectTimer.stop({ status: 'not_ready' });
         return;
       }
+      // Another layer still holds this id: made when it lets go.
+      if (made.claim(next.m, next.id, () => apply(next)) === 'waiting') return;
       const { m, data } = next;
 
       const sourceId = `${next.id}-arc-source`;
@@ -130,24 +133,11 @@ export function ArcLayer(props: ArcLayerProps) {
 
         effectTimer.stop({ isUpdate: false });
       }
-      made = true;
     },
   );
 
-  onSettled(() => () => {
-    const m = map();
-    if (!m) return;
-
-    const sourceId = `${props.id}-arc-source`;
-    const layerId = `${props.id}-arc-layer`;
-
-    if (m.getLayer(layerId)) {
-      m.removeLayer(layerId);
-    }
-    if (m.getSource(sourceId)) {
-      m.removeSource(sourceId);
-    }
-  });
+  // What was made comes down, under the id it was made under.
+  onSettled(() => () => made.remove());
 
   return place.mark;
 }
