@@ -1,0 +1,20 @@
+{
+  "baseBranch": "main",
+  "privatePackages": { "version": true, "tag": true },
+  "format": false,
+  "ignore": [
+    "@tpg-kit/map",
+    "@tpg-kit/shell",
+    "@tpg-kit/solid",
+    "@tpg-kit/ui",
+    "@tpg-kit/widgets",
+    "@tpg-kit/tool-*",
+    "cellery",
+    "docs",
+    "gallery",
+    "verify",
+    "worker",
+    "@tpg-kit/tsconfig",
+    "@tpg-kit/vitest"
+  ]
+}
