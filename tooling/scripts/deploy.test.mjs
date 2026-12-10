@@ -20,7 +20,9 @@ import {
   childEnv,
   DOCS_DEPLOY_CHECKS,
   DOCS_DIR,
+  DOCS_GENERATED,
   DOCS_UPLOADED_AS_IS,
+  docsStrays,
   defaultKeyFile,
   docsAssets,
   docsSmokeChecks,
@@ -108,7 +110,11 @@ function fakeGit(repo, args) {
     // git: -i needs an exclude source; without one it's an error
     if (ignored && !standard) return { status: 128, stdout: '', stderr: 'fatal: ls-files -i must be used with either -o or -c, and --exclude*\n' };
     const pool = ignored ? repo.ignored : standard ? repo.untracked : [...repo.untracked, ...repo.ignored];
-    const under = (p) => paths.length === 0 || paths.some((d) => p === d || p.startsWith(`${d}/`));
+    // a pathspec ':(exclude)<folder>' takes that folder back out, as git's own does
+    const within = (p, d) => p === d || p.startsWith(`${d}/`);
+    const excluded = paths.filter((d) => d.startsWith(':(exclude)')).map((d) => d.slice(':(exclude)'.length));
+    const included = paths.filter((d) => !d.startsWith(':(exclude)'));
+    const under = (p) => (included.length === 0 || included.some((d) => within(p, d))) && !excluded.some((d) => within(p, d));
     return {
       status: 0,
       stdout: pool
@@ -328,7 +334,7 @@ test('refuses either one while git ignores a file in a folder the upload carries
           [],
           file,
         );
-        assert.match(h.text(), /git ignores 1 file the site's upload would carry as it is/, file);
+        assert.match(h.text(), /git ignores 1 file the upload would carry as it is/, file);
         assert.ok(h.text().includes(`\n    ${file}`), file);
         assert.equal(h.text().includes('node_modules/x.js'), false, 'only the uploaded folders are asked about');
       }
@@ -926,7 +932,7 @@ test('deploy:docs refuses a stray wrangler config, or a file git ignores in apps
       h.steps().filter((s) => !s.startsWith('git:')),
       [],
     );
-    assert.match(h.text(), /git ignores 1 file the site's upload would carry as it is \(apps\/docs\/public goes up whole\)/);
+    assert.match(h.text(), /git ignores 1 file the upload would carry as it is \(apps\/docs\/public, apps\/docs\/src\/content\/docs go up whole\)/);
     assert.ok(h.text().includes('\n    apps/docs/public/.env'));
     assert.equal(h.text().includes('node_modules/x.js'), false);
   }
@@ -940,8 +946,18 @@ test('deploy:docs refuses a stray wrangler config, or a file git ignores in apps
     '--exclude-standard',
     '--',
     ...DOCS_UPLOADED_AS_IS,
+    ...DOCS_GENERATED.map((g) => `:(exclude)${g}`),
   ]);
-  assert.deepEqual(DOCS_UPLOADED_AS_IS, ['apps/docs/public']);
+  assert.deepEqual(DOCS_UPLOADED_AS_IS, ['apps/docs/public', 'apps/docs/src/content/docs']);
+  assert.deepEqual(DOCS_GENERATED, ['apps/docs/src/content/docs/reference']);
+  // a page git ignores in the pages' folder would be built and served: refused; the generated reference isn't
+  const draft = harness({ repo: { ignored: ['apps/docs/src/content/docs/drafts.md', 'apps/docs/src/content/docs/reference/geo/index.md'] } });
+  assert.equal(await main(['docs', '--dry-run'], draft.deps), 1);
+  assert.ok(draft.text().includes('\n    apps/docs/src/content/docs/drafts.md'), draft.text());
+  assert.equal(draft.text().includes('reference/geo/index.md'), false);
+  assert.match(draft.text(), /git ignores 1 file the upload/);
+  const generated = harness({ repo: { ignored: ['apps/docs/src/content/docs/reference/geo/index.md'] } });
+  assert.equal(await main(['docs', '--dry-run'], generated.deps), 0, generated.text());
   // Astro copies public/ whole into dist/: the docs site doesn't name another publicDir
   assert.equal(/publicDir/.test(readFileSync(join(DOCS_DIR, 'astro.config.mjs'), 'utf8')), false);
   assert.ok(existsSync(join(DOCS_DIR, 'public')));
@@ -1107,4 +1123,9 @@ test("siteStrays from the docs site's folder: its own wrangler configs and redir
   }
   assert.equal(looked.includes(join(CELLERY_DIR, 'wrangler.toml')), false, "not Cellery's folder");
   assert.deepEqual(siteStrays({ from: DOCS_DIR }), [], 'none here, up to the root');
+  // what a real deploy:docs asks: docsStrays, from the docs site's folder, not Cellery's
+  const asked = [];
+  assert.deepEqual(docsStrays({ exists: (p) => asked.push(p) && p === join(DOCS_DIR, 'wrangler.toml') }), [join(DOCS_DIR, 'wrangler.toml')]);
+  assert.equal(asked[0], join(DOCS_DIR, 'wrangler.toml'));
+  assert.equal(asked.includes(join(CELLERY_DIR, 'wrangler.toml')), false);
 });

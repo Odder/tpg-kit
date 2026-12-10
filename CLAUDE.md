@@ -56,9 +56,10 @@ With the colon: a bare `pnpm deploy` is pnpm's own command. A deploy, as an agen
    rollback for whatever had gone out.
 
 `pnpm deploy:docs` is the same, for the docs site alone: no Worker, no maps key, no read-only gate. It refuses off
-`main`, with any change, with a stray wrangler config, or while git ignores a file in `apps/docs/public`; checks
+`main`, with any change, with a stray wrangler config, or while git ignores a file in `apps/docs/public` or the pages' folder (the generated reference aside); checks
 `check:format`, `check:lint`, its own tests and `typecheck`; builds `apps/docs`; notes the live deployment; deploys it
-to `tpg-kit-docs` on `main`; then smoke checks that the home page answers 200 and loads this build's assets, that a
+to `tpg-kit-docs` on `main`; then smoke checks that the home page answers 200 and loads this build's assets (a build that only changed pages can keep the last
+one's, so this doesn't prove the new deployment is the one served), that a
 reference page (`/reference/geo/`) answers 200, and that an address that isn't a page answers the site's 404 page with a
 404; and prints what went out and the rollback.
 

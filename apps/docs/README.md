@@ -29,6 +29,9 @@ a browser.
 
 Only `src/packages.mjs` knows where the packages are: `packages/`, found from its own place in the repo.
 
+`pnpm check:links` checks the links in the `.md` pages, not the `.mdx` ones (the landing page, the architecture page)
+or the generated package map.
+
 ## TypeScript
 
 TypeDoc needs TypeScript's JavaScript API, which TypeScript 7 doesn't have, so it runs on TypeScript 6 (the catalog's

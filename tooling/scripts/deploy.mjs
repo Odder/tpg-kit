@@ -307,6 +307,9 @@ export function siteStrays({ exists = existsSync, from = CELLERY_DIR } = {}) {
   return found;
 }
 
+/** The stray configs `wrangler pages deploy` would read for the docs site: from its folder up. */
+export const docsStrays = ({ exists } = {}) => siteStrays({ exists, from: DOCS_DIR });
+
 /** Every stray config: the Worker's (wrangler.mjs's strayConfigs) and the site's. */
 export const allStrays = () => [...strayConfigs(), ...siteStrays()];
 
@@ -321,8 +324,12 @@ const fromRoot = (p) => relative(REPO_ROOT, p).split(sep).join('/');
  */
 export const UPLOADED_AS_IS = ['apps/cellery/public', 'apps/cellery/functions', 'packages/geodata/data'];
 
-/** The same for the docs site: its public/, which Astro copies whole into dist/. The rest is Astro's output. */
-export const DOCS_UPLOADED_AS_IS = ['apps/docs/public'];
+/**
+ * The same for the docs site: its public/, which Astro copies whole into dist/, and its pages' folder, where every
+ * Markdown file becomes a page. Less the API reference in it, which every build writes anew (gitignored, DOCS_GENERATED).
+ */
+export const DOCS_UPLOADED_AS_IS = ['apps/docs/public', 'apps/docs/src/content/docs'];
+export const DOCS_GENERATED = ['apps/docs/src/content/docs/reference'];
 
 /**
  * Why the upload would carry a file git ignores (an .env, a log, notes: .gitignore, .git/info/exclude and
@@ -330,16 +337,17 @@ export const DOCS_UPLOADED_AS_IS = ['apps/docs/public'];
  * in those folders is served. A file git doesn't ignore is either tracked or, for production, refused by
  * the clean-tree check.
  */
-export function ignoredUploadProblem(exec, folders = UPLOADED_AS_IS) {
-  const r = exec('git', ['ls-files', '--others', '--ignored', '--exclude-standard', '--', ...folders], { cwd: 'root' });
-  if (r.status !== 0) return "git couldn't list the ignored files in the folders the site's upload carries as they are";
+export function ignoredUploadProblem(exec, folders = UPLOADED_AS_IS, generated = []) {
+  const pathspecs = [...folders, ...generated.map((g) => `:(exclude)${g}`)];
+  const r = exec('git', ['ls-files', '--others', '--ignored', '--exclude-standard', '--', ...pathspecs], { cwd: 'root' });
+  if (r.status !== 0) return "git couldn't list the ignored files in the folders the upload carries as they are";
   const files = r.stdout.split('\n').filter((l) => l.trim() !== '');
   if (files.length === 0) return null;
   const shown = files
     .slice(0, 10)
     .map((f) => `\n    ${f}`)
     .join('');
-  return `git ignores ${files.length === 1 ? '1 file' : `${files.length} files`} the site's upload would carry as ${files.length === 1 ? 'it is' : 'they are'} (${folders.join(', ')} go${folders.length === 1 ? 'es' : ''} up whole): delete or move ${files.length === 1 ? 'it' : 'them'} first${shown}${files.length > 10 ? '\n    …' : ''}`;
+  return `git ignores ${files.length === 1 ? '1 file' : `${files.length} files`} the upload would carry as ${files.length === 1 ? 'it is' : 'they are'} (${folders.join(', ')} go${folders.length === 1 ? 'es' : ''} up whole): delete or move ${files.length === 1 ? 'it' : 'them'} first${shown}${files.length > 10 ? '\n    …' : ''}`;
 }
 /** Why `what` can't deploy from this tree (not main, or changes), or null. */
 export function treeProblem(exec, what = 'production') {
@@ -513,7 +521,7 @@ function realDeps() {
     readText: readOrUndefined,
     home: homedir(),
     strays: allStrays,
-    docsStrays: () => siteStrays({ from: DOCS_DIR }),
+    docsStrays,
     now: () => Date.now(),
   };
 }
@@ -733,7 +741,8 @@ export function docsAssets(html) {
 
 /**
  * The docs site's smoke checks (DOCS_CHECKS), each a GET and what its answer must be: its status, HTML, and on the home
- * page, every one of this build's `assets`, so it's this build and not the one before.
+ * page, every one of this build's `assets`: an older build's page is caught when the assets changed, but a build that
+ * only changed pages can keep the same ones.
  */
 export function docsSmokeChecks(assets = []) {
   return DOCS_CHECKS.map(({ path, status }) => ({
@@ -789,7 +798,7 @@ export async function deployDocs({ dryRun = false }, deps = {}) {
       `${strays.map(fromRoot).join(', ')} ${strays.length === 1 ? 'is a wrangler config' : 'are wrangler configs'} wrangler could read instead of this checkout's own: move it away first`,
     );
   }
-  const ignored = ignoredUploadProblem(d.exec, DOCS_UPLOADED_AS_IS);
+  const ignored = ignoredUploadProblem(d.exec, DOCS_UPLOADED_AS_IS, DOCS_GENERATED);
   if (ignored) return refuse(ignored);
   say('  ✓ nothing git ignores in what the upload carries as it is');
 
