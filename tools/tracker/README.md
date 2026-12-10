@@ -66,6 +66,13 @@ The pages keep no stored keys of their own: the Game State sidebar's and cards' 
   it, a highlight ends when the query changes under it, and the countries are worked out again,
   "working out" meanwhile, for a new index but not for an alias change. Game State: the game picked
   stays while the documents rendered again still hold it, and the first shows once they don't.
+- `lists.test.tsx`: the lists keep their rows when the data is built anew (an alias change builds the
+  Explorer's table and Connections' people again; the alias map that arrives after the page opens is
+  the common path). With Solid's attribution engine on, every Explorer view with its lists open, and
+  My list, through an alias change that brings nothing new (every row the element it was) and one
+  that merges two players (the page still standing), and no Solid diagnostic; and the players list's
+  rows through an alias change, the same element for the same person, with the name the person's
+  group now goes by.
 - `tiles.worker.test.ts`: the Worker entry and the client against the recorded worker and client, by
   the digests `packages/explorer`'s and `packages/maplibre`'s golden tests pin: the worker script
   through the entry, the three client scripts through the client. It runs in the node environment,

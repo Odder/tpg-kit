@@ -353,7 +353,7 @@ export function TrackerExplorer() {
       return (
         <div class={`${PANEL} px-3 py-2 space-y-1 text-[10px] text-text-muted`}>
           <div class="h-1.5 w-40 rounded-full" style={{ background: `linear-gradient(to right, ${l.stops.map(s => s[1]).join(', ')})` }} />
-          <div class="flex justify-between w-40 font-mono"><For each={l.stops}>{s => <span>{s[0] ? formatDistance(s[0]) : '0'}</span>}</For></div>
+          <div class="flex justify-between w-40 font-mono"><For each={l.stops} keyed={false}>{s => <span>{s()[0] ? formatDistance(s()[0]) : '0'}</span>}</For></div>
         </div>
       );
     }
@@ -363,11 +363,12 @@ export function TrackerExplorer() {
     const inline = l.items.every(e => e.label.length <= 4);
     return (
       <div class={`${PANEL} px-3 py-2 max-w-[14rem] ${inline ? 'flex flex-wrap gap-x-3 gap-y-1' : 'space-y-1'}`}>
-        <For each={l.items}>
+        {/* Worked out anew with the paint (and the table): an entry is kept by its place in the legend. */}
+        <For each={l.items} keyed={false}>
           {e => (
             <div class="flex items-center gap-1.5 text-[11px] text-text-secondary min-w-0">
-              <span class="w-2 h-2 rounded-full shrink-0" style={{ background: e.colour }} />
-              <span class="truncate">{e.label}</span>
+              <span class="w-2 h-2 rounded-full shrink-0" style={{ background: e().colour }} />
+              <span class="truncate">{e().label}</span>
             </div>
           )}
         </For>

@@ -128,8 +128,8 @@ describe('the Explorer starts over what follows something, and only then', () =>
   });
 
   it('keeps the countries through an alias change, which moves nobody', async () => {
-    // A country's submissions wait for the countries ("Working out countries…" in the summary). The
-    // results are folded: an alias change builds every list anew (the lists' own matter).
+    // A country's submissions wait for the countries ("Working out countries…" in the summary), with
+    // the results open under it.
     const summary = () => [...document.querySelectorAll('span.truncate')].map(words).find((t) => / · |^Working out/.test(t)) ?? 'none';
     const { log } = await play(
       page('/tracker/explore', (world) => [
@@ -138,7 +138,6 @@ describe('the Explorer starts over what follows something, and only then', () =>
           const label = [...document.querySelectorAll('div.group div.text-sm')].find((e) => words(e).includes('Country'));
           click(label?.closest('div.group') ?? null);
         }),
-        step('fold the results', () => click(document.querySelector('[title="Hide the results"]'))),
         note('a country', summary),
         step('the aliases change', () => {
           boundaries.held = true;

@@ -184,15 +184,16 @@ function MyList() {
             </button>
           </div>
           <div class="flex flex-wrap gap-1 max-h-40 overflow-y-auto">
-            <For each={r.players()}>
+            {/* A tracker player's points are read anew after an alias change: a chip is kept by its player's id. */}
+            <For each={r.players()} keyed={(p) => p.id}>
               {(p) => (
                 <span
-                  class={`inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-md text-[11px] bg-bg-tertiary/60 ${p.points.length ? 'text-text-secondary' : 'text-text-muted line-through'}`}
-                  title={p.points.length ? `${p.points.length.toLocaleString()} points` : 'No points loaded — left out of the graph'}
+                  class={`inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-md text-[11px] bg-bg-tertiary/60 ${p().points.length ? 'text-text-secondary' : 'text-text-muted line-through'}`}
+                  title={p().points.length ? `${p().points.length.toLocaleString()} points` : 'No points loaded — left out of the graph'}
                 >
-                  {p.name}
-                  <span class="text-text-muted tabular-nums">{p.points.length.toLocaleString()}</span>
-                  <button class="px-0.5 text-text-muted hover:text-accent-red" onClick={() => r.remove(p.id)} aria-label={`Remove ${p.name}`}>
+                  {p().name}
+                  <span class="text-text-muted tabular-nums">{p().points.length.toLocaleString()}</span>
+                  <button class="px-0.5 text-text-muted hover:text-accent-red" onClick={() => r.remove(p().id)} aria-label={`Remove ${p().name}`}>
                     ×
                   </button>
                 </span>

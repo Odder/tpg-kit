@@ -148,22 +148,23 @@ export function RoundView(props: ViewProps & { round: number }) {
           </span>
         }
       >
-        <For each={standings().slice(0, shown())}>
+        {/* Worked out anew for every table: a row is kept by its submission, whose number an alias change keeps. */}
+        <For each={standings().slice(0, shown())} keyed={(s) => s.row}>
           {(s) => (
             <button
               type="button"
-              class={`${ROW} ${picked().has(s.person) ? 'bg-white/[0.07]' : ''}`}
-              onMouseEnter={() => props.point.row(s.row)}
+              class={`${ROW} ${picked().has(s().person) ? 'bg-white/[0.07]' : ''}`}
+              onMouseEnter={() => props.point.row(s().row)}
               onMouseLeave={() => props.point.row(null)}
-              onClick={() => props.point.pick(s.row)}
+              onClick={() => props.point.pick(s().row)}
             >
-              <Placing n={s.placing} />
-              <Show when={ex.personColour(s.person)}>{(c) => <span class="w-2 h-2 rounded-full shrink-0" style={{ background: c() }} />}</Show>
-              <span class="flex-1 min-w-0 truncate text-xs text-text-primary">{t().persons[s.person].name}</span>
+              <Placing n={s().placing} />
+              <Show when={ex.personColour(s().person)}>{(c) => <span class="w-2 h-2 rounded-full shrink-0" style={{ background: c() }} />}</Show>
+              <span class="flex-1 min-w-0 truncate text-xs text-text-primary">{t().persons[s().person].name}</span>
               <Show when={mixed()}>
-                <Country places={ex.places()} id={countryOf(s.row)} short class="text-[10px] text-text-muted shrink-0" />
+                <Country places={ex.places()} id={countryOf(s().row)} short class="text-[10px] text-text-muted shrink-0" />
               </Show>
-              <span class={NUM}>{km(s.dist)}</span>
+              <span class={NUM}>{km(s().dist)}</span>
             </button>
           )}
         </For>
@@ -224,22 +225,23 @@ export function PlayerView(props: ViewProps & { person: number }) {
         <Countries ex={ex} point={props.point} person={props.person} total={profile().submissions} />
         <Show when={spots().length}>
           <Section label="Most re-used spots">
-            <For each={spots()}>
+            {/* Each of the player's lists is worked out anew for every table: a spot is kept by its submission, a game and a round by their own. */}
+            <For each={spots()} keyed={(s) => s.row}>
               {(s) => (
                 <button
                   type="button"
                   class={ROW}
-                  onMouseEnter={() => props.point.row(s.row)}
+                  onMouseEnter={() => props.point.row(s().row)}
                   onMouseLeave={() => props.point.row(null)}
-                  onClick={() => props.point.pick(s.row, true)}
+                  onClick={() => props.point.pick(s().row, true)}
                 >
                   {/* Several spots share a country: the coordinates tell them apart. */}
                   <span class="flex-1 min-w-0 flex items-center gap-1.5 truncate text-xs text-text-primary">
-                    <Country places={ex.places()} id={ex.places()?.loc[t().loc[s.row]] ?? -1} short class="shrink-0 text-text-secondary" />
-                    <span class="font-mono text-[11px] truncate">{formatCoordinate(t().lat[s.row], t().lng[s.row], 3)}</span>
+                    <Country places={ex.places()} id={ex.places()?.loc[t().loc[s().row]] ?? -1} short class="shrink-0 text-text-secondary" />
+                    <span class="font-mono text-[11px] truncate">{formatCoordinate(t().lat[s().row], t().lng[s().row], 3)}</span>
                   </span>
                   <span class={`${NUM} text-right`}>
-                    {s.rounds} rounds{s.games > 1 ? ` · ${s.games} games` : ''}
+                    {s().rounds} rounds{s().games > 1 ? ` · ${s().games} games` : ''}
                   </span>
                 </button>
               )}
@@ -250,17 +252,17 @@ export function PlayerView(props: ViewProps & { person: number }) {
           when={rounds().length}
           fallback={
             <Section label="Games">
-              <For each={profile().games.slice(0, shown())}>
+              <For each={profile().games.slice(0, shown())} keyed={(g) => g.game}>
                 {(g) => (
-                  <button type="button" class={ROW} onClick={() => narrowTo(g.game)}>
-                    <span class="flex-1 min-w-0 truncate text-xs text-text-primary">{t().games[g.game]}</span>
+                  <button type="button" class={ROW} onClick={() => narrowTo(g().game)}>
+                    <span class="flex-1 min-w-0 truncate text-xs text-text-primary">{t().games[g().game]}</span>
                     <span class="text-[10px] text-text-muted shrink-0">
-                      {g.seasons.length > 3 ? `${g.seasons.length} seasons` : g.seasons.map(shortSeason).join(', ')}
+                      {g().seasons.length > 3 ? `${g().seasons.length} seasons` : g().seasons.map(shortSeason).join(', ')}
                     </span>
                     <span class={`${NUM} w-12 text-right`}>
-                      {g.rounds} rd{g.rounds === 1 ? '' : 's'}
+                      {g().rounds} rd{g().rounds === 1 ? '' : 's'}
                     </span>
-                    <span class={`${NUM} w-12 text-right`}>{g.wins ? `${g.wins} win${g.wins === 1 ? '' : 's'}` : ''}</span>
+                    <span class={`${NUM} w-12 text-right`}>{g().wins ? `${g().wins} win${g().wins === 1 ? '' : 's'}` : ''}</span>
                   </button>
                 )}
               </For>
@@ -269,20 +271,20 @@ export function PlayerView(props: ViewProps & { person: number }) {
           }
         >
           <Section label="Rounds">
-            <For each={rounds().slice(0, shown())}>
+            <For each={rounds().slice(0, shown())} keyed={(r) => r.round}>
               {(r) => (
                 <button
                   type="button"
                   class={ROW}
-                  onMouseEnter={() => props.point.row(r.row)}
+                  onMouseEnter={() => props.point.row(r().row)}
                   onMouseLeave={() => props.point.row(null)}
-                  onClick={() => openRound(r.round)}
+                  onClick={() => openRound(r().round)}
                 >
                   <span class="flex-1 min-w-0 truncate text-xs text-text-primary">
-                    {shortSeason(t().rounds[r.round].season)} · {shortRound(t().rounds[r.round].round)}
+                    {shortSeason(t().rounds[r().round].season)} · {shortRound(t().rounds[r().round].round)}
                   </span>
-                  <span class={`${NUM} w-10 text-right ${r.placing <= 3 ? 'text-accent-green' : ''}`}>{ordinal(r.placing)}</span>
-                  <span class={`${NUM} w-16 text-right`}>{km(r.dist)}</span>
+                  <span class={`${NUM} w-10 text-right ${r().placing <= 3 ? 'text-accent-green' : ''}`}>{ordinal(r().placing)}</span>
+                  <span class={`${NUM} w-16 text-right`}>{km(r().dist)}</span>
                 </button>
               )}
             </For>
@@ -354,29 +356,30 @@ function Countries(props: ViewProps & { person: number; total: number }) {
       >
         <Show when={list().length}>
           <Section label="Countries" right={<span class="text-[10px] text-text-muted">{plural(list().length, 'country', 'countries')}</span>}>
-            <For each={list().slice(0, TOP_COUNTRIES)}>
+            {/* Worked out anew for every table: a country's row and its flag are kept by the country. */}
+            <For each={list().slice(0, TOP_COUNTRIES)} keyed={(c) => c.country}>
               {(c) => (
                 <button
                   type="button"
                   class={`${ROW} relative overflow-hidden`}
-                  title={`${plural(c.submissions, 'submission', 'submissions')} in ${plural(c.rounds, 'round', 'rounds')}. Show only ${name(c.country)}`}
-                  onMouseEnter={() => props.point.rows(c.rows)}
+                  title={`${plural(c().submissions, 'submission', 'submissions')} in ${plural(c().rounds, 'round', 'rounds')}. Show only ${name(c().country)}`}
+                  onMouseEnter={() => props.point.rows(c().rows)}
                   onMouseLeave={() => props.point.rows(null)}
-                  onClick={() => narrow(c.country)}
+                  onClick={() => narrow(c().country)}
                 >
                   {/* Behind the row, against the country they submitted from most. */}
                   <span
                     class="absolute inset-y-0 left-0 pointer-events-none"
-                    style={{ width: `${(100 * c.submissions) / most()}%`, background: colour(), opacity: 0.16 }}
+                    style={{ width: `${(100 * c().submissions) / most()}%`, background: colour(), opacity: 0.16 }}
                     aria-hidden="true"
                   />
                   <span class="relative flex-1 min-w-0 truncate text-xs text-text-primary">
-                    <Country places={ex.places()} id={c.country} />
+                    <Country places={ex.places()} id={c().country} />
                   </span>
-                  <span class="relative text-[10px] text-text-muted shrink-0">{plural(c.spots, 'spot', 'spots')}</span>
-                  <span class={`relative ${NUM} w-9 text-right`}>{share(c.submissions, props.total)}</span>
-                  <span class={`relative ${NUM} w-16 text-right whitespace-nowrap ${c.wins ? 'text-accent-green' : ''}`}>
-                    {c.wins ? plural(c.wins, 'win', 'wins') : ''}
+                  <span class="relative text-[10px] text-text-muted shrink-0">{plural(c().spots, 'spot', 'spots')}</span>
+                  <span class={`relative ${NUM} w-9 text-right`}>{share(c().submissions, props.total)}</span>
+                  <span class={`relative ${NUM} w-16 text-right whitespace-nowrap ${c().wins ? 'text-accent-green' : ''}`}>
+                    {c().wins ? plural(c().wins, 'win', 'wins') : ''}
                   </span>
                 </button>
               )}
@@ -384,18 +387,18 @@ function Countries(props: ViewProps & { person: number; total: number }) {
             <Show when={list().length > TOP_COUNTRIES}>
               <div class="flex flex-wrap items-center gap-0.5 px-2 pt-1">
                 <span class="text-[10px] text-text-muted mr-1">Also</span>
-                <For each={flags()}>
+                <For each={flags()} keyed={(c) => c.country}>
                   {(c) => (
                     <button
                       type="button"
                       class="px-1 py-0.5 rounded hover:bg-white/10 transition-colors text-sm leading-none"
-                      title={`${name(c.country)}: ${plural(c.submissions, 'submission', 'submissions')}${c.wins ? `, ${plural(c.wins, 'win', 'wins')}` : ''}`}
-                      aria-label={name(c.country)}
-                      onMouseEnter={() => props.point.rows(c.rows)}
+                      title={`${name(c().country)}: ${plural(c().submissions, 'submission', 'submissions')}${c().wins ? `, ${plural(c().wins, 'win', 'wins')}` : ''}`}
+                      aria-label={name(c().country)}
+                      onMouseEnter={() => props.point.rows(c().rows)}
                       onMouseLeave={() => props.point.rows(null)}
-                      onClick={() => narrow(c.country)}
+                      onClick={() => narrow(c().country)}
                     >
-                      <Flag code={code(c.country)} />
+                      <Flag code={code(c().country)} />
                     </button>
                   )}
                 </For>
@@ -458,15 +461,15 @@ function SubmissionCard(props: ViewProps & { row: number }) {
         <span class="font-mono text-[11px] text-text-muted shrink-0">{formatCoordinate(t().lat[props.row], t().lng[props.row], 4)}</span>
       </div>
       <Stats items={[`Used in ${plural(uses().length, 'round', 'rounds')}`, groups().length > 1 && plural(groups().length, 'game', 'games')]} />
-      <For each={groups()}>
+      <For each={groups()} keyed={(g) => g.game}>
         {(g) => (
           <div class="pt-1">
             <div class="flex items-baseline gap-2 px-3.5 pb-0.5">
-              <span class="text-xs font-medium text-text-secondary truncate">{t().games[g.game]}</span>
-              <span class="ml-auto text-[10px] text-text-muted shrink-0">{t().servers[t().server[g.rows[0]]] || ''}</span>
+              <span class="text-xs font-medium text-text-secondary truncate">{t().games[g().game]}</span>
+              <span class="ml-auto text-[10px] text-text-muted shrink-0">{t().servers[t().server[g().rows[0]]] || ''}</span>
             </div>
             <div class="px-1.5 space-y-px">
-              <For each={g.rows}>
+              <For each={g().rows}>
                 {(id) => {
                   const R = () => t().rounds[t().round[id]];
                   return (
@@ -529,21 +532,22 @@ export function DuelView(props: ViewProps & { a: number; b: number }) {
         <Stats items={[plural(h().together, 'round together', 'rounds together'), h().ties > 0 && plural(h().ties, 'tie', 'ties')]} />
         <SplitBar a={h().aAhead} b={h().bAhead} colourA={colourA()} colourB={colourB()} />
         <Section label="Rounds together">
-          <For each={h().duels.slice(0, shown())}>
+          {/* Worked out anew for every table: a row is kept by its round. */}
+          <For each={h().duels.slice(0, shown())} keyed={(d) => d.round}>
             {(d) => (
               <button
                 type="button"
                 class={ROW}
-                onMouseEnter={() => props.point.round(d.round)}
+                onMouseEnter={() => props.point.round(d().round)}
                 onMouseLeave={() => props.point.round(null)}
-                onClick={() => openRound(d.round)}
+                onClick={() => openRound(d().round)}
               >
-                <span class="flex-1 min-w-0 truncate text-xs text-text-secondary">{roundTitle(t(), d.round)}</span>
-                <span class={`${NUM} w-14 text-right`} style={d.winner === 'a' ? { color: colourA(), 'font-weight': 600 } : undefined}>
-                  {value(d.a)}
+                <span class="flex-1 min-w-0 truncate text-xs text-text-secondary">{roundTitle(t(), d().round)}</span>
+                <span class={`${NUM} w-14 text-right`} style={d().winner === 'a' ? { color: colourA(), 'font-weight': 600 } : undefined}>
+                  {value(d().a)}
                 </span>
-                <span class={`${NUM} w-14 text-right`} style={d.winner === 'b' ? { color: colourB(), 'font-weight': 600 } : undefined}>
-                  {value(d.b)}
+                <span class={`${NUM} w-14 text-right`} style={d().winner === 'b' ? { color: colourB(), 'font-weight': 600 } : undefined}>
+                  {value(d().b)}
                 </span>
               </button>
             )}
@@ -561,6 +565,11 @@ export function SpotView(props: ViewProps & { lat: number; lng: number; km: numb
   const ex = props.ex;
   const t = () => ex.table()!;
   const s = createMemo(() => spotSummary(t(), ex.selection()!, { lat: props.lat, lng: props.lng }, props.km));
+  // Who submitted most here, each with their key, read from the table that made the list: what it keeps them by.
+  const top = createMemo(() => {
+    const tt = t();
+    return s().top.map((x) => ({ ...x, key: tt.persons[x.person].key }));
+  });
   const openRound = (r: number) => ex.setQuery({ games: [roundRef(t(), r)], area: null });
   const addPlayer = (p: number) => ex.setQuery({ players: [...ex.query().players, t().persons[p].key] });
 
@@ -570,36 +579,37 @@ export function SpotView(props: ViewProps & { lat: number; lng: number; km: numb
       <Stats items={[plural(s().submissions, 'submission', 'submissions'), plural(s().players, 'player', 'players')]} />
       <Section label="Rounds with their target here">
         <Show when={s().rounds.length} fallback={<p class="px-2.5 py-1 text-xs text-text-muted">None yet.</p>}>
-          <For each={s().rounds.slice(0, 20)}>
+          {/* Worked out anew for every table: a round is kept by its number, a player below by their key. */}
+          <For each={s().rounds.slice(0, 20)} keyed={(a) => a.round}>
             {(a) => (
               <button
                 type="button"
                 class={ROW}
-                onMouseEnter={() => props.point.round(a.round)}
+                onMouseEnter={() => props.point.round(a().round)}
                 onMouseLeave={() => props.point.round(null)}
-                onClick={() => openRound(a.round)}
+                onClick={() => openRound(a().round)}
               >
                 <Icon d={ICONS.pin} class="w-3.5 h-3.5 text-accent-red shrink-0" />
-                <span class="flex-1 min-w-0 truncate text-xs text-text-primary">{roundTitle(t(), a.round)}</span>
-                <span class={NUM}>{km(a.km)} away</span>
+                <span class="flex-1 min-w-0 truncate text-xs text-text-primary">{roundTitle(t(), a().round)}</span>
+                <span class={NUM}>{km(a().km)} away</span>
               </button>
             )}
           </For>
         </Show>
       </Section>
-      <Show when={s().top.length}>
+      <Show when={top().length}>
         <Section label="Most submissions here">
-          <For each={s().top}>
+          <For each={top()} keyed={(x) => x.key}>
             {(x) => (
               <button
                 type="button"
                 class={ROW}
-                onMouseEnter={() => props.point.person(x.person)}
+                onMouseEnter={() => props.point.person(x().person)}
                 onMouseLeave={() => props.point.person(null)}
-                onClick={() => addPlayer(x.person)}
+                onClick={() => addPlayer(x().person)}
               >
-                <span class="flex-1 min-w-0 truncate text-xs text-text-primary">{t().persons[x.person].name}</span>
-                <span class={NUM}>{x.submissions}</span>
+                <span class="flex-1 min-w-0 truncate text-xs text-text-primary">{t().persons[x().person].name}</span>
+                <span class={NUM}>{x().submissions}</span>
               </button>
             )}
           </For>
