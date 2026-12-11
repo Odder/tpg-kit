@@ -22,6 +22,8 @@ The [README](README.md#get-started) gets you from a clone to the running site in
 - **A package's API change comes with its report.** Each package's public API is in its `api.md`. When
   `pnpm check:api` fails, you changed an API, on purpose or by accident: read its diff, run `pnpm api`, and commit
   the `api.md` with your change.
+- **Changing a package: commit as usual.** Its version and changelog come from your commits when I release. Run
+  `pnpm changeset` if you want a better changelog line (or a bigger bump), and commit the file it makes.
 - **A guide that stops compiling is fixed in the same change.** `pnpm check:docs` type-checks the docs site's examples
   against the packages, and names the page and line of each error.
 

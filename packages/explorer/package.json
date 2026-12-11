@@ -14,13 +14,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tpg-kit/base": "workspace:*",
-    "@tpg-kit/tracker": "workspace:*"
+    "@tpg-kit/base": "workspace:^",
+    "@tpg-kit/tracker": "workspace:^"
   },
   "devDependencies": {
     "@mapbox/vector-tile": "catalog:",
-    "@tpg-kit/import": "workspace:*",
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/import": "workspace:^",
+    "@tpg-kit/tsconfig": "workspace:^",
     "pbf": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

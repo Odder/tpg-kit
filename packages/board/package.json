@@ -16,18 +16,18 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tpg-kit/format": "workspace:*",
-    "@tpg-kit/geo": "workspace:*",
-    "@tpg-kit/import": "workspace:*",
-    "@tpg-kit/kml": "workspace:*",
-    "@tpg-kit/links": "workspace:*",
-    "@tpg-kit/scoring": "workspace:*",
-    "@tpg-kit/targets": "workspace:*",
-    "@tpg-kit/worldcup": "workspace:*"
+    "@tpg-kit/format": "workspace:^",
+    "@tpg-kit/geo": "workspace:^",
+    "@tpg-kit/import": "workspace:^",
+    "@tpg-kit/kml": "workspace:^",
+    "@tpg-kit/links": "workspace:^",
+    "@tpg-kit/scoring": "workspace:^",
+    "@tpg-kit/targets": "workspace:^",
+    "@tpg-kit/worldcup": "workspace:^"
   },
   "devDependencies": {
-    "@tpg-kit/tracker": "workspace:*",
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/tracker": "workspace:^",
+    "@tpg-kit/tsconfig": "workspace:^",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

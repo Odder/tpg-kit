@@ -14,10 +14,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tpg-kit/geo": "workspace:*"
+    "@tpg-kit/geo": "workspace:^"
   },
   "devDependencies": {
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:^",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

@@ -2,7 +2,7 @@
 // change that breaks a guide fails the gate.
 //
 // Each page's ```ts and ```typescript blocks become one file in apps/docs/.examples/ (gitignored), which the repo's
-// TypeScript checks. apps/docs depends on every package (workspace:*), so `@tpg-kit/…` resolves as it does for a user.
+// TypeScript checks. apps/docs depends on every package (workspace:^), so `@tpg-kit/…` resolves as it does for a user.
 // - A page's first block is the setup, at the top level. Each later block is checked in its own { } scope, inside the
 //   one before it: it can use the names of the setup and of every block above it (the guides build on their first
 //   example, and some on the one before: "Continue with `parsed` from the last example"), and declare its own again.

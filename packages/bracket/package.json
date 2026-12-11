@@ -14,14 +14,14 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tpg-kit/base": "workspace:*",
-    "@tpg-kit/targets": "workspace:*",
-    "@tpg-kit/worldcup": "workspace:*"
+    "@tpg-kit/base": "workspace:^",
+    "@tpg-kit/targets": "workspace:^",
+    "@tpg-kit/worldcup": "workspace:^"
   },
   "devDependencies": {
-    "@tpg-kit/geocoder": "workspace:*",
-    "@tpg-kit/geodata": "workspace:*",
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/geocoder": "workspace:^",
+    "@tpg-kit/geodata": "workspace:^",
+    "@tpg-kit/tsconfig": "workspace:^",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

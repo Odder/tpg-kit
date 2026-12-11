@@ -33,7 +33,7 @@ runs both.
 
 ```json
 {
-  "devDependencies": { "@tpg-kit/tsconfig": "workspace:*" },
+  "devDependencies": { "@tpg-kit/tsconfig": "workspace:^" },
   "scripts": { "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json" }
 }
 ```

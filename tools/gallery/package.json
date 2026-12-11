@@ -16,17 +16,17 @@
   "dependencies": {
     "@solidjs/router": "catalog:",
     "@solidjs/web": "catalog:",
-    "@tpg-kit/map": "workspace:*",
-    "@tpg-kit/shell": "workspace:*",
-    "@tpg-kit/ui": "workspace:*",
-    "@tpg-kit/widgets": "workspace:*",
+    "@tpg-kit/map": "workspace:^",
+    "@tpg-kit/shell": "workspace:^",
+    "@tpg-kit/ui": "workspace:^",
+    "@tpg-kit/widgets": "workspace:^",
     "solid-js": "catalog:"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
     "@solidjs/vite-plugin": "catalog:",
-    "@tpg-kit/tokens": "workspace:*",
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/tokens": "workspace:^",
+    "@tpg-kit/tsconfig": "workspace:^",
     "@types/node": "catalog:",
     "jsdom": "catalog:",
     "typescript": "catalog:",

@@ -14,12 +14,12 @@
   },
   "dependencies": {
     "@solidjs/web": "catalog:",
-    "@tpg-kit/base": "workspace:*",
-    "@tpg-kit/host-db": "workspace:*",
+    "@tpg-kit/base": "workspace:^",
+    "@tpg-kit/host-db": "workspace:^",
     "solid-js": "catalog:"
   },
   "devDependencies": {
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:^",
     "fake-indexeddb": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

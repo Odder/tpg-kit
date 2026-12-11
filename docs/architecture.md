@@ -374,7 +374,7 @@ private/                       (the private repo)
 1. Move `private/tools/<id>` to `tools/<id>`: commit it in the public repo, then delete it in the
    private repo. The experiment's history stays in the private repo, so squash it into one
    commit.
-2. Change its `link:` dependencies to `workspace:*`.
+2. Change its `link:` dependencies to `workspace:^` ([D83](decisions.md)).
 3. Add its manifest to `apps/cellery/tools.ts`, usually as `status: 'beta'` or `'unlisted'` first.
 4. Run the promotion checklist:
    - nothing imports from `private/`;

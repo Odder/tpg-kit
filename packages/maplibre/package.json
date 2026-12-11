@@ -16,12 +16,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tpg-kit/explorer": "workspace:*",
-    "@tpg-kit/geo": "workspace:*",
-    "@tpg-kit/hash": "workspace:*"
+    "@tpg-kit/explorer": "workspace:^",
+    "@tpg-kit/geo": "workspace:^",
+    "@tpg-kit/hash": "workspace:^"
   },
   "devDependencies": {
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:^",
     "maplibre-gl": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

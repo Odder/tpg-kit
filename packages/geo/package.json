@@ -14,7 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tpg-kit/base": "workspace:*",
+    "@tpg-kit/base": "workspace:^",
     "@turf/turf": "catalog:",
     "@types/geojson": "catalog:",
     "d3-delaunay": "catalog:",
@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@mapbox/vector-tile": "catalog:",
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:^",
     "@types/d3-delaunay": "catalog:",
     "pbf": "catalog:",
     "typescript": "catalog:",

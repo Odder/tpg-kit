@@ -15,13 +15,13 @@
   "dependencies": {
     "@solidjs/router": "catalog:",
     "@solidjs/web": "catalog:",
-    "@tpg-kit/shell": "workspace:*",
-    "@tpg-kit/solid": "workspace:*",
+    "@tpg-kit/shell": "workspace:^",
+    "@tpg-kit/solid": "workspace:^",
     "solid-js": "catalog:"
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "catalog:",
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:^",
     "@types/node": "catalog:",
     "jsdom": "catalog:",
     "typescript": "catalog:",

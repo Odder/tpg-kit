@@ -14,15 +14,15 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tpg-kit/base": "workspace:*",
-    "@tpg-kit/geo": "workspace:*",
-    "@tpg-kit/kml": "workspace:*",
-    "@tpg-kit/links": "workspace:*",
-    "@tpg-kit/scoring": "workspace:*",
-    "@tpg-kit/targets": "workspace:*"
+    "@tpg-kit/base": "workspace:^",
+    "@tpg-kit/geo": "workspace:^",
+    "@tpg-kit/kml": "workspace:^",
+    "@tpg-kit/links": "workspace:^",
+    "@tpg-kit/scoring": "workspace:^",
+    "@tpg-kit/targets": "workspace:^"
   },
   "devDependencies": {
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:^",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

@@ -15,15 +15,15 @@
     "parity": "node scripts/parity.mjs"
   },
   "dependencies": {
-    "@tpg-kit/base": "workspace:*",
-    "@tpg-kit/board": "workspace:*",
-    "@tpg-kit/import": "workspace:*",
-    "cellery": "workspace:*"
+    "@tpg-kit/base": "workspace:^",
+    "@tpg-kit/board": "workspace:^",
+    "@tpg-kit/import": "workspace:^",
+    "cellery": "workspace:^"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
-    "@tpg-kit/client": "workspace:*",
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/client": "workspace:^",
+    "@tpg-kit/tsconfig": "workspace:^",
     "@types/node": "catalog:",
     "esbuild": "catalog:",
     "miniflare": "catalog:",

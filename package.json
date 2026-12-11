@@ -27,6 +27,8 @@
     "build:docs": "pnpm --filter docs build",
     "check:links": "node tooling/scripts/check-links.mjs",
     "check:privacy": "node tooling/scripts/privacy-sweep.mjs",
+    "changeset": "changeset",
+    "release": "node tooling/scripts/release.mjs",
     "ci:local": "pnpm install --frozen-lockfile && pnpm check:format && pnpm check:lint && pnpm typecheck && pnpm typecheck:private && pnpm test:private && pnpm check:core-types && pnpm test && pnpm test:tooling && pnpm depcruise && pnpm check:packages && pnpm check:api && pnpm check:docs && pnpm check:links && pnpm check:privacy && pnpm build",
     "deploy:preview": "node tooling/scripts/deploy.mjs preview",
     "deploy:production": "node tooling/scripts/deploy.mjs production",
@@ -35,6 +37,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
+    "@changesets/cli": "catalog:",
     "@types/node": "catalog:",
     "dependency-cruiser": "catalog:",
     "typescript": "catalog:",

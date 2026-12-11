@@ -10,7 +10,7 @@
   },
   "devDependencies": {
     "@solidjs/web": "catalog:",
-    "@tpg-kit/tsconfig": "workspace:*",
+    "@tpg-kit/tsconfig": "workspace:^",
     "solid-js": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
