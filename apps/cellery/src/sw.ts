@@ -93,15 +93,22 @@ cleanupOutdatedCaches();
 
 // One-time cleanup of runtime caches no route writes any more. Unlike the
 // precache, cleanupOutdatedCaches() never touches these: the legacy navigation
-// cache (see below; a stale index.html could linger there across deploys) and
-// the retired player API's player data.
+// cache (see below; a stale index.html could linger there across deploys), the
+// retired player API's player data, and the font stylesheet as it was stored
+// before 2026-12-17, which Chrome can't read back (see Google Fonts).
 self.addEventListener('activate', (event) => {
-  event.waitUntil(Promise.all(['tpg-navigations', 'tpg-api'].map((name) => caches.delete(name))));
+  event.waitUntil(Promise.all(['tpg-navigations', 'tpg-api', 'tpg-font-stylesheets'].map((name) => caches.delete(name))));
 });
 
 // ─── Google Fonts ───
-// Font stylesheets change rarely → stale-while-revalidate
-registerRoute(({ url }) => url.origin === 'https://fonts.googleapis.com', new StaleWhileRevalidate({ cacheName: 'tpg-font-stylesheets' }));
+// Font stylesheets change rarely → stale-while-revalidate. Only a readable answer
+// is kept: the page is cross-origin isolated (public/_headers), and there Chrome
+// throws when an opaque one is read back from the cache, so the page loses its
+// fonts. index.html asks for the stylesheet with `crossorigin`, which makes it readable.
+registerRoute(
+  ({ url }) => url.origin === 'https://fonts.googleapis.com',
+  new StaleWhileRevalidate({ cacheName: 'tpg-font-css', plugins: [new CacheableResponsePlugin({ statuses: [200] })] }),
+);
 // Font files are immutable (hashed URLs) → cache-first
 registerRoute(
   ({ url }) => url.origin === 'https://fonts.gstatic.com',

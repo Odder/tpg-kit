@@ -143,6 +143,20 @@ describe('the service worker never caches an answer it should not', () => {
     }
   });
 
+  it('keeps the font stylesheet only in a form it can give back, and index.html asks for it in that form', async () => {
+    const port = await readPort('production-worker');
+    // Chrome throws when a cross-origin isolated page's worker reads an opaque answer back: the page lost its fonts.
+    expect(port.routes['GET https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap'].rule).toEqual({
+      strategy: 'StaleWhileRevalidate',
+      cacheName: 'tpg-font-css',
+      plugins: [{ plugin: 'CacheableResponsePlugin', statuses: [200] }],
+    });
+    const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+    const sheets = [...html.matchAll(/<link\b[^>]*>/g)].map((m) => m[0]).filter((tag) => /rel="stylesheet"/.test(tag));
+    expect(sheets.length).toBeGreaterThan(0);
+    for (const tag of sheets) expect(tag).toMatch(/\scrossorigin\s/);
+  });
+
   it("never caches the bot's or Discord's answers", async () => {
     const port = await readPort('production-worker');
     expect(port.routes[`GET ${PRODUCTION_BOT_URL}/games`]).toEqual({ route: null });

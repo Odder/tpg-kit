@@ -1,5 +1,5 @@
 {
- "source": "tpg-kit apps/cellery/test/sw/sw.equivalence.test.ts @ 6b2f440236 + uncommitted changes",
+ "source": "tpg-kit apps/cellery/test/sw/sw.equivalence.test.ts @ 0f5cdb950a + uncommitted changes",
  "recordedWith": {
   "vitest": "5.1.2"
  },
@@ -72,7 +72,15 @@
     "route": 1,
     "rule": {
      "strategy": "StaleWhileRevalidate",
-     "cacheName": "tpg-font-stylesheets"
+     "cacheName": "tpg-font-css",
+     "plugins": [
+      {
+       "plugin": "CacheableResponsePlugin",
+       "statuses": [
+        200
+       ]
+      }
+     ]
     }
    },
    "GET https://fonts.gstatic.com/s/inter/v13/abc.woff2": {
@@ -658,6 +666,10 @@
     [
      "delete",
      "tpg-api"
+    ],
+    [
+     "delete",
+     "tpg-font-stylesheets"
     ]
    ]
   },
