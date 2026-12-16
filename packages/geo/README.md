@@ -147,3 +147,7 @@ and the service test in `radius/field.test.ts`:
     fields past 2, odd inputs. Every reply, its transfer list and the order.
 - **The new code's own behaviour** (`radius/worker.test.ts`): one service per handler, the transfer
   lists, a global `createImageBitmap` left alone, the image calls made unbound.
+
+## Licence
+
+MIT, but for the plus codes (`src/plus-code.ts`): they're Google's code, ported and changed, under Apache 2.0 (`LICENSE-APACHE-2.0.txt`).

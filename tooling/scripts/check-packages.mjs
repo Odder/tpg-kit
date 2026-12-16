@@ -6,8 +6,9 @@
 //              anything in apps/ and tooling/. Always all lower case, and so are the folders in
 //              packages/, ui/ and tools/, which the names are made from
 //   private    "private": true, but for the public packages (D85): those in packages/ that leave it out. A public
-//              package has what npm needs (publicProblems): `files`, `homepage`, `repository`, and a `publishConfig`
-//              whose exports are the workspace's, built, without the test helpers. It depends only on public packages
+//              package has what npm needs (publicProblems): `files` (dist, and the licences of others' code in it, as
+//              LICENSE-<name>.txt), `homepage`, `repository`, and a `publishConfig` whose exports are the workspace's,
+//              built, without the test helpers. It depends only on public packages
 //   README     a README.md
 //   scripts    a "typecheck" script everywhere, and a "build" script in apps/. A core package's
 //              (tooling/layers.cjs) typecheck runs both of its programs (D20), and is exactly
@@ -167,8 +168,9 @@ const readPackage = (dir) => JSON.parse(readFileSync(join(repoRoot, dir, 'packag
 function publicProblems(dir, folder, pkg) {
   const entries = Object.entries(typeof pkg.exports === 'string' ? { '.': pkg.exports } : (pkg.exports ?? {}));
   const published = entries.filter(([, file]) => typeof file === 'string' && !file.includes('.test-utils.'));
+  const licences = [pkg.files].flat().filter((f) => /^LICENSE-[\w.-]+\.txt$/.test(f));
   const fields = {
-    files: ['dist'],
+    files: ['dist', ...licences],
     homepage: `https://tpg-kit.odder.dev/reference/${folder}/`,
     // npm's trusted publishing compares the URL with the repo the workflow runs in
     repository: { type: 'git', url: 'git+https://github.com/Odder/tpg-kit.git', directory: dir },
@@ -180,6 +182,7 @@ function publicProblems(dir, folder, pkg) {
   const problems = Object.entries(fields)
     .filter(([field, want]) => !isDeepStrictEqual(pkg[field], want))
     .map(([field, want]) => `it's public (it doesn't say "private": true), so its "${field}" must be ${JSON.stringify(want)}`);
+  for (const f of licences) if (!existsSync(join(repoRoot, dir, f))) problems.push(`its "files" names ${f}, which doesn't exist`);
   for (const name of Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies, ...pkg.optionalDependencies })) {
     const dependency = `packages/${name.replace('@tpg-kit/', '')}`;
     if (!name.startsWith('@tpg-kit/') || (existsSync(join(repoRoot, dependency, 'package.json')) && readPackage(dependency).private === undefined)) continue;

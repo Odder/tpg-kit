@@ -245,6 +245,21 @@ test('a public package has what npm needs, and depends only on public packages (
   assert.equal(r.code, 1);
 });
 
+test("a public package's files are dist and the licences of others' code, and nothing else", (t) => {
+  const licence = 'LICENSE-APACHE-2.0.txt';
+  const files = { [licence]: 'Apache License\n', 'notes.txt': 'a note\n' };
+  const { r, of } = check(t, {
+    good: open('good', { packageFiles: ['dist', licence], files }),
+    missing: open('missing', { packageFiles: ['dist', licence] }),
+    more: open('more', { packageFiles: ['dist', licence, 'notes.txt'], files }),
+    sources: open('sources', { packageFiles: ['dist', 'src'] }),
+  });
+  assert.deepEqual(of('good'), [], r.out);
+  assert.match(of('missing').join('\n'), /its "files" names LICENSE-APACHE-2\.0\.txt, which doesn't exist/);
+  assert.match(of('more').join('\n'), /its "files" must be \["dist","LICENSE-APACHE-2\.0\.txt"\]/);
+  assert.match(of('sources').join('\n'), /its "files" must be \["dist"\]/);
+});
+
 test('only packages/ has public packages', (t) => {
   const tool = { name: '@tpg-kit/tool-x', exports: './src/tool.ts', scripts: { typecheck: 'tsc' } };
   const { r } = check(
