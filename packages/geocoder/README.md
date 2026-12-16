@@ -1,9 +1,40 @@
 # @tpg-kit/geocoder
 
+Tells you which country a point is in and whether it is on land, from maps you serve yourself.
+
+```bash
+npm install @tpg-kit/geocoder
+```
+
+```ts
+import { geocode, loadGeocoder, loadLandCheck, setGeocoderPlatform } from '@tpg-kit/geocoder';
+
+setGeocoderPlatform({
+  baseUrl: 'https://example.com/data/', // where you serve the maps, ending in "/"
+  fetch: (url) => fetch(url),
+});
+
+await loadGeocoder();
+console.log(geocode(48.8584, 2.2945)?.name); // France
+console.log(geocode(0, -30)); // null: it's at sea
+
+const isLand = await loadLandCheck();
+console.log(isLand?.(48.8584, 2.2945)); // true (isLand is null if the maps didn't load)
+```
+
+**The maps aren't in this package, or on npm.** It fetches them from the `baseUrl` you give it. They're the
+[`packages/geodata/data`](https://github.com/Odder/tpg-kit/tree/main/packages/geodata/data) folder of the repo: copy its
+`geocoding/` folder to where your app can fetch it. They're made from OpenStreetMap's data, under its own licence (ODbL),
+which asks you to credit it: [the licences](https://github.com/Odder/tpg-kit/blob/main/packages/geodata/LICENSE).
+
+The whole API is in [the reference](https://tpg-kit.odder.dev/reference/geocoder/).
+
+## What it has
+
 Which country is a point in, and is it on land? Reverse geocoding and the land check over the
-OpenStreetMap maps in [`@tpg-kit/geodata`](../geodata/README.md), plus the maps the target
+OpenStreetMap maps in [`@tpg-kit/geodata`](https://github.com/Odder/tpg-kit/blob/main/packages/geodata/README.md), plus the maps the target
 generator draws countries and land from. A core package: it runs anywhere, with no DOM and no
-Node ([architecture.md § Package conventions](../../docs/architecture.md#package-conventions)).
+Node ([architecture.md § Package conventions](https://github.com/Odder/tpg-kit/blob/main/docs/architecture.md#package-conventions)).
 
 - **Reverse geocoding** (`src/geocoder.ts`). `loadGeocoder()` loads the country map once;
   `geocode(lat, lng)` and `geocodeMany` then answer synchronously with a `Place` (`code`,
@@ -67,7 +98,7 @@ export function isPointOnLand(lat: number, lng: number): boolean {
 }
 ```
 
-## The geocoder Worker ([D37](../../docs/decisions.md))
+## The geocoder Worker ([D37](https://github.com/Odder/tpg-kit/blob/main/docs/decisions.md))
 
 `createGeocoderHandler(post, fetch)` is the Worker's message handler: it fetches, decodes and
 indexes a map and posts the index's arrays back, handed over. The app writes the entry, a

@@ -1,10 +1,31 @@
 # @tpg-kit/geo
 
+The geographic maths for TPG: distances, midpoints, reading coordinates however people write them, and the geometry of circles and areas on a globe.
+
+```bash
+npm install @tpg-kit/geo
+```
+
+```ts
+import { formatDistance, getDistance, parseCoordinate } from '@tpg-kit/geo';
+
+const target = { lat: 55.6761, lng: 12.5683 };
+const submission = parseCoordinate('59°19\'46"N 18°04\'07"E'); // null when it can't read it
+
+if (submission) {
+  console.log(formatDistance(getDistance(submission, target))); // 522 km
+}
+```
+
+The whole API is in [the reference](https://tpg-kit.odder.dev/reference/geo/). The guide is [Parsing coordinates](https://tpg-kit.odder.dev/guides/parsing-coordinates/).
+
+## What it has
+
 The geographic maths behind the tools: distances, midpoints and reflections, distances to point,
 line and circle targets, coordinate parsing, great-circle arcs and spherical polygons, the radius
 and deadzone geometry, distance formatting, and the Monte Carlo simulations. A core package: it
 runs anywhere, with no DOM and no Node
-([architecture.md § Package conventions](../../docs/architecture.md#package-conventions)).
+([architecture.md § Package conventions](https://github.com/Odder/tpg-kit/blob/main/docs/architecture.md#package-conventions)).
 
 - **Distances and midpoints** (`src/calculations.ts`). `getDistance`, `getMidpoint`, `getBearing`,
   `getDestination`; the best and the top midpoint pairs between two lists (`findBestPair`,
@@ -74,7 +95,7 @@ slot that the app fills, and it never reads config itself.
 - **Land for the simulations.** `setLandLoader(load)` gives the simulations their coastline (the
   geocoder's land check). Without one, land is unknown: no sample counts as land.
 
-## The radius Worker ([D37](../../docs/decisions.md))
+## The radius Worker ([D37](https://github.com/Odder/tpg-kit/blob/main/docs/decisions.md))
 
 The package never makes a Worker and never touches `self`. The app writes the entry, a WebWorker
 program, and passes the image calls where the platform has them (D43):
