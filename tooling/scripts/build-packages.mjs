@@ -76,7 +76,7 @@ export function buildPackages(packages) {
     for (const { folder, dir } of packages) {
       const built = join(out, folder, 'src');
       const dist = join(dir, 'dist');
-      rmSync(dist, { recursive: true, force: true });
+      rmSync(dist, { recursive: true, force: true, maxRetries: 5 });
       for (const file of readdirSync(built, { recursive: true }).filter((f) => f.endsWith('.ts') || f.endsWith('.js'))) {
         const from = join(built, file);
         mkdirSync(dirname(join(dist, file)), { recursive: true });
@@ -84,7 +84,7 @@ export function buildPackages(packages) {
       }
     }
   } finally {
-    rmSync(out, { recursive: true, force: true });
+    rmSync(out, { recursive: true, force: true, maxRetries: 5 });
   }
 }
 
