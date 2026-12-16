@@ -44,7 +44,7 @@ const ALL = ['@tpg-kit/zed@0.1.0', '@tpg-kit/lib@0.1.0', '@tpg-kit/app@0.1.0'];
 
 /**
  * npm, as far as the script sees it: the versions it has, whether you're logged in, the package it refuses, the one
- * whose publish never reaches it though pnpm exits 0, and the errors it gives first when asked about one just published.
+ * whose publish never reaches it though pnpm exits 0, and the errors it gives first when asked about what it was sent.
  */
 const registry = () => ({ has: new Set(), loggedIn: true, refuses: undefined, loses: undefined, lag: [], down: false });
 
@@ -64,7 +64,7 @@ function publish(dir, npm, args = [], { env = {}, check } = {}) {
     const [command, what] = argv;
     if (command === 'whoami') return answer(npm.loggedIn ? 0 : 1);
     if (command === 'view') {
-      const code = npm.down ? 'ECONNREFUSED' : (lag.shift() ?? (npm.has.has(what) ? undefined : 'E404'));
+      const code = npm.down ? 'ECONNREFUSED' : ((lag.length ? lag.shift() : undefined) ?? (npm.has.has(what) ? undefined : 'E404'));
       return code ? answer(1, `{\n  "error": {\n    "code": "${code}"\n  }\n}\n`) : answer(0, '"0.1.0"\n');
     }
     assert.equal(command, 'publish', `an unexpected command: pnpm ${argv.join(' ')}`);
@@ -73,7 +73,7 @@ function publish(dir, npm, args = [], { env = {}, check } = {}) {
     terminals.push(terminal);
     if (npm.refuses === id) return answer(1);
     if (npm.loses === id) return answer(0);
-    lag = [...npm.lag];
+    if (!published.length) lag = [...npm.lag];
     npm.has.add(id);
     published.push(id);
     return answer(0);
@@ -155,30 +155,29 @@ test("a publish runs on the terminal's own input and output, so npm's prompt for
   assert.equal(r.stdout, git(dir, ['hash-object', '--stdin'], '123456\n'), r.stderr);
 });
 
-test("a publish npm doesn't have isn't counted, whatever pnpm says: it stops there, and can carry on", (t) => {
+test("a publish npm never lists isn't counted, whatever pnpm says; running it again sends only that", (t) => {
   const dir = workspace(t);
   const npm = { ...registry(), loses: '@tpg-kit/lib@0.1.0' };
   const r = publish(dir, npm);
   assert.equal(r.code, 1);
-  assert.deepEqual(r.published, ['@tpg-kit/zed@0.1.0'], 'app needs lib, so it waits too');
-  assert.match(
-    r.out,
-    /stopped: @tpg-kit\/lib@0\.1\.0 isn't on npm, though pnpm reported no error\. Published: @tpg-kit\/zed@0\.1\.0\.\n.* run pnpm release:publish again/,
-  );
-  assert.doesNotMatch(r.out, /Published \d/);
-  assert.equal(r.waited, 60);
+  assert.deepEqual(r.published, ['@tpg-kit/zed@0.1.0', '@tpg-kit/app@0.1.0']);
+  assert.match(r.out, /stopped waiting: after 30 minutes npm still doesn't list @tpg-kit\/lib@0\.1\.0\.\n/);
+  assert.doesNotMatch(r.out, /Published \d|lib@0\.1\.0 is on npm/);
+  assert.equal(r.waited, 30 * 60);
 
   npm.loses = undefined;
-  assert.deepEqual(publish(dir, npm).published, ['@tpg-kit/lib@0.1.0', '@tpg-kit/app@0.1.0']);
+  assert.deepEqual(publish(dir, npm).published, ['@tpg-kit/lib@0.1.0']);
 });
 
-test('npm may take a moment to list a new version, or not answer at first: it asks again', (t) => {
-  const r = publish(workspace(t), { ...registry(), lag: ['E404', 'ECONNREFUSED'] });
+test('npm scans a new version before listing it: every package is sent first, then it waits for them all', (t) => {
+  // three answers a round: nothing is listed in the first, only zed in the second (the rest without a clear answer)
+  const r = publish(workspace(t), { ...registry(), lag: ['E404', 'E404', 'E404', undefined, 'E404', 'ECONNREFUSED'] });
   assert.equal(r.code, 0, r.out);
   assert.deepEqual(r.published, ALL);
   assert.match(r.out, /Published 3 packages\.$/);
-  assert.equal(r.waited, 3 * (2 + 4));
-  assert.equal(r.out.match(/npm doesn't list it yet/g).length, 3, 'it says why it waits, once for each');
+  assert.equal(r.waited, 2 * 15);
+  assert.ok(r.out.indexOf('Sent to npm') > r.out.lastIndexOf('\n@tpg-kit/app@0.1.0'), 'it waits once, after sending the last');
+  for (const id of ALL) assert.equal(r.out.split(`${id} is on npm`).length, 2, `${id} is reported once`);
 });
 
 test('after a failure, running it again carries on where it stopped', (t) => {
@@ -187,7 +186,7 @@ test('after a failure, running it again carries on where it stopped', (t) => {
   const first = publish(dir, npm);
   assert.equal(first.code, 1);
   assert.deepEqual(first.published, ['@tpg-kit/zed@0.1.0'], 'app needs lib, so it waits too');
-  assert.match(first.out, /stopped: @tpg-kit\/lib@0\.1\.0 failed .* Published: @tpg-kit\/zed@0\.1\.0\.\n.* run pnpm release:publish again/);
+  assert.match(first.out, /stopped: @tpg-kit\/lib@0\.1\.0 failed .* Sent to npm: @tpg-kit\/zed@0\.1\.0\.\n.*scans each first.* run pnpm release:publish again/);
 
   npm.refuses = undefined;
   const second = publish(dir, npm);

@@ -16,8 +16,10 @@
 //   6. it builds and packs the public packages, and tries them in an empty project (check-publish.mjs);
 //   7. it prints what goes out, with each tarball's size and number of files;
 //   8. it publishes those same tarballs, one by one, with `pnpm publish`, on your terminal: npm asks for your second
-//      factor there. After each it asks npm for that version, since pnpm can report success when npm was killed. It stops
-//      at the first that fails, or that npm doesn't have about a minute later.
+//      factor there. It stops at the first that fails;
+//   9. it waits until npm lists them all. npm scans every new version for malware before anyone can see it: usually about
+//      5 minutes, sometimes 15 or more. Only what npm lists counts as published: pnpm can report success when npm was
+//      killed.
 
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,22 +35,32 @@ function onNpm(id, exec, root) {
   throw new Error(`npm didn't say whether it has ${id}:\n${`${r.stdout}\n${r.stderr}`.trim()}`);
 }
 
-/** The seconds before each time npm is asked for a version just published: it can take a moment to list one. */
-const ASK_AFTER = [0, 2, 4, 8, 16, 30];
+/** How often to ask npm for the versions it was sent, and for how long, in seconds: it scans each before listing it. */
+const ASK_EVERY = 15;
+const ASK_UP_TO = 30 * 60;
 
 const waitSeconds = (seconds) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
 
-/** Whether npm has `id`, just published. No clear answer is asked again too: this never throws. */
-function arrived(id, exec, root, wait, say) {
-  return ASK_AFTER.some((seconds, i) => {
-    if (i === 1) say("npm doesn't list it yet. Asking again, for up to a minute…");
-    wait(seconds);
+/** Waits until npm lists `ids`, and gives back the ones it still doesn't. No clear answer is asked again: it never throws. */
+function stillMissing(ids, exec, root, wait, say) {
+  const listed = (id) => {
     try {
       return onNpm(id, exec, root);
     } catch {
       return false;
     }
-  });
+  };
+  let missing = ids;
+  for (let waited = 0; ; waited += ASK_EVERY) {
+    const left = [];
+    for (const id of missing) {
+      if (listed(id)) say(`  ${id} is on npm`);
+      else left.push(id);
+    }
+    missing = left;
+    if (!missing.length || waited >= ASK_UP_TO) return missing;
+    wait(ASK_EVERY);
+  }
 }
 
 /**
@@ -73,7 +85,7 @@ export function main(argv, deps = {}) {
     say(`${command} refused: ${why}\nNothing was published.`);
     return 1;
   };
-  const done = [];
+  const sent = [];
   try {
     const top = exec('git', ['-C', deps.cwd ?? process.cwd(), 'rev-parse', '--show-toplevel']);
     if (top.status !== 0) return refuse("this isn't a git checkout.");
@@ -111,25 +123,27 @@ export function main(argv, deps = {}) {
       for (const { name, version, file } of going) {
         const id = `${name}@${version}`;
         say(`\n${id}`);
-        const stop = (why, next) => {
+        if (exec('pnpm', ['publish', file, '--no-git-checks'], { cwd: root, terminal: true }).status !== 0) {
           say(
-            `\n${command} stopped: ${id} ${why}. Published: ${done.join(', ') || 'nothing'}.\n${next}, run pnpm release:publish again: it carries on from there.`,
+            `\n${command} stopped: ${id} failed (npm's error is above). Sent to npm: ${sent.join(', ') || 'nothing'}.\nOnce that's fixed${sent.length ? ', and npm lists the ones it was sent (it scans each first, which can take 15 minutes)' : ''}, run pnpm release:publish again: it carries on from there.`,
           );
           return 1;
-        };
-        if (exec('pnpm', ['publish', file, '--no-git-checks'], { cwd: root, terminal: true }).status !== 0) {
-          return stop("failed (npm's error is above)", "Once that's fixed");
         }
-        if (!arrived(id, exec, root, wait, say)) {
-          return stop("isn't on npm, though pnpm reported no error", 'npm may only be slow to list it. In a few minutes');
-        }
-        done.push(id);
+        sent.push(id);
       }
-      say(`\nPublished ${done.length === 1 ? '1 package' : `${done.length} packages`}.`);
+      say('\nSent to npm, which scans each version before listing it. Waiting for that, usually about 5 minutes…');
+      const missing = stillMissing(sent, exec, root, wait, say);
+      if (missing.length) {
+        say(
+          `\n${command} stopped waiting: after ${ASK_UP_TO / 60} minutes npm still doesn't list ${missing.join(', ')}.\nIt may still be scanning: look on npmjs.com, and for an email from npm. If it never got there, run pnpm release:publish again: it sends only what npm doesn't list.`,
+        );
+        return 1;
+      }
+      say(`\nPublished ${sent.length === 1 ? '1 package' : `${sent.length} packages`}.`);
       return 0;
     });
   } catch (error) {
-    if (done.length) throw error; // only removing the temp folder can fail by then
+    if (sent.length) throw error; // only removing the temp folder can fail by then
     return refuse(error.message.trim());
   }
 }
