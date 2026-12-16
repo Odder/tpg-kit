@@ -1,14 +1,16 @@
 #!/usr/bin/env node
-// Versions the packages in packages/ (D81), from the checkout's root:
+// Versions the public packages (D81, D85), from the checkout's root:
 //   pnpm release        the plan: which packages move, from what to what, and why. It writes nothing.
-//   pnpm release --go   the release, on main with a clean tree. It pushes nothing and publishes nothing.
+//   pnpm release --go   the release, on main with a clean tree. It pushes nothing and publishes nothing
+//                       (`pnpm release:publish` does: publish.mjs).
 //
 // A package's last release is its newest @tpg-kit/<name>@<version> tag reachable from HEAD; with none, it has never
-// been released. Only packages/* are versioned (.changeset/config.json ignores the rest). Package by package:
+// been released. A private package is never versioned (.changeset/config.json's privatePackages). Package by package:
 //   - never released: 0.1.0, through a generated minor changeset. A changeset asking it for a major is refused;
-//   - no change to its shipped files (isShipped) since its last release: left alone;
+//   - no change to its shipped files (isShipped), or to the catalog's version of one of its dependencies, since its
+//     last release: left alone;
 //   - changed, and no changeset names it: a generated patch, with the subjects of the commits that touched its shipped
-//     files as its changelog;
+//     files, and the dependencies' new versions, as its changelog;
 //   - its API report (api.md) changed since its last release, and the bump is below D81's floor (apiFloor): a generated
 //     changeset raises it, and says why.
 // Then Changesets' own planner (from @changesets/cli's own dependencies) adds the dependents it bumps, so the plan
@@ -31,6 +33,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parse } from 'yaml';
 
 /** The package whose version its engine repeats (SCORING_ENGINE), and where. */
 const SCORING = { name: '@tpg-kit/scoring', file: 'src/engine.ts' };
@@ -70,8 +73,8 @@ function matchesExport(target, path) {
 /**
  * Whether a package's file ships, by its path in the package's folder (`src/geo.ts`) and the package's `exports`
  * (package.json): every file `exports` names, even one named like a test helper (`@tpg-kit/client/contract` is
- * `src/contract.test-utils.ts`), and every other file but its tests and their setup, and its changelog. The npm task's
- * `files` field (package.json) replaces this rule: from then on, a package ships what that says.
+ * `src/contract.test-utils.ts`), and every other file but its tests and their setup, and its changelog. It's a rule on
+ * the sources, not on package.json's `files`: npm gets dist/, which is built from them and isn't in git.
  */
 export function isShipped(path, exports) {
   if (exportedFiles(exports).some((target) => matchesExport(target, path))) return true;
@@ -150,16 +153,16 @@ function pnpmCommand(env) {
   return { file: 'pnpm', pre: [], shell: process.platform === 'win32' };
 }
 
-/** Runs git, node or pnpm, its output kept (shown only when it fails). */
-function defaultExec(env) {
-  return (tool, args, { cwd } = {}) => {
+/** Runs git, node or pnpm, its output kept (shown only when it fails), or with `terminal`, straight on the terminal, prompts and all. */
+export function defaultExec(env) {
+  return (tool, args, { cwd, terminal } = {}) => {
     let [file, pre, shell] = [tool, [], false];
     if (tool === 'pnpm') ({ file, pre, shell } = pnpmCommand(env));
     const r = spawnSync(file, [...pre, ...args], {
       cwd,
       env,
       shell,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: terminal ? 'inherit' : ['ignore', 'pipe', 'pipe'],
       encoding: 'utf8',
       maxBuffer: 256 * 1024 * 1024,
       windowsHide: true,
@@ -169,7 +172,7 @@ function defaultExec(env) {
 }
 
 /** git in `root`: its output, or an error with git's. */
-function gitIn(root, exec) {
+export function gitIn(root, exec) {
   const run = (args) => exec('git', ['-C', root, '-c', 'core.quotepath=false', ...args]);
   const git = (args) => {
     const r = run(args);
@@ -196,6 +199,23 @@ function shippedChanges(git, tag, folder, exports) {
   return git(['diff', '--name-only', '--no-renames', tag, 'HEAD', '--', folder])
     .split('\n')
     .filter((f) => f && isShipped(f.slice(folder.length + 1), exports));
+}
+
+/** The `dependencies` whose version in the catalog (pnpm-workspace.yaml) differs between `tag` and HEAD: `pbf 5.2.1 -> 5.3.0`. */
+function catalogChanges(git, tag, dependencies = {}) {
+  const [before, after] = [tag, 'HEAD'].map((ref) => parse(show(git, ref, 'pnpm-workspace.yaml'))?.catalog ?? {});
+  return Object.keys(dependencies)
+    .filter((name) => dependencies[name] === 'catalog:' && before[name] !== after[name])
+    .map((name) => `${name} ${before[name]} -> ${after[name]}`);
+}
+
+/**
+ * What changed in what a package publishes since `tag`: its shipped `files`, and the catalog's versions of its
+ * `dependencies`. Null when nothing did.
+ */
+export function changesSince(git, tag, folder, { exports, dependencies }) {
+  const changes = { files: shippedChanges(git, tag, folder, exports), dependencies: catalogChanges(git, tag, dependencies) };
+  return changes.files.length || changes.dependencies.length ? changes : null;
 }
 
 /** The commits since `tag` that touched the package's shipped files, oldest first: { sha, subject }. */
@@ -234,7 +254,7 @@ const show = (git, ref, path) => {
 const listPaths = (lines) => [...lines.slice(0, 10), ...(lines.length > 10 ? ['…'] : [])].map((l) => `\n    ${l}`).join('');
 
 /** Why `--go` can't release from this tree (not main, or changes), or null. */
-function treeProblem(git) {
+export function treeProblem(git) {
   const branch = git.run(['symbolic-ref', '--quiet', '--short', 'HEAD']);
   if (branch.status !== 0) return 'a release is made on main, and HEAD is detached';
   if (branch.stdout.trim() !== 'main') return `a release is made on main, and this is ${JSON.stringify(branch.stdout.trim())}`;
@@ -263,7 +283,7 @@ export async function releasePlan(root, git) {
 
   const versioned = packages.packages
     .map((pkg) => ({ pkg, folder: relative(root, pkg.dir).replaceAll('\\', '/') }))
-    .filter(({ folder }) => /^packages\/[^/]+$/.test(folder));
+    .filter(({ pkg, folder }) => !pkg.packageJson.private && /^packages\/[^/]+$/.test(folder));
   const generated = [];
   const why = new Map();
   for (const { pkg, folder } of versioned) {
@@ -285,12 +305,15 @@ export async function releasePlan(root, git) {
       why.set(name, 'first release');
       continue;
     }
-    if (!shippedChanges(git, last.tag, folder, exports).length) continue;
+    const changes = changesSince(git, last.tag, folder, pkg.packageJson);
+    if (!changes) continue;
     let bump = asked(name);
     if (bump === 'none') {
       const subjects = commitsSince(git, last.tag, folder, exports).map((c) => withoutGitmoji(c.subject));
-      generated.push({ id: `release-patch-${basename(folder)}`, summary: patchSummary(last.version, subjects), releases: [{ name, type: 'patch' }] });
-      why.set(name, `generated patch (${subjects.length} ${subjects.length === 1 ? 'commit' : 'commits'})`);
+      const lines = [...subjects, ...changes.dependencies.map((d) => `Dependency: ${d}`)];
+      generated.push({ id: `release-patch-${basename(folder)}`, summary: patchSummary(last.version, lines), releases: [{ name, type: 'patch' }] });
+      const commits = changes.files.length ? [`${subjects.length} ${subjects.length === 1 ? 'commit' : 'commits'}`] : [];
+      why.set(name, `generated patch (${[...commits, ...changes.dependencies].join(', ')})`);
       bump = 'patch';
     }
     const api = apiChanges(show(git, last.tag, `${folder}/api.md`), show(git, 'HEAD', `${folder}/api.md`));
@@ -478,7 +501,14 @@ export async function main(argv, deps = {}) {
       }
     }
     say(`\nReleased: committed ${sha} (${subject}), and tagged each release @tpg-kit/<name>@<version>.`);
-    say('Nothing was pushed or published. To push: git push --follow-tags origin main');
+    const push = 'git push --follow-tags origin main';
+    const first = plan.rows.filter((r) => r.why === 'first release');
+    const mine = first.length === plan.rows.length ? 'this release' : `the first release of ${first.map((r) => short(r.name)).join(', ')}`;
+    say(
+      first.length
+        ? `Nothing was pushed or published. npm only lets GitHub publish a package it already has, so ${mine} is yours to publish. Next:\n  1. pnpm release:publish\n  2. ${push}`
+        : `Nothing was pushed or published. Next:\n  1. ${push}\n  2. GitHub publishes it: Actions, Release, Run workflow`,
+    );
     return 0;
   }
 }

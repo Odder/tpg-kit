@@ -1,5 +1,6 @@
 # The quick checks only, so a run stays well under ten minutes: formatting, lint, the layer and package rules, the
-# API reports, the docs' examples and links, the privacy sweep, the core packages' types and the tooling's own tests.
+# API reports, the docs' examples and links, the public packages as npm would get them, the privacy sweep, the core
+# packages' types and the tooling's own tests.
 # The full gate, with the typecheck, every vitest test and the build, is `pnpm ci:local`: run it before you push.
 # tooling/scripts/ci.test.mjs keeps this file a subset of ci:local, in its order.
 name: CI
@@ -39,6 +40,8 @@ jobs:
       - run: pnpm check:api
       # The docs site's TypeScript examples, type-checked against the packages (D82).
       - run: pnpm check:docs
+      # The public packages, packed and installed in an empty project: they run, type-check and bundle there (D85).
+      - run: pnpm check:publish
       - run: pnpm check:links
       # Long ids and home folder paths, not names (docs/decisions.md, D77 and D78).
       - run: pnpm check:privacy

@@ -1,11 +1,12 @@
 // node --test: `pnpm release` (tooling/scripts/release.mjs). Each test lays out a workspace in a temp git repo, with
 // this repo's .changeset/config.json, and runs the release there: the real git and the real Changesets; pnpm is a
 // stand-in (`pnpm install --frozen-lockfile` and `pnpm check:api` need the whole repo). Covers the plan (a first
-// release, a tagless clone refused, the newest tag as the last release, unchanged and test-only packages left alone, a
-// file the exports name shipped, a generated patch and its changelog, which dependents move with `workspace:^` (D83),
+// release, a tagless clone refused, the newest tag as the last release, unchanged and test-only packages left alone,
+// private ones never versioned (D85), a file the exports name shipped, a generated patch and its changelog, a
+// dependency's new version in the catalog, which dependents move with `workspace:^` (D83),
 // the API floor on 0.x and on 1.x, a changeset above the floor), the dry run (writes nothing), --go's refusals, its
 // steps (the engine's version, the commit, the tags) and a failing step (the tree put back, or what's left when git
-// can't). And the config: it versions packages/* only.
+// can't). And the config: it versions the public packages only.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -13,6 +14,7 @@ import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import changelogLines from '../../.changeset/changelog.mjs';
+import { publicPackages } from './build-packages.mjs';
 import { apiChanges, apiFloor, fromChangesets, isShipped, main, patchSummary, syncEngine, withoutGitmoji } from './release.mjs';
 import { cleanEnv, copyFromRepo, git, repoRoot, tempDir, write } from './test-helpers.mjs';
 
@@ -30,9 +32,9 @@ const report = (name, entries) =>
 const engine = (version) =>
   `export interface ScoringEngine {\n  name: string;\n  version: string;\n}\n\nexport const SCORING_ENGINE: Readonly<ScoringEngine> = Object.freeze({ name: '@tpg-kit/scoring', version: '${version}' });\n`;
 
-/** Writes a package: packages/<folder> (or `at`), its source, a test and its API report. */
-function pack(dir, folder, { at = `packages/${folder}`, name = `@tpg-kit/${folder}`, dependencies, api = ['function run(): void;'] } = {}) {
-  write(dir, `${at}/package.json`, `${JSON.stringify({ name, version: '0.0.0', private: true, dependencies }, null, 2)}\n`);
+/** Writes a package: packages/<folder> (or `at`), public unless `isPrivate`, its source, a test and its API report. */
+function pack(dir, folder, { at = `packages/${folder}`, name = `@tpg-kit/${folder}`, isPrivate, dependencies, api = ['function run(): void;'] } = {}) {
+  write(dir, `${at}/package.json`, `${JSON.stringify({ name, version: '0.0.0', private: isPrivate, dependencies }, null, 2)}\n`);
   write(dir, `${at}/README.md`, `# ${name}\n`);
   write(dir, `${at}/src/index.ts`, 'export function run(): void {}\n');
   write(dir, `${at}/src/index.test.ts`, "import { run } from './index';\nrun();\n");
@@ -46,8 +48,8 @@ function commit(dir, subject) {
 }
 
 /**
- * A workspace in a temp git repo, on main: a, b (depends on a), scoring (its engine file), and ui/ui (depends on a; not
- * versioned), all at 0.0.0, never released.
+ * A workspace in a temp git repo, on main: a, b (depends on a), scoring (its engine file), and ui/ui (depends on a;
+ * private, so not versioned), all at 0.0.0, never released.
  */
 function workspace(t) {
   const dir = tempDir(t, 'release');
@@ -58,7 +60,7 @@ function workspace(t) {
   pack(dir, 'b', { dependencies: { '@tpg-kit/a': 'workspace:^' } });
   pack(dir, 'scoring');
   write(dir, 'packages/scoring/src/engine.ts', engine('0.0.0'));
-  pack(dir, 'ui', { at: 'ui/ui', dependencies: { '@tpg-kit/a': 'workspace:^' } });
+  pack(dir, 'ui', { at: 'ui/ui', isPrivate: true, dependencies: { '@tpg-kit/a': 'workspace:^' } });
   git(dir, ['init', '--quiet']);
   git(dir, ['symbolic-ref', 'HEAD', 'refs/heads/main']);
   for (const [k, v] of [
@@ -126,7 +128,81 @@ test('never released: each package goes to 0.1.0, with its changelog and its tag
   assert.deepEqual(readdirSync(join(dir, '.changeset')), ['changelog.mjs', 'config.json'], 'the changesets are used up');
   assert.equal(status(dir), '', 'all of it committed');
   assert.deepEqual(r.pnpm, ['install --frozen-lockfile', 'check:api']);
-  assert.match(r.out, /To push: git push --follow-tags origin main/);
+  assert.match(
+    r.out,
+    /so this release is yours to publish\. Next:\n {2}1\. pnpm release:publish\n {2}2\. git push --follow-tags origin main$/,
+    'npm must have a package before GitHub may publish it (D85)',
+  );
+});
+
+test('a private package in packages/ is never versioned, tagged or listed (D85), until it is public', async (t) => {
+  const dir = workspace(t);
+  pack(dir, 'quiet', { isPrivate: true, dependencies: { '@tpg-kit/a': 'workspace:^' } });
+  commit(dir, ':sparkles: Quiet');
+  const first = await release(dir, ['--go']);
+  assert.equal(first.code, 0, first.out);
+  assert.doesNotMatch(first.out, /quiet/);
+  assert.deepEqual(tags(dir), ['@tpg-kit/a@0.1.0', '@tpg-kit/b@0.1.0', '@tpg-kit/scoring@0.1.0']);
+
+  write(dir, 'packages/quiet/src/index.ts', '// changed\nexport function run(): void {}\n');
+  commit(dir, ':bug: A fix in quiet');
+  const nothing = await release(dir);
+  assert.match(nothing.out, /nothing to release/);
+  assert.doesNotMatch(nothing.out, /quiet/);
+
+  // a minor of what it depends on moves b, and not it
+  changeApi(dir, ['function run(): void;', 'function walk(): void;'], ':sparkles: Walk');
+  const minor = await release(dir, ['--go']);
+  assert.equal(minor.code, 0, minor.out);
+  assert.deepEqual([...minor.rows.keys()], ['@tpg-kit/a', '@tpg-kit/b']);
+  assert.equal(version(dir, 'packages/quiet'), '0.0.0');
+  assert.match(minor.out, /Next:\n {2}1\. git push --follow-tags origin main\n {2}2\. GitHub publishes it: Actions, Release, Run workflow$/);
+
+  // made public: its first release, beside another's second
+  const pj = JSON.parse(readFileSync(join(dir, 'packages/quiet/package.json'), 'utf8'));
+  write(dir, 'packages/quiet/package.json', `${JSON.stringify({ ...pj, private: undefined }, null, 2)}\n`);
+  write(dir, 'packages/scoring/README.md', '# scoring, changed\n');
+  commit(dir, ':sparkles: Quiet is public');
+  const open = await release(dir, ['--go']);
+  assert.equal(open.code, 0, open.out);
+  assert.deepEqual(Object.fromEntries(open.rows), {
+    '@tpg-kit/quiet': { from: '0.0.0', to: '0.1.0', why: 'first release' },
+    '@tpg-kit/scoring': { from: '0.1.0', to: '0.1.1', why: 'generated patch (1 commit)' },
+  });
+  assert.match(open.out, /so the first release of quiet is yours to publish\. Next:\n {2}1\. pnpm release:publish\n/);
+});
+
+test("a dependency's new version in the catalog is a change to the packages that ship it", async (t) => {
+  const dir = workspace(t);
+  const catalog = (xml, pbf) => `packages:\n  - packages/*\n  - ui/*\ncatalog:\n  xml: ${xml}\n  pbf: ${pbf}\n`;
+  write(dir, 'pnpm-workspace.yaml', catalog('1.0.0', '1.0.0'));
+  pack(dir, 'a', { dependencies: { xml: 'catalog:' } });
+  pack(dir, 'b', { dependencies: { '@tpg-kit/a': 'workspace:^', xml: 'catalog:', pbf: '1.0.0' } });
+  const scoring = JSON.parse(readFileSync(join(dir, 'packages/scoring/package.json'), 'utf8'));
+  write(dir, 'packages/scoring/package.json', `${JSON.stringify({ ...scoring, devDependencies: { xml: 'catalog:' } }, null, 2)}\n`);
+  commit(dir, ':heavy_plus_sign: xml and pbf');
+  assert.equal((await release(dir, ['--go'])).code, 0);
+
+  write(dir, 'pnpm-workspace.yaml', catalog('1.0.0', '2.0.0'));
+  commit(dir, ':arrow_up: pbf, which no package takes from the catalog');
+  assert.match((await release(dir)).out, /nothing to release/);
+
+  write(dir, 'pnpm-workspace.yaml', catalog('1.1.0', '2.0.0'));
+  commit(dir, ':arrow_up: xml');
+  write(dir, 'packages/b/src/index.ts', '// changed\nexport function run(): void {}\n');
+  commit(dir, ':bug: Fix b');
+  const r = await release(dir, ['--go']);
+  assert.equal(r.code, 0, r.out);
+  assert.deepEqual(
+    Object.fromEntries(r.rows),
+    {
+      '@tpg-kit/a': { from: '0.1.0', to: '0.1.1', why: 'generated patch (xml 1.0.0 -> 1.1.0)' },
+      '@tpg-kit/b': { from: '0.1.0', to: '0.1.1', why: 'generated patch (1 commit, xml 1.0.0 -> 1.1.0)' },
+    },
+    'scoring only tests with it',
+  );
+  assert.match(changelog(dir, 'packages/a'), /## 0\.1\.1\n\n### Patch Changes\n\n- Dependency: xml 1\.0\.0 -> 1\.1\.0\n/);
+  assert.match(changelog(dir, 'packages/b'), /- Since 0\.1\.0:\n {2}- Fix b\n {2}- Dependency: xml 1\.0\.0 -> 1\.1\.0\n/);
 });
 
 test('never released: a changeset asking for a major is refused, with the fix', async (t) => {
@@ -597,27 +673,25 @@ test("a commit subject loses its gitmoji codes; a generated patch's line; the en
   assert.notEqual(syncEngine(real, '9.9.9'), null, "packages/scoring/src/engine.ts: SCORING_ENGINE's version is where --go looks for it");
 });
 
-test('the config: Changesets versions packages/* and nothing else (D81)', async () => {
+test('the config: Changesets versions the public packages and nothing else (D81, D85)', async () => {
   const [{ getPackages }, { readConfig }, { shouldSkipPackage }] = await Promise.all(
     ['@manypkg/get-packages', '@changesets/config', '@changesets/should-skip-package'].map(fromChangesets),
   );
   const packages = await getPackages(repoRoot);
   const { config, errors } = await readConfig(repoRoot, packages);
   assert.equal(errors, undefined);
-  const wrong = packages.packages
-    .map((pkg) => ({
-      folder: relative(repoRoot, pkg.dir).replaceAll('\\', '/'),
-      versioned: !shouldSkipPackage(pkg, { ignore: config.ignore, allowPrivatePackages: config.privatePackages.version }),
-    }))
-    .filter(({ folder, versioned }) => versioned !== /^packages\/[^/]+$/.test(folder))
-    .map(({ folder, versioned }) => `${folder} is ${versioned ? '' : 'not '}versioned`);
-  assert.deepEqual(wrong, [], ".changeset/config.json's ignore lists every workspace package outside packages/, and only those");
-  assert.equal(packages.packages.filter((pkg) => /^packages[\\/]/.test(relative(repoRoot, pkg.dir))).length, 30);
+  const versioned = packages.packages
+    .filter((pkg) => !shouldSkipPackage(pkg, { ignore: config.ignore, allowPrivatePackages: config.privatePackages.version }))
+    .map((pkg) => relative(repoRoot, pkg.dir).replaceAll('\\', '/'));
+  const open = publicPackages().map((pkg) => `packages/${pkg.folder}`);
+  assert.deepEqual(versioned.sort(), open.sort());
+  assert.ok(open.includes('packages/scoring'));
 });
 
-test('the root scripts: pnpm release and pnpm changeset', () => {
+test('the root scripts: pnpm release, pnpm release:publish and pnpm changeset', () => {
   const { scripts } = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'));
   assert.equal(scripts.release, 'node tooling/scripts/release.mjs');
+  assert.equal(scripts['release:publish'], 'node tooling/scripts/publish.mjs');
   assert.equal(scripts.changeset, 'changeset');
 });
 
