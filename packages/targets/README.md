@@ -1,9 +1,34 @@
 # @tpg-kit/targets
 
+Draws random targets for TPG rounds: points, lines and circles over the world, its land, its countries or an area of your own.
+
+```bash
+npm install @tpg-kit/targets
+```
+
+```ts
+import { generateTargets, type GenerationSettings } from '@tpg-kit/targets';
+
+const settings: GenerationSettings = {
+  area: 'world',
+  countryCodes: [],
+  customGeoJson: '',
+  customGeoJsonName: '',
+  targetMode: 'point',
+  targetCount: 3,
+  minSeparationKm: 500,
+};
+console.log(await generateTargets(settings)); // three points: [{ coord: { lat, lng } }, …]
+```
+
+The whole API is in [the reference](https://tpg-kit.odder.dev/reference/targets/).
+
+## What it has
+
 The round-target generator: random points, lines and circles over the world, land, water,
 countries or custom GeoJSON, with the area and country machinery around it. A core package: it
 runs anywhere, with no DOM and no Node
-([architecture.md § Package conventions](../../docs/architecture.md#package-conventions)).
+([architecture.md § Package conventions](https://github.com/Odder/tpg-kit/blob/main/docs/architecture.md#package-conventions)).
 
 - **The generator** (`src/generator.ts`). `generateTargets(settings, onProgress?, { rng, algo,
   dataset })` draws a round; `prepareGeneration` + `sampleTargetSet` / `sampleReplacement` are the
@@ -31,7 +56,7 @@ runs anywhere, with no DOM and no Node
   `GeneratedTarget`s, for announcements, map links and exports. Only line rounds keep a line end,
   and only circles get the radius.
 
-Entry point: `.` (`src/index.ts`). `./testing/seeded-stream` is for tests only: it exports the
+Entry point: `.` (`src/index.ts`). `./testing/seeded-stream` is for this repo's tests only, and isn't published: it exports the
 test helper `src/seeded-stream.test-utils.ts` (Node's SHA-256), so `@tpg-kit/fairdraw`'s
 `seeded-stream.test.ts` can check it against the real stream.
 

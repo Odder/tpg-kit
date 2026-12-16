@@ -5,7 +5,10 @@
 //   name       @tpg-kit/<folder> in packages/ and ui/, @tpg-kit/tool-<folder> in tools/,
 //              anything in apps/ and tooling/. Always all lower case, and so are the folders in
 //              packages/, ui/ and tools/, which the names are made from
-//   private    "private": true. Every package is private until its first publish (D10)
+//   private    "private": true, but for the public packages (D85): those in packages/ that leave it out. A public
+//              package has what npm needs (publicProblems): `files` (dist, and the licences of others' code in it, as
+//              LICENSE-<name>.txt), `homepage`, `repository`, and a `publishConfig` whose exports are the workspace's,
+//              built, without the test helpers. It depends only on public packages
 //   README     a README.md
 //   scripts    a "typecheck" script everywhere, and a "build" script in apps/. A core package's
 //              (tooling/layers.cjs) typecheck runs both of its programs (D20), and is exactly
@@ -32,6 +35,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 const require = createRequire(import.meta.url);
 const { isCore } = require('../layers.cjs');
@@ -41,8 +45,8 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const FOLDERS = {
   // name: the required name (null: anything). entry: what exports["."] must point at (null: no
   // rule). folderIsPackage: a folder here without a package.json is a mistake (tooling/ also
-  // holds plain folders, such as tooling/scripts).
-  packages: { name: (f) => `@tpg-kit/${f}`, entry: './src/index.ts', build: false, folderIsPackage: true },
+  // holds plain folders, such as tooling/scripts). public: a package here may be public (D85).
+  packages: { name: (f) => `@tpg-kit/${f}`, entry: './src/index.ts', build: false, folderIsPackage: true, public: true },
   ui: { name: (f) => `@tpg-kit/${f}`, entry: './src/index.ts', build: false, folderIsPackage: true },
   tools: { name: (f) => `@tpg-kit/tool-${f}`, entry: './src/tool.ts', build: false, folderIsPackage: true },
   apps: { name: null, entry: null, build: true, folderIsPackage: true },
@@ -158,12 +162,41 @@ function coreTypecheckProblems(dir, script) {
   return problems;
 }
 
+const readPackage = (dir) => JSON.parse(readFileSync(join(repoRoot, dir, 'package.json'), 'utf8'));
+
+/** What a public package's package.json lacks for npm (D85). */
+function publicProblems(dir, folder, pkg) {
+  const entries = Object.entries(typeof pkg.exports === 'string' ? { '.': pkg.exports } : (pkg.exports ?? {}));
+  const published = entries.filter(([, file]) => typeof file === 'string' && !file.includes('.test-utils.'));
+  const licences = [pkg.files].flat().filter((f) => /^LICENSE-[\w.-]+\.txt$/.test(f));
+  const fields = {
+    files: ['dist', ...licences],
+    homepage: `https://tpg-kit.odder.dev/reference/${folder}/`,
+    // npm's trusted publishing compares the URL with the repo the workflow runs in
+    repository: { type: 'git', url: 'git+https://github.com/Odder/tpg-kit.git', directory: dir },
+    publishConfig: {
+      access: 'public',
+      exports: Object.fromEntries(published.map(([key, file]) => [key, file.replace(/^\.\/src\/(.*)\.ts$/, './dist/$1.js')])),
+    },
+  };
+  const problems = Object.entries(fields)
+    .filter(([field, want]) => !isDeepStrictEqual(pkg[field], want))
+    .map(([field, want]) => `it's public (it doesn't say "private": true), so its "${field}" must be ${JSON.stringify(want)}`);
+  for (const f of licences) if (!existsSync(join(repoRoot, dir, f))) problems.push(`its "files" names ${f}, which doesn't exist`);
+  for (const name of Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies, ...pkg.optionalDependencies })) {
+    const dependency = `packages/${name.replace('@tpg-kit/', '')}`;
+    if (!name.startsWith('@tpg-kit/') || (existsSync(join(repoRoot, dependency, 'package.json')) && readPackage(dependency).private === undefined)) continue;
+    problems.push(`it's public, but depends on ${name}, which isn't: npm couldn't install it`);
+  }
+  return problems;
+}
+
 function checkPackage(dir, folder, rules) {
   const problems = [];
   const group = dir.split('/')[0];
   let pkg;
   try {
-    pkg = JSON.parse(readFileSync(join(repoRoot, dir, 'package.json'), 'utf8'));
+    pkg = readPackage(dir);
   } catch (err) {
     return [`package.json can't be read: ${err.message}`];
   }
@@ -180,9 +213,11 @@ function checkPackage(dir, folder, rules) {
       problems.push(`name is ${pkg.name === undefined ? 'missing' : JSON.stringify(pkg.name)}, it must be "${want}"`);
     }
   }
-  if (pkg.private !== true) {
+  if (rules.public && pkg.private === undefined) {
+    problems.push(...publicProblems(dir, folder, pkg));
+  } else if (pkg.private !== true) {
     const now = pkg.private === undefined ? 'missing' : JSON.stringify(pkg.private);
-    problems.push(`"private" is ${now}, it must be true (every package stays private until its first publish, D10)`);
+    problems.push(`"private" is ${now}, it must be true (a public package, which only packages/ has, leaves it out: D85)`);
   }
   if (!readdirSync(join(repoRoot, dir)).includes('README.md')) {
     problems.push('has no README.md (exactly that name)');

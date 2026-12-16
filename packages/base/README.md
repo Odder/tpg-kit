@@ -1,7 +1,28 @@
 # @tpg-kit/base
 
+The small shared pieces under the `@tpg-kit` packages: values you can subscribe to, stable colours for players and teams, ids and timers.
+
+```bash
+npm install @tpg-kit/base
+```
+
+```ts
+import { createReadable, getColorForId } from '@tpg-kit/base';
+
+const round = createReadable(1);
+const stop = round.subscribe((n) => console.log(`Round ${n}`));
+round.set(2); // logs "Round 2"
+stop();
+
+console.log(getColorForId('player-a')); // #4169e1, every time
+```
+
+The whole API is in [the reference](https://tpg-kit.odder.dev/reference/base/).
+
+## What it has
+
 The small things two or more packages need. A core package: it runs anywhere, with no DOM and
-no Node ([architecture.md § Package conventions](../../docs/architecture.md#package-conventions)).
+no Node ([architecture.md § Package conventions](https://github.com/Odder/tpg-kit/blob/main/docs/architecture.md#package-conventions)).
 
 - `Readable<T>` and `createReadable(initial)`: a value that changes over time, which any
   framework can follow. `createReadable` returns `{ get, set, subscribe }`; hand consumers the
@@ -32,19 +53,19 @@ no Node ([architecture.md § Package conventions](../../docs/architecture.md#pac
   the golden ratio; the index plus the seed wraps at 1000), `getColors(count, seed?)` and
   `getColorForId(id, seed?)` (the same palette colour for the same id). Their output is saved
   into teams and players and given to boards that set no colour of their own, so it's data,
-  not a theme ([D38](../../docs/decisions.md)).
+  not a theme ([D38](https://github.com/Odder/tpg-kit/blob/main/docs/decisions.md)).
 - `Writer`: the growable protobuf writer every vector tile is encoded with (`varint`, `tag`,
   `bytes`, `packed`, `finish`). `@tpg-kit/geo`'s `encodeTile` (the radius outlines) and
   `@tpg-kit/explorer`'s `PointTiler` (the submissions) both use it, so it has one home here
-  ([D43](../../docs/decisions.md)). It runs in Workers too. `finish()` returns a view of its own
+  ([D43](https://github.com/Odder/tpg-kit/blob/main/docs/decisions.md)). It runs in Workers too. `finish()` returns a view of its own
   buffer; copy it (`.slice()`) to hand it over.
 - `createServerRegistry(servers)`: the Discord server registry's lookups, bound to the list of
   `TpgServer`s it's given (each a guild id, a short label, an optional full name and lower-cased
   aliases). It returns `serverById`, `resolveServer` (a label, an alias or a guild id; case and
   surrounding space don't matter), `serverLabel` (the canonical label, else the value trimmed;
   blank in, undefined out), `serverOptionText` (`"AB — Example Server"`) and `servers`, the list.
-  The list is the site's, not this package's ([D47](../../docs/decisions.md),
-  [D49](../../docs/decisions.md)); the Worker builds the same registry from it. `DiscordGuild` is
+  The list is the site's, not this package's ([D47](https://github.com/Odder/tpg-kit/blob/main/docs/decisions.md),
+  [D49](https://github.com/Odder/tpg-kit/blob/main/docs/decisions.md)); the Worker builds the same registry from it. `DiscordGuild` is
   a guild as the sign-in keeps it.
 
 Entry point: `.` (`src/index.ts`).

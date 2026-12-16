@@ -1,9 +1,36 @@
 # @tpg-kit/scoring
 
+Scores TPG rounds and whole competitions: distances, points formulas, teams, ties, eliminations and standings.
+
+```bash
+npm install @tpg-kit/scoring @tpg-kit/import
+```
+
+```ts
+import { csvToMessages } from '@tpg-kit/import';
+import { computeLeaderboard, type ScoringSettings } from '@tpg-kit/scoring';
+
+const submissions = csvToMessages('player,lat,lng\nplayer-a,0,0.01\nplayer-b,0,0.03');
+const targets = [{ coord: { lat: 0, lng: 0 } }];
+const settings: ScoringSettings = {
+  scorer: 'closest',
+  dedupe: 'last',
+  // up to 100 points, down to none at 10 km
+  formula: { terms: [{ id: 'distance', kind: 'distance', enabled: true, maxPoints: 100, zeroKm: 10 }] },
+};
+
+const { rows } = computeLeaderboard(submissions?.messages ?? [], targets, settings);
+for (const row of rows) console.log(row.rank, row.name, row.points); // 1 player-a 89, then 2 player-b 67
+```
+
+The whole API is in [the reference](https://tpg-kit.odder.dev/reference/scoring/). The guide is [Scoring a host's game](https://tpg-kit.odder.dev/guides/scoring-a-hosts-game/).
+
+## What it has
+
 The host's engine: how a round is scored, how a competition plays out over its rounds, who a
 player is, and the context file a competition is backed up as. A core package: it runs
 anywhere, with no DOM and no Node
-([architecture.md § Package conventions](../../docs/architecture.md#package-conventions)).
+([architecture.md § Package conventions](https://github.com/Odder/tpg-kit/blob/main/docs/architecture.md#package-conventions)).
 `@tpg-kit/format` and `@tpg-kit/board` build on it.
 
 - **Scoring a round** (`src/scoring.ts`, `src/formula.ts`, `src/score-as.ts`).
@@ -36,7 +63,7 @@ anywhere, with no DOM and no Node
   or setting doesn't compile until it's explained.
 - **The engine's name** (`src/engine.ts`). `SCORING_ENGINE` is `{ name: '@tpg-kit/scoring',
   version }`, with this package's package.json version, and it's what a published board records
-  as the engine that baked it ([D48](../../docs/decisions.md)). The runtime files can't read
+  as the engine that baked it ([D48](https://github.com/Odder/tpg-kit/blob/main/docs/decisions.md)). The runtime files can't read
   package.json (depcruise's `core-src-stays-in-src`), so `engine.test.ts` pins the two together:
   a version bump has to change `engine.ts` as well.
 - **The host's types** (`src/types.ts`): `HostConfig`, `HostRound`, `RoundSnapshot`,

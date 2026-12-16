@@ -96,9 +96,14 @@ pnpm check:api        # fails when the code's API differs from a report, with th
                       # API, on purpose or not. Read the diff, run `pnpm api`, commit the api.md with the change
 pnpm changeset        # optional: a changeset (.changeset/*.md), a package's bump and changelog line in your words (D81).
                       # A changed package without one gets a patch, with its commits' subjects as its changelog
-pnpm release          # the release plan for packages/*: which move, from what to what, and why. Writes nothing
+pnpm release          # the release plan for the public packages (D85): which move, from what to what, and why. Writes nothing
 pnpm release --go     # the release (the owner's to run), on main with a clean tree: versions, changelogs, engine.ts's
                       # version, a commit and a tag per package. Pushes and publishes nothing
+pnpm release:publish  # puts on npm every released version that isn't there yet: the owner's to run, and it can't be taken
+                      # back. Run it again after a failure and it carries on. --dry-run stops at the list of what would
+                      # go out. A package's first publish is by hand; then GitHub's does it (release.yml, run by hand)
+pnpm check:publish    # builds and packs the public packages, installs them in an empty project, and runs, type-checks and
+                      # bundles the scoring guide's example there (about 15 s)
 pnpm check:docs       # type-checks the docs site's TypeScript examples against the packages (D82), naming page and
                       # line: a guide that stops compiling is fixed in the same change
 pnpm check:links      # relative links and #anchors in every tracked *.md, and private/**/*.md
@@ -111,7 +116,7 @@ pnpm build            # every package's `build` script (check:packages makes sur
 pnpm ci:local         # THE gate (GitHub runs only its quick steps, .github/workflows/ci.yml): run it before every push.
                       # frozen install, check:format, check:lint, typecheck, typecheck:private, test:private,
                       # check:core-types, test, test:tooling, depcruise, check:packages, check:api, check:docs,
-                      # check:links, check:privacy, build
+                      # check:publish, check:links, check:privacy, build
 ```
 
 **Biome** formats and lints the JS and TS. `biome.jsonc` says why for every path it leaves alone and every rule
@@ -144,11 +149,14 @@ Dependencies only point down: `packages/` (core, then the adapters `maplibre`, `
 
 ## Package conventions (details: [architecture.md § Package conventions](docs/architecture.md#package-conventions))
 
-- Named `@tpg-kit/<folder>` (tools: `@tpg-kit/tool-<id>`), `"private": true`, versions from the
+- Named `@tpg-kit/<folder>` (tools: `@tpg-kit/tool-<id>`), `"private": true` but for the public ones (below), versions from the
   pnpm catalog (`"catalog:"`), workspace deps as `workspace:^`, never `workspace:*` (D83: with `*`, a
   release bumps every package that depends on the one released).
 - `exports["."]` points at `./src/index.ts` (a tool: `./src/tool.ts`, its manifest, D22):
   consumed as source, no build step in the workspace.
+- A package in `packages/` is public, so released and published to npm, when it has no `"private": true` (D85). To make one
+  public, drop that line: `pnpm check:packages` then names the fields it needs, and `pnpm check:publish` tries it. What
+  npm gets is `dist/`, built only then (`publishConfig.exports`); a public package depends only on public ones.
 - Entry points: `.` (universal), `./browser` (adapters only), `./worker`, `./data/*`.
 - Settings and I/O come in as options. No module-level config, hard-coded URLs or `localStorage`.
   Changing state is exposed as a `Readable`. The app creates Workers, packages never do.

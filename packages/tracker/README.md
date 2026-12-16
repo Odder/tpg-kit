@@ -1,8 +1,39 @@
 # @tpg-kit/tracker
 
+Reads TPG games kept as Google My Maps (their KML exports) into one index of every player's submissions.
+
+```bash
+npm install @tpg-kit/tracker
+```
+
+```ts
+import { buildIndex, byHandleMap, parseKml, searchUsers } from '@tpg-kit/tracker';
+
+const kml = `<kml><Document><Folder><name>Round 1</name>
+  <Placemark><name>player-a</name><Point><coordinates>2.35,48.86</coordinates></Point></Placemark>
+  <Placemark><name>Answer</name><Point><coordinates>2.29,48.85</coordinates></Point></Placemark>
+</Folder></Document></kml>`;
+
+const rows = parseKml(kml).map((row) => ({
+  ...row,
+  round: row.round ?? '',
+  game: 'Example TPG',
+  season: '1',
+  source_mid: 'map-1',
+  discord_server: '',
+}));
+const index = buildIndex(rows);
+const found = searchUsers(index, byHandleMap(index), 'player-a', {});
+console.log(found.exact?.n); // 1 submission
+```
+
+The whole API is in [the reference](https://tpg-kit.odder.dev/reference/tracker/).
+
+## What it has
+
 The Tracker's player data: the community's Google My Maps games, read into one compact index of
 every player's submissions. A core package: it runs anywhere, with no DOM and no Node
-([architecture.md § Package conventions](../../docs/architecture.md#package-conventions)).
+([architecture.md § Package conventions](https://github.com/Odder/tpg-kit/blob/main/docs/architecture.md#package-conventions)).
 
 - **Reading a map** (`src/kml.ts`): `parseKml(text)` turns a My Maps KML export into submission
   and target rows. Map layouts vary a lot between games, so it carries heuristics: a folder per

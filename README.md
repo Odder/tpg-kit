@@ -80,7 +80,8 @@ Change a package and commit as usual; `pnpm changeset` is optional, for a change
 `pnpm release` shows the plan (which packages move, from what to what, and why) and writes nothing. `pnpm release --go`
 (on `main`, everything committed) bumps the packages that changed since their last release (and the ones that depend on
 them when the new version leaves their `^` range: a minor before 1.0, a major after), writes their changelogs, commits
-and tags each release. It pushes and publishes nothing.
+and tags each release. It pushes and publishes nothing: `pnpm release:publish` puts the released versions on npm
+(`--dry-run` shows which). Only the public packages are released, the ones without `"private": true`.
 
 ## More
 

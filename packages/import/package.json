@@ -1,14 +1,29 @@
 {
   "name": "@tpg-kit/import",
   "version": "0.0.0",
-  "private": true,
   "license": "MIT",
   "description": "Reads the outside world into TPG data: CSV, Excel and Discord pastes, the lossless datasets engine with its Google Sheet and tracker links, and the host's thread and submission parsers",
+  "homepage": "https://tpg-kit.odder.dev/reference/import/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Odder/tpg-kit.git",
+    "directory": "packages/import"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./allow-list": "./src/community/allow-list.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": "./dist/index.js",
+      "./allow-list": "./dist/community/allow-list.js"
+    }
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",

@@ -24,6 +24,9 @@ The [README](README.md#get-started) gets you from a clone to the running site in
   the `api.md` with your change.
 - **Changing a package: commit as usual.** Its version and changelog come from your commits when I release. Run
   `pnpm changeset` if you want a better changelog line (or a bigger bump), and commit the file it makes.
+- **Most packages aren't on npm, and one goes there when someone needs it.** Need one? Open an issue. Making it public is
+  dropping `"private": true` from its `package.json`: `pnpm check:packages` then says what else it needs. Releasing is
+  mine, in two steps: `pnpm release --go` (versions, changelogs and tags) and `pnpm release:publish` (npm).
 - **A guide that stops compiling is fixed in the same change.** `pnpm check:docs` type-checks the docs site's examples
   against the packages, and names the page and line of each error.
 

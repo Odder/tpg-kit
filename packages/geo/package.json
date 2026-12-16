@@ -1,13 +1,28 @@
 {
   "name": "@tpg-kit/geo",
   "version": "0.0.0",
-  "private": true,
-  "license": "MIT",
+  "license": "MIT AND Apache-2.0",
   "description": "Geographic maths: distances, midpoints, coordinate parsing, spherical polygons, radius and deadzone geometry, distance formatting and the Monte Carlo simulations",
+  "homepage": "https://tpg-kit.odder.dev/reference/geo/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Odder/tpg-kit.git",
+    "directory": "packages/geo"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
+  },
+  "files": [
+    "dist",
+    "LICENSE-APACHE-2.0.txt"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": "./dist/index.js"
+    }
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",

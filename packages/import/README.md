@@ -1,10 +1,30 @@
 # @tpg-kit/import
 
+Reads what TPG players and hosts paste or upload, from CSV, Excel and KML to Discord threads, into points and submissions.
+
+```bash
+npm install @tpg-kit/import
+```
+
+```ts
+import { parseImport, parseThread } from '@tpg-kit/import';
+
+const table = parseImport('name,lat,lng\nEiffel Tower,48.8584,2.2945');
+console.log(table.roles); // { lat: 1, lng: 2, coord: null, name: 0 }
+
+const [message] = parseThread({ text: 'player-a — Today at 2:47 PM\n48.8584, 2.2945' });
+console.log(message.entries[0].player, message.entries[0].coord); // player-a { lat: 48.8584, lng: 2.2945 }
+```
+
+The whole API is in [the reference](https://tpg-kit.odder.dev/reference/import/). The guide is [Load datasets](https://tpg-kit.odder.dev/guides/load-datasets/).
+
+## What it has
+
 Reads the outside world into TPG data. A core package: it runs anywhere, with no DOM and no Node
-([architecture.md § Package conventions](../../docs/architecture.md#package-conventions)).
+([architecture.md § Package conventions](https://github.com/Odder/tpg-kit/blob/main/docs/architecture.md#package-conventions)).
 Settings and I/O come in as arguments: the player source, `fetch`, the official API's base URL,
 the HTML parser for a browser paste. The country labels come from
-[`@tpg-kit/geocoder`](../geocoder/README.md), whose platform the app installs first (below).
+[`@tpg-kit/geocoder`](https://github.com/Odder/tpg-kit/blob/main/packages/geocoder/README.md), whose platform the app installs first (below).
 
 `fetch.ts`'s `AbortSignalLike` and `FetchInitLike` exist for typing only. Pass a real
 `AbortSignal`: the platform's `fetch` rejects a plain `{ aborted }` object as a signal.
@@ -43,7 +63,7 @@ the HTML parser for a browser paste. The country labels come from
   following a Google Sheet (`fetchSheet(url, fetch)`, `mergeSheet`) or a player's tracker
   submissions (`syncWithTracker`), merged without undoing the user's edits.
 - **The dataset parse Worker** (`src/parse-worker.ts`, `src/parse-client.ts`, `src/yield.ts`): an
-  import parsed off the main thread ([D37](../../docs/decisions.md), D39). `createParseHandler(post)` is
+  import parsed off the main thread ([D37](https://github.com/Odder/tpg-kit/blob/main/docs/decisions.md), D39). `createParseHandler(post)` is
   the Worker's message handler; `createParseClient(spawnWorker?)` is the calling side, with one
   Worker made at the first parse. Without `spawnWorker`, or when it throws, imports parse on the
   main thread. `yieldToMain` and `CHUNKY_ROWS` split big per-column work across tasks.
@@ -82,7 +102,7 @@ const matched = await matchPlayersToUsers([{ playerName: 'player-a' }], playerSo
 
 The location identifier and the land check read the geocoder's country map, so the app installs
 the geocoder's platform (D31) before the first lookup, in every thread that labels points. The
-[geocoder README](../geocoder/README.md#what-the-app-installs) has the whole of it (the worker
+[geocoder README](https://github.com/Odder/tpg-kit/blob/main/packages/geocoder/README.md#what-the-app-installs) has the whole of it (the worker
 client, the source setting); the identifier needs only where the data is served and a `fetch`:
 
 ```ts
