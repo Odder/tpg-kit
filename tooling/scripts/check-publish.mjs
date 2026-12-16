@@ -50,12 +50,14 @@ export function packPackages(packages, dir, exec) {
 export function tryPackages(packages, tarballs, dir, exec) {
   const app = join(dir, 'app');
   mkdirSync(app);
-  const { catalog } = parse(readFileSync(join(repoRoot, 'pnpm-workspace.yaml'), 'utf8'));
+  const { catalog, minimumReleaseAge, minimumReleaseAgeExclude } = parse(readFileSync(join(repoRoot, 'pnpm-workspace.yaml'), 'utf8'));
   const dependencies = Object.fromEntries(tarballs.map((t) => [t.name, `file:../${basename(t.file)}`]));
   const devDependencies = { typescript: catalog.typescript, vite: catalog.vite };
   writeFileSync(join(app, 'package.json'), JSON.stringify({ private: true, type: 'module', dependencies, devDependencies }));
-  // the overrides: the packages' own ranges on each other mean these tarballs too, not npm's
-  writeFileSync(join(app, 'pnpm-workspace.yaml'), JSON.stringify({ hoist: false, overrides: dependencies, minimumReleaseAge: 10080 }));
+  // the overrides: the packages' own ranges on each other mean these tarballs too, not npm's. A new version of anything
+  // else waits as long as it does in this repo
+  const settings = { hoist: false, overrides: dependencies, minimumReleaseAge, minimumReleaseAgeExclude };
+  writeFileSync(join(app, 'pnpm-workspace.yaml'), JSON.stringify(settings));
 
   const run = (what, tool, args) => {
     const r = exec(tool, args, { cwd: app });
