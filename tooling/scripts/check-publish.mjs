@@ -43,7 +43,10 @@ export function packPackages(packages, dir, exec) {
     // the files as tar lists them: pnpm's own list leaves out the LICENSE it adds from the repo's root
     const listed = exec('tar', ['-tf', basename(file)], { cwd: dir });
     if (listed.status !== 0) throw new Error(`listing ${basename(file)} failed:\n${listed.stderr}`);
-    return { name, version, file, size: statSync(file).size, files: listed.stdout.trim().split(/\r?\n/) };
+    const files = listed.stdout.trim().split(/\r?\n/);
+    // pnpm adds the root's only to a package with no file named like it: one that has LICENSE-<name>.txt needs a copy
+    if (!files.includes('package/LICENSE')) throw new Error(`${name}'s tarball has no LICENSE: copy the repo's to its folder.`);
+    return { name, version, file, size: statSync(file).size, files };
   });
 }
 
