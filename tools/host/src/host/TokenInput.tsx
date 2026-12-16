@@ -374,9 +374,9 @@ export function TokenInput(props: TokenInputProps) {
         ref={el}
         contenteditable
         spellcheck="false"
-        class={`min-h-[38px] w-full px-3 py-2 bg-bg-tertiary border border-white/10 rounded-lg
+        class={`${props.class ?? 'min-h-[38px]'} w-full px-3 py-2 bg-bg-tertiary border border-white/10 rounded-lg
                text-xs font-mono text-text-primary leading-7 whitespace-pre-wrap break-words
-               focus:outline-none focus:border-accent-blue/50 ${props.class ?? ''}`}
+               focus:outline-none focus:border-accent-blue/50`}
         onInput={emit}
         onKeyDown={onKeyDown}
         onKeyUp={syncActiveFromCaret}

@@ -268,8 +268,8 @@ function FieldChip(props: { ed: DatasetEditor; id: number; c: number; header: st
       }
     >
       <div
-        class={`group flex items-center gap-1.5 text-[11px] border border-white/10 bg-white/[0.03] max-w-full ${
-          props.stacked ? 'rounded-lg px-3 py-2 text-sm justify-between' : 'rounded-full pl-2.5 pr-2 py-0.5'
+        class={`group flex items-center gap-1.5 border border-white/10 bg-white/[0.03] max-w-full ${
+          props.stacked ? 'rounded-lg px-3 py-2 text-sm justify-between' : 'rounded-full pl-2.5 pr-2 py-0.5 text-[11px]'
         }`}
       >
         <span class="text-text-muted shrink-0">{props.header}</span>

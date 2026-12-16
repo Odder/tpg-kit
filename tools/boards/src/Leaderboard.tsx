@@ -437,7 +437,7 @@ function Board(props: { slug: string }) {
                   <div class="flex items-center gap-3 min-w-0">
                     <img src="/favicon.svg" alt="" class="w-9 h-9 shrink-0" />
                     <div class="min-w-0">
-                      <h1 class="lb-display lb-title text-3xl md:text-4xl font-extrabold leading-none truncate">{s().title}</h1>
+                      <h1 class="lb-display lb-title text-3xl md:text-4xl font-extrabold leading-9 md:leading-10 truncate">{s().title}</h1>
                       <p class="lb-submast mt-1.5">
                         <span>Public dashboard</span>
                         <span class="lb-dot">·</span>
