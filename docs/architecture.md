@@ -105,10 +105,10 @@ There are no cycles at any level, packages included.
   `./src/tool.ts`, its manifest; [D22](decisions.md)), so there's no
   build step between editing a package and seeing it in the app. Vite, vitest and TypeScript all
   read the source directly ([D7](decisions.md)).
-- **Published as built ESM.** At publish time `tsdown` (or `tsup`) builds `dist/` with `.d.ts`
-  files, and `publishConfig` swaps `exports` and `types` to point at `dist/`. pnpm applies
-  `publishConfig` overrides on publish.
-- **`"private": true` until the first publish** ([D10](decisions.md)).
+- **Published as built ESM.** To publish a package, TypeScript writes its `dist/` (ES modules with
+  their `.d.ts` files, `tooling/scripts/build-packages.mjs`), and `publishConfig` points `exports` at
+  it. pnpm applies `publishConfig` when it packs.
+- **`"private": true` until it's public** ([D10](decisions.md), [D85](decisions.md)).
 - **Entry points:**
   - `.`: universal. Runs anywhere and needs no DOM.
   - `./browser`: needs DOM, IndexedDB or canvas. Allowed in adapters only. If a core package has
@@ -392,10 +392,10 @@ No imports change, because the tool already imported `@tpg-kit/*` by name.
   `ui/*` and `tools/gallery` once the template needs them.
 - **Packages stay on `0.x`** until their API has had a real outside consumer. Breaking changes
   bump the minor version while on `0.x`.
-- **Publishing runs from GitHub Actions** with npm provenance (OIDC), never from a laptop.
-- **First publishes**, roughly in this order: `geo`, `kml`, `tracker`, `game-state`, `import`,
-  then `pinpoint` (the standalone Pinpoint app is a ready consumer). `scoring`, `board` and
-  `targets` come later, because they have the biggest API and the strictest compatibility needs.
+- **Publishing** is `pnpm release:publish`: by hand for a package's first version, then from GitHub
+  Actions, with npm provenance and no stored token ([D85](decisions.md)).
+- **First publishes:** `base`, `geo`, `geocoder`, `tracker`, `import`, `targets` and `scoring`; the rest
+  one at a time, when someone needs them.
 - **Scoring compatibility.** Inside this repo the engine, the boards and the Worker always change
   together, so a replayed round always matches its published board. For outside consumers,
   `@tpg-kit/scoring` exports its engine's name and version, and new snapshots record it
