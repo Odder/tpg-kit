@@ -32,9 +32,6 @@ import { createRequire } from 'node:module';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-/** The co-author line every commit here ends with. */
-export const CO_AUTHOR = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>';
-
 /** The package whose version its engine repeats (SCORING_ENGINE), and where. */
 const SCORING = { name: '@tpg-kit/scoring', file: 'src/engine.ts' };
 
@@ -468,7 +465,7 @@ export async function main(argv, deps = {}) {
     // 7. the commit, and 8. the tags
     const { subject, body } = releaseMessage(plan.rows);
     git(['add', '--all']);
-    const committed = git.run(['commit', '--quiet', '-m', subject, ...(body ? ['-m', body] : []), '-m', CO_AUTHOR]);
+    const committed = git.run(['commit', '--quiet', '-m', subject, ...(body ? ['-m', body] : [])]);
     if (committed.status !== 0) return stop('git commit failed (its last lines are above)', committed);
     const sha = git(['rev-parse', '--short', 'HEAD']).trim();
     for (const r of plan.rows) {

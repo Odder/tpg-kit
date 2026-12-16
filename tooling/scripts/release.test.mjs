@@ -13,7 +13,7 @@ import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import changelogLines from '../../.changeset/changelog.mjs';
-import { apiChanges, apiFloor, CO_AUTHOR, fromChangesets, isShipped, main, patchSummary, syncEngine, withoutGitmoji } from './release.mjs';
+import { apiChanges, apiFloor, fromChangesets, isShipped, main, patchSummary, syncEngine, withoutGitmoji } from './release.mjs';
 import { cleanEnv, copyFromRepo, git, repoRoot, tempDir, write } from './test-helpers.mjs';
 
 /** An API report, as apps/docs/src/api.mjs writes one: `entries` maps an entry point to its declarations' lines. */
@@ -178,7 +178,7 @@ test('the engine version is synced, and each release is tagged on the release co
   }
   assert.equal(
     git(dir, ['log', '-1', '--format=%B']).trim(),
-    `:bookmark: Release: 3 packages\n\n- @tpg-kit/a@0.1.0\n- @tpg-kit/b@0.1.0\n- @tpg-kit/scoring@0.1.0\n\n${CO_AUTHOR}`,
+    `:bookmark: Release: 3 packages\n\n- @tpg-kit/a@0.1.0\n- @tpg-kit/b@0.1.0\n- @tpg-kit/scoring@0.1.0`,
   );
 
   // a scoring release moves the engine too; one package's release names it in the subject
@@ -188,7 +188,7 @@ test('the engine version is synced, and each release is tagged on the release co
   assert.equal(r.code, 0, r.out);
   assert.equal(git(dir, ['show', 'HEAD:packages/scoring/src/engine.ts']), engine('0.1.1'));
   assert.deepEqual(tags(dir), ['@tpg-kit/a@0.1.0', '@tpg-kit/b@0.1.0', '@tpg-kit/scoring@0.1.0', '@tpg-kit/scoring@0.1.1']);
-  assert.equal(git(dir, ['log', '-1', '--format=%B']).trim(), `:bookmark: Release: scoring@0.1.1\n\n${CO_AUTHOR}`);
+  assert.equal(git(dir, ['log', '-1', '--format=%B']).trim(), `:bookmark: Release: scoring@0.1.1`);
 });
 
 test('unchanged since its last release: left alone; nothing changed: nothing to release', async (t) => {
@@ -350,7 +350,7 @@ test('a minor before 1.0 moves its dependents by a patch, each labelled "depende
   const range = (at) => JSON.parse(readFileSync(join(dir, at, 'package.json'), 'utf8')).dependencies['@tpg-kit/a'];
   assert.equal(range('packages/b'), 'workspace:^', 'changeset version leaves the range as it is');
   assert.equal(range('ui/ui'), 'workspace:^');
-  assert.equal(git(dir, ['log', '-1', '--format=%B']).trim(), `:bookmark: Release: 2 packages\n\n- @tpg-kit/a@0.2.0\n- @tpg-kit/b@0.1.1\n\n${CO_AUTHOR}`);
+  assert.equal(git(dir, ['log', '-1', '--format=%B']).trim(), `:bookmark: Release: 2 packages\n\n- @tpg-kit/a@0.2.0\n- @tpg-kit/b@0.1.1`);
 });
 
 /** A's API report with `lines` for its exports, committed with a change to its source. */

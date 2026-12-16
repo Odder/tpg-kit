@@ -181,8 +181,8 @@ An export or a hash that must agree with the backup is built from committed reco
   Solid's own cheatsheet (`ui/solid/node_modules/solid-js/CHEATSHEET.md`), before writing a component.
 - LF line endings everywhere (`.gitattributes`). Python on Windows writes CRLF in text mode:
   open files with `newline='\n'`.
-- Commits: gitmoji style (`:sparkles: …`), ending with
-  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Commits: gitmoji style (`:sparkles: …`), with no co-author or "generated with" lines (D84). This repo's git
+  config sets the author: leave it.
 - TPG terms in UI and new code: "submissions", never "guesses"; the round's location is the
   "target", never the "answer".
 - User-facing copy is personal and conversational ("I", not "we"), never corporate or legalese.

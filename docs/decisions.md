@@ -674,3 +674,8 @@ Replaces D2's `workspace:*`. With `workspace:*`, Changesets reads a dependency a
 one package bumped every package that uses it, all the way up (a patch to `@tpg-kit/base` moved 26 of the 30). That
 breaks D81's "bumps only a package whose shipped files changed". With `workspace:^`, a patch moves only its own package,
 and a minor before 1.0 still bumps its dependents, as semver needs; a publish writes the range as `^<version>`.
+
+### D84: Commits carry no co-author lines (2026-12-16, owner)
+Commits are credited to the owner alone: the identity stays D21's, `odder.dev`, and its address is linked to the owner's
+GitHub account. Messages carry no co-author or "generated with" lines. The history was rewritten once to take the old
+ones out, so every commit hash from before 2026-12-16 changed. What each commit changed, its author and its dates didn't.
