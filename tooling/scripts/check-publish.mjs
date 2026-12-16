@@ -6,7 +6,8 @@
 //      and of everything they depend on (skipLibCheck off). On its own, or one entry's types could hide what another's
 //      lack;
 //   3. Vite bundles the example and every entry, and the bundled example scores the same.
-// The project is pnpm's with `hoist` off, so a package finds only the dependencies it names. It publishes nothing.
+// The project is pnpm's, with `hoist` off and what it installs kept outside its folder (`virtualStoreDir`), so a package
+// finds only the dependencies it names: not even the other tarballs, which the project itself has. It publishes nothing.
 // `pnpm release:publish` runs the same check, and publishes the tarballs it passed.
 
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -56,7 +57,7 @@ export function tryPackages(packages, tarballs, dir, exec) {
   writeFileSync(join(app, 'package.json'), JSON.stringify({ private: true, type: 'module', dependencies, devDependencies }));
   // the overrides: the packages' own ranges on each other mean these tarballs too, not npm's. A new version of anything
   // else waits as long as it does in this repo
-  const settings = { hoist: false, overrides: dependencies, minimumReleaseAge, minimumReleaseAgeExclude };
+  const settings = { hoist: false, virtualStoreDir: '../installed', overrides: dependencies, minimumReleaseAge, minimumReleaseAgeExclude };
   writeFileSync(join(app, 'pnpm-workspace.yaml'), JSON.stringify(settings));
 
   const run = (what, tool, args) => {
