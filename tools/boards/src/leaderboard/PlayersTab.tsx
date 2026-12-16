@@ -19,10 +19,13 @@ export function PlayersTab(props: { snapshot: LeaderboardSnapshot; field: Access
   const rows = () => st()?.rows ?? [];
   // Players cut only in the in-progress round are in the hot seat, not out.
   const live = createMemo(() => { const s = st(); return s ? gauntletLive(props.snapshot, s) : null; });
-  // The player picked here. Deep-link: when another tab requests a player, they are the pick the tab
-  // opens with. With nobody picked, the profile is the leader's.
-  const [picked, setSelected] = createSignal<string | null>(() => props.focusKey() || null);
-  const selected = createMemo(() => picked() ?? rows()[0]?.key ?? '');
+  // The player on show: the one another tab asked for (its names link here), else the leader as the tab
+  // opens. They stay on show as posts land and the lead changes, until another is picked here. If they
+  // leave the board, the leader as it stands then takes over, and stays in turn.
+  const [selected, setSelected] = createSignal<string>(shown => {
+    const key = shown || props.focusKey();
+    return (rows().find(r => r.key === key) ?? rows()[0])?.key ?? '';
+  });
   const selectedRow = createMemo(() => rows().find(r => r.key === selected()) ?? rows()[0]);
   const nameByKey = createMemo(() => new Map(props.snapshot.competitors.map(c => [c.key, c.name])));
 
