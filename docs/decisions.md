@@ -690,3 +690,8 @@ Carries out D10, and narrows D81's "the packages in `packages/`" to the public o
   `pnpm release:publish` puts on npm every tagged version that isn't there yet, which can't.
 - The owner does each package's first publish by hand, since npm only trusts a GitHub workflow with a package that
   exists. After that, GitHub's release workflow publishes, with no stored token and with provenance.
+
+### D86: `geo` carries some of Google's code, under its own licence (2026-12-16, orchestrator)
+An exception to D80's "every package is MIT". `packages/geo/src/plus-code.ts` is ported from Google's Open Location Code
+(Apache 2.0), so `geo` is `MIT AND Apache-2.0`: the file keeps Google's notice, and the package ships the licence as
+`LICENSE-APACHE-2.0.txt`. A package that ports someone else's code does the same, and `check:packages` allows the file.
