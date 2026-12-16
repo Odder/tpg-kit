@@ -1,16 +1,18 @@
 // node --test: `pnpm release:publish` (tooling/scripts/publish.mjs). Each test lays out a workspace in a temp git repo
 // and publishes it to a stand-in for npm: a set of versions, behind the pnpm commands the script runs. git is real; the
 // check (check-publish.mjs: build, pack, install, use) is a stand-in too, since `pnpm check:publish` is its own gate.
-// Covers the refusals, the order, the list printed before anything goes out, the dry run and carrying on after a
-// failure. And build-packages.mjs: what it mends in a built file, and that the real packages come in order.
+// Covers the refusals, the order, the list printed before anything goes out, the dry run, carrying on after a failure,
+// a publish that never reached npm, and npm's prompt showing. And build-packages.mjs: what it mends in a built file, and
+// that the real packages come in order.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { portable, publicPackages } from './build-packages.mjs';
 import { main } from './publish.mjs';
-import { cleanEnv, git, tempDir, write } from './test-helpers.mjs';
+import { cleanEnv, git, repoRoot, tempDir, write } from './test-helpers.mjs';
 
 const manifest = (folder, fields = {}) =>
   `${JSON.stringify({ name: `@tpg-kit/${folder}`, version: '0.1.0', exports: './src/index.ts', ...fields }, null, 2)}\n`;
@@ -40,26 +42,38 @@ function workspace(t) {
 
 const ALL = ['@tpg-kit/zed@0.1.0', '@tpg-kit/lib@0.1.0', '@tpg-kit/app@0.1.0'];
 
-/** npm, as far as the script sees it: the versions it has, whether you're logged in, and the package it refuses. */
-const registry = () => ({ has: new Set(), loggedIn: true, refuses: undefined, down: false });
+/**
+ * npm, as far as the script sees it: the versions it has, whether you're logged in, the package it refuses, the one
+ * whose publish never reaches it though pnpm exits 0, and the errors it gives first when asked about one just published.
+ */
+const registry = () => ({ has: new Set(), loggedIn: true, refuses: undefined, loses: undefined, lag: [], down: false });
 
-/** Runs `pnpm release:publish [args]` in `dir` against `npm`: { code, out, published (by this run, in order) }. */
+/**
+ * Runs `pnpm release:publish [args]` in `dir` against `npm`: { code, out, published (by this run, in order), terminals
+ * (whether each publish got the terminal), waited (seconds) }.
+ */
 function publish(dir, npm, args = [], { env = {}, check } = {}) {
   const log = [];
   const published = [];
-  const exec = (tool, argv, { cwd } = {}) => {
+  const terminals = [];
+  let waited = 0;
+  let lag = [];
+  const exec = (tool, argv, { cwd, terminal } = {}) => {
     if (tool === 'git') return spawnSync('git', argv, { cwd, env: cleanEnv(), encoding: 'utf8' });
     const answer = (status, stdout = '') => ({ status, stdout, stderr: '' });
     const [command, what] = argv;
     if (command === 'whoami') return answer(npm.loggedIn ? 0 : 1);
     if (command === 'view') {
-      if (npm.down) return answer(1, '{ "error": { "code": "ECONNREFUSED" } }');
-      return npm.has.has(what) ? answer(0, '"0.1.0"\n') : answer(1, '{\n  "error": {\n    "code": "E404"\n  }\n}\n');
+      const code = npm.down ? 'ECONNREFUSED' : (lag.shift() ?? (npm.has.has(what) ? undefined : 'E404'));
+      return code ? answer(1, `{\n  "error": {\n    "code": "${code}"\n  }\n}\n`) : answer(0, '"0.1.0"\n');
     }
     assert.equal(command, 'publish', `an unexpected command: pnpm ${argv.join(' ')}`);
     const id = `@tpg-kit/${what.replace('.tgz', '')}`;
     assert.ok(log.join('\n').includes(`${id}  `), `${id} was listed before anything went out`);
+    terminals.push(terminal);
     if (npm.refuses === id) return answer(1);
+    if (npm.loses === id) return answer(0);
+    lag = [...npm.lag];
     npm.has.add(id);
     published.push(id);
     return answer(0);
@@ -77,9 +91,12 @@ function publish(dir, npm, args = [], { env = {}, check } = {}) {
     env: cleanEnv({ ACTIONS_ID_TOKEN_REQUEST_URL: undefined, ...env }),
     exec,
     check: check ?? tarballs,
+    wait: (seconds) => {
+      waited += seconds;
+    },
     out: (l) => log.push(l),
   });
-  return { code, out: log.join('\n'), published };
+  return { code, out: log.join('\n'), published, terminals, waited };
 }
 
 /** Asserts that the run refused, for `why`, and published nothing. */
@@ -114,8 +131,54 @@ test('--dry-run stops at the list, logged in or not', (t) => {
   assert.match(r.out, /Would publish, in this order:\n {2}@tpg-kit\/zed@0\.1\.0 /);
   assert.match(r.out, /nothing was published\. To publish, run npm login first\.$/);
   assert.deepEqual(r.published, []);
-  assert.equal(publish(dir, npm, ['--dryrun']).code, 1, 'a misspelt --dry-run never publishes');
-  assert.equal(publish(dir, npm, ['--dry-run', 'x']).code, 1);
+});
+
+test('a misspelt --dry-run never publishes, logged in too', (t) => {
+  const dir = workspace(t);
+  for (const args of [['--dryrun'], ['--dry-run', 'x'], ['x', '--dry-run']]) {
+    const r = publish(dir, registry(), args);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /--dry-run is its one option\.$/);
+    assert.deepEqual(r.published, []);
+  }
+});
+
+test("a publish runs on the terminal's own input and output, so npm's prompt for a code shows", (t) => {
+  const dir = workspace(t);
+  assert.deepEqual(publish(dir, registry()).terminals, [true, true, true]);
+
+  // what `terminal` does: git reads what's typed, and its answer reaches the output
+  const release = pathToFileURL(join(repoRoot, 'tooling/scripts/release.mjs')).href;
+  const run = "defaultExec(process.env)('git', ['hash-object', '--stdin'], { terminal: true });\n";
+  write(dir, 'typed.mjs', `import { defaultExec } from '${release}';\n${run}`);
+  const r = spawnSync(process.execPath, [join(dir, 'typed.mjs')], { env: cleanEnv(), input: '123456\n', encoding: 'utf8' });
+  assert.equal(r.stdout, git(dir, ['hash-object', '--stdin'], '123456\n'), r.stderr);
+});
+
+test("a publish npm doesn't have isn't counted, whatever pnpm says: it stops there, and can carry on", (t) => {
+  const dir = workspace(t);
+  const npm = { ...registry(), loses: '@tpg-kit/lib@0.1.0' };
+  const r = publish(dir, npm);
+  assert.equal(r.code, 1);
+  assert.deepEqual(r.published, ['@tpg-kit/zed@0.1.0'], 'app needs lib, so it waits too');
+  assert.match(
+    r.out,
+    /stopped: @tpg-kit\/lib@0\.1\.0 isn't on npm, though pnpm reported no error\. Published: @tpg-kit\/zed@0\.1\.0\.\n.* run pnpm release:publish again/,
+  );
+  assert.doesNotMatch(r.out, /Published \d/);
+  assert.equal(r.waited, 60);
+
+  npm.loses = undefined;
+  assert.deepEqual(publish(dir, npm).published, ['@tpg-kit/lib@0.1.0', '@tpg-kit/app@0.1.0']);
+});
+
+test('npm may take a moment to list a new version, or not answer at first: it asks again', (t) => {
+  const r = publish(workspace(t), { ...registry(), lag: ['E404', 'ECONNREFUSED'] });
+  assert.equal(r.code, 0, r.out);
+  assert.deepEqual(r.published, ALL);
+  assert.match(r.out, /Published 3 packages\.$/);
+  assert.equal(r.waited, 3 * (2 + 4));
+  assert.equal(r.out.match(/npm doesn't list it yet/g).length, 3, 'it says why it waits, once for each');
 });
 
 test('after a failure, running it again carries on where it stopped', (t) => {
@@ -176,7 +239,7 @@ test("it refuses when the packages don't work in an empty project, and when npm 
     throw new Error('loading every entry in Node failed:\nCannot find package');
   };
   refused(publish(dir, registry(), [], { check }), /loading every entry in Node failed:\nCannot find package/);
-  refused(publish(dir, { ...registry(), down: true }), /npm didn't say whether it has @tpg-kit\/zed@0\.1\.0:\n.*ECONNREFUSED/);
+  refused(publish(dir, { ...registry(), down: true }), /npm didn't say whether it has @tpg-kit\/zed@0\.1\.0:\n[\s\S]*ECONNREFUSED/);
 });
 
 test('a built file: relative imports get their extension, and types that use GeoJSON ask for it', (t) => {

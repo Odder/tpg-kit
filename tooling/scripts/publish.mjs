@@ -16,7 +16,8 @@
 //   6. it builds and packs the public packages, and tries them in an empty project (check-publish.mjs);
 //   7. it prints what goes out, with each tarball's size and number of files;
 //   8. it publishes those same tarballs, one by one, with `pnpm publish`, on your terminal: npm asks for your second
-//      factor there. It stops at the first that fails.
+//      factor there. After each it asks npm for that version, since pnpm can report success when npm was killed. It stops
+//      at the first that fails, or that npm doesn't have about a minute later.
 
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,9 +33,27 @@ function onNpm(id, exec, root) {
   throw new Error(`npm didn't say whether it has ${id}:\n${`${r.stdout}\n${r.stderr}`.trim()}`);
 }
 
+/** The seconds before each time npm is asked for a version just published: it can take a moment to list one. */
+const ASK_AFTER = [0, 2, 4, 8, 16, 30];
+
+const waitSeconds = (seconds) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
+
+/** Whether npm has `id`, just published. No clear answer is asked again too: this never throws. */
+function arrived(id, exec, root, wait, say) {
+  return ASK_AFTER.some((seconds, i) => {
+    if (i === 1) say("npm doesn't list it yet. Asking again, for up to a minute…");
+    wait(seconds);
+    try {
+      return onNpm(id, exec, root);
+    } catch {
+      return false;
+    }
+  });
+}
+
 /**
  * `pnpm release:publish [--dry-run]`: the exit code. deps (for the tests): cwd, env, exec (runs git and pnpm, which
- * hands npm's commands to npm), check (checkPublish), out.
+ * hands npm's commands to npm), check (checkPublish), wait (for a number of seconds), out.
  * @param {string[]} argv
  */
 export function main(argv, deps = {}) {
@@ -42,6 +61,7 @@ export function main(argv, deps = {}) {
   const env = deps.env ?? process.env;
   const exec = deps.exec ?? defaultExec(env);
   const check = deps.check ?? checkPublish;
+  const wait = deps.wait ?? waitSeconds;
   const args = argv[0] === '--' ? argv.slice(1) : argv;
   const dryRun = args[0] === '--dry-run';
   const command = `pnpm release:publish${dryRun ? ' --dry-run' : ''}`;
@@ -91,11 +111,17 @@ export function main(argv, deps = {}) {
       for (const { name, version, file } of going) {
         const id = `${name}@${version}`;
         say(`\n${id}`);
-        if (exec('pnpm', ['publish', file, '--no-git-checks'], { cwd: root, terminal: true }).status !== 0) {
+        const stop = (why, next) => {
           say(
-            `\n${command} stopped: ${id} failed (npm's error is above). Published: ${done.join(', ') || 'nothing'}.\nOnce that's fixed, run pnpm release:publish again: it carries on from there.`,
+            `\n${command} stopped: ${id} ${why}. Published: ${done.join(', ') || 'nothing'}.\n${next}, run pnpm release:publish again: it carries on from there.`,
           );
           return 1;
+        };
+        if (exec('pnpm', ['publish', file, '--no-git-checks'], { cwd: root, terminal: true }).status !== 0) {
+          return stop("failed (npm's error is above)", "Once that's fixed");
+        }
+        if (!arrived(id, exec, root, wait, say)) {
+          return stop("isn't on npm, though pnpm reported no error", 'npm may only be slow to list it. In a few minutes');
         }
         done.push(id);
       }
