@@ -340,51 +340,6 @@ export function ClosestMap(props: ClosestMapProps) {
         listAName={props.mode() === 'single' ? 'Dataset' : 'Player'}
         listBName={props.mode() === 'single' ? 'Dataset' : 'Player'}
       >
-        {/* Target visualization - render ALL valid targets */}
-        <Show when={props.showTarget()}>
-          <For each={validTargetEntries()}>
-            {(entry) => (
-              <>
-                {/* Target marker */}
-                <MarkerLayer
-                  id={`target-${entry.id}`}
-                  points={[entry.coord]}
-                  color={mapTheme().targetColor}
-                  size={mapTheme().targetSize}
-                  strokeWidth={mapTheme().targetBorders ? 2 : 0}
-                />
-
-                {/* Line mode: arc + end marker */}
-                <Show when={props.targetMode() === 'line' && entry.lineEnd}>
-                  <MarkerLayer
-                    id={`target-line-end-${entry.id}`}
-                    points={[entry.lineEnd!]}
-                    color={mapTheme().targetColor}
-                    size={mapTheme().targetSize}
-                    strokeWidth={mapTheme().targetBorders ? 2 : 0}
-                  />
-                  <ArcLayer id={`target-line-${entry.id}`} start={entry.coord} end={entry.lineEnd!} color={mapTheme().targetColor} width={3} />
-                </Show>
-
-                {/* Circle mode: circle outline */}
-                <Show when={props.targetMode() === 'circle'}>
-                  <TargetCircle id={`target-circle-${entry.id}`} center={entry.coord} radiusKm={props.circleRadius()} color={mapTheme().targetColor} />
-                </Show>
-              </>
-            )}
-          </For>
-        </Show>
-
-        {/* Antipode marker */}
-        <Show when={props.showAntipodeZone() && antipode()}>
-          <MarkerLayer id="antipode" points={[antipode()!]} color="#f97316" size={mapTheme().targetSize} strokeWidth={mapTheme().targetBorders ? 2 : 0} />
-        </Show>
-
-        {/* Antipode zone circle */}
-        <Show when={props.showAntipodeZone() && antipode()}>
-          <AntipodeZoneCircle center={antipode()!} radiusKm={props.antipodeRadius()} />
-        </Show>
-
         {/* ========== Single Mode ========== */}
         <Show when={props.mode() === 'single'}>
           {/* Voronoi layer */}
@@ -438,35 +393,6 @@ export function ClosestMap(props: ClosestMapProps) {
           {/* Arcs from points to target */}
           <Show when={props.showPaths() && targetCalcEntries().length > 0 && singleArcs().length > 0}>
             <BatchedArcLayer id="single-arcs" arcs={singleArcs()} width={1} opacity={0.3} resolution={30} />
-          </Show>
-
-          {/* Selected result - highlighted */}
-          <Show when={props.selectedIndex() !== null && props.selectedIndex()! >= 0}>
-            {(() => {
-              const idx = props.selectedIndex()!;
-              const results = props.singleResults();
-              const result = () => results[idx];
-
-              return (
-                <Show when={result() && targetCalcEntries().length > 0}>
-                  <MarkerLayer
-                    id="single-selected-point"
-                    points={[result().point]}
-                    color={result().isInAntipodeZone ? '#f97316' : mapTheme().colorA}
-                    size={mapTheme().highlightSize + 2}
-                    strokeWidth={mapTheme().highlightBorders ? 2 : 0}
-                  />
-                  <ArcLayer
-                    id="single-selected-arc"
-                    start={result().point}
-                    end={getArcEndForTarget(result().point, result().matchedTargetIndex ?? 0)}
-                    color={result().isInAntipodeZone ? '#f97316' : mapTheme().colorA}
-                    width={3}
-                    dashArray={[4, 4]}
-                  />
-                </Show>
-              );
-            })()}
           </Show>
 
           {/* Antipode zone points (highlighted) */}
@@ -537,28 +463,6 @@ export function ClosestMap(props: ClosestMapProps) {
                 props.setSelectedIndex(props.selectedIndex() === idx ? null : idx);
               }}
             />
-          </Show>
-
-          {/* Selected result arc */}
-          <Show when={props.selectedIndex() !== null && props.selectedIndex()! >= 0}>
-            {(() => {
-              const idx = props.selectedIndex()!;
-              const results = props.leaderboard();
-              const result = () => results[idx];
-
-              return (
-                <Show when={result() && targetCalcEntries().length > 0}>
-                  <ArcLayer
-                    id="multi-selected-arc"
-                    start={result().closestPoint}
-                    end={getArcEndForTarget(result().closestPoint, result().matchedTargetIndex ?? 0)}
-                    color={result().player.color}
-                    width={3}
-                    dashArray={[4, 4]}
-                  />
-                </Show>
-              );
-            })()}
           </Show>
         </Show>
 
@@ -661,7 +565,128 @@ export function ClosestMap(props: ClosestMapProps) {
               }}
             </For>
           </Show>
+        </Show>
 
+        {/* Contour layer */}
+        <Show when={props.showContour() && props.contourData()}>
+          <ContourLayer id="closest-contour" data={props.contourData()!} />
+        </Show>
+
+        {/* KML overlay */}
+        <Show when={kmlVisible() && kmlData()}>
+          <KmlOverlayLayer id="closest-kml" data={kmlData()!} />
+        </Show>
+
+        {/* Polygon filter overlay */}
+        <Show when={polygonFilterVisible() && polygonFilterRawData()}>
+          <KmlOverlayLayer id="closest-polygon-filter" data={polygonFilterRawData()!} />
+        </Show>
+
+        {/* ========== On top of the rest ========== */}
+        {/* Layers stack as they are written: the target, the antipode and the selection come after every
+            cell, point, arc and overlay, so a dense dataset never covers them. */}
+
+        {/* Target visualization - render ALL valid targets */}
+        <Show when={props.showTarget()}>
+          <For each={validTargetEntries()}>
+            {(entry) => (
+              <>
+                {/* Target marker */}
+                <MarkerLayer
+                  id={`target-${entry.id}`}
+                  points={[entry.coord]}
+                  color={mapTheme().targetColor}
+                  size={mapTheme().targetSize}
+                  strokeWidth={mapTheme().targetBorders ? 2 : 0}
+                />
+
+                {/* Line mode: arc + end marker */}
+                <Show when={props.targetMode() === 'line' && entry.lineEnd}>
+                  <MarkerLayer
+                    id={`target-line-end-${entry.id}`}
+                    points={[entry.lineEnd!]}
+                    color={mapTheme().targetColor}
+                    size={mapTheme().targetSize}
+                    strokeWidth={mapTheme().targetBorders ? 2 : 0}
+                  />
+                  <ArcLayer id={`target-line-${entry.id}`} start={entry.coord} end={entry.lineEnd!} color={mapTheme().targetColor} width={3} />
+                </Show>
+
+                {/* Circle mode: circle outline */}
+                <Show when={props.targetMode() === 'circle'}>
+                  <TargetCircle id={`target-circle-${entry.id}`} center={entry.coord} radiusKm={props.circleRadius()} color={mapTheme().targetColor} />
+                </Show>
+              </>
+            )}
+          </For>
+        </Show>
+
+        {/* Antipode marker */}
+        <Show when={props.showAntipodeZone() && antipode()}>
+          <MarkerLayer id="antipode" points={[antipode()!]} color="#f97316" size={mapTheme().targetSize} strokeWidth={mapTheme().targetBorders ? 2 : 0} />
+        </Show>
+
+        {/* Antipode zone circle */}
+        <Show when={props.showAntipodeZone() && antipode()}>
+          <AntipodeZoneCircle center={antipode()!} radiusKm={props.antipodeRadius()} />
+        </Show>
+
+        <Show when={props.mode() === 'single'}>
+          {/* Selected result - highlighted */}
+          <Show when={props.selectedIndex() !== null && props.selectedIndex()! >= 0}>
+            {(() => {
+              const idx = props.selectedIndex()!;
+              const results = props.singleResults();
+              const result = () => results[idx];
+
+              return (
+                <Show when={result() && targetCalcEntries().length > 0}>
+                  <MarkerLayer
+                    id="single-selected-point"
+                    points={[result().point]}
+                    color={result().isInAntipodeZone ? '#f97316' : mapTheme().colorA}
+                    size={mapTheme().highlightSize + 2}
+                    strokeWidth={mapTheme().highlightBorders ? 2 : 0}
+                  />
+                  <ArcLayer
+                    id="single-selected-arc"
+                    start={result().point}
+                    end={getArcEndForTarget(result().point, result().matchedTargetIndex ?? 0)}
+                    color={result().isInAntipodeZone ? '#f97316' : mapTheme().colorA}
+                    width={3}
+                    dashArray={[4, 4]}
+                  />
+                </Show>
+              );
+            })()}
+          </Show>
+        </Show>
+
+        <Show when={props.mode() === 'multi'}>
+          {/* Selected result arc */}
+          <Show when={props.selectedIndex() !== null && props.selectedIndex()! >= 0}>
+            {(() => {
+              const idx = props.selectedIndex()!;
+              const results = props.leaderboard();
+              const result = () => results[idx];
+
+              return (
+                <Show when={result() && targetCalcEntries().length > 0}>
+                  <ArcLayer
+                    id="multi-selected-arc"
+                    start={result().closestPoint}
+                    end={getArcEndForTarget(result().closestPoint, result().matchedTargetIndex ?? 0)}
+                    color={result().player.color}
+                    width={3}
+                    dashArray={[4, 4]}
+                  />
+                </Show>
+              );
+            })()}
+          </Show>
+        </Show>
+
+        <Show when={props.mode() === 'group'}>
           {/* Selected result arc — reads from whichever list is active */}
           <Show when={props.selectedIndex() !== null && props.selectedIndex()! >= 0}>
             {(() => {
@@ -687,21 +712,6 @@ export function ClosestMap(props: ClosestMapProps) {
               );
             })()}
           </Show>
-        </Show>
-
-        {/* Contour layer */}
-        <Show when={props.showContour() && props.contourData()}>
-          <ContourLayer id="closest-contour" data={props.contourData()!} />
-        </Show>
-
-        {/* KML overlay */}
-        <Show when={kmlVisible() && kmlData()}>
-          <KmlOverlayLayer id="closest-kml" data={kmlData()!} />
-        </Show>
-
-        {/* Polygon filter overlay */}
-        <Show when={polygonFilterVisible() && polygonFilterRawData()}>
-          <KmlOverlayLayer id="closest-polygon-filter" data={polygonFilterRawData()!} />
         </Show>
 
         {/* Display options */}
