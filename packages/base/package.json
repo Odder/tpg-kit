@@ -1,6 +1,6 @@
 {
   "name": "@tpg-kit/base",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "MIT",
   "description": "What two or more packages need: Readable, perf timers, ids, the colour palette",
   "homepage": "https://tpg-kit.odder.dev/reference/base/",

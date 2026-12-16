@@ -1,6 +1,6 @@
 {
   "name": "@tpg-kit/geo",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "MIT AND Apache-2.0",
   "description": "Geographic maths: distances, midpoints, coordinate parsing, spherical polygons, radius and deadzone geometry, distance formatting and the Monte Carlo simulations",
   "homepage": "https://tpg-kit.odder.dev/reference/geo/",

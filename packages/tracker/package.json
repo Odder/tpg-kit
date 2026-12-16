@@ -1,6 +1,6 @@
 {
   "name": "@tpg-kit/tracker",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "MIT",
   "description": "The Tracker's player data: community My Maps games read into one index of every player's submissions",
   "homepage": "https://tpg-kit.odder.dev/reference/tracker/",

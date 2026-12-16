@@ -14,4 +14,4 @@ export interface ScoringEngine {
 }
 
 /** This engine: `@tpg-kit/scoring` at the version in its package.json. */
-export const SCORING_ENGINE: Readonly<ScoringEngine> = Object.freeze({ name: '@tpg-kit/scoring', version: '0.0.0' });
+export const SCORING_ENGINE: Readonly<ScoringEngine> = Object.freeze({ name: '@tpg-kit/scoring', version: '0.1.0' });
