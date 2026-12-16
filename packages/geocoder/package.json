@@ -1,13 +1,27 @@
 {
   "name": "@tpg-kit/geocoder",
   "version": "0.0.0",
-  "private": true,
   "license": "MIT",
   "description": "Reverse geocoding and land or sea from the OpenStreetMap maps in @tpg-kit/geodata, and the maps the target generator draws countries and land from",
+  "homepage": "https://tpg-kit.odder.dev/reference/geocoder/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Odder/tpg-kit.git",
+    "directory": "packages/geocoder"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": "./dist/index.js"
+    }
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",

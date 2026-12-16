@@ -8,7 +8,7 @@ import { copyFromRepo, runNode, tempDir, write } from './test-helpers.mjs';
 
 const BOTH = 'tsc -p tsconfig.json && tsc -p tsconfig.test.json';
 
-/** Lays out packages/<folder> for each entry (and `extra` files at the root), runs the check; returns folder -> problems. */
+/** Lays out packages/<folder> for each entry, its `files` written in it and the rest its package.json (`packageFiles`: that one's "files"), and `extra` files at the root; runs the check; returns folder -> problems. */
 function check(t, packages, extra = {}) {
   const dir = tempDir(t, 'packages');
   copyFromRepo(
@@ -21,8 +21,8 @@ function check(t, packages, extra = {}) {
   );
   write(dir, 'pnpm-workspace.yaml', 'packages:\n  - packages/*\n');
   for (const [file, content] of Object.entries(extra)) write(dir, file, content);
-  for (const [folder, { exports = './src/index.ts', typecheck = BOTH, files = {}, ...fields }] of Object.entries(packages)) {
-    const json = { name: `@tpg-kit/${folder}`, private: true, exports, scripts: { typecheck }, ...fields };
+  for (const [folder, { exports = './src/index.ts', typecheck = BOTH, files = {}, packageFiles, ...fields }] of Object.entries(packages)) {
+    const json = { name: `@tpg-kit/${folder}`, private: true, exports, scripts: { typecheck }, files: packageFiles, ...fields };
     write(dir, `packages/${folder}/package.json`, JSON.stringify(json, null, 2));
     write(dir, `packages/${folder}/README.md`, `# ${folder}\n`);
     write(dir, `packages/${folder}/src/index.ts`, 'export {};\n');
@@ -196,4 +196,66 @@ test('a core package that names typescript takes "catalog:", in every dependency
     assert.match(of(bad).join('\n'), want, `${bad}: ${r.out}`);
   }
   for (const ok of ['none', 'browser', ...FIELDS.map((f) => folder('catalog', f))]) assert.deepEqual(of(ok), [], `${ok}: ${r.out}`);
+});
+
+/** What a public package's package.json says, for npm (D85). */
+const open = (folder, fields = {}) => ({
+  private: undefined,
+  exports: { '.': './src/index.ts' },
+  packageFiles: ['dist'],
+  homepage: `https://tpg-kit.odder.dev/reference/${folder}/`,
+  repository: { type: 'git', url: 'git+https://github.com/Odder/tpg-kit.git', directory: `packages/${folder}` },
+  publishConfig: { access: 'public', exports: { '.': './dist/index.js' } },
+  ...fields,
+});
+
+test('a public package has what npm needs, and depends only on public packages (D85)', (t) => {
+  const entries = { '.': './src/index.ts', './rules': './src/deep/rules.ts', './testing/stream': './src/stream.test-utils.ts' };
+  const { r, of } = check(t, {
+    good: open('good', {
+      exports: entries,
+      publishConfig: { access: 'public', exports: { '.': './dist/index.js', './rules': './dist/deep/rules.js' } },
+      dependencies: { '@tpg-kit/other': 'workspace:^', yaml: 'catalog:' },
+      devDependencies: { '@tpg-kit/closed': 'workspace:^' },
+    }),
+    other: open('other'),
+    closed: { dependencies: { '@tpg-kit/good': 'workspace:^' } },
+    bare: { private: undefined, exports: { '.': './src/index.ts' } },
+    helper: open('helper', {
+      exports: entries,
+      publishConfig: { access: 'public', exports: { '.': './dist/index.js', './testing/stream': './dist/stream.js' } },
+    }),
+    leaning: open('leaning', { dependencies: { '@tpg-kit/closed': 'workspace:^' }, peerDependencies: { '@tpg-kit/nowhere': 'workspace:^' } }),
+    maybe: open('maybe', { private: false }),
+  });
+  for (const ok of ['good', 'other', 'closed']) assert.deepEqual(of(ok), [], `${ok}: ${r.out}`);
+  assert.deepEqual(
+    of('bare').map((p) => p.match(/so its "(\w+)" must be/)?.[1]),
+    ['files', 'homepage', 'repository', 'publishConfig'],
+  );
+  assert.match(
+    of('helper').join('\n'),
+    /"publishConfig" must be \{"access":"public","exports":\{"\.":"\.\/dist\/index\.js","\.\/rules":"\.\/dist\/deep\/rules\.js"\}\}/,
+  );
+  assert.deepEqual(
+    of('leaning').map((p) => p.match(/depends on (\S+), which isn't/)?.[1]),
+    ['@tpg-kit/closed', '@tpg-kit/nowhere'],
+  );
+  assert.match(of('maybe').join('\n'), /"private" is false, it must be true/);
+  assert.equal(r.code, 1);
+});
+
+test('only packages/ has public packages', (t) => {
+  const tool = { name: '@tpg-kit/tool-x', exports: './src/tool.ts', scripts: { typecheck: 'tsc' } };
+  const { r } = check(
+    t,
+    {},
+    {
+      'pnpm-workspace.yaml': 'packages:\n  - tools/*\n',
+      'tools/x/package.json': JSON.stringify(tool),
+      'tools/x/README.md': '# x\n',
+      'tools/x/src/tool.ts': 'export {};\n',
+    },
+  );
+  assert.match(r.out, /tools\/x\n {4}- "private" is missing, it must be true \(a public package, which only packages\/ has, leaves it out: D85\)/);
 });

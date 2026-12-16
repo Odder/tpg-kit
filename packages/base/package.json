@@ -1,13 +1,27 @@
 {
   "name": "@tpg-kit/base",
   "version": "0.0.0",
-  "private": true,
   "license": "MIT",
   "description": "What two or more packages need: Readable, perf timers, ids, the colour palette",
+  "homepage": "https://tpg-kit.odder.dev/reference/base/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Odder/tpg-kit.git",
+    "directory": "packages/base"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": "./dist/index.js"
+    }
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",

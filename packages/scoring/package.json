@@ -1,13 +1,27 @@
 {
   "name": "@tpg-kit/scoring",
   "version": "0.0.0",
-  "private": true,
   "license": "MIT",
   "description": "The host's engine: rounds and competition formats, the scoring formula, score-as, stats, carry-over and the simulator, player identity and the roster matcher, the context YAML (the backup format) and the plain-English scoring explanations",
+  "homepage": "https://tpg-kit.odder.dev/reference/scoring/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Odder/tpg-kit.git",
+    "directory": "packages/scoring"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": "./dist/index.js"
+    }
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",

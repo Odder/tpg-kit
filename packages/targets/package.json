@@ -1,14 +1,28 @@
 {
   "name": "@tpg-kit/targets",
   "version": "0.0.0",
-  "private": true,
   "license": "MIT",
   "description": "Round targets: random points, lines and circles over the world, land, water, countries or custom GeoJSON, with the area and country machinery, the penalty field and the land seed pool",
+  "homepage": "https://tpg-kit.odder.dev/reference/targets/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Odder/tpg-kit.git",
+    "directory": "packages/targets"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./testing/seeded-stream": "./src/seeded-stream.test-utils.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": "./dist/index.js"
+    }
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
