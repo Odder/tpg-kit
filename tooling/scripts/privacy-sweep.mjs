@@ -1474,4 +1474,6 @@ if (grew) {
     `check:privacy: the range adds allowlist entries. They need the orchestrator's sign-off (D18). Once it's recorded in the task log, re-run with --accept-allowlist-change.`,
   );
 }
-process.exit(hits.length || grew ? 1 : 0);
+// Not process.exit(): on Linux it drops what a slow reader of the output hasn't taken yet, and a long list of hits lost
+// its end (CI, 2026-12-16).
+process.exitCode = hits.length || grew ? 1 : 0;
