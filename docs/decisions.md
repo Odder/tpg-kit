@@ -679,3 +679,14 @@ and a minor before 1.0 still bumps its dependents, as semver needs; a publish wr
 Commits are credited to the owner alone: the identity stays D21's, `odder.dev`, and its address is linked to the owner's
 GitHub account. Messages carry no co-author or "generated with" lines. The history was rewritten once to take the old
 ones out, so every commit hash from before 2026-12-16 changed. What each commit changed, its author and its dates didn't.
+
+### D85: Seven packages go to npm first, and only public packages are released (2026-12-16, owner)
+Carries out D10, and narrows D81's "the packages in `packages/`" to the public ones.
+- The first on npm are `base`, `geo`, `geocoder`, `tracker`, `import`, `targets` and `scoring`: the smallest set that
+  gives people scoring. The rest follow one at a time, when someone needs them.
+- A package is public when its `package.json` no longer says `"private": true`. `pnpm release` moves only those, so each
+  package's first version on npm is 0.1.0. A public package depends only on public ones.
+- Releasing and publishing are two steps. `pnpm release --go` sets versions, commits and tags, which can be undone.
+  `pnpm release:publish` puts on npm every tagged version that isn't there yet, which can't.
+- The owner does each package's first publish by hand, since npm only trusts a GitHub workflow with a package that
+  exists. After that, GitHub's release workflow publishes, with no stored token and with provenance.
