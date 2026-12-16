@@ -27,6 +27,16 @@ overrides:
   # it). The docs build, its code blocks and its diagram are checked on these.
   "@expressive-code/plugin-frames": 0.44.3
   "@mermaid-js/parser": 2.0.0
+  # Security fixes (T-115) the packages asking for these don't allow yet, all in build and test tools. Each goes once its
+  # parent asks for a fixed version itself (`pnpm why -r <name>`, then `pnpm audit`).
+  # - glob: workbox-build asks for ^11; it lists the service worker's precache. 14 also drops cross-spawn.
+  # - minimatch: TypeDoc asks for ^10, and calls a method 11 dropped (patchedDependencies, below).
+  # - ws: miniflare pins 8.21.0.
+  # - css-what: svgo, which Astro brings, and css-select ask for ^7.
+  "glob@^11": 14.0.8
+  "minimatch@^10": 11.0.12
+  "ws@8.21.0": 8.23.1
+  "css-what@^7": 8.1.0
 
 # dependency-cruiser reads TypeScript files with whatever `typescript` it finds, and can't use 7.0 (it
 # says so, and then skips every .ts file and reports no violations). It gets TypeScript 6 of its own;
@@ -39,6 +49,11 @@ packageExtensions:
 # too, in .pnpmfile.cjs rather than here: TypeDoc asks for `typescript` as a peer, and a peer takes the `typescript`
 # above it (apps/docs's, or the root's: 7.0) over a dependency of the same name, so its peer has to go, which
 # packageExtensions can't do.
+
+# TypeDoc's one call that minimatch 11 dropped (matchOne), made through its public match() instead. pnpm refuses to install
+# when TypeDoc moves to another version: drop the patch and the minimatch override once TypeDoc asks for minimatch 11.
+patchedDependencies:
+  typedoc@0.28.20: patches/typedoc@0.28.20.patch
 
 # pnpm 10 runs no dependency's install scripts unless they're listed here. esbuild's postinstall
 # checks (and if need be fetches) its native binary for this platform.
