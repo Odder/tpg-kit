@@ -3,7 +3,7 @@
 // <body> after every step, the same calls on the map, the same object URLs, clipboard writes and
 // downloads, and the same localStorage.
 //
-// Set up as when recorded: Date frozen at CLOCK; 'maplibre-gl' is ui/map's recording fake (with a
+// Set up as when recorded: Date frozen at CLOCK, in UTC (the JSON export's name has the local time); 'maplibre-gl' is ui/map's recording fake (with a
 // Marker's getElement, maplibre.test-utils.ts); @tpg-kit/map's Map is the cases' probe over
 // @tpg-kit/map's own MapContext (the rest of the package as it is); @tpg-kit/shell/markdown's
 // renderer is the cases' probe. The site's photo decoder (photoDecoder(), D41) is a logged stand-in:
@@ -50,12 +50,17 @@ const recorder = goldenRecorder(import.meta.url, './__fixtures__/pinpoint-golden
   recordedWith: RECORDED_WITH,
 });
 
+let tz: string | undefined;
 beforeAll(() => {
+  tz = process.env.TZ;
+  process.env.TZ = 'UTC';
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(CLOCK);
 });
 afterAll(() => {
   vi.useRealTimers();
+  if (tz === undefined) delete process.env.TZ;
+  else process.env.TZ = tz;
 });
 
 describe.skipIf(recording())('the goldens', () => {

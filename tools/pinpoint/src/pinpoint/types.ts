@@ -44,6 +44,17 @@ export function formatMeters(m: number): string {
   return `${(m / 1000).toFixed(m < 10_000 ? 1 : 0)} km`;
 }
 
+/**
+ * The saved session's file name: the photo's name and the local date and time, so it's easy to find
+ * among other downloads (`pinpoint-IMG_1234-2026-12-17-1432.json`). Without a photo, just the time.
+ */
+export function sessionFileName(photoName: string | undefined, now = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}`;
+  const photo = photoName?.replace(/\.[^.]+$/, '');
+  return `${['pinpoint', photo, stamp].filter(Boolean).join('-')}.json`;
+}
+
 export interface LoadedPhoto {
   url: string;
   /** Displayed (orientation-applied) pixel dimensions. */

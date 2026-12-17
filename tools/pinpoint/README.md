@@ -52,6 +52,7 @@ end with the installed site's name (`installedSite().name`), "Cellery's TPG Tool
   applied the same photo opened again starts with it (the lens profile keeps the value applied).
 - `photo-decoder.test.tsx`: a HEIC goes through the site's decoder and shows; without one, the page
   says it couldn't decode it.
+- `session-file-name.test.ts`: the JSON export's file name, the photo's name and the local date and time.
 - `storage.test.ts`: the two stored keys, what the page leaves in them, and the manifest's rule.
 - `pinpoint.site-name.test.tsx`: the saved session solved, then PNG, on a site with another name: the
   footer ends with that name; and the maths case's report, copied there, signs with it. The equivalence

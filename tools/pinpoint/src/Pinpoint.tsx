@@ -34,7 +34,7 @@ import { SENSOR_FORMATS } from '@tpg-kit/pinpoint';
 import { renderAnnotatedPhoto, downloadBlob, type AnnotateMapView, type AnnotatePin } from '@tpg-kit/browser/photos';
 import { PhotoPane } from './pinpoint/PhotoPane';
 import { PinpointMapLayers } from './pinpoint/PinpointMapLayers';
-import { landmarkColor, formatHeading, formatMeters, type Landmark, type LoadedPhoto } from './pinpoint/types';
+import { landmarkColor, formatHeading, formatMeters, sessionFileName, type Landmark, type LoadedPhoto } from './pinpoint/types';
 import type { Coordinate } from '@tpg-kit/base';
 import { photoDecoder } from '@tpg-kit/shell/photos';
 import { installedSite } from '@tpg-kit/shell';
@@ -851,7 +851,7 @@ export function Pinpoint() {
         lng: l.coord?.lng,
       })),
     };
-    downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), 'pinpoint.json');
+    downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), sessionFileName(p?.fileName));
   }
 
   function importJson(file: File) {
