@@ -2,7 +2,7 @@ import { createMemo, createSignal, Show } from 'solid-js';
 import { Map as MapCanvas, type ClickedPoint, type TargetLabel } from '@tpg-kit/map';
 import { BatchedCircleLayer, type CircleGroup } from '@tpg-kit/map';
 import { MarkerLayer } from '@tpg-kit/map';
-import { ArcLayer } from '@tpg-kit/map';
+import { ArcLayer, useMapSettings } from '@tpg-kit/map';
 import { formatPoints } from '@tpg-kit/board';
 import type { Coordinate, Point } from '@tpg-kit/geo';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
@@ -42,6 +42,7 @@ const colorFor = (f: MapField) => f.color ?? (f.pending ? PENDING_COLOR : (PLACE
  * Right-clicking a pin opens the standard map context menu showing who it is.
  */
 export function GamesMap(props: GamesMapProps) {
+  const { formatDistance } = useMapSettings();
   // Right-clicked submission, surfaced through the Map's shared context menu.
   const [clickedPoint, setClickedPoint] = createSignal<ClickedPoint | null>(null);
 
@@ -61,7 +62,7 @@ export function GamesMap(props: GamesMapProps) {
       if (f.place > 0) metadata.place = `#${f.place}`;
       if (f.points !== undefined) metadata.points = formatPoints(f.points);
     }
-    if (f.distanceKm !== undefined) metadata.distance = `${Math.round(f.distanceKm).toLocaleString()} km`;
+    if (f.distanceKm !== undefined) metadata.distance = formatDistance(f.distanceKm, { decimals: 0 });
     setClickedPoint({
       coord: f.coord,
       point: { lat: f.coord.lat, lng: f.coord.lng, metadata },

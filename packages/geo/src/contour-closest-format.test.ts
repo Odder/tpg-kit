@@ -3,7 +3,7 @@
 // the label is the settings default (km, smart), which is what every caller got in tests.
 import { describe, expect, it } from 'vitest';
 import { generateClosestContours } from './contour-closest';
-import { formatDistance, type DistanceFormatOptions } from './distance-format';
+import { formatDistance, type DistanceFormatOptions } from '@tpg-kit/base';
 
 const targets = [{ coord: { lat: 10, lng: 10 } }, { coord: { lat: 40, lng: -30 } }];
 const lineTargets = [{ coord: { lat: 10, lng: 10 }, lineEnd: { lat: 20, lng: 25 } }];

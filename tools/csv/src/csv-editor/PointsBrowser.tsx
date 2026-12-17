@@ -124,7 +124,7 @@ export function PointsBrowser(props: { ed: DatasetEditor; rowHeight: number; lis
           <Icon name="search" class="w-3.5 h-3.5 text-text-muted shrink-0" />
           <input
             class="flex-1 min-w-0 bg-transparent text-sm text-text-primary placeholder:text-text-muted focus:outline-none"
-            placeholder={`Search ${ed.counts().rows.toLocaleString()} points`}
+            placeholder={`Search ${ed.counts().rows.toLocaleString('en-US')} points`}
             value={ed.query()}
             onInput={(e) => ed.setQuery(e.currentTarget.value)}
             onKeyDown={(e) => {
@@ -163,7 +163,7 @@ export function PointsBrowser(props: { ed: DatasetEditor; rowHeight: number; lis
                 }`}
                 onClick={() => ed.setFilter(activeFilter() === c().id && c().id !== 'all' ? 'all' : c().id)}
               >
-                {c().label} <span class="font-mono text-[10px] opacity-80">{c().n.toLocaleString()}</span>
+                {c().label} <span class="font-mono text-[10px] opacity-80">{c().n.toLocaleString('en-US')}</span>
               </button>
             )}
           </For>
@@ -193,7 +193,7 @@ export function PointsBrowser(props: { ed: DatasetEditor; rowHeight: number; lis
 
       <div class="flex items-center px-3 pb-1 shrink-0">
         <span class={SECTION_LABEL}>
-          <Show when={ed.searchCoord()} fallback={activeFilter() === 'all' && !ed.query() ? 'Points' : `${ed.view().length.toLocaleString()} shown`}>
+          <Show when={ed.searchCoord()} fallback={activeFilter() === 'all' && !ed.query() ? 'Points' : `${ed.view().length.toLocaleString('en-US')} shown`}>
             {(c) => (
               <>
                 Nearest to {formatCoordinate(c().lat, c().lng, 4)}

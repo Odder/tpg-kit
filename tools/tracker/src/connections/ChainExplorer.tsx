@@ -116,7 +116,7 @@ export function ChainExplorer() {
                   onClick={() => c.setChainRank(row().rank)}
                   title={row().chain.map(c.nameOf).join(' → ')}
                 >
-                  <span class="w-8 shrink-0 text-[10px] text-text-muted tabular-nums text-right">{(row().rank + 1).toLocaleString()}</span>
+                  <span class="w-8 shrink-0 text-[10px] text-text-muted tabular-nums text-right">{(row().rank + 1).toLocaleString('en-US')}</span>
                   {/* Wrap rather than truncate: where two chains differ may be at the end. */}
                   <span class={`leading-snug break-words min-w-0 ${active() ? 'text-text-primary' : 'text-text-secondary'}`}>
                     {row().chain.slice(1, -1).map(c.nameOf).join(' → ')}
@@ -132,7 +132,7 @@ export function ChainExplorer() {
               ‹ prev
             </button>
             <span class="tabular-nums">
-              {(page() * PAGE + 1).toLocaleString()}–{Math.min(count(), (page() + 1) * PAGE).toLocaleString()} of {formatCount(count())}
+              {(page() * PAGE + 1).toLocaleString('en-US')}–{Math.min(count(), (page() + 1) * PAGE).toLocaleString('en-US')} of {formatCount(count())}
             </span>
             <button class="hover:text-text-primary disabled:opacity-30" disabled={page() >= pages() - 1} onClick={() => setPage((p) => p + 1)}>
               next ›

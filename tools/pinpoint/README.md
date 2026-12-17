@@ -41,6 +41,8 @@ end with the installed site's name (`installedSite().name`), "Cellery's TPG Tool
     are compared call by call. The map itself is goldened in ui/map.
   - The maths renderer is a probe (`markdown-probe.test-utils.ts`) that hands back the derivation's
     Markdown, so the derivation is compared as text; the renderer is goldened in ui/shell.
+- `pinpoint.units.test.tsx`: the same cases for someone who picked miles, with no km or metres left on the page, in
+  the maths or in what's copied; and the depth field, typed in miles and kept in km.
 - `pinpoint.loading.test.tsx`: what the page shows while it waits, which the golden can't say (over
   the cases' platform every read answers within a step). The photo's metadata and the maths renderer
   are held back and let go: the photo info modal's "Reading…" line, the maths modal's "Typesetting…"

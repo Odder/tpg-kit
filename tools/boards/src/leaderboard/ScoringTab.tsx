@@ -36,9 +36,11 @@ import {
   signed,
   termName,
   termPoints,
+  unitToKm,
   valuePhrase,
   VARIABLE_MEANING,
   variablesIn,
+  type DistanceUnitInput,
   type EquationToken,
   type ExplainEnv,
   type TermVisual,
@@ -49,6 +51,8 @@ import { normalizeFiveKMeters } from '@tpg-kit/scoring';
 import type { Coordinate } from '@tpg-kit/geo';
 import type { ReviewTerm, ScoreTerm } from '@tpg-kit/scoring';
 import { explainSandboxRow, termColors } from '@tpg-kit/board';
+import { kmFromDisplay as kmFromUnit } from '@tpg-kit/base';
+import { distanceUnit, getDistanceUnitLabel, kmFromDisplay } from '@tpg-kit/shell/settings';
 import { BOARD_SCORING } from '../scoring-options';
 import { ScoringSandboxMap, type SandboxPin } from './ScoringSandboxMap';
 import { SectionLabel } from './parts';
@@ -61,6 +65,9 @@ const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   return s[Math.floor(s.length / 2)];
 };
+
+/** A distance as the rules' own words write it ("3.4 km"), in the reader's unit. */
+const fmtAway = (km: number) => fmtKm(km, distanceUnit());
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -111,6 +118,7 @@ export function ScoringTab(props: { snapshot: LeaderboardSnapshot }) {
       lowerWins: rules.lowerWins,
       fieldSize: Math.max(2, median(sizes) || 6),
       exampleKm: Number.isFinite(typical) && typical > 0 ? typical : 500,
+      unit: distanceUnit(),
     };
   });
 
@@ -315,7 +323,7 @@ function CurveChart(props: {
       aria-valuemin={0}
       aria-valuemax={Math.round(props.xMax)}
       aria-valuenow={Math.round(props.value)}
-      aria-valuetext={`${fmtKm(props.value)} away`}
+      aria-valuetext={`${fmtAway(props.value)} away`}
       onPointerDown={e => { (e.currentTarget as Element).setPointerCapture(e.pointerId); scrub(e); }}
       onPointerMove={e => { if (e.pointerType === 'mouse' || e.buttons) scrub(e); }}
       onKeyDown={onKey}
@@ -326,9 +334,9 @@ function CurveChart(props: {
       <path d={path()} stroke={props.color} stroke-width="2.5" fill="none" />
       <line x1={vx()} y1={T - 4} x2={vx()} y2={B} stroke="rgba(255,255,255,.28)" stroke-dasharray="3 3" />
       <circle cx={vx()} cy={vy()} r="5.5" fill="#0b0b14" stroke={props.color} stroke-width="2.5" />
-      <text x={L} y={H - 6} fill="#94a3b8" font-size="10" font-family="ui-monospace,monospace">0 km</text>
-      <text x={(L + R) / 2} y={H - 6} fill="#94a3b8" font-size="10" font-family="ui-monospace,monospace" text-anchor="middle">{fmtKm(props.xMax / 2)}</text>
-      <text x={R} y={H - 6} fill="#94a3b8" font-size="10" font-family="ui-monospace,monospace" text-anchor="end">{fmtKm(props.xMax)}</text>
+      <text x={L} y={H - 6} fill="#94a3b8" font-size="10" font-family="ui-monospace,monospace">{`0 ${getDistanceUnitLabel()}`}</text>
+      <text x={(L + R) / 2} y={H - 6} fill="#94a3b8" font-size="10" font-family="ui-monospace,monospace" text-anchor="middle">{fmtAway(props.xMax / 2)}</text>
+      <text x={R} y={H - 6} fill="#94a3b8" font-size="10" font-family="ui-monospace,monospace" text-anchor="end">{fmtAway(props.xMax)}</text>
       <text x={L - 5} y={T + 4} fill="#94a3b8" font-size="10" font-family="ui-monospace,monospace" text-anchor="end">{fmtNum(yMax())}</text>
       <text x={L - 5} y={sy(0) + 3} fill="#94a3b8" font-size="10" font-family="ui-monospace,monospace" text-anchor="end">0</text>
     </svg>
@@ -347,7 +355,7 @@ function DistanceCurve(props: { term: ScoreTerm; env: ExplainEnv; color: string 
     <div class="space-y-1.5">
       <CurveChart fn={fn} xMax={xMax()} color={props.color} value={km()} onValue={setPicked} label="Distance from the target — drag along the chart" />
       <Readout color={props.color}>
-        {fmtKm(km())} away → <b>{fmtNum(fn(km()))}</b> points
+        {fmtAway(km())} away → <b>{fmtNum(fn(km()))}</b> points
         <span class="lb-sc-readout-hint"> · drag along the chart</span>
       </Readout>
     </div>
@@ -425,7 +433,7 @@ function Cascade(props: { term: ScoreTerm }) {
               <>
                 <Show when={i() > 0}><div class="lb-sc-or">otherwise</div></Show>
                 <div class="lb-sc-cas-row">
-                  <span>{capitalize(branchPhrase(b))}</span>
+                  <span>{capitalize(branchPhrase(b, distanceUnit()))}</span>
                   <span class="lb-sc-cas-pts">{valuePhrase(b.value)}</span>
                 </div>
               </>
@@ -458,7 +466,7 @@ function Expression(props: { term: ScoreTerm; env: ExplainEnv; color: string }) 
       </Show>
       <Show when={chartable()}>
         <CurveChart fn={fn} xMax={20000} color={props.color} value={km()} onValue={setPicked} label="Distance from the target — drag along the chart" />
-        <Readout color={props.color}>{fmtKm(km())} away → <b>{fmtNum(fn(km()))}</b> points</Readout>
+        <Readout color={props.color}>{fmtAway(km())} away → <b>{fmtNum(fn(km()))}</b> points</Readout>
       </Show>
     </div>
   );
@@ -480,6 +488,7 @@ function FinePrint(props: { snapshot: LeaderboardSnapshot; rules: SnapshotScorin
       multiTarget: rounds.some(x => x.targets.length > 1),
       manualOut: rounds.some(x => x.manualEliminated?.length),
       fiveKMeters: props.fiveKMeters,
+      unit: distanceUnit(),
     });
   });
   const [open, setOpen] = createSignal<ReadonlySet<string>>(new Set());
@@ -516,12 +525,13 @@ function FinePrint(props: { snapshot: LeaderboardSnapshot; rules: SnapshotScorin
 
 type Seed = 'example' | number;
 
+/** A distance someone typed, in km: in the unit they wrote, else in the one the page shows. */
 function parseKm(text: string): number | null {
-  const m = text.trim().toLowerCase().replace(/,/g, '').match(/^(\d*\.?\d+)\s*(km|m|mi|ft)?$/);
+  const m = text.trim().toLowerCase().replace(/,/g, '').match(/^(\d*\.?\d+)\s*(km|m|mi|ft|smoots?)?$/);
   if (!m) return null;
   const n = Number(m[1]);
-  const unit = m[2] ?? 'km';
-  const km = unit === 'm' ? n / 1000 : unit === 'mi' ? n * 1.609344 : unit === 'ft' ? n * 0.0003048 : n;
+  const unit = m[2] as DistanceUnitInput | 'smoot' | 'smoots' | undefined;
+  const km = !unit ? kmFromDisplay(n) : unit === 'smoot' || unit === 'smoots' ? kmFromUnit(n, { unit: 'smoots' }) : unitToKm(n, unit);
   return Number.isFinite(km) && km >= 0 && km <= 20037 ? km : null;
 }
 
@@ -612,7 +622,7 @@ function Sandbox(props: {
   function setDistance(id: string, input: HTMLInputElement, current: number) {
     const km = parseKm(input.value);
     const e = entryOf(id);
-    if (km == null || !e) { input.value = fmtKm(current); return; }
+    if (km == null || !e) { input.value = fmtAway(current); return; }
     update(id, { coord: placeAtDistance(round(), km, bearingOf(round(), e.coord)) });
   }
   function addAt(coord: Coordinate) {
@@ -737,7 +747,7 @@ function Sandbox(props: {
                       <td class="lb-sc-td-dist">
                         <input
                           class="lb-sc-input lb-sc-dist"
-                          value={fmtKm(row.distanceKm)}
+                          value={fmtAway(row.distanceKm)}
                           aria-label={`Distance for ${row.name}`}
                           onChange={e => setDistance(row.id, e.currentTarget, row.distanceKm)}
                           onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
@@ -800,7 +810,7 @@ function Sandbox(props: {
                       <tr class="lb-sc-whyrow">
                         <td colspan={columns()}>
                           <div class="lb-sc-whylist">
-                            <div class="lb-sc-whyhead">{row.name}: {fmtKm(row.distanceKm)} away, {row.distanceRank === row.rank ? `${ordinal(row.rank)} place` : `${ordinal(row.distanceRank)} by distance, ${ordinal(row.rank)} on points`}</div>
+                            <div class="lb-sc-whyhead">{row.name}: {fmtAway(row.distanceKm)} away, {row.distanceRank === row.rank ? `${ordinal(row.rank)} place` : `${ordinal(row.distanceRank)} by distance, ${ordinal(row.rank)} on points`}</div>
                             <For each={whyLines(row)}>
                               {w => (
                                 <div class="lb-sc-whyline">

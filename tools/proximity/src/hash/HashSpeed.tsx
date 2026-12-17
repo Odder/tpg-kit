@@ -32,8 +32,8 @@ function si(n: number): string {
 }
 const time = (ms: number) => (ms < 1 ? '<1 ms' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(ms < 10000 ? 2 : 1)} s`);
 const perSec = (n: number, ms: number) => (ms > 0 ? n / (ms / 1000) : 0);
-const exact = (n: number) => Math.round(n).toLocaleString();
-const figures = (n: number) => n.toLocaleString(undefined, { maximumSignificantDigits: 3 });
+const exact = (n: number) => Math.round(n).toLocaleString('en-US');
+const figures = (n: number) => n.toLocaleString('en-US', { maximumSignificantDigits: 3 });
 const area = (m2: number) => (m2 < 1e4 ? `${figures(m2)} m²` : m2 < 1e6 ? `${figures(m2 / 1e4)} ha` : `${figures(m2 / 1e6)} km²`);
 
 /** The radii every cell is counted within, km (plus the max-points radius). */

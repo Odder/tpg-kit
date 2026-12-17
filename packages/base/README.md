@@ -1,6 +1,6 @@
 # @tpg-kit/base
 
-The small shared pieces under the `@tpg-kit` packages: values you can subscribe to, stable colours for players and teams, ids and timers.
+The small shared pieces under the `@tpg-kit` packages: values you can subscribe to, distances in km, miles or smoots, stable colours for players and teams, ids and timers.
 
 ```bash
 npm install @tpg-kit/base
@@ -40,6 +40,12 @@ no Node ([architecture.md § Package conventions](https://github.com/Odder/tpg-k
   thresholds and switches. Nothing is put on `window`: an app that wants a console handle
   attaches one itself, for example
   `window.__perf = { config: perfConfig, getStats: getAggregateStats, printSummary: printAggregateSummary, clear: clearAggregates }`.
+- Distance units: everything is kept in km, and shown in km, miles or smoots.
+  `formatDistance(km, { unit, precision })` is the text ("687 mi", "328 ft"), and `decimals` in place of
+  the precision lines a column up. `convertDistance` and `kmFromDisplay` go to the unit and back (what
+  someone typed), `getDistanceUnitLabel` and `getSmallDistanceUnit` name it and its sub-unit. Which unit
+  is the caller's: `pickDistanceUnit(theirs, theTpgs)` is the first choice that is one, else km, and
+  `isDistanceUnit` checks a value from outside.
 - `Coordinate`: the shared geometry type, `{ lat: number; lng: number }` in degrees, which
   `@tpg-kit/pinpoint` and others build on.
 - `listKey(key, state, rules)`: the keyboard model of a dropdown list. It says what a

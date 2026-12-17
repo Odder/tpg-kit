@@ -9,7 +9,7 @@ builds them, and the refinements land back in this file.
 ```
 <repo root>
 ├── packages/              framework-free, published as @tpg-kit/<folder>
-│   ├── base               Readable, perf timers, ids, seeded rng (only things ≥2 packages need)
+│   ├── base               Readable, distance units, perf timers, ids, seeded rng (only things ≥2 packages need)
 │   ├── geo  geocoder  geodata
 │   ├── import  tracker  game-state  kml
 │   ├── targets  scoring  format  board  links  fairdraw  host-db

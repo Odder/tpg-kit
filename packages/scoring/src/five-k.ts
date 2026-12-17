@@ -1,3 +1,5 @@
+import { type DistanceUnit, formatDistance } from '@tpg-kit/base';
+
 /**
  * The 5K — a near-perfect hit. TPG's own rule is "within 100 m of the target";
  * a host can set a tighter or looser one per competition (`fiveKMeters` on the
@@ -27,8 +29,9 @@ export function fiveKKm(meters: number | undefined): number {
   return (meters ?? DEFAULT_FIVE_K_METERS) / 1000;
 }
 
-/** "100 m", "20 m", "1.5 km" — the threshold as a reader sees it. */
-export function fiveKLabel(meters: number | undefined): string {
+/** "100 m", "20 m", "1.5 km", or "328 ft" — the threshold as a reader sees it, in their unit. */
+export function fiveKLabel(meters: number | undefined, unit: DistanceUnit = 'km'): string {
   const m = meters ?? DEFAULT_FIVE_K_METERS;
+  if (unit !== 'km') return formatDistance(m / 1000, { unit });
   return m >= 1000 ? `${+(m / 1000).toFixed(2)} km` : `${m} m`;
 }

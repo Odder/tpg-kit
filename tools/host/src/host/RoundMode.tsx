@@ -35,6 +35,7 @@ import { isLocalhost } from '@tpg-kit/shell/env';
 import { flagEnabled } from '@tpg-kit/shell/flags';
 import { installedRegistry, toolLinkOptions } from '@tpg-kit/shell';
 import { siteFetch } from '@tpg-kit/shell/api';
+import { distanceUnit, formatDistance } from '@tpg-kit/shell/settings';
 import { areaLabel, buildTargetsMapUrl } from '@tpg-kit/format';
 import { copyToClipboard } from '@tpg-kit/browser';
 import { formatCoordinate, googleMapsUrl, distance } from '@tpg-kit/geo';
@@ -149,6 +150,7 @@ export function RoundMode(props: RoundModeProps) {
       const targets = await generateTargets(
         await generationForDraw(),
         (done, total) => setGenProgress({ done, total }),
+        { unit: distanceUnit() },
       );
       if (!claim.held()) return;
       applyGeneratedTargets(targets);
@@ -170,7 +172,7 @@ export function RoundMode(props: RoundModeProps) {
     const others = roundTargets().filter((_, i) => i !== index);
     try {
       for (let attempt = 0; attempt < 30; attempt++) {
-        const [candidate] = await generateTargets(gen);
+        const [candidate] = await generateTargets(gen, undefined, { unit: distanceUnit() });
         if (!claim.held()) return;
         if (minSep > 0 && others.some(o => distance(o.coord, candidate.coord) < minSep)) continue;
         const next = roundTargets().slice();
@@ -648,7 +650,7 @@ export function RoundMode(props: RoundModeProps) {
                         <div class="text-[11px] text-text-muted truncate">{target.location}</div>
                       </Show>
                       <Show when={target.radius != null}>
-                        <div class="text-[11px] text-text-muted">r = {Math.round(target.radius!)} km</div>
+                        <div class="text-[11px] text-text-muted">r = {formatDistance(target.radius!, { decimals: 0 })}</div>
                       </Show>
                     </div>
                     <div class="flex items-center gap-1 flex-shrink-0">

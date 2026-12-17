@@ -10,6 +10,7 @@ import { openInDiscordApp } from '../discord-link';
 import { fmtPts } from '@tpg-kit/board';
 import { BreakdownTrigger } from './ScoreBreakdown';
 import type { Breakdown } from '@tpg-kit/board';
+import { distanceUnit } from '@tpg-kit/shell/settings';
 
 /** Rank → medal emoji or "#N". Shared by every leaderboard tab. */
 export function medal(rank: number): string {
@@ -118,7 +119,7 @@ export const BoardFiveK = createContext<Accessor<number | undefined>>(() => unde
 export function FiveKBadge(props: { class?: string }) {
   const meters = useContext(BoardFiveK);
   return (
-    <span class={`lb-5k ${props.class ?? ''}`} title={`Within ${fiveKLabel(meters())} of the target — a perfect 5K`}>
+    <span class={`lb-5k ${props.class ?? ''}`} title={`Within ${fiveKLabel(meters(), distanceUnit())} of the target — a perfect 5K`}>
       5K
     </span>
   );

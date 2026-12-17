@@ -12,9 +12,11 @@ import { BreakdownTrigger } from './ScoreBreakdown';
 import { breakdownFor, seasonBreakdown } from '@tpg-kit/board';
 import { BOARD_SCORING } from '../scoring-options';
 import { isDistanceOnly } from '@tpg-kit/board';
-import { fmtDist, fmtPts, is5K, fieldStandings, isGauntlet, gauntletLive, survivalOf } from '@tpg-kit/board';
+import { fmtPts, is5K, fieldStandings, isGauntlet, gauntletLive, survivalOf } from '@tpg-kit/board';
 import { fiveKLabel } from '@tpg-kit/scoring';
 import { describeScoreAs } from '@tpg-kit/scoring';
+import { fmtDist } from '../distances';
+import { distanceUnit } from '@tpg-kit/shell/settings';
 
 type Metric = 'pts' | 'dist' | 'rank';
 
@@ -232,7 +234,7 @@ export function TableTab(props: { snapshot: LeaderboardSnapshot; onPlayerClick: 
         </span>
         <span class="flex items-center gap-1">
           <span class="lb-t-swatch lb-tcell-5k" />
-          5K (within {fiveKLabel(props.snapshot.fiveKMeters)})
+          5K (within {fiveKLabel(props.snapshot.fiveKMeters, distanceUnit())})
         </span>
         <span>— no submission{gauntlet() ? ' · dot = already out' : ''}</span>
       </div>

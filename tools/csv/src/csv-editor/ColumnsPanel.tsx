@@ -154,12 +154,12 @@ export function ColumnsPanel(props: { ed: DatasetEditor }) {
             <div class="rounded-lg bg-white/[0.03] border border-white/5 px-3 py-2 space-y-1 text-xs">
               <div class="flex items-center gap-2 text-text-primary">
                 <span class="w-2 h-2 rounded-full bg-accent-green" />
-                {(i().counts.rows - i().counts.noLocation).toLocaleString()} rows on the map
+                {(i().counts.rows - i().counts.noLocation).toLocaleString('en-US')} rows on the map
               </div>
               <Show when={i().counts.noLocation > 0}>
                 <div class="flex items-center gap-2 text-text-secondary">
                   <span class="w-2 h-2 rounded-full bg-accent-orange" />
-                  {i().counts.noLocation.toLocaleString()} without a location. They stay in the data, under the No location filter.
+                  {i().counts.noLocation.toLocaleString('en-US')} without a location. They stay in the data, under the No location filter.
                 </div>
               </Show>
             </div>

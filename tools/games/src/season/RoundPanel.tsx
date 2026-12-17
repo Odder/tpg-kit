@@ -1,7 +1,7 @@
 import { createMemo, For, Show } from 'solid-js';
 import { Switch } from '@tpg-kit/ui';
 import { FlagName } from '@tpg-kit/ui';
-import { fmtDist } from '@tpg-kit/board';
+import { formatDistance } from '@tpg-kit/shell/settings';
 import { ordinal } from '@tpg-kit/format';
 import { eliminationRace, fmtDay, fmtHours } from '@tpg-kit/board';
 import type { SeasonFile, SeasonRound } from '@tpg-kit/board';
@@ -33,7 +33,7 @@ export function RoundPanel(props: {
         <h2 class="text-2xl font-bold text-text-primary leading-tight">{r().label}</h2>
         <p class="text-sm text-text-secondary">
           <Show when={r().hostPhoto} fallback={<>{r().owner}'s photo</>}>{r().owner}'s photo (the host)</Show>
-          <Show when={r().gapKm != null}> · {Math.round(r().gapKm!).toLocaleString()} km from R{r().n - 1}</Show>
+          <Show when={r().gapKm != null}> · {formatDistance(r().gapKm!, { decimals: 0 })} from R{r().n - 1}</Show>
           {' '}· {r().alive} players
         </p>
       </div>
@@ -90,7 +90,7 @@ export function RoundPanel(props: {
                 {x => (
                   <div class="flex justify-between gap-3">
                     <span class="text-text-primary">{x.p} <span class="text-xs text-accent-yellow">{x.found ? `· ${ordinal(x.found)} to find` : ''}</span></span>
-                    <span class="text-text-secondary tabular-nums">{x.km != null ? fmtDist(x.km, 0) : '–'}</span>
+                    <span class="text-text-secondary tabular-nums">{x.km != null ? formatDistance(x.km, { decimals: 0 }) : '–'}</span>
                   </div>
                 )}
               </For>
@@ -106,7 +106,7 @@ export function RoundPanel(props: {
             <Switch checked={props.layers.best} onChange={v => props.onLayers({ best: v })} label="Closest photo they had" description="Grey: where each player's closest known photo was, when they played something else" />
             <Switch checked={props.layers.changes} onChange={v => props.onLayers({ changes: v })} label="Replaced posts" description="Earlier submissions, joined to the one that counted" />
             <Show when={r().crowd}>
-              <Switch checked={props.layers.crowd} onChange={v => props.onLayers({ crowd: v })} label="The crowd's median guess" description={`${fmtDist(r().crowd!.km, 0)} away; closer than ${Math.round(r().crowd!.beat * 100)}% of players`} />
+              <Switch checked={props.layers.crowd} onChange={v => props.onLayers({ crowd: v })} label="The crowd's median guess" description={`${formatDistance(r().crowd!.km, { decimals: 0 })} away; closer than ${Math.round(r().crowd!.beat * 100)}% of players`} />
             </Show>
           </div>
         </Section>
@@ -138,7 +138,7 @@ export function RoundPanel(props: {
                   <Show when={x.left}>
                     <span class="shrink-0 text-[10px] rounded px-1.5 py-0.5 bg-white/10 text-text-secondary">left</span>
                   </Show>
-                  <span class="w-[4.5rem] shrink-0 text-right tabular-nums text-text-secondary text-xs">{x.fiveK ? '5K' : x.km != null ? fmtDist(x.km, 0) : ''}</span>
+                  <span class="w-[4.5rem] shrink-0 text-right tabular-nums text-text-secondary text-xs">{x.fiveK ? '5K' : x.km != null ? formatDistance(x.km, { decimals: 0 }) : ''}</span>
                   <button
                     type="button"
                     aria-label={`Open ${x.p}'s season`}

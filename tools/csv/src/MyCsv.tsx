@@ -534,7 +534,7 @@ export function MyCsv() {
       });
 
       setUploadStatus('idle');
-      setStatusMessage(`Published — ${meta.point_count.toLocaleString()} points.`);
+      setStatusMessage(`Published — ${meta.point_count.toLocaleString('en-US')} points.`);
     } catch (e) {
       setUploadStatus('error');
       setStatusMessage(`Upload failed: ${e instanceof Error ? e.message : String(e)}`);

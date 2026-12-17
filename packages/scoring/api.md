@@ -113,13 +113,14 @@ interface DistanceTerm extends ScoreTermBase {
   zeroKm: number;
 }
 type DistanceUnitInput = "ft" | "km" | "m" | "mi";
-const EXTRA_RULE: { readonly fiveK: (meters: number) => string; readonly immunity: "The host can make a submission immune: that player can't be eliminated that round, and the cut passes to the next-worst."; readonly manualOut: "The host can also eliminate someone by hand, for example for breaking a rule, and the round says why."; readonly multiTarget: "When a round has more than one target, your distance is to the nearest one." };
+const EXTRA_RULE: { readonly fiveK: (meters: number, unit?: DistanceUnit) => string; readonly immunity: "The host can make a submission immune: that player can't be eliminated that round, and the cut passes to the next-worst."; readonly manualOut: "The host can also eliminate someone by hand, for example for breaking a rule, and the round says why."; readonly multiTarget: "When a round has more than one target, your distance is to the nearest one." };
 type EquationToken = { index: number; kind: "term" } | { kind: "op"; text: "+" | "×" | "−" } | { kind: "paren"; text: "(" | ")" };
 interface ExplainEnv {
   exampleKm: number;
   fieldSize: number;
   furthest: boolean;
   lowerWins: boolean;
+  unit?: DistanceUnit;
 }
 const FORMAT_RULE: Record<FormatMode, (f: FormatRuleInput, lowerWins: boolean) => string>;
 const FORMAT_SHORT: Record<FormatMode, (f: FormatRuleInput, lowerWins: boolean) => string>;
@@ -158,6 +159,7 @@ interface FinePrintInput {
   targetModes: TargetMode[];
   teamMode: TeamMode;
   ties: TieSettings;
+  unit?: DistanceUnit;
 }
 interface FinePrintItem {
   key: string;
@@ -211,6 +213,7 @@ interface HostConfig {
   currentRoundId?: string;
   discordServer?: string;
   discordThreadUrl?: string;
+  distanceUnit?: DistanceUnit;
   exportFormat?: { header: string; row: string };
   fairDraw?: FairDrawState;
   firstRoundNumber?: number;
@@ -545,6 +548,7 @@ interface SimulateOptions extends GenerationOptions {
   regions?: GenRegion[];
   rng?: Rng;
   seed?: CarriedTarget[][];
+  unit?: DistanceUnit;
 }
 interface SimulatedRound {
   index: number;
@@ -672,7 +676,7 @@ function bracketChampion(seeds: string[], lockedTournamentRounds: HostRound[]): 
 function bracketSlots(seeds: string[]): (null | string)[];
 function bracketStandings(format: CompetitionFormat, priorLockedAll: HostRound[], teams: HostTeam[], teamMode: TeamMode, nameOf?: NameOf): BracketStandings;
 function bracketTotalRounds(n: number): number;
-function branchPhrase(b: WhenBranch): string;
+function branchPhrase(b: WhenBranch, unit?: DistanceUnit): string;
 function carriedRegionKeys(settings: GenerationSettings, carried: CarriedTarget[], regions: GenRegion[]): string[];
 function carriedRounds(rounds: HostRound[], beforeRoundId: null | string | undefined, lookback: number): CarriedTarget[][];
 function carriedTargets(rounds: HostRound[], beforeRoundId: null | string | undefined, lookback: number): CarriedTarget[];
@@ -683,7 +687,7 @@ function competitorKey(playerIds: readonly string[]): string;
 function computeLeaderboard(messages: ParsedThreadMessage[], targets: ScoreTarget[], settings: ScoringSettings, mode?: TargetMode, circleRadius?: number, teams?: HostTeam[], nameOf?: NameOf, options?: ScoringOptions): LeaderboardResult;
 function computeRoundOutcome(snap: RoundSnapshot, priorLocked: HostRound[], format: CompetitionFormat, teams: HostTeam[], nameOf?: NameOf, manual?: readonly ManualElimination[], options?: ScoringOptions): RoundOutcome;
 function computeStandings(rounds: HostRound[], format: CompetitionFormat, teams: HostTeam[], nameOf?: NameOf): AnyStandings;
-function conditionPhrase(c: ScoreCondition): string;
+function conditionPhrase(c: ScoreCondition, unit?: DistanceUnit): string;
 function contextFromYaml(text: string): HostConfig | null;
 function contextPlayersFromYaml(text: string): HostPlayer[];
 function contextToYaml(ctx: HostConfig, registry?: readonly HostPlayer[]): string;
@@ -696,8 +700,8 @@ function explainerFor<T extends ScoreTerm>(t: T): TermExplainer<T>;
 function expressionError(expr: string): null | string;
 function finePrint(i: FinePrintInput): FinePrintItem[];
 function fiveKKm(meters: number | undefined): number;
-function fiveKLabel(meters: number | undefined): string;
-function fmtKm(km: number): string;
+function fiveKLabel(meters: number | undefined, unit?: DistanceUnit): string;
+function fmtKm(km: number, unit?: DistanceUnit): string;
 function fmtNum(n: number): string;
 function formatCompetitors(format: CompetitionFormat, teams: HostTeam[], teamMode: TeamMode, nameOf?: NameOf): Competitor[];
 function formatEliminates(mode: FormatMode): boolean;
@@ -759,7 +763,7 @@ function teamFromEntries<E extends SubmissionEntry>(entries: E[]): TeamPair<E> |
 function termLabel(term: ScoreTerm): string;
 function termName(t: ScoreTerm): string;
 function termPoints(term: ScoreTerm, ctx: ScoreContext): number;
-function tieRule(ties: TieSettings): string;
+function tieRule(ties: TieSettings, unit?: DistanceUnit): string;
 function toDatetimeLocal(ms: number): string;
 function toYaml(value: unknown): string;
 function unitToKm(value: number, unit?: DistanceUnitInput): number;

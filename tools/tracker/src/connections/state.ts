@@ -59,7 +59,9 @@ export interface Opening {
 }
 
 const clampMinPoints = (k: number) => Math.round(Math.min(MAX_MIN_POINTS, Math.max(1, k)));
-const clampWithin = (m: number) => Math.round(Math.min(MAX_WITHIN, Math.max(MIN_WITHIN, m)));
+/** To the centimetre: 300 ft is 91.44 m, and a whole metre would make it 299 ft. */
+export const toCm = (m: number) => Math.round(m * 100) / 100;
+const clampWithin = (m: number) => toCm(Math.min(MAX_WITHIN, Math.max(MIN_WITHIN, m)));
 /** Keeps a knob's value for the next visit, and hands it back. */
 function keep(key: string, v: number): number {
   try { localStorage.setItem(key, String(v)); } catch {}

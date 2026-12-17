@@ -30,7 +30,7 @@ export const ordinal = (n: number) => {
   return `${n}${s}`;
 };
 
-export const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+export const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
 /** A country (by id in `places`) with its flag; nothing for the sea or before countries load. */
 export function Country(props: { places: Places | null; id: number; class?: string; short?: boolean }) {
@@ -88,7 +88,7 @@ export function MoreButton(props: { left: number; onClick: () => void }) {
   return (
     <Show when={props.left > 0}>
       <button type="button" class="w-full text-[11px] text-text-muted hover:text-text-primary py-2" onClick={() => props.onClick()}>
-        Show more ({props.left.toLocaleString()} left)
+        Show more ({props.left.toLocaleString('en-US')} left)
       </button>
     </Show>
   );

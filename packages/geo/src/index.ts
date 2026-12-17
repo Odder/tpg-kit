@@ -33,7 +33,7 @@ export {
   type DistanceFormatOptions,
   type DistanceUnit,
   type PrecisionMode,
-} from './distance-format';
+} from '@tpg-kit/base';
 export {
   ANTIPODAL_THRESHOLD_KM,
   MAX_DISTANCE_KM,

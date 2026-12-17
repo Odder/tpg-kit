@@ -12,10 +12,9 @@ import { SectionLabel, PointChip, RankBadge, FiveKBadge, TargetsKmlButton, Disco
 import { BreakdownTrigger } from './ScoreBreakdown';
 import { breakdownFor, seasonBreakdown } from '@tpg-kit/board';
 import { BOARD_SCORING } from '../scoring-options';
-import { isDistanceOnly } from '@tpg-kit/board';
+import { isDistanceOnly, roundSummary } from '@tpg-kit/board';
 import { Confetti } from './Confetti';
 import {
-  fmtDist,
   fmtPts,
   is5K,
   latestRound,
@@ -28,6 +27,8 @@ import {
   TARGET_ONLY_NOTE,
   type Survival,
 } from '@tpg-kit/board';
+import { distanceUnit } from '@tpg-kit/shell/settings';
+import { fmtDist } from '../distances';
 
 /** Where the round links open: the analysisLinks flag (the shell's), from this site's origin. */
 const linkOptions = (): AnalyseLinkOptions => ({ ...toolLinkOptions(), origin: window.location.origin });
@@ -309,7 +310,7 @@ export function OverviewTab(props: {
                 </div>
                 <Show when={r().targets[0]?.location}>{(loc) => <div class="text-sm text-text-primary font-medium mb-0.5">{loc()}</div>}</Show>
                 <p class="text-xs text-text-muted leading-relaxed">
-                  {r().summary ||
+                  {roundSummary(r(), distanceUnit()) ||
                     (isTargetOnly(r()) ? 'The target is up. Results come when the host finishes the round.' : `${r().rows.length} submissions scored.`)}
                 </p>
                 <div class="flex flex-wrap items-center gap-2 mt-2.5">

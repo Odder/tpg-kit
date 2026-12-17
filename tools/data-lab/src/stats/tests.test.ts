@@ -378,9 +378,8 @@ describe('formatP', () => {
   it('reads as odds once it gets small', () => {
     expect(formatP(0.5)).toBe('0.500');
     expect(formatP(0.002)).toBe('0.00200');
-    // Grouping separators are the runtime's business (this repo formats in the
-    // viewer's locale throughout) — assert the shape, not the punctuation.
-    expect(formatP(1e-6)).toBe(`1 in ${(1000000).toLocaleString()}`);
+    // Numbers are written one way for everyone (D87).
+    expect(formatP(1e-6)).toBe('1 in 1,000,000');
     expect(formatP(NaN)).toBe('—');
   });
 });

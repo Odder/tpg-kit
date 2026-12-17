@@ -63,7 +63,7 @@ export function IslandsPanel() {
                 <span class="w-2.5 h-2.5 rounded-full" style={{ 'background-color': islandColor(0, b().sizes[0]) }} />
                 <span class="text-sm text-text-primary font-medium">The continent</span>
                 <span class="ml-auto text-xs text-text-secondary tabular-nums">
-                  {b().sizes[0].toLocaleString()} · {Math.round((b().sizes[0] / total()) * 100)}%
+                  {b().sizes[0].toLocaleString('en-US')} · {Math.round((b().sizes[0] / total()) * 100)}%
                 </span>
               </div>
               <div class="mt-1.5 h-1.5 rounded-full bg-bg-tertiary overflow-hidden">
@@ -126,7 +126,7 @@ export function IslandsPanel() {
 function Stat(props: { value: number; label: string }) {
   return (
     <div class="rounded-lg bg-bg-tertiary/40 px-2 py-2 text-center">
-      <div class="text-lg font-semibold text-text-primary tabular-nums leading-tight">{props.value.toLocaleString()}</div>
+      <div class="text-lg font-semibold text-text-primary tabular-nums leading-tight">{props.value.toLocaleString('en-US')}</div>
       <div class="text-[10px] text-text-muted uppercase tracking-wider">{props.label}</div>
     </div>
   );

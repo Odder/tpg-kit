@@ -22,7 +22,7 @@ export function HopBars(props: { rows: HopRow[]; unit?: string }) {
         {(row) => (
           <div
             class={`group flex items-center gap-2 text-[11px] rounded px-1 -mx-1 py-0.5 ${row.onClick ? 'cursor-pointer hover:bg-white/5' : ''}`}
-            title={row.title ?? `${row.value.toLocaleString()} ${props.unit ?? ''} (${((row.value / total()) * 100).toFixed(1)}%)`}
+            title={row.title ?? `${row.value.toLocaleString('en-US')} ${props.unit ?? ''} (${((row.value / total()) * 100).toFixed(1)}%)`}
             onClick={() => row.onClick?.()}
           >
             <span class="w-16 shrink-0 text-text-secondary tabular-nums">{row.label}</span>
@@ -32,7 +32,7 @@ export function HopBars(props: { rows: HopRow[]; unit?: string }) {
                 style={{ width: `${(row.value / max()) * 100}%`, 'background-color': row.color }}
               />
             </div>
-            <span class="w-14 shrink-0 text-right text-text-primary tabular-nums">{row.value.toLocaleString()}</span>
+            <span class="w-14 shrink-0 text-right text-text-primary tabular-nums">{row.value.toLocaleString('en-US')}</span>
           </div>
         )}
       </For>

@@ -109,7 +109,7 @@ export function TrackerAliases() {
                         {s().members[0].d}
                         <span class="text-[11px] text-text-muted font-normal">
                           {' '}
-                          · {s().members.length} handles · {s().totalPoints.toLocaleString()} guesses
+                          · {s().members.length} handles · {s().totalPoints.toLocaleString('en-US')} guesses
                         </span>
                       </div>
                       <div class="flex items-center gap-2 shrink-0">
@@ -130,7 +130,7 @@ export function TrackerAliases() {
                             }`}
                           >
                             {m().d}
-                            <span class="text-[10px] text-text-muted">{m().n.toLocaleString()}</span>
+                            <span class="text-[10px] text-text-muted">{m().n.toLocaleString('en-US')}</span>
                           </span>
                         )}
                       </For>
@@ -167,7 +167,7 @@ export function TrackerAliases() {
                       <div class="min-w-0">
                         <div class="text-sm font-medium text-text-primary truncate">{nameOf(g().canonical)}</div>
                         <Show when={trackerReady() && countOf(g().canonical) > 0}>
-                          <div class="text-[11px] text-text-muted">{countOf(g().canonical).toLocaleString()} guesses</div>
+                          <div class="text-[11px] text-text-muted">{countOf(g().canonical).toLocaleString('en-US')} guesses</div>
                         </Show>
                       </div>
                       <button

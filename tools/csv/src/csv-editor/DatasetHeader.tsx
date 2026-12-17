@@ -49,7 +49,7 @@ export function DatasetHeader(props: { ed: DatasetEditor; actions: ImportActions
     const d = ds();
     if (!d) return '';
     const save = ed.saveState() === 'saving' ? 'Saving…' : ed.saveState() === 'failed' ? 'Not saved' : 'Saved';
-    return `${c.rows.toLocaleString()} ${c.rows === 1 ? 'point' : 'points'} · ${d.headers.length} columns · ${save}`;
+    return `${c.rows.toLocaleString('en-US')} ${c.rows === 1 ? 'point' : 'points'} · ${d.headers.length} columns · ${save}`;
   };
 
   const importItems = (close: () => void) => (
@@ -179,7 +179,7 @@ export function DatasetHeader(props: { ed: DatasetEditor; actions: ImportActions
                     <span class="flex-1 min-w-0">
                       <span class="block text-text-primary truncate">{m.name}</span>
                       <span class="block text-[11px] text-text-muted">
-                        {m.rows.toLocaleString()} points · edited {relativeTime(m.modifiedAt)}
+                        {m.rows.toLocaleString('en-US')} points · edited {relativeTime(m.modifiedAt)}
                       </span>
                     </span>
                   </button>

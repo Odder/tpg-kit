@@ -1,4 +1,5 @@
 import type { Coordinate } from '@tpg-kit/base';
+import { convertDistance, formatDistance } from '@tpg-kit/shell/settings';
 import type { PhotoFormat } from '@tpg-kit/pinpoint';
 import type { MetadataGroup } from '@tpg-kit/pinpoint';
 
@@ -39,9 +40,10 @@ export function formatHeading(deg: number): string {
   return (r >= 360 ? r - 360 : r).toFixed(1);
 }
 
+/** A distance in metres, in the reader's unit: whole metres or feet, then one decimal up to ten km or miles. */
 export function formatMeters(m: number): string {
-  if (m < 1000) return `${Math.round(m)} m`;
-  return `${(m / 1000).toFixed(m < 10_000 ? 1 : 0)} km`;
+  const km = m / 1000;
+  return formatDistance(km, { decimals: convertDistance(km) < 10 ? 1 : 0 });
 }
 
 /**

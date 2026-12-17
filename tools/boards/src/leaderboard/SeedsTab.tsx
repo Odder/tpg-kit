@@ -45,7 +45,7 @@ export function SeedsTab(props: { snapshot: LeaderboardSnapshot; field: Accessor
       }));
   });
   const kind = () => fs()?.seedKind ?? 'points';
-  const fmtMetric = (m: number) => (kind() === 'survival' ? m.toFixed(2) : `${Math.round(m).toLocaleString()} pts`);
+  const fmtMetric = (m: number) => (kind() === 'survival' ? m.toFixed(2) : `${Math.round(m).toLocaleString('en-US')} pts`);
 
   return (
     <div class="space-y-4 lb-reveal" style={{ '--lb-delay': '140ms' }}>

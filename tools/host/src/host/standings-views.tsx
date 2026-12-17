@@ -56,13 +56,13 @@ export function ScoreStandings(props: { st: Standings }) {
                     <span class="px-1 py-0.5 text-[9px] rounded bg-accent-red/15 text-accent-red flex-shrink-0">out R{row.eliminatedRound}</span>
                   </Show>
                 </span>
-                <span class="font-semibold text-accent-green flex-shrink-0">{Math.round(row.total).toLocaleString()}</span>
+                <span class="font-semibold text-accent-green flex-shrink-0">{Math.round(row.total).toLocaleString('en-US')}</span>
               </summary>
               <div class="mt-1.5 pl-9 flex flex-wrap gap-x-3 gap-y-0.5">
                 <For each={row.perRound}>
                   {(pts, i) => (
                     <span class="text-[10px] text-text-muted">
-                      R{i() + 1}: <span class="text-text-secondary">{Math.round(pts).toLocaleString()}</span>
+                      R{i() + 1}: <span class="text-text-secondary">{Math.round(pts).toLocaleString('en-US')}</span>
                     </span>
                   )}
                 </For>

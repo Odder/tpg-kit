@@ -41,7 +41,7 @@ import {
   formatDistance as formatIn,
   getDistanceUnitLabel as labelIn,
   kmFromDisplay as kmIn,
-} from '../../../packages/geo/src/distance-format';
+} from '../../../packages/base/src/distance-format';
 
 export const digest = (v: unknown): string =>
   createHash('sha256')

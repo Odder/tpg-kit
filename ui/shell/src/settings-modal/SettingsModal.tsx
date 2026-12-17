@@ -159,17 +159,23 @@ function GeneralTab() {
       {/* Distance Units */}
       <div>
         <label class="block text-sm font-medium text-text-primary mb-2">Distance Units</label>
-        <div class="flex gap-2">
-          <OptionButton selected={settings().distanceUnit === 'km'} onClick={() => setSettings({ distanceUnit: 'km' })}>
+        <div class="flex gap-2 flex-wrap">
+          <OptionButton selected={!settings().pickedUnit} onClick={() => setSettings({ pickedUnit: undefined })}>
+            Automatic
+          </OptionButton>
+          <OptionButton selected={settings().pickedUnit === 'km'} onClick={() => setSettings({ pickedUnit: 'km' })}>
             Kilometers (km)
           </OptionButton>
-          <OptionButton selected={settings().distanceUnit === 'miles'} onClick={() => setSettings({ distanceUnit: 'miles' })}>
+          <OptionButton selected={settings().pickedUnit === 'miles'} onClick={() => setSettings({ pickedUnit: 'miles' })}>
             Miles (mi)
           </OptionButton>
-          <OptionButton selected={settings().distanceUnit === 'smoots'} onClick={() => setSettings({ distanceUnit: 'smoots' })}>
+          <OptionButton selected={settings().pickedUnit === 'smoots'} onClick={() => setSettings({ pickedUnit: 'smoots' })}>
             Smoots
           </OptionButton>
         </div>
+        <p class="text-xs text-text-muted mt-1.5">
+          {settings().pickedUnit ? 'Used everywhere, leaderboards too' : 'Kilometers, or the TPG’s own unit on its leaderboard'}
+        </p>
       </div>
 
       {/* Date Format */}
@@ -287,7 +293,7 @@ function GeneralTab() {
           {settings().playerSource === 'local'
             ? 'Player search reads CSV files from a folder on your computer. Each file is one player.'
             : trackerMeta()
-              ? `Player search uses your imported tracker dataset — ${trackerMeta()!.userCount.toLocaleString()} players. Manage it on the Tracker page.`
+              ? `Player search uses your imported tracker dataset — ${trackerMeta()!.userCount.toLocaleString('en-US')} players. Manage it on the Tracker page.`
               : 'Player search uses the imported tracker dataset. Run an import on the Tracker page first.'}
         </p>
       </div>

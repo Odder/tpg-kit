@@ -101,7 +101,7 @@ export function SearchBox(props: { ex: Explorer; mapView: () => MapView | null }
     const out: SmartInputRow[] = [];
     if (!text) {
       for (const g of topGames(t, 5))
-        out.push({ section: 'Most played', label: g.label, sub: `${g.rounds.toLocaleString()} rounds`, run: () => addRef(g.ref) });
+        out.push({ section: 'Most played', label: g.label, sub: `${g.rounds.toLocaleString('en-US')} rounds`, run: () => addRef(g.ref) });
       const v = props.mapView();
       if (v) out.push({ section: 'Places', label: 'This map view', sub: 'Only what you can see right now', run: () => setArea({ kind: 'view', ...v.bounds }) });
       return out;
@@ -122,7 +122,12 @@ export function SearchBox(props: { ex: Explorer; mapView: () => MapView | null }
 
     // Games
     for (const s of searchGames(t, text, 4)) {
-      out.push({ section: 'Games', label: refLabel(s.ref), sub: `${s.rounds.toLocaleString()} round${s.rounds === 1 ? '' : 's'}`, run: () => addRef(s.ref) });
+      out.push({
+        section: 'Games',
+        label: refLabel(s.ref),
+        sub: `${s.rounds.toLocaleString('en-US')} round${s.rounds === 1 ? '' : 's'}`,
+        run: () => addRef(s.ref),
+      });
     }
 
     // Places

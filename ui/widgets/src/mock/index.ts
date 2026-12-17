@@ -225,7 +225,7 @@ export function createMockServices(options: MockServicesOptions = {}): { service
       playerSource: () => settings.get().playerSource,
       mapTheme: () => settings.get().mapTheme,
       distanceFormat,
-      formatDistance: (km) => formatDistance(km, distanceFormat()),
+      formatDistance: (km, options) => formatDistance(km, { ...distanceFormat(), ...options }),
       convertDistance: (km) => convertDistance(km, distanceFormat()),
       kmFromDisplay: (value) => kmFromDisplay(value, distanceFormat()),
       getDistanceUnitLabel: () => getDistanceUnitLabel(distanceFormat()),

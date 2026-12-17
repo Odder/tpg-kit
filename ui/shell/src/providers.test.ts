@@ -84,7 +84,7 @@ describe('the shell’s providers', () => {
 
     // A change to the settings reaches both, at Solid's next flush.
     const { flush } = await import('solid-js');
-    store.setSettings({ distanceUnit: 'miles' });
+    store.setSettings({ pickedUnit: 'miles' });
     flush();
     expect(text('popup')).toContain('Distance: 7.77 mi');
     expect(modal()).toContain('(7.77 mi radius)');
@@ -92,7 +92,7 @@ describe('the shell’s providers', () => {
     flush();
     expect(text('widgets')).toBe('#101010');
     expect(text('map')).toBe('#101010');
-    expect(JSON.parse(localStorage.getItem('tpg_settings') ?? '{}')).toMatchObject({ distanceUnit: 'miles', mapTheme: { colorA: '#101010' } });
+    expect(JSON.parse(localStorage.getItem('tpg_settings') ?? '{}')).toMatchObject({ pickedUnit: 'miles', mapTheme: { colorA: '#101010' } });
     expect(diagnostics()).toEqual([]);
   });
 });

@@ -1,6 +1,19 @@
 export { getColor, getColorForId, getColors } from './colors';
 export type { Coordinate } from './coordinate';
 export {
+  convertDistance,
+  DISTANCE_UNITS,
+  formatDistance,
+  getDistanceUnitLabel,
+  getSmallDistanceUnit,
+  isDistanceUnit,
+  kmFromDisplay,
+  pickDistanceUnit,
+  type DistanceFormatOptions,
+  type DistanceUnit,
+  type PrecisionMode,
+} from './distance-format';
+export {
   listKey,
   PICKER_KEYS,
   SMART_INPUT_KEYS,

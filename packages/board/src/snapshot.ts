@@ -8,6 +8,7 @@
 // attachment URLs) are opt-in: imageUrls are included per row ONLY when the host
 // ticks "include screenshots" at publish time.
 
+import { type DistanceUnit, isDistanceUnit } from '@tpg-kit/base';
 import { parseCoordinate } from '@tpg-kit/geo';
 import { competitionKML, type RoundKML } from '@tpg-kit/kml';
 import { computeStandings, formatLabel, immuneKeys, liveRoundSummary, type AnyStandings } from '@tpg-kit/scoring';
@@ -275,6 +276,12 @@ export interface LeaderboardSnapshot {
    */
   fiveKMeters?: number;
   /**
+   * The unit this TPG counts in: what the board shows distances in to anyone
+   * who hasn't picked a unit of their own. Absent = km. Every distance in the
+   * snapshot itself is in km.
+   */
+  distanceUnit?: DistanceUnit;
+  /**
    * The scoring rules, for the Scoring page. Absent when the host hid that page
    * (the formula then stays off the board entirely) and on boards published
    * before it existed.
@@ -334,6 +341,8 @@ export interface BuildSnapshotArgs {
   hiddenTabs?: string[];
   /** The host's 5K distance in metres; absent/100 = TPG's default. */
   fiveKMeters?: number;
+  /** The unit the TPG counts in; absent = km. */
+  distanceUnit?: DistanceUnit;
   /**
    * The scoring rules in force now (the context's `scoring`). Published for
    * the Scoring page unless the host hides it; each round's own rules come
@@ -718,6 +727,7 @@ export function buildSnapshot(input: BuildSnapshotArgs): LeaderboardSnapshot {
     ...(accent ? { accent } : {}),
     ...(args.hiddenTabs?.length ? { hiddenTabs: args.hiddenTabs } : {}),
     ...(fiveKMeters ? { fiveKMeters } : {}),
+    ...(isDistanceUnit(args.distanceUnit) && args.distanceUnit !== 'km' ? { distanceUnit: args.distanceUnit } : {}),
     ...(scoring ? { scoring } : {}),
     competitors,
     standings,

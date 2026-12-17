@@ -403,7 +403,7 @@ function TeamSidebarRow(props: {
           {enabled()}/{props.group.members.length}
           <Show when={totalPoints() > 0}>
             <span> · </span>
-            <span class="text-accent-orange">{totalPoints().toLocaleString()}</span>
+            <span class="text-accent-orange">{totalPoints().toLocaleString('en-US')}</span>
           </Show>
         </span>
       </div>

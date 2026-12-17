@@ -403,7 +403,7 @@ export function HeadToHeadTab(props: HeadToHeadProps) {
                     'Pins on file',
                     i => {
                       const m = props.roster().get(props.bracket()!.participants[i].name);
-                      return m?.sourceId ? m.pointCount.toLocaleString() : 'none';
+                      return m?.sourceId ? m.pointCount.toLocaleString('en-US') : 'none';
                     },
                     'How much tracker coverage the model has for them',
                   )}

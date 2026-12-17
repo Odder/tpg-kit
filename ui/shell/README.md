@@ -21,7 +21,7 @@ One per area (D47). A tool imports a store from its entry.
 | `./flags` | `FLAGS`, `flagEnabled`, `setFlagOverride`, `flagSnapshot`, `parseFlagOverrides`, and the `FlagRegistry` / `FlagName` types |
 | `./auth` | the Discord sign-in: the `AuthState` type; the signals `authState`, `currentUser`, `accessToken`, `authError`, `userGuilds`, `needsGuildReconnect`, `guildsFetchedAt`, `guildsRefreshing`; `isAuthenticated`, `hasGuildData`, `userGuildIds`, `isInServer`, `memberServerLabel`, `myTpgServers`, `consumeReturnTo`, `refreshGuilds`, `ensureGuilds`, `mockLogin`, `login`, `handleCallback`, `logout`, `ensureFreshToken`, `refreshAccessToken` |
 | `./api` | `siteApi()`: the site's one `@tpg-kit/client` (the Worker's or the mock's), which the widgets' `Services.api` is; `siteFetch()`: the site's fetch for an upstream the client doesn't cover (the drand relays, the trackers sheet and its maps), the global `fetch` on the Worker and the mock's network on a mock site; and, for a store that reads them outside a component (the host's), `siteServers()` (the site's servers registry, as Services.servers) and `siteOrigin()` (`site.origin`, the main entry's value, kept beside the client so the entry loads none of the frame) |
-| `./settings` | the user's settings: the types (`DistanceUnit`, `DateFormat`, `PrecisionMode`, `ComputeBackend`, `GeocodingSource`, `PlayerSource`, `MapTheme`, `Settings`), `defaultMapTheme`, `settings`, `setSettings`, the eight getters, `mapTheme`, `setMapTheme`, `resetMapTheme`, `formatDistance`, `convertDistance`, `kmFromDisplay`, `getDistanceUnitLabel`, `getSmallDistanceUnit`, `formatDate`, `intervalPresets`, `ringPresets`, `isPointOnLand`, `filterLandOnly`; and `distanceFormat` (D45's one addition) |
+| `./settings` | the user's settings: the types (`DistanceUnit`, `DateFormat`, `PrecisionMode`, `ComputeBackend`, `GeocodingSource`, `PlayerSource`, `MapTheme`, `Settings`), `defaultMapTheme`, `settings`, `setSettings`, the eight getters, `mapTheme`, `setMapTheme`, `resetMapTheme`, `formatDistance`, `convertDistance`, `kmFromDisplay`, `getDistanceUnitLabel`, `getSmallDistanceUnit`, `formatDate`, `intervalPresets`, `ringPresets`, `isPointOnLand`, `filterLandOnly`; `distanceFormat` (D45's one addition); and `useTpgUnit` and `displayFromKm` (D87) |
 | `./aliases` | the Discord alias map: `aliasIndex`, `aliasMapReady`, `ensureAliasMap`, `clearAliasMap`, `resolveHandle`, `myAliases`, `aliasesFor`, `allNamesFor` |
 | `./tracker` | the imported tracker dataset: its 45 exports (the signals, the scope, the selection, the facets, the import and its cancel, the daily auto-update, the alias edits, the search) |
 | `./sources` | the players facade (`fetchPlayers`, `fetchSubmissions`, `fetchPlayerData`, `findPlayerByName`, `getPlayerById`, `clearAllUserCache`, `fetchUserList`, `fetchUserPoints`, the fuzzy search it re-exported, `User`), the tracker as a source (`trackerPlayerPoints`, `isTrackerId`, `listTrackerPlayers`, `loadTrackerPlayerPoints`, `trackerIdToName`), a dataset's points (`loadDatasetPoints`, `loadDatasetPointsWithRounds`) and tracker link (`linkedPoints`, `linkedRounds`, `trackerNewerThan`, `syncSavedDataset`), `loadEditorFilePoints`, and the two upload helpers `saveToStorage`, `loadFromStorage` (`@tpg-kit/browser/datasets`') |
@@ -264,11 +264,14 @@ stores nothing reads back what it wrote:
 
 - **The settings** (`src/settings/settings.ts`): `localStorage` `tpg_settings` (the JSON of the whole
   object) and `tpg_force_wasm_off_delusional` (the one-time switch off the Delusional backend). The
-  migrations: an unknown player source becomes `tracker`, any geocoding source but
+  migrations: a unit saved as `distanceUnit` becomes `pickedUnit`, but for km, which was saved for everyone
+  (D87); an unknown player source becomes `tracker`, any geocoding source but
   `delusional` becomes `openstreetmap`, the theme is the defaults under what's stored. `startSettings()`
-  loads them. The four distance functions and `getSmallDistanceUnit` are `@tpg-kit/geo`'s formatters,
-  called with `distanceFormat()`, the settings' `{ unit, precision }` (an unknown unit still reads as km,
-  an unknown precision as smart). The geocoder's ready flag and the land check's version are
+  loads them. The four distance functions and `getSmallDistanceUnit` are `@tpg-kit/base`'s formatters,
+  called with `distanceFormat()`: the unit to show and the settings' precision (an unknown one reads as
+  smart). The unit is `distanceUnit()`: the user's pick, else the unit of the TPG the page is about, else km.
+  A page about one TPG calls `useTpgUnit(() => itsUnit)` once it has loaded, and everything on the page
+  follows, the map's menu and the widgets too, until the page is left. The geocoder's ready flag and the land check's version are
   `@tpg-kit/geocoder`'s Readables, read through `fromReadable` (made once, at the module's top, outside
   any owner), so `isPointOnLand` re-runs when the map or the coastline arrives. `MapTheme`
   is `@tpg-kit/map`'s type, and `defaultMapTheme`'s theme colours are the tokens' (the same strings, D47).

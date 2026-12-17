@@ -191,6 +191,8 @@ An export or a hash that must agree with the backup is built from committed reco
   open files with `newline='\n'`.
 - Commits: gitmoji style (`:sparkles: …`), with no co-author or "generated with" lines (D84). This repo's git
   config sets the author: leave it.
+- Numbers are written one way for everyone, `12,345.6`: `toLocaleString('en-US')`, never the browser's default
+  (`pnpm test:tooling` fails on one). A distance goes through `formatDistance`, with no unit written by hand (D87).
 - TPG terms in UI and new code: "submissions", never "guesses"; the round's location is the
   "target", never the "answer".
 - User-facing copy is personal and conversational ("I", not "we"), never corporate or legalese.

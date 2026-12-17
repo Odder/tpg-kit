@@ -23,7 +23,7 @@ export function PlayerPicker(props: Props) {
     const deg = c.degree(p);
     const k = c.islandOf(p);
     const where = k < 0 ? '' : c.islandSize(k) <= 1 ? 'a loner' : k === 0 ? 'main continent' : `island of ${c.islandSize(k)}`;
-    return [`${deg.toLocaleString()} ${deg === 1 ? 'contact' : 'contacts'}`, where].filter(Boolean).join(' · ');
+    return [`${deg.toLocaleString('en-US')} ${deg === 1 ? 'contact' : 'contacts'}`, where].filter(Boolean).join(' · ');
   }
 
   function rows(raw: string): SmartInputRow[] {

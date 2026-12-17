@@ -325,6 +325,13 @@ describe('buildSnapshot', () => {
     expect(buildSnapshot({ ...BASE, includeImages: false, fiveKMeters: 12.6 }).fiveKMeters).toBe(13);
   });
 
+  it('bakes the unit the TPG counts in only when it isn’t km', () => {
+    expect(buildSnapshot({ ...BASE, includeImages: false })).not.toHaveProperty('distanceUnit');
+    expect(buildSnapshot({ ...BASE, includeImages: false, distanceUnit: 'km' })).not.toHaveProperty('distanceUnit');
+    expect(buildSnapshot({ ...BASE, includeImages: false, distanceUnit: 'miles' }).distanceUnit).toBe('miles');
+    expect(buildSnapshot({ ...BASE, includeImages: false, distanceUnit: 'parsecs' as 'km' })).not.toHaveProperty('distanceUnit');
+  });
+
   it('passes the upcoming committed draw through for the countdown', () => {
     const s = buildSnapshot({ ...BASE, includeImages: false, upcoming: { drawTimeUtc: '2030-01-01T12:00:00.000Z', code: 'nextRnd' } });
     expect(s.upcoming).toEqual({ drawTimeUtc: '2030-01-01T12:00:00.000Z', code: 'nextRnd' });

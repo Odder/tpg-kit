@@ -69,8 +69,8 @@ describe('validateCommunityCsv', () => {
     expect([MAX_ROWS, MAX_BYTES]).toEqual([20_000, 1_048_576]);
     const rows = MAX_ROWS + 1;
     const many = `lat,lng\n${Array.from({ length: rows }, () => '1,2').join('\n')}`;
-    // the counts are written in the runtime's locale, as the page shows them
-    expect(validateCommunityCsv(many)).toEqual({ ok: false, errors: [`CSV has ${rows.toLocaleString()} rows; the limit is ${MAX_ROWS.toLocaleString()}.`] });
+    // the counts are written as the site writes every number, whoever reads them
+    expect(validateCommunityCsv(many)).toEqual({ ok: false, errors: ['CSV has 20,001 rows; the limit is 20,000.'] });
     const wide = `lat,lng,pad\n${Array.from({ length: 1000 }, () => `1,2,${'x'.repeat(1100)}`).join('\n')}`;
     expect(validateCommunityCsv(wide)).toEqual({ ok: false, errors: ['Canonical CSV is 1079 KB; the limit is 1024 KB.'] });
   });

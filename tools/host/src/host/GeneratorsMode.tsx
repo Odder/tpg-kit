@@ -46,6 +46,7 @@ import { carriedRegionKeys, carryOverActive } from '@tpg-kit/scoring';
 import { metricLabel } from '@tpg-kit/targets';
 import { areaLabel } from '@tpg-kit/format';
 import { generateTargets, samplePointPool } from '@tpg-kit/targets';
+import { convertDistance, displayFromKm, distanceUnit, getDistanceUnitLabel, kmFromDisplay } from '@tpg-kit/shell/settings';
 import { simulateRounds, MAX_SIMULATED_ROUNDS, type SimulationResult } from '@tpg-kit/scoring';
 import { formatCoordinate, extractCoordinates } from '@tpg-kit/geo';
 import type {
@@ -68,6 +69,9 @@ const MAX_CLOUD_SIZE = 5000;
 /** Default length of a "simulate" run — a season's worth of rounds. */
 const DEFAULT_SIM_ROUNDS = 25;
 const MIN_SIM_ROUNDS = 2;
+
+/** A distance setting in a summary, in the host's unit: as it's set, to two decimals at most. */
+const distanceText = (km: number) => `${Math.round(convertDistance(km) * 100) / 100} ${getDistanceUnitLabel()}`;
 
 interface GeneratorsModeProps {
   /** The country outlines, null until they've loaded (or when they couldn't). */
@@ -160,8 +164,8 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
   const constraintsSummary = createMemo(() => {
     const bits: string[] = [];
     const g = working.generation;
-    if ((g.minSeparationKm ?? 0) > 0) bits.push(`≥ ${g.minSeparationKm} km`);
-    if ((g.maxSeparationKm ?? 0) > 0) bits.push(`≤ ${g.maxSeparationKm} km`);
+    if ((g.minSeparationKm ?? 0) > 0) bits.push(`≥ ${distanceText(g.minSeparationKm!)}`);
+    if ((g.maxSeparationKm ?? 0) > 0) bits.push(`≤ ${distanceText(g.maxSeparationKm!)}`);
     if (isLine() && ((g.minLineLengthKm ?? 0) > 0 || (g.maxLineLengthKm ?? 0) > 0)) bits.push('length');
     if (isLine() && ((g.minRegionsTouched ?? 0) > 0 || (g.maxRegionsTouched ?? 0) > 0)) bits.push('span');
     if (isLine() && g.lineKeepWithinRegions) bits.push('in bounds');
@@ -185,7 +189,7 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
         : 'between points'
       );
     }
-    if (isCircle()) bits.push(`r ${g.circleRadiusKm ?? 500} km`);
+    if (isCircle()) bits.push(`r ${distanceText(g.circleRadiusKm ?? 500)}`);
     return bits.join(' · ');
   });
 
@@ -233,6 +237,8 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
     | 'minLineLengthKm' | 'maxLineLengthKm' | 'minLineLandKm' | 'circleRadiusKm';
   const setGenNum = (key: NumKey, value: number) =>
     setGeneration(key, Math.max(0, value || 0));
+  /** A distance field's number, typed in the host's unit, in km. */
+  const typedKm = (field: HTMLInputElement) => Math.max(0, kmFromDisplay(Number(field.value) || 0));
 
   // ─── Dataset (a friendly projection over `area` + sampleOutside) ───
 
@@ -435,6 +441,7 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
       const targets = await generateTargets(
         await generationForDraw(),
         (done, total) => setGenProgress({ done, total }),
+        { unit: distanceUnit() },
       );
       publishPreview({ kind: 'round', targets });
       const b = boundsOf(targets.flatMap(t => (t.lineEnd ? [t.coord, t.lineEnd] : [t.coord])));
@@ -479,6 +486,7 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
       const result = await simulateRounds({ ...working.generation }, simRounds(), {
         seed: carriedSeedRounds(),
         regions: await generationRegionsNow(),
+        unit: distanceUnit(),
         onProgress: (done, total) => setGenProgress({ done, total }),
       });
       setSimulation(result);
@@ -521,7 +529,7 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
   const carrySummary = createMemo(() => {
     if (!carryOn()) return 'off';
     const bits = [`${carry().lookback} back`];
-    if (carryRadius() !== 'off' && (carry().radiusKm ?? 0) > 0) bits.push(`${carry().radiusKm} km`);
+    if (carryRadius() !== 'off' && (carry().radiusKm ?? 0) > 0) bits.push(distanceText(carry().radiusKm!));
     if (carryRegion() !== 'off') bits.push('region');
     return bits.join(' · ');
   });
@@ -532,8 +540,8 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
     const n = carry().lookback;
     const last = n === 1 ? 'The last round is' : `The last ${n} rounds are`;
     const bits: string[] = [];
-    if (carryRadius() === 'block') bits.push(`off-limits within ${carry().radiusKm} km`);
-    else if (carryRadius() === 'discourage') bits.push(`${carryTimes()}× less likely within ${carry().radiusKm} km`);
+    if (carryRadius() === 'block') bits.push(`off-limits within ${distanceText(carry().radiusKm ?? 0)}`);
+    else if (carryRadius() === 'discourage') bits.push(`${carryTimes()}× less likely within ${distanceText(carry().radiusKm ?? 0)}`);
     if (carryRegion() !== 'off' && hasRegions()) {
       const noun = isCountries() ? 'countries' : 'shapes';
       bits.push(`${bits.length ? 'and the' : 'the'} ${noun} they landed in ${
@@ -753,12 +761,12 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
           {/* Circles: the shared radius lives with the shape, not buried in rules */}
           <Show when={isCircle()}>
             <label class="block space-y-1">
-              <span class="text-xs font-medium text-text-secondary">Circle radius (km)</span>
+              <span class="text-xs font-medium text-text-secondary">Circle radius ({getDistanceUnitLabel()})</span>
               <input
                 type="number" min="1"
                 class={inputClass}
-                value={working.generation.circleRadiusKm ?? 500}
-                onInput={e => setGenNum('circleRadiusKm', Number(e.currentTarget.value))}
+                value={displayFromKm(working.generation.circleRadiusKm ?? 500)}
+                onInput={e => setGenNum('circleRadiusKm', typedKm(e.currentTarget))}
               />
               <span class="block text-[11px] text-text-muted">Shared radius for every generated circle.</span>
             </label>
@@ -1140,12 +1148,12 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
             <span class="text-xs font-medium text-text-secondary">Separation between targets</span>
             <div class="grid grid-cols-2 gap-2">
               <label class="block">
-                <span class="text-[11px] text-text-muted">Min (km)</span>
+                <span class="text-[11px] text-text-muted">Min ({getDistanceUnitLabel()})</span>
                 <input
                   type="number" min="0"
                   class={inputClass}
-                  value={working.generation.minSeparationKm}
-                  onInput={e => setGeneration('minSeparationKm', Math.max(0, Number(e.currentTarget.value) || 0))}
+                  value={displayFromKm(working.generation.minSeparationKm ?? 0)}
+                  onInput={e => setGeneration('minSeparationKm', typedKm(e.currentTarget))}
                 />
               </label>
               <label class="block">
@@ -1153,8 +1161,8 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
                 <input
                   type="number" min="0"
                   class={inputClass}
-                  value={working.generation.maxSeparationKm ?? 0}
-                  onInput={e => setGenNum('maxSeparationKm', Number(e.currentTarget.value))}
+                  value={displayFromKm(working.generation.maxSeparationKm ?? 0)}
+                  onInput={e => setGenNum('maxSeparationKm', typedKm(e.currentTarget))}
                 />
               </label>
             </div>
@@ -1165,20 +1173,20 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
           <Show when={isLine()}>
             <div class="space-y-1.5">
               <span class="text-xs font-medium text-text-secondary">
-                Line length (km){['midpoint', 'intersect'].includes(working.generation.lineAnchor ?? 'endpoints') ? ' — random in range' : ''}
+                Line length ({getDistanceUnitLabel()}){['midpoint', 'intersect'].includes(working.generation.lineAnchor ?? 'endpoints') ? ' — random in range' : ''}
               </span>
               <div class="grid grid-cols-2 gap-2">
                 <label class="block">
                   <span class="text-[11px] text-text-muted">Min (0 = off)</span>
                   <input type="number" min="0" class={inputClass}
-                    value={working.generation.minLineLengthKm ?? 0}
-                    onInput={e => setGenNum('minLineLengthKm', Number(e.currentTarget.value))} />
+                    value={displayFromKm(working.generation.minLineLengthKm ?? 0)}
+                    onInput={e => setGenNum('minLineLengthKm', typedKm(e.currentTarget))} />
                 </label>
                 <label class="block">
                   <span class="text-[11px] text-text-muted">Max (0 = off)</span>
                   <input type="number" min="0" class={inputClass}
-                    value={working.generation.maxLineLengthKm ?? 0}
-                    onInput={e => setGenNum('maxLineLengthKm', Number(e.currentTarget.value))} />
+                    value={displayFromKm(working.generation.maxLineLengthKm ?? 0)}
+                    onInput={e => setGenNum('maxLineLengthKm', typedKm(e.currentTarget))} />
                 </label>
               </div>
             </div>
@@ -1198,11 +1206,11 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
                   <span class="text-xs font-medium text-text-secondary">Boundaries</span>
                   <label class="block">
                     <span class="text-[11px] text-text-muted">
-                      Min length inside {hasRegions() ? 'the boundaries' : 'land'} (km, 0 = off)
+                      Min length inside {hasRegions() ? 'the boundaries' : 'land'} ({getDistanceUnitLabel()}, 0 = off)
                     </span>
                     <input type="number" min="0" class={inputClass}
-                      value={working.generation.minLineLandKm ?? 0}
-                      onInput={e => setGenNum('minLineLandKm', Number(e.currentTarget.value))} />
+                      value={displayFromKm(working.generation.minLineLandKm ?? 0)}
+                      onInput={e => setGenNum('minLineLandKm', typedKm(e.currentTarget))} />
                     <span class="block text-[11px] text-text-muted">
                       At least this much of the line must run inside {hasRegions() ? 'your selected regions' : 'land'}.
                     </span>
@@ -1324,12 +1332,12 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
                               />
                               <label class="flex items-center gap-1">
                                 <input
-                                  type="number" min="0" step="any" placeholder="km"
+                                  type="number" min="0" step="any" placeholder={getDistanceUnitLabel()}
                                   class={`w-full px-1.5 py-1 bg-bg-tertiary border rounded text-xs text-text-primary focus:outline-none focus:border-accent-blue/50 ${(zone.radiusKm ?? 0) > 0 ? 'border-white/10' : 'border-accent-orange/40'}`}
-                                  value={zone.radiusKm ?? 0}
-                                  onInput={e => updateExclusion(zone.id, { radiusKm: Math.max(0, Number(e.currentTarget.value) || 0) })}
+                                  value={displayFromKm(zone.radiusKm ?? 0)}
+                                  onInput={e => updateExclusion(zone.id, { radiusKm: typedKm(e.currentTarget) })}
                                 />
-                                <span class="text-[10px] text-text-muted">km</span>
+                                <span class="text-[10px] text-text-muted">{getDistanceUnitLabel()}</span>
                               </label>
                             </div>
                           </Show>
@@ -1382,10 +1390,10 @@ export function GeneratorsMode(props: GeneratorsModeProps) {
                       <input
                         type="number" min="0" step="10"
                         class="w-20 px-2 py-1 bg-bg-tertiary border border-white/10 rounded text-xs text-text-primary text-right focus:outline-none focus:border-accent-blue/50"
-                        value={carry().radiusKm ?? 0}
-                        onInput={e => setCarryOver({ radiusKm: Math.max(0, Number(e.currentTarget.value) || 0) })}
+                        value={displayFromKm(carry().radiusKm ?? 0)}
+                        onInput={e => setCarryOver({ radiusKm: typedKm(e.currentTarget) })}
                       />
-                      <span class="text-[10px] text-text-muted">km</span>
+                      <span class="text-[10px] text-text-muted">{getDistanceUnitLabel()}</span>
                     </label>
                   </Show>
                   <select

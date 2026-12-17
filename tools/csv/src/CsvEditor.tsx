@@ -418,7 +418,7 @@ export function CsvEditor() {
               <div class="flex items-center gap-2">
                 <span class={SECTION_LABEL}>
                   <Show when={ed.current()} fallback="Datasets">
-                    {ed.counts().rows.toLocaleString()} points
+                    {ed.counts().rows.toLocaleString('en-US')} points
                   </Show>
                 </span>
                 <span class="ml-auto text-[11px] text-text-muted">{sheetOpen() ? 'Hide' : 'Show list'}</span>

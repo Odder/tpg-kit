@@ -427,7 +427,8 @@ export function SingleMode(props: SingleModeProps) {
                 <span class="text-sm text-text-primary">{formatDistance(props.distanceSimResult()!.avgDistance)}</span>
               </div>
               <div class="text-[10px] text-text-muted text-center pt-1">
-                {props.distanceSimResult()!.landSamples.toLocaleString()} land / {props.distanceSimResult()!.samples.toLocaleString()} total samples
+                {props.distanceSimResult()!.landSamples.toLocaleString('en-US')} land / {props.distanceSimResult()!.samples.toLocaleString('en-US')} total
+                samples
               </div>
             </div>
           </Show>

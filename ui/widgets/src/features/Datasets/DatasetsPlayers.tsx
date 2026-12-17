@@ -228,7 +228,7 @@ export function DatasetsPlayers(props: DatasetsPlayersProps) {
           section: 'Players',
           label: player.name || player.username,
           flagged: true,
-          sub: player.pointCount ? `${player.pointCount.toLocaleString()} pts` : undefined,
+          sub: player.pointCount ? `${player.pointCount.toLocaleString('en-US')} pts` : undefined,
           run: () => addFromSearch(player),
         }));
       }
@@ -237,14 +237,14 @@ export function DatasetsPlayers(props: DatasetsPlayersProps) {
           section: 'Community',
           label: entry.display_name,
           flagged: true,
-          sub: `${entry.point_count.toLocaleString()} pts · community`,
+          sub: `${entry.point_count.toLocaleString('en-US')} pts · community`,
           run: () => addFromCommunity(entry.discord_id, entry.display_name),
         }));
       }
       return group.hits.map(({ item: file }) => ({
         section: 'Your CSV files',
         label: file.name,
-        sub: `${file.pointCount.toLocaleString()} pts`,
+        sub: `${file.pointCount.toLocaleString('en-US')} pts`,
         run: () => void addFromFile(file),
       }));
     });
@@ -474,8 +474,8 @@ export function DatasetsPlayers(props: DatasetsPlayersProps) {
           <Show when={totalPoints() > 0}>
             <span class="text-text-muted">·</span>
             <span class="text-accent-orange">
-              <Show when={polygonFilterActive()} fallback={totalPoints().toLocaleString()}>
-                {filteredPoints().toLocaleString()}/{totalPoints().toLocaleString()}
+              <Show when={polygonFilterActive()} fallback={totalPoints().toLocaleString('en-US')}>
+                {filteredPoints().toLocaleString('en-US')}/{totalPoints().toLocaleString('en-US')}
               </Show>
             </span>
             <span class="text-text-muted">pts</span>

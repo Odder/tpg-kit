@@ -1,7 +1,7 @@
 import { createMemo, For, Show } from 'solid-js';
 import { Switch } from '@tpg-kit/ui';
 import { FlagName } from '@tpg-kit/ui';
-import { fmtDist } from '@tpg-kit/board';
+import { formatDistance } from '@tpg-kit/shell/settings';
 import { CONTINENTS, finderSpeedTable, pct } from '@tpg-kit/board';
 import type { SeasonFile } from '@tpg-kit/board';
 import { type ExplorerLayers, FINDER_COLOR, SUBMISSION_COLOR } from './state';
@@ -44,7 +44,7 @@ export function SeasonPanel(props: {
         <p class="text-xs text-text-secondary">
           The host's own photos were found by {pct(s().hostVsPlayerFindShare[0])} of the field on average, players' photos by {pct(s().hostVsPlayerFindShare[1])}. Click a target to open its round.
         </p>
-        <Switch checked={props.layers.spots} onChange={v => props.onLayers({ spots: v })} label="Most-played spots" description="Grey circles, sized by how many counted submissions landed within 25 km" />
+        <Switch checked={props.layers.spots} onChange={v => props.onLayers({ spots: v })} label="Most-played spots" description={`Grey circles, sized by how many counted submissions landed within ${formatDistance(25, { decimals: 0 })}`} />
       </Section>
 
       <Finding label="Finders" accent title={`A finder won ${s().finderWonRound[0]} of the ${s().finderWonRound[1]} rounds that had one.`}>
@@ -78,7 +78,7 @@ export function SeasonPanel(props: {
 
       <Finding label="Copying" title="No sign of it in the thread.">
         <p class="text-xs text-text-secondary leading-relaxed">
-          {s().echo.observed} counted posts sat within {s().echo.radiusKm} km of an earlier post. Shared photos and each player's posting habits predict {Math.round(s().echo.expected)}. No player stands out once everyone is tested at once.
+          {s().echo.observed} counted posts sat within {formatDistance(s().echo.radiusKm, { decimals: 0 })} of an earlier post. Shared photos and each player's posting habits predict {Math.round(s().echo.expected)}. No player stands out once everyone is tested at once.
         </p>
       </Finding>
 
@@ -97,7 +97,7 @@ export function SeasonPanel(props: {
               <button type="button" class="w-full flex items-center gap-2 text-sm rounded-md px-1 -mx-1 py-0.5 hover:bg-white/5" onClick={() => props.onOpenRound(c.n)}>
                 <span class="flex-1 text-left text-text-primary truncate"><FlagName text={c.p} /></span>
                 <span class="text-xs text-text-secondary">R{c.n}</span>
-                <span class="w-16 text-right tabular-nums text-text-secondary">{fmtDist(c.km, 0)}</span>
+                <span class="w-16 text-right tabular-nums text-text-secondary">{formatDistance(c.km, { decimals: 0 })}</span>
               </button>
             )}
           </For>

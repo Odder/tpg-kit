@@ -204,7 +204,7 @@ export function midpointMultiTSV(results: TeamLeaderboardResult[], getCachedLoca
 
 export function tpgDiscord(results: TPGResult[]): string {
   const games = results[0]?.configurationsPlayed ?? 0;
-  const lines = [`TPG Results (${games.toLocaleString()} games)`, ''];
+  const lines = [`TPG Results (${games.toLocaleString('en-US')} games)`, ''];
   for (let i = 0; i < results.length; i++) {
     const r = results[i];
     lines.push(
@@ -236,7 +236,7 @@ export function tpgTSV(results: TPGResult[]): string {
 // ── Coverage Simulation ──
 
 export function coverageDiscord(results: CoverageResult[], totalLandSamples: number): string {
-  const lines = [`Coverage Results (${totalLandSamples.toLocaleString()} land samples)`, ''];
+  const lines = [`Coverage Results (${totalLandSamples.toLocaleString('en-US')} land samples)`, ''];
   for (let i = 0; i < results.length; i++) {
     const r = results[i];
     lines.push(`${rankPrefix(i)} ${r.participant.name} — Land: ${r.landPercent.toFixed(1)}% · Global: ${r.totalPercent.toFixed(1)}%`);
@@ -280,7 +280,7 @@ export function distanceTSV(results: DistanceResult[], options: DistanceFormatOp
 
 export function gauntletDiscord(results: GauntletResult[]): string {
   const gauntlets = results[0]?.gauntletsPlayed ?? 0;
-  const lines = [`Gauntlet Results (${gauntlets.toLocaleString()} gauntlets)`, ''];
+  const lines = [`Gauntlet Results (${gauntlets.toLocaleString('en-US')} gauntlets)`, ''];
   for (let i = 0; i < results.length; i++) {
     const r = results[i];
     lines.push(

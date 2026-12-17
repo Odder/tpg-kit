@@ -42,10 +42,8 @@ runs anywhere, with no DOM and no Node
   from its ISO 3166-1 code (`getCountryName`, `countryCodeToFlag`), and its continent
   (`continentForCountry`, `CONTINENT_NAMES`). Import-free, so the target generator and Fair
   Draw's offline verifier can use them without the geocoder.
-- **Distance formatting** (`src/distance-format.ts`). `formatDistance(km, { unit, precision })`,
-  `convertDistance`, `kmFromDisplay`, `getDistanceUnitLabel`, `getSmallDistanceUnit`, in km,
-  miles or smoots. The unit and the precision are options (default km and smart); the app passes
-  the user's.
+- **Distance formatting**: `@tpg-kit/base`'s `formatDistance`, `convertDistance`, `kmFromDisplay`,
+  `getDistanceUnitLabel` and `getSmallDistanceUnit`, exported from here too.
 - **On the sphere** (`src/great-circle.ts`, `src/sphere-polygon.ts`, `src/polygon-fix.ts`,
   `src/polygon-utils.ts`, `src/voronoi-render.ts`, `src/frame.ts`, `src/contour-closest.ts`).
   Great-circle arcs split at the antimeridian, polygons that wrap a pole, Voronoi cells as

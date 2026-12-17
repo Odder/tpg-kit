@@ -410,6 +410,7 @@ export function publishingCases(): FrameCase[] {
           change(one('input[type="number"]'), '40');
           click(titled('Back to 100 m'));
         });
+        await step('a TPG in miles: the choice goes into the YAML below', () => change(one('select[aria-label="Distance unit"]'), 'miles'));
         await step('the YAML', () => click(button('YAML')));
         await step('the TPG-STD export', () => click(button('TPG-STD')));
       },

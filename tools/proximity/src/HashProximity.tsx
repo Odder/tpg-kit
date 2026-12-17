@@ -1322,7 +1322,7 @@ export function HashProximity() {
           section: 'Players',
           label: player.name || player.username,
           flagged: true,
-          sub: player.pointCount ? `${player.pointCount.toLocaleString()} pts` : undefined,
+          sub: player.pointCount ? `${player.pointCount.toLocaleString('en-US')} pts` : undefined,
           run: () => addFromUserSearch(player),
         }));
       }
@@ -1331,14 +1331,14 @@ export function HashProximity() {
           section: 'Community',
           label: entry.display_name,
           flagged: true,
-          sub: `${entry.point_count.toLocaleString()} pts · community`,
+          sub: `${entry.point_count.toLocaleString('en-US')} pts · community`,
           run: () => addFromCommunitySearch(entry),
         }));
       }
       return group.hits.map(({ item: file }) => ({
         section: 'Your CSV files',
         label: file.name,
-        sub: `${file.pointCount.toLocaleString()} pts`,
+        sub: `${file.pointCount.toLocaleString('en-US')} pts`,
         run: () => void addFromFileSearch(file),
       }));
     });
@@ -1993,7 +1993,7 @@ export function HashProximity() {
           <>
             <span class="text-xs text-text-secondary truncate">{datasetLabelA() || 'no dataset'}</span>
             <Show when={pointsA().length > 0}>
-              <span class="text-[10px] text-text-muted flex-shrink-0">{pointsA().length.toLocaleString()} pts</span>
+              <span class="text-[10px] text-text-muted flex-shrink-0">{pointsA().length.toLocaleString('en-US')} pts</span>
             </Show>
           </>
         }
@@ -2237,7 +2237,7 @@ export function HashProximity() {
                       <span class="ml-auto text-[10px] text-text-muted shrink-0">
                         {(() => {
                           const n = enabledMembers(p).reduce((sum, m) => sum + m.points.length, 0);
-                          return n ? `${n.toLocaleString()} pt${n === 1 ? '' : 's'}` : loadingIds().has(p.id) ? 'loading…' : '0 pts';
+                          return n ? `${n.toLocaleString('en-US')} pt${n === 1 ? '' : 's'}` : loadingIds().has(p.id) ? 'loading…' : '0 pts';
                         })()}
                       </span>
                     </button>
@@ -2423,7 +2423,7 @@ export function HashProximity() {
                 }
               >
                 <div class="text-text-muted mb-1">
-                  Nearest to your {photoSources().length.toLocaleString()} point{photoSources().length === 1 ? '' : 's'}
+                  Nearest to your {photoSources().length.toLocaleString('en-US')} point{photoSources().length === 1 ? '' : 's'}
                   {rosterActive() ? (selectedStanding() ? ` (${selectedStanding()!.competitor.name})` : ' (all players — pick one for theirs)') : ''}
                   , landing within {formatDistance(maxKm())}.
                 </div>
@@ -2790,7 +2790,7 @@ export function HashProximity() {
       return 'Your players need points — click one to load its dataset.';
     }
     if (noTarget && pointsA().length === 0) return 'Set a target and load a dataset — your points get ranked by where their hashes land.';
-    if (noTarget) return `Set a target to rank your ${pointsA().length.toLocaleString()} points.`;
+    if (noTarget) return `Set a target to rank your ${pointsA().length.toLocaleString('en-US')} points.`;
     return 'Load a dataset to find its best hashes — or open Reverse hash to see where to submit.';
   };
 
@@ -2858,7 +2858,7 @@ export function HashProximity() {
                           onChange={e => roster.updateMember(p().id, m.id, { name: e.currentTarget.value })}
                         />
                         <span class="text-[10px] text-text-muted shrink-0">
-                          {m.points.length.toLocaleString()} pt{m.points.length === 1 ? '' : 's'}
+                          {m.points.length.toLocaleString('en-US')} pt{m.points.length === 1 ? '' : 's'}
                           <Show when={m.enabled && m.points.length > 0 && store.validTargets().length > 0}>
                             {' · '}
                             {formatDistance(rankPoints(memberPoints(m))[0]?.distanceToTarget ?? 0)}

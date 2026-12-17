@@ -318,7 +318,7 @@ export function createDatasetEditor() {
     setIndex(loadIndex());
     setLegacyVersion((v) => v + 1);
     if (moved.files > 0) {
-      showToast(`Brought over ${moved.files} file${moved.files === 1 ? '' : 's'} (${moved.points.toLocaleString()} points) from the old editor`);
+      showToast(`Brought over ${moved.files} file${moved.files === 1 ? '' : 's'} (${moved.points.toLocaleString('en-US')} points) from the old editor`);
     }
     const last = opts.datasetId ?? localStorage.getItem(OPEN_KEY);
     const first = indexNow().find((m) => m.id === last) ?? indexNow()[0];
@@ -519,7 +519,7 @@ export function createDatasetEditor() {
         if (currentNow()?.ds.id === prev.ds.id) swapCurrent(prev);
       });
     } else {
-      showToast(`Copied ${file.name} (${file.points.length.toLocaleString()} points)`);
+      showToast(`Copied ${file.name} (${file.points.length.toLocaleString('en-US')} points)`);
     }
   }
 
@@ -613,7 +613,7 @@ export function createDatasetEditor() {
       // another one open by now (two files read at once), its panel is left alone.
       if (currentNow()?.ds.id === ds.id) setColumnsOpen(report.confidence === 'unsure' || !!opts.checkColumns);
       const extra = report.skipped ? ` · ${report.skipped} non-point feature${report.skipped === 1 ? '' : 's'} left out` : '';
-      pushUndo(`Imported ${label}`, () => removeDataset(ds.id, { undoable: false }), `Imported ${rows.toLocaleString()} rows from ${label}${extra}`);
+      pushUndo(`Imported ${label}`, () => removeDataset(ds.id, { undoable: false }), `Imported ${rows.toLocaleString('en-US')} rows from ${label}${extra}`);
     } catch (e) {
       console.warn('[datasets] import failed', e);
       showToast(`I couldn't read ${label}: ${e instanceof Error ? e.message : 'unknown error'}`);
@@ -626,7 +626,7 @@ export function createDatasetEditor() {
     if (points.length === 0) return showToast(`${name} doesn't have any points`);
     const ds = datasetFromPoints(uniqueName(name), points);
     await adopt(ds);
-    pushUndo(`Imported ${name}`, () => removeDataset(ds.id, { undoable: false }), `Imported ${points.length.toLocaleString()} points from ${name}`);
+    pushUndo(`Imported ${name}`, () => removeDataset(ds.id, { undoable: false }), `Imported ${points.length.toLocaleString('en-US')} points from ${name}`);
   }
 
   /** Move every row of `sourceId` into `targetId`, matching columns by header name. */
@@ -678,7 +678,7 @@ export function createDatasetEditor() {
     afterEdit(target, undefined, { positions: true });
     setLastImport(null);
     setColumnsOpen(false);
-    pushUndo(`Added ${n.toLocaleString()} rows to ${target.ds.name}`, () => {
+    pushUndo(`Added ${n.toLocaleString('en-US')} rows to ${target.ds.name}`, () => {
       afterEdit(target, deleteRows(target, newIds).patch);
       while (target.ds.headers.length > headerCount) popColumn(target);
       target.ds.roles = rolesBefore;
@@ -915,7 +915,8 @@ export function createDatasetEditor() {
       afterEdit(w, undefined, { reset: true });
       const linked = w.ids.length;
       showToast(
-        `Linked ${linked.toLocaleString()} row${linked === 1 ? '' : 's'} from the sheet` + (out.removed ? ` · left out ${out.removed} without a location` : ''),
+        `Linked ${linked.toLocaleString('en-US')} row${linked === 1 ? '' : 's'} from the sheet` +
+          (out.removed ? ` · left out ${out.removed} without a location` : ''),
         true,
       );
       return true;
@@ -949,9 +950,9 @@ export function createDatasetEditor() {
       dropLostSelection(w);
       afterEdit(w, undefined, { reset: true });
       const bits = [
-        out.added ? `${out.added.toLocaleString()} new` : '',
-        out.updated ? `${out.updated.toLocaleString()} updated` : '',
-        out.removed ? `${out.removed.toLocaleString()} removed` : '',
+        out.added ? `${out.added.toLocaleString('en-US')} new` : '',
+        out.updated ? `${out.updated.toLocaleString('en-US')} updated` : '',
+        out.removed ? `${out.removed.toLocaleString('en-US')} removed` : '',
         out.released ? `${out.released} you'd edited kept as yours` : '',
         out.adopted ? `${out.adopted} of yours now in the sheet` : '',
       ].filter(Boolean);
@@ -1020,8 +1021,8 @@ export function createDatasetEditor() {
         return false;
       }
       const bits = [
-        out.added ? `${out.added.toLocaleString()} new tracker point${out.added === 1 ? '' : 's'} added` : '',
-        out.newlyMatched ? `${out.newlyMatched.toLocaleString()} of yours now in the tracker` : '',
+        out.added ? `${out.added.toLocaleString('en-US')} new tracker point${out.added === 1 ? '' : 's'} added` : '',
+        out.newlyMatched ? `${out.newlyMatched.toLocaleString('en-US')} of yours now in the tracker` : '',
         out.released ? `${out.released} left the tracker` : '',
       ].filter(Boolean);
       pushUndo(
@@ -1074,8 +1075,8 @@ export function createDatasetEditor() {
         afterEdit(w, undefined, { reset: true });
       },
       mode === 'new'
-        ? `${out.added.toLocaleString()} tracker points from ${user.name}, kept in sync`
-        : `Linked to ${user.name}: ${out.yoursInTracker.toLocaleString()} of your points are in the tracker, ${out.added.toLocaleString()} added`,
+        ? `${out.added.toLocaleString('en-US')} tracker points from ${user.name}, kept in sync`
+        : `Linked to ${user.name}: ${out.yoursInTracker.toLocaleString('en-US')} of your points are in the tracker, ${out.added.toLocaleString('en-US')} added`,
     );
   }
 
@@ -1294,14 +1295,14 @@ export function createDatasetEditor() {
       if (!dupesReady()) return null;
       const extras = dupes().extras;
       return extras.length
-        ? { ids: extras.map((r) => w.ids[r]), label: `Remove ${extras.length.toLocaleString()} extra cop${extras.length === 1 ? 'y' : 'ies'}` }
+        ? { ids: extras.map((r) => w.ids[r]), label: `Remove ${extras.length.toLocaleString('en-US')} extra cop${extras.length === 1 ? 'y' : 'ies'}` }
         : null;
     }
     // Ranking by distance narrows nothing — every point is still listed.
     if (f === 'all' && (!search().trim() || searchCoord())) return null;
     const v = view();
     if (v.length === 0 || v.length === w.ids.length) return null;
-    return { ids: v.map((r) => w.ids[r]), label: `Delete these ${v.length.toLocaleString()}` };
+    return { ids: v.map((r) => w.ids[r]), label: `Delete these ${v.length.toLocaleString('en-US')}` };
   });
 
   /**

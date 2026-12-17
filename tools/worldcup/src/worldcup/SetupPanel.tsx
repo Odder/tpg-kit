@@ -86,8 +86,8 @@ export function SetupPanel(props: SetupPanelProps) {
             {matchedCount()}/{totalCount()} matched
           </span>
           <span class="hidden sm:inline truncate">
-            {props.iterations().toLocaleString()} tournaments ·{' '}
-            {props.poolSize().toLocaleString()} land seeds
+            {props.iterations().toLocaleString('en-US')} tournaments ·{' '}
+            {props.poolSize().toLocaleString('en-US')} land seeds
           </span>
         </div>
         <svg
@@ -113,7 +113,7 @@ export function SetupPanel(props: SetupPanelProps) {
                        focus:outline-none focus:border-accent-blue/50"
               >
                 <For each={ITERATION_OPTIONS}>
-                  {n => <option value={n}>{n.toLocaleString()}</option>}
+                  {n => <option value={n}>{n.toLocaleString('en-US')}</option>}
                 </For>
               </select>
             </label>
@@ -126,7 +126,7 @@ export function SetupPanel(props: SetupPanelProps) {
                        focus:outline-none focus:border-accent-blue/50"
               >
                 <For each={POOL_OPTIONS}>
-                  {n => <option value={n}>{n.toLocaleString()}</option>}
+                  {n => <option value={n}>{n.toLocaleString('en-US')}</option>}
                 </For>
               </select>
             </label>
@@ -139,7 +139,7 @@ export function SetupPanel(props: SetupPanelProps) {
                        focus:outline-none focus:border-accent-blue/50"
               >
                 <For each={LOTTERY_OPTIONS}>
-                  {n => <option value={n}>{n.toLocaleString()}</option>}
+                  {n => <option value={n}>{n.toLocaleString('en-US')}</option>}
                 </For>
               </select>
             </label>
@@ -182,7 +182,7 @@ export function SetupPanel(props: SetupPanelProps) {
                           {match?.displayName ?? '—'}
                         </td>
                         <td class="py-1.5 px-2 text-right font-mono tabular-nums text-text-muted">
-                          {match?.sourceId ? match.pointCount.toLocaleString() : '—'}
+                          {match?.sourceId ? match.pointCount.toLocaleString('en-US') : '—'}
                         </td>
                         <td class="py-1.5 px-2">{match ? confidenceBadge(match) : null}</td>
                         <td class="py-1.5 px-3 text-right whitespace-nowrap">
@@ -240,7 +240,7 @@ export function SetupPanel(props: SetupPanelProps) {
                                   >
                                     {u.name}
                                     <span class="text-text-muted ml-1 font-mono">
-                                      {u.pointCount.toLocaleString()}
+                                      {u.pointCount.toLocaleString('en-US')}
                                     </span>
                                   </button>
                                 )}

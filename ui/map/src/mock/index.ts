@@ -96,7 +96,7 @@ export function createMockMapSettings(options: MockMapSettingsOptions = {}): { s
   const settings: MapSettings = {
     settings: () => ({ tpgCopyTemplate: template() }),
     mapTheme,
-    formatDistance: (km) => formatDistance(km, format()),
+    formatDistance: (km, options) => formatDistance(km, { ...format(), ...options }),
     convertDistance: (km) => convertDistance(km, format()),
     kmFromDisplay: (value) => kmFromDisplay(value, format()),
     getDistanceUnitLabel: () => getDistanceUnitLabel(format()),

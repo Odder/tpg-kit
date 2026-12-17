@@ -9,11 +9,18 @@ interface Coordinate {
   lat: number;
   lng: number;
 }
+const DISTANCE_UNITS: readonly DistanceUnit[];
 interface DiscordGuild {
   icon: null | string;
   id: string;
   name: string;
 }
+interface DistanceFormatOptions {
+  decimals?: number;
+  precision?: PrecisionMode;
+  unit?: DistanceUnit;
+}
+type DistanceUnit = "km" | "miles" | "smoots";
 type ListKeyAction = { highlight: number; kind: "move" } | { index: number; kind: "run" } | { kind: "close" } | { kind: "ignore" } | { kind: "none" };
 interface ListKeyRules {
   readonly enterRunsFirst: boolean;
@@ -26,6 +33,7 @@ interface ListKeyState {
   open: boolean;
 }
 const PICKER_KEYS: ListKeyRules;
+type PrecisionMode = "fixed" | "smart";
 interface Readable<T> {
   get(): T;
   subscribe(fn: (value: T) => void): () => void;
@@ -48,15 +56,21 @@ class Writer {
   varint(v: number): void;
 }
 function clearAggregates(): void;
+function convertDistance(km: number, __namedParameters?: DistanceFormatOptions): number;
 function createReadable<T>(initial: T): Readable<T> & { set(value: T): void };
 function createServerRegistry(servers: readonly TpgServer[]): { resolveServer: (labelOrId: null | string | undefined) => TpgServer | undefined; serverById: (id: null | string | undefined) => TpgServer | undefined; serverLabel: (labelOrId: null | string | undefined) => string | undefined; serverOptionText: (server: TpgServer) => string; servers: readonly TpgServer[] };
 function createTrackedDebounce<T extends (...args: unknown[]) => unknown>(name: string, fn: T, delayMs: number): T;
 function detectExcessiveCalls(name: string, thresholdPerSecond?: number): boolean;
 function endGroup(durationMs?: number): void;
+function formatDistance(km: number, __namedParameters?: DistanceFormatOptions): string;
 function getAggregateStats(): Map<string, AggregateStats>;
 function getColor(index: number, seed?: number): string;
 function getColorForId(id: string, seed?: number): string;
 function getColors(count: number, seed?: number): string[];
+function getDistanceUnitLabel(__namedParameters?: DistanceFormatOptions): string;
+function getSmallDistanceUnit(__namedParameters?: DistanceFormatOptions): { label: string; perKm: number };
+function isDistanceUnit(value: unknown): value is DistanceUnit;
+function kmFromDisplay(value: number, __namedParameters?: DistanceFormatOptions): number;
 function listKey(key: string, state: ListKeyState, rules: ListKeyRules): ListKeyAction;
 function logBatch(operation: string, itemCount: number, durationMs: number, extraDetails?: Record<string, unknown>): void;
 function logEffect(name: string, triggeredBy?: string, details?: Record<string, unknown>): () => void;
@@ -65,6 +79,7 @@ function logNetwork(operation: string, durationMs: number, details?: Record<stri
 function logRender(component: string, durationMs: number, details?: Record<string, unknown>): void;
 function logWasm(operation: string, durationMs: number, details?: Record<string, unknown>): void;
 const perfConfig: { enableAggregates: boolean; enableMemoryTracking: boolean; enabled: boolean; errorThresholdMs: number; groupDepth: number; logThresholdMs: number; maxAggregateHistory: number; warnThresholdMs: number };
+function pickDistanceUnit(...choices: unknown[]): DistanceUnit;
 function printAggregateSummary(): void;
 function startGroup(name: string): void;
 function startTimer(category: string, name: string): { elapsed(): number; stop(details?: Record<string, unknown>): number };

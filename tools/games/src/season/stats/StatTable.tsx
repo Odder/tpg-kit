@@ -21,6 +21,8 @@ export interface Col<T> {
   value: (row: T) => number | string | null | undefined;
   /** What the cell shows (defaults to the value). */
   cell?: (row: T) => JSX.Element;
+  /** The CSV's heading when it needs more than the label: distances are in km there, whatever the page shows. */
+  csvLabel?: string;
   /** CSV value when it differs from the sort value. */
   csv?: (row: T) => string | number | boolean | null | undefined;
   /** First direction when the column is picked (numbers default to high first). */
@@ -99,7 +101,7 @@ export function StatTable<T>(props: {
     );
     downloadFile(
       toCsv(
-        props.cols.map((c) => c.label),
+        props.cols.map((c) => c.csvLabel ?? c.label),
         cols,
       ),
       `${props.csvName}.csv`,

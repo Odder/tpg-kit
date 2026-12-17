@@ -4,7 +4,7 @@
 
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { FlagName } from '@tpg-kit/ui';
-import { fmtDist } from '@tpg-kit/board';
+import { convertDistance, formatDistance, getDistanceUnitLabel } from '@tpg-kit/shell/settings';
 import { ordinal } from '@tpg-kit/format';
 import { toCsv } from '@tpg-kit/import';
 import { downloadFile } from '@tpg-kit/browser';
@@ -23,6 +23,9 @@ export const RAMP: { bg: string; fg: string }[] = [
   { bg: '#1c2550', fg: '#94a3b8' },
 ];
 
+/** A distance band's edge in the reader's unit, without its label. */
+const edge = (km: number) => Math.round(convertDistance(km)).toLocaleString('en-US');
+
 const METRICS: { id: GridMetric; label: string; legend: [string, string]; about: string }[] = [
   {
     id: 'place',
@@ -33,8 +36,13 @@ const METRICS: { id: GridMetric; label: string; legend: [string, string]; about:
   {
     id: 'distance',
     label: 'Distance',
-    legend: [`within ${DISTANCE_BANDS[0]} km`, `over ${DISTANCE_BANDS[DISTANCE_BANDS.length - 1].toLocaleString('en-US')} km`],
-    about: `How far the counted submission was: within ${DISTANCE_BANDS.map((b) => b.toLocaleString('en-US')).join(', ')} km, or farther.`,
+    get legend(): [string, string] {
+      const unit = getDistanceUnitLabel();
+      return [`within ${edge(DISTANCE_BANDS[0])} ${unit}`, `over ${edge(DISTANCE_BANDS[DISTANCE_BANDS.length - 1])} ${unit}`];
+    },
+    get about() {
+      return `How far the counted submission was: within ${DISTANCE_BANDS.map(edge).join(', ')} ${getDistanceUnitLabel()}, or farther.`;
+    },
   },
   {
     id: 'race',
@@ -75,7 +83,7 @@ export function SeasonGrid(props: { season: SeasonFile; links: StatsLinks; stem:
     const r = c.result!;
     const bits = [`${name} · R${c.n} ${round.label}`, `${ordinal(r.rank!)} of ${round.alive}`];
     if (r.fiveK) bits.push('5K');
-    else if (r.km != null) bits.push(fmtDist(r.km, 0));
+    else if (r.km != null) bits.push(formatDistance(r.km, { decimals: 0 }));
     if (r.found) bits.push(`found it (${ordinal(r.found)})`);
     if (r.h != null && round.hours != null) bits.push(`posted ${fmtHours(Math.max(0, round.hours - r.h))} before close`);
     if (metric() === 'race' && c.value != null) bits.push(`3-round average ${c.value.toFixed(2)}`);

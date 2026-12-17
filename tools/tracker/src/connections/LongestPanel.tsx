@@ -9,7 +9,7 @@ import { IslandPicker } from './IslandPicker';
 import { HopBars } from './HopBars';
 import { rippleColor } from './paint';
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
 export function LongestPanel() {
   const c = useConnections();
@@ -48,7 +48,7 @@ export function LongestPanel() {
                 <div class="text-xs text-text-secondary leading-snug">
                   hops between the two most distant players
                   <div class="text-text-muted">
-                    {s().diameterPairCount === 1 ? 'just one pair is that far apart' : `${s().diameterPairCount.toLocaleString()} pairs are that far apart`}
+                    {s().diameterPairCount === 1 ? 'just one pair is that far apart' : `${s().diameterPairCount.toLocaleString('en-US')} pairs are that far apart`}
                   </div>
                 </div>
               </div>
@@ -82,7 +82,7 @@ export function LongestPanel() {
           <>
             <Card title="Everyone, pair by pair">
               <p class="text-xs text-text-secondary leading-relaxed">
-                Across all {pairs().toLocaleString()} pairs, players are{' '}
+                Across all {pairs().toLocaleString('en-US')} pairs, players are{' '}
                 <span class="text-text-primary font-medium">{s().meanDistance.toFixed(2)} hops</span> apart on average.{' '}
                 {within(3).toFixed(0)}% are within 3 hops
                 <Show when={s().diameter > 6}>, and {within(6).toFixed(1)}% within six degrees</Show>.

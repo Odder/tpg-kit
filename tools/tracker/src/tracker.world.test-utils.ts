@@ -42,6 +42,7 @@ import {
 } from '@tpg-kit/tracker';
 import type { Point } from '@tpg-kit/geo';
 import type { User } from '@tpg-kit/import';
+import * as units from '@tpg-kit/base';
 import { createHash } from 'node:crypto';
 import { createMemo, createSignal } from 'solid-js';
 import { lookup } from '../../../packages/explorer/src/golden.test-utils';
@@ -314,11 +315,17 @@ export function setSettings(patch: Record<string, unknown>): void {
 }
 export const autoUpdateTracker = () => w().settings().autoUpdateTracker;
 export const playerSource = () => w().settings().playerSource;
-/** A plain distance, so a frame reads the number the page computed. */
-export const formatDistance = (km: number): string => `${Math.round(km * 1000) / 1000} km`;
-export const convertDistance = (km: number): number => km;
-export const kmFromDisplay = (v: number): number => v;
-export const getDistanceUnitLabel = (): string => 'km';
+/** The reader's unit: km, unless a test picks another (and puts km back). */
+let unit: units.DistanceUnit = 'km';
+export const setUnit = (next: units.DistanceUnit): void => void (unit = next);
+export const distanceUnit = () => unit;
+/** A plain distance, so a frame reads the number the page computed; one asked for with its decimals is the real one. */
+export const formatDistance = (km: number, options?: { decimals?: number }): string =>
+  options ? units.formatDistance(km, { unit, ...options }) : `${Math.round(km * 1000) / 1000} km`;
+export const convertDistance = (km: number): number => units.convertDistance(km, { unit });
+export const kmFromDisplay = (v: number): number => units.kmFromDisplay(v, { unit });
+export const getDistanceUnitLabel = (): string => units.getDistanceUnitLabel({ unit });
+export const getSmallDistanceUnit = () => units.getSmallDistanceUnit({ unit });
 /** The default map theme. */
 export const MAP_THEME = {
   targetColor: '#ef4444',

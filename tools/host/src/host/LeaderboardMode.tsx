@@ -28,6 +28,7 @@ import {
   playerName,
   toggleHiddenBoardTab,
   setContextAccentColor,
+  setContextDistanceUnit,
   setContextFiveKMeters,
   setContextPublished,
 } from '../stores/host';
@@ -44,7 +45,7 @@ import { siteApi } from '@tpg-kit/shell/api';
 import { ensureFreshToken } from '@tpg-kit/shell/auth';
 import { copyToClipboard } from '@tpg-kit/browser';
 import { formatCoordinate } from '@tpg-kit/geo';
-import { formatDistance, distanceUnit } from '@tpg-kit/shell/settings';
+import { formatDistance, distanceUnit, type DistanceUnit } from '@tpg-kit/shell/settings';
 import { SCORER_LABELS } from '@tpg-kit/scoring';
 import { DEFAULT_FIVE_K_METERS, MIN_FIVE_K_METERS, MAX_FIVE_K_METERS } from '@tpg-kit/scoring';
 import type { LeaderboardsApi } from '@tpg-kit/client';
@@ -446,7 +447,7 @@ export function LeaderboardMode(props: LeaderboardModeProps) {
                                   {formatDistance(row.distanceKm)}
                                 </span>
                               </Show>
-                              <span class="font-semibold text-accent-green">{row.points.toLocaleString()}</span>
+                              <span class="font-semibold text-accent-green">{row.points.toLocaleString('en-US')}</span>
                             </span>
                           </summary>
                           <div class="mt-1.5 pl-9 space-y-0.5">
@@ -462,7 +463,7 @@ export function LeaderboardMode(props: LeaderboardModeProps) {
                               {part => (
                                 <div class="flex justify-between text-[10px] text-text-muted">
                                   <span>{part.label}</span>
-                                  <span>{part.points.toLocaleString()}</span>
+                                  <span>{part.points.toLocaleString('en-US')}</span>
                                 </div>
                               )}
                             </For>
@@ -663,6 +664,26 @@ export function LeaderboardMode(props: LeaderboardModeProps) {
                       <span class="text-[11px] text-text-muted">m</span>
                     </label>
                   </div>
+                </div>
+
+                {/* Distance unit — what the board counts in, for anyone who hasn't picked their own. */}
+                <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <span class="text-xs font-medium text-text-secondary">Distance unit</span>
+                    <p class="text-[11px] text-text-muted mt-0.5">
+                      What your board shows distances in. Anyone who has picked a unit in their own settings sees that one.
+                    </p>
+                  </div>
+                  <select
+                    class="h-8 px-2 shrink-0 bg-bg-tertiary border border-white/10 rounded-lg text-xs text-text-primary focus:outline-none focus:border-accent-blue/50"
+                    aria-label="Distance unit"
+                    value={working.distanceUnit ?? 'km'}
+                    onChange={e => setContextDistanceUnit(e.currentTarget.value as DistanceUnit)}
+                  >
+                    <option value="km">Kilometers</option>
+                    <option value="miles">Miles</option>
+                    <option value="smoots">Smoots</option>
+                  </select>
                 </div>
 
                 {/* Site-wide Games page listing (request → my review) */}

@@ -89,8 +89,8 @@ export function SetupPanel(props: SetupPanelProps) {
             {matchedCount()}/{totalCount()} matched
           </span>
           <span class="hidden sm:inline truncate">
-            {props.poolSize().toLocaleString()} possible targets ·{' '}
-            {props.redraws().toLocaleString()} re-draws
+            {props.poolSize().toLocaleString('en-US')} possible targets ·{' '}
+            {props.redraws().toLocaleString('en-US')} re-draws
           </span>
         </div>
         <svg
@@ -117,7 +117,7 @@ export function SetupPanel(props: SetupPanelProps) {
                 class="bg-bg-primary border border-white/10 rounded-lg px-2.5 py-1.5 text-sm text-text-primary
                        focus:outline-none focus:border-accent-blue/50"
               >
-                <For each={POOL_OPTIONS}>{n => <option value={n}>{n.toLocaleString()}</option>}</For>
+                <For each={POOL_OPTIONS}>{n => <option value={n}>{n.toLocaleString('en-US')}</option>}</For>
               </select>
             </label>
             <label
@@ -131,7 +131,7 @@ export function SetupPanel(props: SetupPanelProps) {
                 class="bg-bg-primary border border-white/10 rounded-lg px-2.5 py-1.5 text-sm text-text-primary
                        focus:outline-none focus:border-accent-blue/50"
               >
-                <For each={REDRAW_OPTIONS}>{n => <option value={n}>{n.toLocaleString()}</option>}</For>
+                <For each={REDRAW_OPTIONS}>{n => <option value={n}>{n.toLocaleString('en-US')}</option>}</For>
               </select>
             </label>
             <Button size="sm" variant="secondary" onClick={props.onRefreshData} disabled={props.busy()}>
@@ -188,7 +188,7 @@ export function SetupPanel(props: SetupPanelProps) {
                           </Show>
                         </td>
                         <td class="py-1.5 px-2 text-right font-mono tabular-nums text-text-muted">
-                          {match?.sourceId ? match.pointCount.toLocaleString() : '—'}
+                          {match?.sourceId ? match.pointCount.toLocaleString('en-US') : '—'}
                         </td>
                         <td class="py-1.5 px-2">{match ? confidenceBadge(match) : null}</td>
                         <td class="py-1.5 px-3 text-right whitespace-nowrap">
@@ -246,7 +246,7 @@ export function SetupPanel(props: SetupPanelProps) {
                                   >
                                     {u.name}
                                     <span class="text-text-muted ml-1 font-mono">
-                                      {u.pointCount.toLocaleString()}
+                                      {u.pointCount.toLocaleString('en-US')}
                                     </span>
                                   </button>
                                 )}

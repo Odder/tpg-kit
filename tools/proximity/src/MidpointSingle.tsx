@@ -226,7 +226,7 @@ export function MidpointSingle() {
       setLayers((prev) => {
         const currentLimit = prev.midpointsLimit;
         if (!(currentLimit > MAX_LIMIT_FOR_LARGE_DATASETS || currentLimit === 0)) return prev;
-        console.log(`[TeamTPG] Large dataset (${combinations.toLocaleString()} combinations) - capping limit to ${MAX_LIMIT_FOR_LARGE_DATASETS}`);
+        console.log(`[TeamTPG] Large dataset (${combinations.toLocaleString('en-US')} combinations) - capping limit to ${MAX_LIMIT_FOR_LARGE_DATASETS}`);
         return { ...prev, midpointsLimit: MAX_LIMIT_FOR_LARGE_DATASETS };
       });
     }

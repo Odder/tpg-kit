@@ -1,4 +1,5 @@
 /** Formatting for Star Pinpoint. */
+import { convertDistance, formatDistance, getDistanceUnitLabel, kmFromDisplay } from '@tpg-kit/shell/settings';
 
 /** Every UTC offset in use, minutes east of UTC. */
 export const UTC_OFFSETS = [
@@ -15,10 +16,16 @@ export function formatOffset(min: number): string {
   return `UTC${sign}${h}${m ? `:${String(m).padStart(2, '0')}` : ''}`;
 }
 
+/** How far, as roughly as the stars know it, in the reader's unit: one decimal under ten, whole, then whole hundreds from 1,000. */
 export function formatKm(km: number): string {
-  if (km < 10) return `${km.toFixed(1)} km`;
-  if (km < 1000) return `${Math.round(km)} km`;
-  return `${(Math.round(km / 100) * 100).toLocaleString('en')} km`;
+  const value = convertDistance(km);
+  if (value >= 1000) return formatDistance(kmFromDisplay(Math.round(value / 100) * 100), { decimals: 0 });
+  return formatDistance(km, { decimals: value < 10 ? 1 : 0 });
+}
+
+/** A rule of thumb, or a range of one, in the reader's unit and to two figures: "110 km", "62–120 mi". */
+export function formatAbout(...kms: number[]): string {
+  return `${kms.map((km) => Number(convertDistance(km).toPrecision(2)).toLocaleString('en-US')).join('–')} ${getDistanceUnitLabel()}`;
 }
 
 export function formatLatLng(lat: number, lng: number, digits = 3): string {

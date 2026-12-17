@@ -195,6 +195,7 @@ export function PublishModal(props: { isOpen: boolean; onClose: () => void }) {
       accentColor: working.accentColor,
       hiddenBoardTabs: working.hiddenBoardTabs,
       fiveKMeters: working.fiveKMeters,
+      distanceUnit: working.distanceUnit,
       // A frozen copy: the awaits below must not see a different competition's rules.
       scoring: JSON.parse(JSON.stringify(working.scoring)) as typeof working.scoring,
     };
@@ -281,6 +282,7 @@ export function PublishModal(props: { isOpen: boolean; onClose: () => void }) {
         ...(board.accentColor ? { accent: board.accentColor } : {}),
         ...(board.hiddenBoardTabs?.length ? { hiddenTabs: board.hiddenBoardTabs } : {}),
         fiveKMeters: board.fiveKMeters,
+        distanceUnit: board.distanceUnit,
         scoring: board.scoring,
         ...(live ? { liveRoundIndex: live.index } : {}),
         ...(upcoming ? { upcoming } : {}),

@@ -1,5 +1,7 @@
 // The site the Games pages run on in their tests, and what wraps each page.
 import { installSite, link, type SiteConfig, type ToolManifest } from '@tpg-kit/shell';
+import { MapSettingsProvider } from '@tpg-kit/map';
+import { createMockMapSettings } from '@tpg-kit/map/mock';
 import { type Services, ServicesProvider } from '@tpg-kit/widgets';
 import { createMockServices } from '@tpg-kit/widgets/mock';
 import type { JSX } from '@solidjs/web';
@@ -37,10 +39,12 @@ export function installTestSite(extra: ToolManifest[]): void {
 /**
  * The Frame: the site's services, as the shell's frame provides them, with what the Games widgets
  * read of them: the shell's link() (GameCard's game, the tables' players) and the browser's storage
- * (the player page's folds, which Collapsible keeps there).
+ * (the player page's folds, which Collapsible keeps there). And the map's settings, in km: GamesMap
+ * writes a submission's distance with them.
  */
 export function portFrame(): (props: { children: JSX.Element }) => JSX.Element {
   const { services } = createMockServices();
+  const { settings } = createMockMapSettings();
   const theirs: Services = {
     ...services,
     link,
@@ -50,5 +54,9 @@ export function portFrame(): (props: { children: JSX.Element }) => JSX.Element {
       removeItem: (k) => localStorage.removeItem(k),
     },
   };
-  return (props) => <ServicesProvider services={theirs}>{props.children}</ServicesProvider>;
+  return (props) => (
+    <ServicesProvider services={theirs}>
+      <MapSettingsProvider settings={settings}>{props.children}</MapSettingsProvider>
+    </ServicesProvider>
+  );
 }

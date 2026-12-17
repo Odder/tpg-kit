@@ -414,7 +414,7 @@ function gameStateReadme(docs: GameStateDoc[]): string {
     'TPG Game-State Standard export',
     '',
     `One YAML document per game + season, under games/, following the TPG Game-State`,
-    `Standard (tpgVersion ${STD_VERSION}). ${docs.length} documents, ${totalSubs.toLocaleString()} submissions total.`,
+    `Standard (tpgVersion ${STD_VERSION}). ${docs.length} documents, ${totalSubs.toLocaleString('en-US')} submissions total.`,
     '',
     'Notes:',
     '- Participants are solo players: the tracker import splits teams into individuals,',

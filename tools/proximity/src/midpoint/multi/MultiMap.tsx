@@ -377,7 +377,7 @@ export function MultiMap(props: MultiMapProps) {
                 icon: LayerIcons.paths,
                 checked: props.showPaths(),
                 onChange: (checked: boolean) => props.setShowPaths(checked),
-                description: props.leaderboard().length > 0 ? `${(props.leaderboard().length).toLocaleString()} arcs` : 'Routes to target',
+                description: props.leaderboard().length > 0 ? `${(props.leaderboard().length).toLocaleString('en-US')} arcs` : 'Routes to target',
               },
               {
                 id: 'voronoi',

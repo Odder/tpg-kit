@@ -51,7 +51,7 @@ export interface SettingsService {
   /** The distance unit and precision, for core functions that take them as options. */
   distanceFormat: Accessor<DistanceFormatOptions>;
   /** Reactive. A distance in the user's unit and precision. */
-  formatDistance(km: number): string;
+  formatDistance(km: number, options?: { decimals?: number }): string;
   /** Reactive. km → the user's unit. */
   convertDistance(km: number): number;
   /** Reactive. A value typed in the user's unit → km. */

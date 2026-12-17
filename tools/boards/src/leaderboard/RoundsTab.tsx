@@ -12,7 +12,8 @@ import { SectionLabel, PointChip, FiveKBadge, ScoreAsMark, UnverifiedMark } from
 import { breakdownFor } from '@tpg-kit/board';
 import { BOARD_SCORING } from '../scoring-options';
 import { isDistanceOnly } from '@tpg-kit/board';
-import { fmtDist, is5K, isGauntlet, fieldStandings, liveRoundOrdinal, TARGET_ONLY_NOTE } from '@tpg-kit/board';
+import { is5K, isGauntlet, fieldStandings, liveRoundOrdinal, TARGET_ONLY_NOTE } from '@tpg-kit/board';
+import { fmtDist } from '../distances';
 
 const EXPAND_LIMIT = 25;
 

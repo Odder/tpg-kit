@@ -110,6 +110,7 @@ interface GenerationContext {
   pointsOnLand: boolean | null;
   targetMode: GenTargetMode;
   touchRegions: SamplableArea[];
+  unit?: DistanceUnit;
   wantLand: boolean;
   wantRegionTouch: boolean;
   wantWithin: boolean;
@@ -118,6 +119,7 @@ interface GenerationOptions {
   algo?: string;
   dataset?: GenDataset;
   rng?: Rng;
+  unit?: DistanceUnit;
 }
 interface GenerationSettings {
   area: GenArea;

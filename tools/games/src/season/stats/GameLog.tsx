@@ -3,7 +3,7 @@
 
 import { createMemo, For, Show } from 'solid-js';
 import { PlayerCombobox } from '@tpg-kit/widgets';
-import { fmtDist } from '@tpg-kit/board';
+import { formatDistance } from '@tpg-kit/shell/settings';
 import { ordinal } from '@tpg-kit/format';
 import { finishLine, fmtHours, pct, playerByName } from '@tpg-kit/board';
 import { gameLog, hotSeatRows, seasonGrid, type LogRow } from '@tpg-kit/board';
@@ -87,10 +87,12 @@ export function GameLog(props: {
     {
       key: 'km',
       label: 'Distance',
+      csvLabel: 'Distance (km)',
       first: 'asc',
       value: (r) => (r.result.fiveK ? 0 : r.result.km),
       csv: (r) => (r.result.fiveK ? '5K' : r.result.km),
-      cell: (r) => (r.result.fiveK ? <span class="font-bold text-accent-yellow">5K</span> : r.result.km != null ? fmtDist(r.result.km, 0) : '–'),
+      cell: (r) =>
+        r.result.fiveK ? <span class="font-bold text-accent-yellow">5K</span> : r.result.km != null ? formatDistance(r.result.km, { decimals: 0 }) : '–',
     },
     {
       key: 'found',
@@ -103,10 +105,12 @@ export function GameLog(props: {
     {
       key: 'closer',
       label: 'Closest photo they had',
+      csvLabel: 'Closest photo they had (km)',
       first: 'asc',
       title: 'Shown when they played a different photo: the closest one they had posted by the close',
       value: (r) => r.closerKm,
-      cell: (r) => (r.closerKm != null ? <span class="text-yellow-200">{fmtDist(r.closerKm, 0)}</span> : <span class="text-text-muted">·</span>),
+      cell: (r) =>
+        r.closerKm != null ? <span class="text-yellow-200">{formatDistance(r.closerKm, { decimals: 0 })}</span> : <span class="text-text-muted">·</span>,
     },
     {
       key: 'posted',

@@ -12,7 +12,7 @@ export function IslandPicker() {
     const first = new Map<number, number>();
     for (let v = 0; v < b.label.length; v++) if (!first.has(b.label[v])) first.set(b.label[v], v);
     return b.sizes
-      .map((size, k) => ({ k, size, label: k === 0 ? `The continent (${size.toLocaleString()})` : `${c.nameOf(first.get(k)!)}'s island (${size})` }))
+      .map((size, k) => ({ k, size, label: k === 0 ? `The continent (${size.toLocaleString('en-US')})` : `${c.nameOf(first.get(k)!)}'s island (${size})` }))
       .filter((o) => o.size >= 3);
   });
 

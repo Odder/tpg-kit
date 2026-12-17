@@ -113,7 +113,7 @@ export function PublishFromEditorPicker(props: PublishFromEditorPickerProps) {
                 >
                   <div class="min-w-0">
                     <div class="text-sm text-text-primary truncate">{meta().name}</div>
-                    <div class="text-[11px] text-text-muted">{meta().placed.toLocaleString()} points</div>
+                    <div class="text-[11px] text-text-muted">{meta().placed.toLocaleString('en-US')} points</div>
                   </div>
                   <span class="text-xs text-accent-green flex-shrink-0">{loadingDataset() === meta().id ? 'Loading…' : 'Pick →'}</span>
                 </button>

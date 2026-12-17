@@ -35,7 +35,7 @@ function areaLabel(g: GenerationSettings): string {
 
 /** "500 km", "1,200 km", "0.5 km" — a distance in the app's usual style. */
 function km(v: number): string {
-  return `${v.toLocaleString(undefined, { maximumFractionDigits: 1 })} km`;
+  return `${v.toLocaleString('en-US', { maximumFractionDigits: 1 })} km`;
 }
 
 export function describeContract(c: FairDrawContract): string[] {

@@ -8,7 +8,7 @@ import { CONNECTOR_TOP, useConnections } from './state';
 import { IslandPicker } from './IslandPicker';
 import { STRANDED_COLOR, CONNECTOR_COLOR } from './paint';
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 const fmtDelta = (d: number) => (Number.isFinite(d) ? `+${d < 0.01 ? d.toFixed(3) : d.toFixed(2)}` : '∞');
 
 export function ConnectorsPanel() {
@@ -39,7 +39,7 @@ export function ConnectorsPanel() {
                 when={ranking().done}
                 fallback={<span class="animate-pulse">Re-measured {ranking().evaluated} players so far…</span>}
               >
-                Exact — only {ranking().evaluated} of {ranking().candidates.toLocaleString()} could have made the top {CONNECTOR_TOP}, so those were all I had to re-measure.
+                Exact — only {ranking().evaluated} of {ranking().candidates.toLocaleString('en-US')} could have made the top {CONNECTOR_TOP}, so those were all I had to re-measure.
               </Show>
             )}
           </Show>
@@ -115,7 +115,7 @@ export function ConnectorsPanel() {
                   ({plural(r().pairsLost, 'pair')} of players no longer linked at all).
                 </li>
               </Show>
-              <li>Sits on {Math.round(r().through).toLocaleString()} shortest chains between other players.</li>
+              <li>Sits on {Math.round(r().through).toLocaleString('en-US')} shortest chains between other players.</li>
             </ul>
             <Show when={c.stranded().size}>
               <div class="flex flex-wrap gap-1 mt-2 max-h-32 overflow-y-auto">

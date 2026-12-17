@@ -271,7 +271,7 @@ export function parseImport(text: string, filename = ''): ParsedImport & { posit
   const rows = parsed.cols[0]?.length ?? 0;
   if (parsed.report.confidence === 'sure' && rows > 0 && positions.placed / rows < 0.95) {
     parsed.report.confidence = 'unsure';
-    parsed.report.reason = `${(rows - positions.placed).toLocaleString()} of ${rows.toLocaleString()} rows don't have a location I can read.`;
+    parsed.report.reason = `${(rows - positions.placed).toLocaleString('en-US')} of ${rows.toLocaleString('en-US')} rows don't have a location I can read.`;
   }
   return { ...parsed, positions };
 }

@@ -260,7 +260,7 @@ export function FormulaModal(props: FormulaModalProps) {
     const distances = [...scenario().distancesKm].sort((a, b) => (furthest() ? b - a : a - b));
     const { ranks, fieldSize } = assignRanks(distances, ties());
     return distances.map((distance, i) => ({
-      label: `${ordinal(ranks[i])} — ${distance < 1 ? `${Math.round(distance * 1000)} m` : `${distance.toLocaleString()} km`}`,
+      label: `${ordinal(ranks[i])} — ${distance < 1 ? `${Math.round(distance * 1000)} m` : `${distance.toLocaleString('en-US')} km`}`,
       result: evaluateFormula(working.scoring.formula, {
         distance,
         rank: ranks[i],
@@ -567,7 +567,7 @@ export function FormulaModal(props: FormulaModalProps) {
                   <div class="px-3 py-1.5">
                     <div class="flex items-center justify-between text-xs">
                       <span class="text-text-secondary">{p.label}</span>
-                      <span class="font-semibold text-accent-green">{p.result.total.toLocaleString()}</span>
+                      <span class="font-semibold text-accent-green">{p.result.total.toLocaleString('en-US')}</span>
                     </div>
                     <Show when={p.result.breakdown.length > 0}>
                       <div class="text-[10px] text-text-muted truncate">

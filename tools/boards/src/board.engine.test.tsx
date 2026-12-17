@@ -167,7 +167,7 @@ describe('engineNote (engine-note.ts)', () => {
     // coastline) ask: for a board without the field the frame must not replay at all.
     const landCalls = (board: LeaderboardSnapshot) => {
       let n = 0;
-      roundBreakdowns(board, board.rounds[0], { isLand: (lat, lng) => (n++, BOARD_SCORING.isLand!(lat, lng)) });
+      roundBreakdowns(board, board.rounds[0], { unit: BOARD_SCORING.unit, isLand: (lat, lng) => (n++, BOARD_SCORING.isLand!(lat, lng)) });
       return n;
     };
     const plain = snapshotOf(LAND);

@@ -8,7 +8,7 @@ import { BatchedMarkerLayer, type MarkerDefinition } from '@tpg-kit/map';
 import { BatchedArcLayer, type ArcDefinition } from '@tpg-kit/map';
 import type { ClickedPoint, TargetLabel } from '@tpg-kit/map';
 import { stripFlagEmojis } from '@tpg-kit/ui';
-import { fmtDist } from '@tpg-kit/board';
+import { formatDistance } from '@tpg-kit/shell/settings';
 import { ordinal } from '@tpg-kit/format';
 import { coord, continentColor, isTopQuarter, playerRounds, fmtHours, resultLatLng } from '@tpg-kit/board';
 import type { LatLng, SeasonFile, SeasonResult, SeasonRound } from '@tpg-kit/board';
@@ -134,7 +134,7 @@ export function ExplorerMap(props: ExplorerMapProps) {
   function resultPoint({ r, ll }: Placed, round: SeasonRound): ClickedPoint {
     const metadata: Record<string, string | number> = {};
     if (r.fiveK) metadata.distance = '5K (within 100 m)';
-    else if (r.km != null) metadata.distance = fmtDist(r.km, 0);
+    else if (r.km != null) metadata.distance = formatDistance(r.km, { decimals: 0 });
     if (r.found) metadata.found = `${ordinal(r.found)} to find it`;
     if (r.h != null && round.hours != null) metadata.posted = `${fmtHours(Math.max(0, round.hours - r.h))} before close`;
     return {
@@ -237,7 +237,7 @@ export function ExplorerMap(props: ExplorerMapProps) {
       point: { ...coord(s.ll), description: 'Popular spot', metadata: { finals: s.finals, players: s.players, rounds: s.rounds } },
       listType: 'A',
       isIgnored: false,
-      customName: `${s.finals} counted submissions within 25 km`,
+      customName: `${s.finals} counted submissions within ${formatDistance(25, { decimals: 0 })}`,
       customColor: '#e2e8f0',
     });
   }

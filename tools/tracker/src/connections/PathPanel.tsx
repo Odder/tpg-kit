@@ -9,7 +9,7 @@ import { useConnections, type Hop } from './state';
 import { PlayerPicker } from './PlayerPicker';
 import { HopBars, type HopRow } from './HopBars';
 import { FROM_COLOR, TO_COLOR, LONER, rippleColor } from './paint';
-import { formatMeters } from './WithinCard';
+import { formatMeters, joiningWithin } from './WithinCard';
 import { ChainExplorer } from './ChainExplorer';
 import { plural, formatCount } from './format';
 
@@ -198,7 +198,7 @@ function NoChain() {
           These two have never been linked, however long the chain. {c.nameOf(c.from()!)} {where(c.from()!)},{' '}
           {c.nameOf(c.to()!)} {where(c.to()!)}.
         </p>
-        <p class="text-[11px] text-text-muted mt-2">Try a bigger radius — islands tend to join the continent at a few hundred metres.</p>
+        <p class="text-[11px] text-text-muted mt-2">Try a bigger radius — islands tend to join the continent at around {formatMeters(joiningWithin())}.</p>
       </Card>
     </Show>
   );
@@ -237,7 +237,7 @@ function Chain() {
                 </svg>
               </button>
               <span class="tabular-nums">
-                Chain {(rank() + 1).toLocaleString()} of {formatCount(count())}
+                Chain {(rank() + 1).toLocaleString('en-US')} of {formatCount(count())}
                 <Show when={c.pins().size}> pinned</Show>
               </span>
               <button class="p-1 rounded hover:bg-white/5 hover:text-text-primary" onClick={() => step(1)} title="Next chain">

@@ -282,7 +282,11 @@ export function settingsCases(): SettingsCase[] {
   add({ id: 'frame: phone width, a bottom sheet', viewport: 'phone', mount: 'open', steps: [tab('Styling'), tab('Storage')] });
 
   // ── General: each control, and tpg_settings after it ──
-  add({ id: 'units: miles, smoots, kilometers', mount: 'open', steps: [tap('Miles (mi)'), tap('Smoots'), tap('Kilometers (km)'), tap('Kilometers (km)')] });
+  add({
+    id: 'units: miles, smoots, kilometers, automatic',
+    mount: 'open',
+    steps: [tap('Miles (mi)'), tap('Smoots'), tap('Kilometers (km)'), tap('Kilometers (km)'), tap('Automatic')],
+  });
   add({ id: 'units: from stored smoots', mount: 'open', stored: { tpg_settings: SETTINGS({ distanceUnit: 'smoots' }) }, steps: [tap('Miles (mi)')] });
   add({ id: 'date format: each, with its description', mount: 'open', steps: [tap('Local'), tap('MM/DD/YYYY'), tap('DD/MM/YYYY'), tap('Relative')] });
   add({ id: 'precision: fixed, then smart', mount: 'open', steps: [tap('Fixed (3 decimals)'), tap('Smart')] });

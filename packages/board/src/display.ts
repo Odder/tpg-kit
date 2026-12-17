@@ -1,34 +1,29 @@
-// The board's display helpers: distances and points as the board shows them, the 5K (bullseye)
+// The board's display helpers: points and a round's summary as the board shows them, the 5K (bullseye)
 // tallies, how fresh the live round is, and a competitor's round-by-round record. The board's pages
 // and the Games pages both use them (D59: moved here so neither tool imports the other).
 
+import { type DistanceUnit, formatDistance } from '@tpg-kit/base';
 import { rowKey, type LeaderboardSnapshot, type SnapshotRound, type SnapshotRow } from './snapshot';
 import type { LocationInfo } from '@tpg-kit/import';
 import { fiveKKm } from '@tpg-kit/scoring';
 import { isDistanceOnly } from './live';
 import type { Coordinate } from '@tpg-kit/geo';
 
-/** Board distances carry two decimals (10 m): close finishes read apart instead
- *  of both showing "152 km". The games pages pass 0 for their tight columns. */
-const KM_DECIMALS = 2;
-
-export function fmtKm(km: number, decimals = KM_DECIMALS): string {
-  return `${km.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} km`;
-}
 export function fmtPts(p: number): string {
   // Thousands get separators; the single decimal only shows when it's non-zero
   // ("12,906" / "88.9") — big totals were unreadable as "270726.0".
   const r = Math.round(p * 10) / 10;
   return r.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
 }
-/** Sub-kilometre distance in metres (e.g. "42 m") — for 5K-grade precision. */
-export function fmtMeters(km: number): string {
-  return `${Math.round(km * 1000).toLocaleString()} m`;
-}
-/** Distance that stays readable up close: whole metres under 1 km, else km to
- *  `decimals` places (two on the board). */
-export function fmtDist(km: number, decimals = KM_DECIMALS): string {
-  return km < 1 ? fmtMeters(km) : fmtKm(km, decimals);
+/**
+ * A round's summary in the reader's unit. The host's engine writes the summary when it scores the
+ * round, with one distance in it, in km: a gauntlet's (or a lowest-wins board's) "closest at 42 m.".
+ * That one is written again from the round's own closest row.
+ */
+export function roundSummary(round: SnapshotRound, unit: DistanceUnit): string {
+  if (unit === 'km' || round.rows.length === 0) return round.summary;
+  const closest = Math.min(...round.rows.map((r) => r.distanceKm));
+  return round.summary.replace(/ closest at [^ ]+ k?m\./, () => ` closest at ${formatDistance(closest, { unit })}.`);
 }
 
 // ─── 5K (bullseye) detection ─────────────────────────────────

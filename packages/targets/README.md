@@ -31,7 +31,7 @@ runs anywhere, with no DOM and no Node
 ([architecture.md § Package conventions](https://github.com/Odder/tpg-kit/blob/main/docs/architecture.md#package-conventions)).
 
 - **The generator** (`src/generator.ts`). `generateTargets(settings, onProgress?, { rng, algo,
-  dataset })` draws a round; `prepareGeneration` + `sampleTargetSet` / `sampleReplacement` are the
+  dataset, unit })` draws a round (`unit` is only for the distances in an error's words: the settings are in km); `prepareGeneration` + `sampleTargetSet` / `sampleReplacement` are the
   rig's hot path; `samplePointPool` samples a draw's distribution without the per-target rules.
   Sampling is uniform over the sphere's area, with sampling modes, region weights and property
   bias (`computeRegionWeights`), include / exclude / discourage zones, separation, line lengths

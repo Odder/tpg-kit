@@ -41,12 +41,12 @@ export function LegacyPanel(props: { ed: DatasetEditor; onOpen: () => void }) {
             when={summary().missing === 0 && summary().done === summary().all}
             fallback={
               <>
-                {summary().all} file{summary().all === 1 ? '' : 's'} in the old editor ({summary().points.toLocaleString()} points).{' '}
+                {summary().all} file{summary().all === 1 ? '' : 's'} in the old editor ({summary().points.toLocaleString('en-US')} points).{' '}
                 <Show when={summary().missing > 0}>{summary().missing} not here yet.</Show>
               </>
             }
           >
-            All {summary().all} file{summary().all === 1 ? '' : 's'} from the old editor ({summary().points.toLocaleString()} points) are here.
+            All {summary().all} file{summary().all === 1 ? '' : 's'} from the old editor ({summary().points.toLocaleString('en-US')} points) are here.
           </Show>{' '}
           The originals stay saved in this browser as a backup. I never change or remove them.
         </p>
@@ -60,14 +60,14 @@ export function LegacyPanel(props: { ed: DatasetEditor; onOpen: () => void }) {
                   <div class="flex-1 min-w-0">
                     <div class="text-sm text-text-primary truncate">{l.file.name}</div>
                     <div class="text-[11px] text-text-muted">
-                      {l.file.points.length.toLocaleString()} points
+                      {l.file.points.length.toLocaleString('en-US')} points
                       <Show when={l.file.modifiedAt}> · edited {relativeTime(l.file.modifiedAt!)} in the old editor</Show>
                     </div>
                     <Show when={l.state === 'copied'}>
                       <div class="text-[11px] text-accent-green">
                         ✓ Copied
                         <Show when={edited()}>
-                          <span class="text-text-muted"> · your copy now has {l.copyRows!.toLocaleString()} points after edits here</span>
+                          <span class="text-text-muted"> · your copy now has {l.copyRows!.toLocaleString('en-US')} points after edits here</span>
                         </Show>
                       </div>
                     </Show>

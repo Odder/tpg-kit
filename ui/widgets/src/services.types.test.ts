@@ -160,7 +160,7 @@ describe('every member has its pinned signature (a type-level test: `pnpm typech
     expectTypeOf<keyof SettingsService>().toEqualTypeOf<keyof OldSettings | 'distanceFormat'>();
     expectTypeOf<SettingsService['playerSource']>().toEqualTypeOf<OldSettings['playerSource']>();
     expectTypeOf<SettingsService['mapTheme']>().toEqualTypeOf<OldSettings['mapTheme']>();
-    expectTypeOf<SettingsService['formatDistance']>().toEqualTypeOf<OldSettings['formatDistance']>();
+    expectTypeOf<SettingsService['formatDistance']>().toEqualTypeOf<(km: number, options?: { decimals?: number }) => string>();
     expectTypeOf<SettingsService['convertDistance']>().toEqualTypeOf<OldSettings['convertDistance']>();
     expectTypeOf<SettingsService['kmFromDisplay']>().toEqualTypeOf<OldSettings['kmFromDisplay']>();
     expectTypeOf<SettingsService['getDistanceUnitLabel']>().toEqualTypeOf<OldSettings['getDistanceUnitLabel']>();

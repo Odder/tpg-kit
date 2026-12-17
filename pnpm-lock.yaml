@@ -730,6 +730,9 @@ importers:
 
   packages/board:
     dependencies:
+      '@tpg-kit/base':
+        specifier: workspace:^
+        version: link:../base
       '@tpg-kit/format':
         specifier: workspace:^
         version: link:../format

@@ -12,7 +12,8 @@ import { BreakdownTrigger } from './ScoreBreakdown';
 import { breakdownFor, seasonBreakdown } from '@tpg-kit/board';
 import { BOARD_SCORING } from '../scoring-options';
 import { PlayerCombobox, type ComboOption } from '@tpg-kit/widgets';
-import { fmtDist, is5K, fmtPts, fieldStandings, isGauntlet, gauntletLive, survivalOf, playerHistory, type PlayerRoundLine } from '@tpg-kit/board';
+import { is5K, fmtPts, fieldStandings, isGauntlet, gauntletLive, survivalOf, playerHistory, type PlayerRoundLine } from '@tpg-kit/board';
+import { fmtDist } from '../distances';
 
 export function PlayersTab(props: { snapshot: LeaderboardSnapshot; field: Accessor<FieldState>; focusKey: Accessor<string | null>; onRoundClick: (index: number) => void }) {
   const st = createMemo(() => fieldStandings(props.snapshot));

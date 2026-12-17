@@ -34,7 +34,7 @@ slot (below).
   and the onboarding against their recording (`frame.cases.test-utils.ts`: the gate signed out, in and out
   again; the onboarding's cloud backups, a restore, a file import; a new context through the wizard; the
   context menu; Setup's cards with `pairingFormats` off and on, and a tournament a context already plays
-  with it off; the generator library; every `/host/*` page). Each case runs on the site cases' platform and
+  with it off; the generator library, and a generator set up in miles; every `/host/*` page). Each case runs on the site cases' platform and
   mock site, the frame mounted in a router (`frame.mount.test-utils.tsx`); after each step: the URL, the
   title, the whole `<body>`, the form controls, every record of the host database, the requests and the
   console. The site's stand-ins are `frame.site.test-utils.ts`' (the sign-in, no alias map, three made-up

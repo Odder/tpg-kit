@@ -128,7 +128,7 @@ export function HostMap(props: HostMapProps) {
       rank: row.rank,
       distance: formatDistance(row.distanceKm),
     };
-    if (row.breakdown.length > 0) metadata.score = row.points.toLocaleString();
+    if (row.breakdown.length > 0) metadata.score = row.points.toLocaleString('en-US');
     const tied = new Set(row.scoreAs?.tiedWith ?? []);
     Object.assign(metadata, scoreAsMenuMetadata(row,
       rows().filter(r => tied.has(competitorKey(r.playerIds))).map(r => r.name)));

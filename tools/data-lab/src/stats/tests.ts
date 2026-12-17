@@ -399,5 +399,5 @@ export function formatP(p: number): string {
   if (p >= 0.01) return p.toFixed(3);
   if (p >= 0.0001) return p.toFixed(5);
   const odds = Math.round(1 / p);
-  return `1 in ${odds.toLocaleString()}`;
+  return `1 in ${odds.toLocaleString('en-US')}`;
 }

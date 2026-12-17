@@ -14,7 +14,8 @@ import { TerritoryMap, fmtPct } from '@tpg-kit/widgets';
 import { FlagName } from '@tpg-kit/ui';
 import { PlayerCombobox, type ComboOption } from '@tpg-kit/widgets';
 import { SectionLabel } from './parts';
-import { fmtDist, fieldStandings, isGauntlet } from '@tpg-kit/board';
+import { fieldStandings, isGauntlet } from '@tpg-kit/board';
+import { fmtDist } from '../distances';
 
 /** Where the coverage link opens: the analysisLinks flag (the shell's), from this site's origin. */
 const linkOptions = (): AnalyseLinkOptions => ({ ...toolLinkOptions(), origin: window.location.origin });

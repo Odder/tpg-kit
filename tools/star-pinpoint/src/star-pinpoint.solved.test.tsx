@@ -10,6 +10,9 @@
 import type { FixResult } from '@tpg-kit/sky';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { $, $$, type Case, click, play, type Run, type Step } from '../../../tooling/vitest/equiv.test-utils';
+import { setSettings } from '@tpg-kit/shell/settings';
+import { flush } from 'solid-js';
+import { formatAbout, formatKm } from './star-pinpoint/format';
 import StarPinpoint from './StarPinpoint';
 import { type Answer, byText, CLOCK, NIGHT, pageView, photoInput, pick, pressEscape, step, text, until } from './star-pinpoint.cases.test-utils';
 import { fixAt, fixed, lineFix, SOLVES, solved, thenShows as then } from './star-pinpoint.solved.test-utils';
@@ -55,6 +58,27 @@ const mapProps = (run: Run, name: string): { flyToBounds: unknown } => {
   return JSON.parse(m[1]);
 };
 const fixesAsked = (run: Run) => run.log.filter((l) => l.startsWith('worker gets ') && l.includes('"type":"fix"')).map((l) => JSON.parse(l.slice(12)));
+
+describe('the distances', () => {
+  const read = (pickedUnit: 'km' | 'miles' | undefined) => {
+    setSettings({ pickedUnit });
+    flush();
+    return [0.4, 3.14, 49, 390, 1234].map(formatKm).concat(formatAbout(110), formatAbout(100, 200));
+  };
+  it("are in the reader's unit, as roughly as before", () => {
+    expect(read(undefined)).toEqual(['400 m', '3.1 km', '49 km', '390 km', '1,200 km', '110 km', '100–200 km']);
+    expect(read('miles')).toEqual(['1,312 ft', '2.0 mi', '30 mi', '242 mi', '767 mi', '68 mi', '62–120 mi']);
+    read(undefined);
+  });
+
+  it('follow the setting on the page', async () => {
+    read('miles');
+    const run = await play(page('a place, in miles', [fixAt(48.2, 16.4)], [solved]));
+    read(undefined);
+    expect(words(run, 'solved')).toContain('Within| |30 mi');
+    expect(run.frames.map((f) => f.dom.replace(/ d="[^"]*"/g, '')).join('\n')).not.toMatch(/\d ?km\b/);
+  });
+});
 
 describe('a sky that solves', () => {
   it('shows the answer, what each clue did and the lens row, and frames the map once a photo', async () => {

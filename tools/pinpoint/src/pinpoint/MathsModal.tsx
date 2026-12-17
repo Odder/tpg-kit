@@ -59,6 +59,9 @@ const REF = {
   uncertainty: 'https://en.wikipedia.org/wiki/Propagation_of_uncertainty',
 };
 
+/** A distance inside a formula, where a bare comma would get a space after it ("1, 234 ft"). */
+const inMath = (m: number) => formatMeters(m).replaceAll(',', '{,}');
+
 /**
  * The full derivation as Markdown-with-katex, woven with this solve's numbers.
  * Written with String.raw so the LaTeX backslashes survive the template.
@@ -118,7 +121,7 @@ $$ R \;=\; \frac{D}{2\sin\delta}. $$` +
     (pair && pair.arcRadiusM
       ? String.raw`
 
-For this photo's first pair, $D = ${formatMeters(pair.chordM)}$ seen $\delta = ${pair.separationDeg.toFixed(2)}^{\circ}$ apart gives $R = ${formatMeters(pair.arcRadiusM)}$. Every pair contributes one such arc — the grey construction arcs on the map.`
+For this photo's first pair, $D = ${inMath(pair.chordM)}$ seen $\delta = ${pair.separationDeg.toFixed(2)}^{\circ}$ apart gives $R = ${inMath(pair.arcRadiusM)}$. Every pair contributes one such arc — the grey construction arcs on the map.`
       : ''));
 
   parts.push(String.raw`## 3 · Where the arcs cross

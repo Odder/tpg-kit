@@ -29,8 +29,8 @@ anywhere, with no DOM and no Node
   folds them over the board, as the host's publish would. `survival.ts` says who's safe, at risk,
   not submitted or out on a gauntlet board while a round is live.
 - **Display helpers** (`src/display.ts`: the board's pages and the Games pages share them,
-  D59). Distances and points as the board shows them (`fmtKm`, `fmtPts`, `fmtMeters`, `fmtDist`;
-  two decimals of a km on the board, which the Games pages' tight columns set to 0), the 5K
+  D59). Points as the board shows them (`fmtPts`), a round's summary with its distance in the
+  reader's unit (`roundSummary`; the engine writes it in km), the 5K
   (bullseye) tallies (`is5K`, `fiveKHits`, `fiveKLeaders`, `fiveKCountriesFrom`, which takes the
   country lookup as a function), how fresh the live round is (`updatedAgo`) and a competitor's
   round-by-round record (`playerHistory`). The formatters use `toLocaleString`.
@@ -179,9 +179,9 @@ The package reads no settings, no flags and no `window`.
   `@tpg-kit/targets`, so they need the app's `setOsmMaps` (and `setBoundariesLoader` for a country
   area). Without the maps, the land pool falls back to uniform-on-sphere seeds, uncached so the
   next run retries, and an older board's land or country area falls back to the land pool.
-- **The runtime's locale and time zone**, as they always were: `fmtDay` and `formatRoundDate`
-  print a date in the default locale and the local time zone, `formatPoints` groups digits the
-  default locale's way, and the season views break ties by name with the default collation.
+- **The runtime's locale and time zone** for dates and names: numbers are en-US's, `12,345.6`, for everyone (D87).
+  As they always were: `fmtDay` and `formatRoundDate`
+  print a date in the default locale and the local time zone, and the season views break ties by name with the default collation.
 
 ## Known limits
 

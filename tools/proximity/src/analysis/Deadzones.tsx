@@ -298,14 +298,14 @@ export function createDeadzones(opts: DeadzonesOptions) {
     const n = opts.points()?.length ?? 0;
     if (gradient()) {
       return fieldLoading()
-        ? `Measuring the gaps between ${n.toLocaleString()} points…`
+        ? `Measuring the gaps between ${n.toLocaleString('en-US')} points…`
         : fieldFailed()
           ? 'Couldn’t draw the gradient'
           : loading()
-            ? `Finding your worst spot among ${n.toLocaleString()} points…`
+            ? `Finding your worst spot among ${n.toLocaleString('en-US')} points…`
             : null;
     }
-    if (loading()) return `Finding deadzones in ${n.toLocaleString()} points…`;
+    if (loading()) return `Finding deadzones in ${n.toLocaleString('en-US')} points…`;
     if (failed()) return 'Couldn’t work out the deadzones';
     if (raw().length > 0 && shown().length === 0) return opts.scope() === 'view' ? 'None on screen — zoom out' : 'None found';
     return null;

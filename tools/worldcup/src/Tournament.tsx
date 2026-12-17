@@ -286,7 +286,7 @@ export function Tournament() {
       setRoster(new Map([...matched].map(([name, m]) => [name, { ...m, name }])));
 
       // 3. Possible targets.
-      setStageDetail(`Sampling ${poolSize().toLocaleString()} possible targets…`);
+      setStageDetail(`Sampling ${poolSize().toLocaleString('en-US')} possible targets…`);
       const seedArr = await getTargetPool(poolSize());
       if (token.cancelled) return;
       setSeeds(seedArr);
@@ -334,7 +334,7 @@ export function Tournament() {
       setStageDetail('Re-drawing the bracket…');
       setStageProgress(0);
       const luck = await luckInWorker(d, w, redraws(), (done, total) => {
-        setStageDetail(`Re-drawing the bracket… ${done.toLocaleString()}/${total.toLocaleString()}`);
+        setStageDetail(`Re-drawing the bracket… ${done.toLocaleString('en-US')}/${total.toLocaleString('en-US')}`);
         setStageProgress(done / total);
       });
       if (token.cancelled || !luck) return;

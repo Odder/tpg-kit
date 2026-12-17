@@ -131,7 +131,7 @@ export function findBestPair(
 
   // JS fallback - log this since it's much slower
   const timer = startTimer('GEO', 'findBestPair:JS_FALLBACK');
-  console.warn(`[PERF:GEO] findBestPair using JS fallback for ${combinations.toLocaleString()} combinations`);
+  console.warn(`[PERF:GEO] findBestPair using JS fallback for ${combinations.toLocaleString('en-US')} combinations`);
 
   let best: CombinationResult | null = null;
   let bestDistance = Infinity;
@@ -180,7 +180,7 @@ export function findTopMidpoints(
 
   // JS fallback - compute all and sort
   const timer = startTimer('GEO', 'findTopMidpoints:JS_FALLBACK');
-  console.warn(`[PERF:GEO] findTopMidpoints using JS fallback for ${combinations.toLocaleString()} combinations`);
+  console.warn(`[PERF:GEO] findTopMidpoints using JS fallback for ${combinations.toLocaleString('en-US')} combinations`);
 
   const computeTimer = startTimer('GEO', 'findTopMidpoints:compute');
   const results: CombinationResult[] = [];

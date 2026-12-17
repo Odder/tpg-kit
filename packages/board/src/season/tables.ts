@@ -2,6 +2,7 @@
 // eliminations with the race behind each, hot seats, a player's game log, the
 // whole-season grid and the records. Pure — the page only formats and sorts.
 
+import { formatDistance } from '@tpg-kit/base';
 import type { SeasonFile, SeasonPlayer, SeasonResult, SeasonRound } from './types';
 import { eliminationRace, placementPct, playerRounds, type PlayerRound } from './derive';
 
@@ -265,11 +266,11 @@ function topWithTies<T>(xs: T[], value: (x: T) => number, n: number, cap = n + 3
   return s.filter((x, i) => i < n || value(x) === cut).slice(0, cap);
 }
 
-export function records(season: SeasonFile): RecordTable[] {
+/** The season's records. `distance` writes a distance: in km, unless the page passes the reader's unit. */
+export function records(season: SeasonFile, distance: (km: number) => string = (km) => formatDistance(km, { decimals: km < 10 ? 1 : 0 })): RecordTable[] {
   const P = season.players;
   const st = season.stats;
   const roundOf = (n: number) => season.rounds.find((r) => r.n === n);
-  const km = (k: number) => (k < 1 ? `${Math.round(k * 1000)} m` : k < 10 ? `${k.toFixed(1)} km` : `${Math.round(k).toLocaleString('en-US')} km`);
   const owners = new Map<string, { n: number; host: boolean }>();
   for (const r of season.rounds) {
     if (!r.owner) continue;
@@ -300,7 +301,7 @@ export function records(season: SeasonFile): RecordTable[] {
     {
       id: 'close',
       title: 'Closest without finding it',
-      rows: st.closeCalls.slice(0, 5).map((c) => ({ label: c.p, player: c.p, note: `R${c.n}`, value: km(c.km) })),
+      rows: st.closeCalls.slice(0, 5).map((c) => ({ label: c.p, player: c.p, note: `R${c.n}`, value: distance(c.km) })),
     },
     {
       id: 'fivek',
@@ -325,7 +326,7 @@ export function records(season: SeasonFile): RecordTable[] {
     {
       id: 'hops',
       title: 'Longest hop between rounds',
-      rows: topWithTies(season.rounds, (r) => r.gapKm ?? 0, 5, 5).map((r) => ({ label: `Round ${r.n}`, round: r.n, note: r.label, value: km(r.gapKm!) })),
+      rows: topWithTies(season.rounds, (r) => r.gapKm ?? 0, 5, 5).map((r) => ({ label: `Round ${r.n}`, round: r.n, note: r.label, value: distance(r.gapKm!) })),
     },
     {
       id: 'owners',

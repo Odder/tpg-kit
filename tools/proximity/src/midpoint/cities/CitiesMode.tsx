@@ -43,8 +43,8 @@ export function CitiesMode(props: CitiesModeProps) {
 
         {/* Stats */}
         <div class="mt-3 flex items-center justify-between text-xs text-text-muted">
-          <span>{props.cityCount().toLocaleString()} cities</span>
-          <span>{props.pairCount().toLocaleString()} pairs</span>
+          <span>{props.cityCount().toLocaleString('en-US')} cities</span>
+          <span>{props.pairCount().toLocaleString('en-US')} pairs</span>
         </div>
 
         {/* Show cities toggle */}

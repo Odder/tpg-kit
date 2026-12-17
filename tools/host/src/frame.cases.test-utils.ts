@@ -446,6 +446,26 @@ export function frameCases(): FrameCase[] {
       },
     },
     {
+      name: 'the generator in miles: typed in miles, kept in km',
+      url: '/host/generators',
+      before: create('Cup A'),
+      run: async ({ step }) => {
+        // The page's own copy of the settings: the modules are loaded afresh for every case.
+        const { setSettings } = await import('@tpg-kit/shell/settings');
+        const pick = (pickedUnit: 'km' | 'miles') => {
+          setSettings({ pickedUnit });
+          afterEvent();
+        };
+        await step('miles, in the settings', () => pick('miles'));
+        await step('circles', () => click(button('Circles')));
+        await step('a radius of 300 miles', () => typeInto(beside('Circle radius (mi)'), '300'));
+        await step('the rules', () => click(card('Rules')));
+        await step('100 miles apart', () => typeInto(beside('Min (mi)'), '100'));
+        await step('and 1,000 at most', () => typeInto(beside('Max (0 = off)'), '1000'));
+        await step('the same rules, in km', () => pick('km'));
+      },
+    },
+    {
       name: 'every page of the frame',
       url: '/host/setup',
       before: create('Cup A'),

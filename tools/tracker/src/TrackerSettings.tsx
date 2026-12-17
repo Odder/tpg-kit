@@ -83,7 +83,7 @@ export function TrackerSettings() {
     if (!p) return '';
     switch (p.phase) {
       case 'trackers': return 'Reading trackers sheet…';
-      case 'fetching': return p.message ?? `Fetching maps — ${p.completed.toLocaleString()} / ${p.total.toLocaleString()}`;
+      case 'fetching': return p.message ?? `Fetching maps — ${p.completed.toLocaleString('en-US')} / ${p.total.toLocaleString('en-US')}`;
       case 'building': return 'Building player index…';
       case 'saving': return 'Saving locally…';
       case 'done': return 'Import complete';
@@ -154,7 +154,7 @@ export function TrackerSettings() {
                   <div class="space-y-4">
                     <div class="flex items-center justify-between">
                       <p class="text-sm text-text-secondary">
-                        Importing <span class="text-text-primary font-medium">{selectedTrackerCount().toLocaleString()}</span> of {f().total.toLocaleString()} trackers
+                        Importing <span class="text-text-primary font-medium">{selectedTrackerCount().toLocaleString('en-US')}</span> of {f().total.toLocaleString('en-US')} trackers
                       </p>
                       <button
                         class="text-xs text-text-muted hover:text-text-primary transition-colors"
@@ -242,7 +242,7 @@ export function TrackerSettings() {
                 </Show>
                 <Show when={p().phase === 'fetching' || p().phase === 'building'}>
                   <div class="text-xs text-text-muted">
-                    {p().rows.toLocaleString()} rows
+                    {p().rows.toLocaleString('en-US')} rows
                     <Show when={p().failed > 0}>
                       {' · '}<span class="text-accent-orange">{p().failed} failed</span>
                     </Show>
@@ -287,13 +287,13 @@ export function TrackerSettings() {
               <div class="space-y-3">
                 <TrackerPausedNotice />
                 <div class="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-                  <Stat label="Players" value={m().userCount.toLocaleString()} />
-                  <Stat label="Games" value={m().gameCount.toLocaleString()} />
-                  <Stat label="Submissions" value={m().guessCount.toLocaleString()} />
-                  <Stat label="Answers" value={m().answerCount.toLocaleString()} />
-                  <Stat label="Maps fetched" value={`${m().fetchedCount.toLocaleString()} / ${m().trackerCount.toLocaleString()}`} />
+                  <Stat label="Players" value={m().userCount.toLocaleString('en-US')} />
+                  <Stat label="Games" value={m().gameCount.toLocaleString('en-US')} />
+                  <Stat label="Submissions" value={m().guessCount.toLocaleString('en-US')} />
+                  <Stat label="Answers" value={m().answerCount.toLocaleString('en-US')} />
+                  <Stat label="Maps fetched" value={`${m().fetchedCount.toLocaleString('en-US')} / ${m().trackerCount.toLocaleString('en-US')}`} />
                   <Show when={m().failedCount > 0}>
-                    <Stat label="Maps failed" value={m().failedCount.toLocaleString()} warn />
+                    <Stat label="Maps failed" value={m().failedCount.toLocaleString('en-US')} warn />
                   </Show>
                 </div>
 
@@ -302,11 +302,11 @@ export function TrackerSettings() {
                     <div class="rounded-lg border border-white/10 bg-bg-tertiary/30 p-2.5">
                       <p class="text-xs font-semibold text-text-secondary mb-1.5">Official TPG API</p>
                       <div class="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-                        <Stat label="Games" value={o().games.toLocaleString()} />
-                        <Stat label="Rounds" value={o().rounds.toLocaleString()} />
-                        <Stat label="Guesses" value={o().guesses.toLocaleString()} />
+                        <Stat label="Games" value={o().games.toLocaleString('en-US')} />
+                        <Stat label="Rounds" value={o().rounds.toLocaleString('en-US')} />
+                        <Stat label="Guesses" value={o().guesses.toLocaleString('en-US')} />
                         <Show when={o().failedRounds > 0}>
-                          <Stat label="Rounds failed" value={o().failedRounds.toLocaleString()} warn />
+                          <Stat label="Rounds failed" value={o().failedRounds.toLocaleString('en-US')} warn />
                         </Show>
                       </div>
                     </div>
@@ -500,7 +500,7 @@ function FacetList(props: {
                 onChange={() => props.onToggle(f.value)}
               />
               <span class="text-sm text-text-primary truncate flex-1">{label(f.value)}</span>
-              <span class="text-[11px] text-text-muted shrink-0">{f.count.toLocaleString()}</span>
+              <span class="text-[11px] text-text-muted shrink-0">{f.count.toLocaleString('en-US')}</span>
             </label>
           )}
         </For>

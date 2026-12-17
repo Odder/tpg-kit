@@ -98,8 +98,8 @@ export function PlayersList(props: ListProps) {
                     </button>
                   </Show>
                 </span>
-                <span class={`${NUM} w-12 text-right`}>{r().rounds.toLocaleString()}</span>
-                <span class={`${NUM} w-10 text-right`}>{r().wins.toLocaleString()}</span>
+                <span class={`${NUM} w-12 text-right`}>{r().rounds.toLocaleString('en-US')}</span>
+                <span class={`${NUM} w-10 text-right`}>{r().wins.toLocaleString('en-US')}</span>
                 <span class={`${NUM} w-16 text-right !text-text-primary`}>{km(r().median)}</span>
               </div>
             );
@@ -151,7 +151,7 @@ export function GamesList(props: ListProps) {
                   onToggle={() => toggle(gk())}
                   onPick={() => narrow({ game: name() })}
                   label={name()}
-                  meta={`${g().rounds.toLocaleString()} rds`}
+                  meta={`${g().rounds.toLocaleString('en-US')} rds`}
                 />
                 <Show when={gOpen()}>
                   <For each={g().seasons} keyed={(s) => s.season}>
@@ -273,8 +273,8 @@ export function PlacesList(props: ListProps) {
                       <FlagText text={`${countryCodeToFlag(pl().codes[r().country])} ${pl().names[r().country]}`} />
                     </Show>
                   </span>
-                  <span class={`${NUM} w-20 text-right`}>{r().submissions.toLocaleString()}</span>
-                  <span class={`${NUM} w-12 text-right`}>{r().players.toLocaleString()}</span>
+                  <span class={`${NUM} w-20 text-right`}>{r().submissions.toLocaleString('en-US')}</span>
+                  <span class={`${NUM} w-12 text-right`}>{r().players.toLocaleString('en-US')}</span>
                 </button>
               )}
             </For>

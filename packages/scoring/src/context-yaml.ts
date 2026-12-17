@@ -8,6 +8,7 @@
  * tokens are only numbers, booleans, null, `[]` and `{}`.
  */
 
+import { isDistanceUnit } from '@tpg-kit/base';
 import { normalizeHexColor } from './context-meta';
 import { normalizeFiveKMeters } from './five-k';
 import type { HostConfig, HostPlayer, HostRound, HostTeam, ParsedThreadMessage, PublishedLeaderboard } from './types';
@@ -204,6 +205,7 @@ export function contextToYaml(ctx: HostConfig, registry: readonly HostPlayer[] =
     ...(ctx.accentColor ? { accentColor: ctx.accentColor } : {}),
     ...(ctx.hiddenBoardTabs?.length ? { hiddenBoardTabs: ctx.hiddenBoardTabs } : {}),
     ...(ctx.fiveKMeters ? { fiveKMeters: ctx.fiveKMeters } : {}),
+    ...(ctx.distanceUnit ? { distanceUnit: ctx.distanceUnit } : {}),
     // The board's season / Discord / rules metadata — only when set, same as
     // above. (These were missing for a while, so a backup restore wiped them.)
     ...(typeof ctx.season === 'number' ? { season: ctx.season } : {}),
@@ -286,6 +288,7 @@ export function contextFromYaml(text: string): HostConfig | null {
         ? { hiddenBoardTabs: o.hiddenBoardTabs.filter((t: unknown): t is string => typeof t === 'string') }
         : {}),
       ...(normalizeFiveKMeters(o.fiveKMeters) ? { fiveKMeters: normalizeFiveKMeters(o.fiveKMeters)! } : {}),
+      ...(isDistanceUnit(o.distanceUnit) && o.distanceUnit !== 'km' ? { distanceUnit: o.distanceUnit } : {}),
       ...(typeof o.season === 'number' && Number.isFinite(o.season) ? { season: o.season } : {}),
       ...(typeof o.discordServer === 'string' && o.discordServer ? { discordServer: o.discordServer } : {}),
       ...(typeof o.discordThreadUrl === 'string' && o.discordThreadUrl ? { discordThreadUrl: o.discordThreadUrl } : {}),

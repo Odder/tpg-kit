@@ -27,8 +27,7 @@ const TARGET_RED = '#ef4444';
 
 function fmtDateTime(s: string | null | undefined): string {
   if (!s) return '—';
-  const d = new Date(s);
-  return isNaN(d.getTime()) ? s : d.toLocaleString();
+  return isNaN(Date.parse(s)) ? s : new Date(s).toLocaleString();
 }
 
 export function TrackerGameState() {

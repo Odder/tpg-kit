@@ -9,6 +9,7 @@
 // Boards without published scoring (the host hid the Scoring page, or an old
 // board) have no breakdowns at all.
 
+import type { DistanceUnit } from '@tpg-kit/base';
 import { explainerFor, termName, type ExplainEnv } from '@tpg-kit/scoring';
 import type { ScoringOptions } from '@tpg-kit/scoring';
 import { entriesFromRound, sandboxRoundOf, scoreSandbox, type SandboxRow } from './sandbox';
@@ -101,21 +102,27 @@ export function rulesForRound(snapshot: LeaderboardSnapshot, roundIndex: number)
   return s.earlier?.find((e) => e.rounds.includes(roundIndex))?.rules ?? s.current;
 }
 
-const roundCache = new WeakMap<SnapshotRound, Map<string, Breakdown> | null>();
+/** What the breakdowns take: the land check the replay scores with (see scoreSandbox), and the reader's unit, for the distances in their words (without it: km, and a rule's as the host typed it). */
+export interface BreakdownOptions extends ScoringOptions {
+  unit?: DistanceUnit;
+}
 
-/**
- * Every row's breakdown in a round, keyed by competitor (rowKey); null without scoring.
- * `options.isLand` is the land check the replay scores with (see scoreSandbox).
- */
-export function roundBreakdowns(snapshot: LeaderboardSnapshot, round: SnapshotRound, options: ScoringOptions = {}): Map<string, Breakdown> | null {
-  if (roundCache.has(round)) return roundCache.get(round)!;
+/** A round's breakdowns, one set for each unit they've been asked in. */
+const roundCache = new WeakMap<SnapshotRound, Map<DistanceUnit | undefined, Map<string, Breakdown> | null>>();
+
+/** Every row's breakdown in a round, keyed by competitor (rowKey); null without scoring. */
+export function roundBreakdowns(snapshot: LeaderboardSnapshot, round: SnapshotRound, options: BreakdownOptions = {}): Map<string, Breakdown> | null {
+  const { unit } = options;
+  let byUnit = roundCache.get(round);
+  if (!byUnit) roundCache.set(round, (byUnit = new Map()));
+  if (byUnit.has(unit)) return byUnit.get(unit)!;
   const rules = rulesForRound(snapshot, round.index);
   let out: Map<string, Breakdown> | null = null;
   if (rules && round.rows.length > 0) {
     out = new Map();
     const result = scoreSandbox(rules, undefined, sandboxRoundOf(round), entriesFromRound(round), options);
     const colors = termColors(rules.formula.terms);
-    const env: ExplainEnv = { furthest: rules.scorer === 'furthest', lowerWins: rules.lowerWins, fieldSize: result.fieldSize, exampleKm: 0 };
+    const env: ExplainEnv = { furthest: rules.scorer === 'furthest', lowerWins: rules.lowerWins, fieldSize: result.fieldSize, exampleKm: 0, unit };
     // entriesFromRound numbers rows r1, r2… in board order.
     const replayed = new Map(result.rows.map((r) => [Number(r.id.slice(1)) - 1, r]));
     round.rows.forEach((row, i) => {
@@ -128,12 +135,12 @@ export function roundBreakdowns(snapshot: LeaderboardSnapshot, round: SnapshotRo
       });
     });
   }
-  roundCache.set(round, out);
+  byUnit.set(unit, out);
   return out;
 }
 
 /** One competitor's breakdown in one round (by round number), or null. */
-export function breakdownFor(snapshot: LeaderboardSnapshot, roundIndex: number, key: string, options: ScoringOptions = {}): Breakdown | null {
+export function breakdownFor(snapshot: LeaderboardSnapshot, roundIndex: number, key: string, options: BreakdownOptions = {}): Breakdown | null {
   const round = snapshot.rounds.find((r) => r.index === roundIndex);
   return round ? (roundBreakdowns(snapshot, round, options)?.get(key) ?? null) : null;
 }
@@ -148,7 +155,7 @@ const seasonCache = new WeakMap<LeaderboardSnapshot, Map<string, Breakdown | nul
  * of points — and only when every round explains and the parts add up to the
  * published total.
  */
-export function seasonBreakdown(snapshot: LeaderboardSnapshot, key: string, options: ScoringOptions = {}): Breakdown | null {
+export function seasonBreakdown(snapshot: LeaderboardSnapshot, key: string, options: BreakdownOptions = {}): Breakdown | null {
   let cache = seasonCache.get(snapshot);
   if (!cache) seasonCache.set(snapshot, (cache = new Map()));
   if (cache.has(key)) return cache.get(key)!;

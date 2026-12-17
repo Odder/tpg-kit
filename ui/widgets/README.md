@@ -684,8 +684,8 @@ packages' shared preset (`tooling/vitest/solid.ts`), as in `@tpg-kit/ui` (D44).
   this file points at, as `@tpg-kit/ui`'s and `@tpg-kit/map`'s do) plays a case and records the whole
   `<body>` after mounting, after every step and after unmounting, the body's style, every callback
   call and localStorage. Each component must record exactly what the golden holds
-  (`__fixtures__/pilots-goldens.json`). No number a component shows with `toLocaleString()` reaches
-  1,000, so the recordings don't depend on the machine's locale.
+  (`__fixtures__/pilots-goldens.json`). Numbers are written en-US's way for everyone (D87), so the
+  recordings don't depend on the machine's locale.
 - **`attribution.test.tsx`**: the cases that drew a diagnostic from Solid's attribution engine, with
   the engine on (the file switches it on itself:
   [tooling/vitest](../../tooling/vitest/README.md#solids-diagnostics-in-a-test-run)), and none may draw

@@ -395,7 +395,7 @@ function GroupRow(props: { group: ClosestGroup }) {
           {enabledCount()}/{props.group.members.length} active
           <Show when={totalPoints() > 0}>
             <span class="text-text-muted"> · </span>
-            <span class="text-accent-orange">{totalPoints().toLocaleString()}</span> pts
+            <span class="text-accent-orange">{totalPoints().toLocaleString('en-US')}</span> pts
           </Show>
         </span>
 

@@ -791,7 +791,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
                         <span class="text-xs text-text-muted truncate shrink-0">{item.sub}</span>
                       </Show>
                       <Show when={item.count}>
-                        <span class="ml-auto text-xs text-text-muted flex-shrink-0">{item.count!.toLocaleString()} pts</span>
+                        <span class="ml-auto text-xs text-text-muted flex-shrink-0">{item.count!.toLocaleString('en-US')} pts</span>
                       </Show>
                     </button>
                   );
@@ -847,7 +847,7 @@ export function DataSourcePicker(props: DataSourcePickerProps) {
         >
           <SourceDot kind={loaded()!.kind} />
           <span class="text-sm font-medium text-text-primary truncate">{loaded()!.name}</span>
-          <span class="text-xs text-text-secondary flex-shrink-0">{loaded()!.pointCount.toLocaleString()} pts</span>
+          <span class="text-xs text-text-secondary flex-shrink-0">{loaded()!.pointCount.toLocaleString('en-US')} pts</span>
           <Show when={loaded()!.linkedToEditor}>
             <span class="text-text-muted flex-shrink-0" title="Linked to the CSV page — changes sync automatically">
               <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">

@@ -100,7 +100,7 @@ function MinPoints() {
       </div>
       <Show when={excluded()}>
         <p class="text-[11px] text-text-muted mt-1">
-          {excluded().toLocaleString()} {excluded() === 1 ? 'player' : 'players'} with fewer left out.
+          {excluded().toLocaleString('en-US')} {excluded() === 1 ? 'player' : 'players'} with fewer left out.
         </p>
       </Show>
     </div>
@@ -189,10 +189,10 @@ function MyList() {
               {(p) => (
                 <span
                   class={`inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-md text-[11px] bg-bg-tertiary/60 ${p().points.length ? 'text-text-secondary' : 'text-text-muted line-through'}`}
-                  title={p().points.length ? `${p().points.length.toLocaleString()} points` : 'No points loaded — left out of the graph'}
+                  title={p().points.length ? `${p().points.length.toLocaleString('en-US')} points` : 'No points loaded — left out of the graph'}
                 >
                   {p().name}
-                  <span class="text-text-muted tabular-nums">{p().points.length.toLocaleString()}</span>
+                  <span class="text-text-muted tabular-nums">{p().points.length.toLocaleString('en-US')}</span>
                   <button class="px-0.5 text-text-muted hover:text-accent-red" onClick={() => r.remove(p().id)} aria-label={`Remove ${p().name}`}>
                     ×
                   </button>

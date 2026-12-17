@@ -1,5 +1,5 @@
 import * as turf from '@turf/turf';
-import { formatDistance, type DistanceFormatOptions } from './distance-format';
+import { formatDistance, type DistanceFormatOptions } from '@tpg-kit/base';
 import { normalizeLng } from './coord-utils';
 import type { Coordinate, TargetMode } from './types';
 

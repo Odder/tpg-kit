@@ -815,7 +815,7 @@ export function DataLab() {
           class={`ml-auto text-[10px] font-mono ${result.p < 0.05 ? 'text-accent-orange' : 'text-text-muted'}`}
           title={
             result.trials > 0
-              ? `Monte-Carlo p, 98% CI ${result.pInterval[0].toExponential(1)}–${result.pInterval[1].toExponential(1)} from ${result.trials.toLocaleString()} resamples`
+              ? `Monte-Carlo p, 98% CI ${result.pInterval[0].toExponential(1)}–${result.pInterval[1].toExponential(1)} from ${result.trials.toLocaleString('en-US')} resamples`
               : undefined
           }
         >
@@ -906,7 +906,7 @@ export function DataLab() {
               All six together: χ² {r().composition.chi2.toFixed(1)} on {r().composition.df} df,
               p {formatP(r().compositionMonteCarlo)}
               <Show when={r().sample}>
-                {s => <> — from {s().runs.toLocaleString()} simulated seasons</>}
+                {s => <> — from {s().runs.toLocaleString('en-US')} simulated seasons</>}
               </Show>
               <Show when={!r().sample && r().composition.lowExpected}>
                 {' '}(some continents expect fewer than 5 rounds, so this is the resampled p, not the
@@ -936,7 +936,7 @@ export function DataLab() {
               {' '}against plain area. Small isolated landmasses gain, because a 5 000 km exclusion
               never removes them.
               <Show when={s().strained > 0}>
-                {' '}({s().strained.toLocaleString()} simulated steps had to settle for the furthest
+                {' '}({s().strained.toLocaleString('en-US')} simulated steps had to settle for the furthest
                 point available.)
               </Show>
             </div>
@@ -966,7 +966,7 @@ export function DataLab() {
                 fallback={
                   <>
                     Both come from shuffling the {r().n} rounds that actually happened
-                    {r().repeats.trials > 0 ? ` ${r().repeats.trials.toLocaleString()} times` : ''}, so
+                    {r().repeats.trials > 0 ? ` ${r().repeats.trials.toLocaleString('en-US')} times` : ''}, so
                     no argument about where continents end can touch them.
                   </>
                 }
@@ -1006,7 +1006,7 @@ export function DataLab() {
                 }`}>
                   {c().violations === 0
                     ? 'Always clears it'
-                    : `${c().violations} of ${c().checked.toLocaleString()} come in under`}
+                    : `${c().violations} of ${c().checked.toLocaleString('en-US')} come in under`}
                 </span>
                 <Show when={c().violations > 0}>
                   <span class="text-[11px] text-text-muted">
@@ -1059,7 +1059,7 @@ export function DataLab() {
                       formatDistance,
                     )}
                     <p class="px-2 pt-0.5 text-[10px] text-text-muted leading-relaxed">
-                      Built {k().sampled.toLocaleString()} orderings under the same rule the real
+                      Built {k().sampled.toLocaleString('en-US')} orderings under the same rule the real
                       draw ran under. If these two sit within chance, the order is the rule and
                       nothing more.
                       <Show when={k().budget > 0}>
@@ -1173,7 +1173,7 @@ export function DataLab() {
         {r => (
           <div class="px-2 pt-1 text-[10px] text-text-muted leading-relaxed border-t border-white/10">
             <div class="pt-1.5">
-              {r().n.toLocaleString()} rounds audited.
+              {r().n.toLocaleString('en-US')} rounds audited.
               <Show when={r().excluded.water > 0}>
                 {' '}{r().excluded.water} landed in water and can't test a land model.
               </Show>
@@ -1351,7 +1351,7 @@ export function DataLab() {
             <div class="flex items-center gap-2 px-3 py-2 border-b border-white/10 shrink-0">
               <span class={SECTION_LABEL}>Verdict</span>
               <Show when={result()}>
-                {r => <span class="text-[10px] text-text-muted">{r().n.toLocaleString()} rounds</span>}
+                {r => <span class="text-[10px] text-text-muted">{r().n.toLocaleString('en-US')} rounds</span>}
               </Show>
             </div>
             <div

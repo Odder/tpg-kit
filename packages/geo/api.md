@@ -83,6 +83,7 @@ interface DelusionalKernels {
   isPointProximityReady(): boolean;
 }
 interface DistanceFormatOptions {
+  decimals?: number;
   precision?: PrecisionMode;
   unit?: DistanceUnit;
 }

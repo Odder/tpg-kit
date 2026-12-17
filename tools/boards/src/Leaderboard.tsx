@@ -22,6 +22,7 @@ import { toYaml } from '@tpg-kit/scoring';
 import { downloadFile } from '@tpg-kit/browser';
 import type { LoadResult } from '@tpg-kit/client';
 import { siteApi } from '@tpg-kit/shell/api';
+import { useTpgUnit } from '@tpg-kit/shell/settings';
 import { foldLiveRound } from '@tpg-kit/board';
 import { demoSnapshot, demoLiveFeed, isDemoSnapshot, demoPins, DEMO_SLUGS } from './demo-fixtures';
 import { computeFieldStrength, type FieldPlayers, type FieldState } from '@tpg-kit/board';
@@ -46,6 +47,7 @@ import { RulesTab } from './leaderboard/RulesTab';
 const ScoringTab = lazy(() => import('./leaderboard/ScoringTab').then(m => ({ default: m.ScoringTab })));
 import { BoardFiveK, DiscordJoinLink } from './leaderboard/parts';
 import { LiveStrip } from './leaderboard/LiveStrip';
+import { UnitSwitch } from './leaderboard/UnitSwitch';
 import { useLiveBoard } from './leaderboard/useLiveBoard';
 import { TabBoundary } from './leaderboard/TabBoundary';
 import { BOARD_SCORING } from './scoring-options';
@@ -430,7 +432,9 @@ function Board(props: { slug: string }) {
 
           {/* Loaded */}
           <Match when={snapshot()}>
-            {s => (
+            {s => {
+              useTpgUnit(() => s().distanceUnit);
+              return (
               <>
                 {/* ── Masthead ── */}
                 <div class="lb-reveal flex flex-wrap items-end justify-between gap-3">
@@ -460,6 +464,7 @@ function Board(props: { slug: string }) {
                       {s().competitors?.length ?? 0} player{s().competitors?.length === 1 ? '' : 's'}
                     </span>
                     <span class={['lb-chip lb-chip-accent', { hidden: !roundChip(s()) }]}>{roundChip(s())}</span>
+                    <UnitSwitch tpgUnit={s().distanceUnit} />
                   </div>
                 </div>
 
@@ -573,7 +578,8 @@ function Board(props: { slug: string }) {
                   <span>by <a class="text-accent-blue hover:underline" href="/">{installedSite().name}</a></span>
                 </div>
               </>
-            )}
+              );
+            }}
           </Match>
         </Switch>
         </Loading>

@@ -1786,7 +1786,7 @@ function AnalysisSetup(props: { setupId: string }) {
           section: 'Players',
           label: player.name || player.username,
           flagged: true,
-          sub: player.pointCount ? `${player.pointCount.toLocaleString()} pts` : undefined,
+          sub: player.pointCount ? `${player.pointCount.toLocaleString('en-US')} pts` : undefined,
           run: () => addFromUserSearch(player),
         }));
       }
@@ -1795,14 +1795,14 @@ function AnalysisSetup(props: { setupId: string }) {
           section: 'Community',
           label: entry.display_name,
           flagged: true,
-          sub: `${entry.point_count.toLocaleString()} pts · community`,
+          sub: `${entry.point_count.toLocaleString('en-US')} pts · community`,
           run: () => addFromCommunitySearch(entry),
         }));
       }
       return group.hits.map(({ item: file }) => ({
         section: 'Your CSV files',
         label: file.name,
-        sub: `${file.pointCount.toLocaleString()} pts`,
+        sub: `${file.pointCount.toLocaleString('en-US')} pts`,
         run: () => void addFromFileSearch(file),
       }));
     });
@@ -2822,7 +2822,7 @@ function AnalysisSetup(props: { setupId: string }) {
       description:
         waitingFor ??
         (radiusA.busy() || radiusB.busy()
-          ? `Drawing ${formatDistance(pointRadiusKm())} around ${count.toLocaleString()} points…`
+          ? `Drawing ${formatDistance(pointRadiusKm())} around ${count.toLocaleString('en-US')} points…`
           : `Everywhere within ${formatDistance(pointRadiusKm())} of a point`),
       checked: showPointRadius(),
       onChange: setShowPointRadius,
@@ -2968,7 +2968,7 @@ function AnalysisSetup(props: { setupId: string }) {
           >
             <span class="text-xs text-text-secondary truncate">{datasetLabelA() || 'no dataset'}</span>
             <Show when={pointsA().length > 0}>
-              <span class="text-[10px] text-text-muted flex-shrink-0">{pointsA().length.toLocaleString()} pts</span>
+              <span class="text-[10px] text-text-muted flex-shrink-0">{pointsA().length.toLocaleString('en-US')} pts</span>
             </Show>
           </Show>
         }
@@ -2977,7 +2977,7 @@ function AnalysisSetup(props: { setupId: string }) {
         <span class="text-[10px] text-text-muted flex-shrink-0">
           {roster.competitors
             .reduce((sum, c) => sum + enabledMembers(c).reduce((s2, m) => s2 + m.points.length, 0), 0)
-            .toLocaleString()}{' '}
+            .toLocaleString('en-US')}{' '}
           pts
         </span>
       </Show>
@@ -3142,7 +3142,7 @@ function AnalysisSetup(props: { setupId: string }) {
                         {(() => {
                           const n = enabledMembers(p).reduce((sum, m) => sum + m.points.length, 0);
                           return n
-                            ? `${n.toLocaleString()} pt${n === 1 ? '' : 's'}`
+                            ? `${n.toLocaleString('en-US')} pt${n === 1 ? '' : 's'}`
                             : loadingIds().has(p.id)
                               ? 'loading…'
                               : '0 pts';
@@ -3822,7 +3822,7 @@ function AnalysisSetup(props: { setupId: string }) {
     }
     if (isClosest()) {
       if (noTarget && pointsA().length === 0) return 'Set a target and load a dataset — your points get ranked by distance.';
-      if (noTarget) return `Set a target to rank your ${pointsA().length.toLocaleString()} points.`;
+      if (noTarget) return `Set a target to rank your ${pointsA().length.toLocaleString('en-US')} points.`;
       return 'Load a dataset to rank it against the target.';
     }
     if (noTarget && (pointsA().length === 0 || pointsB().length === 0))
@@ -4053,7 +4053,7 @@ function AnalysisSetup(props: { setupId: string }) {
                           onChange={e => roster.updateMember(p().id, m.id, { name: e.currentTarget.value })}
                         />
                         <span class="text-[10px] text-text-muted shrink-0">
-                          {m.points.length.toLocaleString()} pt{m.points.length === 1 ? '' : 's'}
+                          {m.points.length.toLocaleString('en-US')} pt{m.points.length === 1 ? '' : 's'}
                           <Show when={m.enabled && m.points.length > 0 && store.validTargets().length > 0}>
                             {' · '}
                             {formatDistance(rankPoints(memberPoints(m))[0]?.distanceToTarget ?? 0)}

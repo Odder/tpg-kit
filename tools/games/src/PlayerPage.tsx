@@ -10,6 +10,7 @@ import { playerDatasetLink } from '@tpg-kit/links';
 import { formatPoints, flagCode, formatRoundDate, type Game, type RawUserSubmission, type Round } from '@tpg-kit/board';
 import type { SheetRoundResult } from '@tpg-kit/client';
 import { siteApi } from '@tpg-kit/shell/api';
+import { formatDistance } from '@tpg-kit/shell/settings';
 
 interface EnrichedSub {
   sub: RawUserSubmission;
@@ -377,7 +378,7 @@ export function PlayerPage() {
                                             {d.points === null ? '—' : formatPoints(d.points)}
                                           </span>
                                           <span class="hidden sm:block text-xs text-text-secondary text-right tabular-nums">
-                                            {d.distanceKm === null ? '—' : `${Math.round(d.distanceKm).toLocaleString()} km`}
+                                            {d.distanceKm === null ? '—' : formatDistance(d.distanceKm, { decimals: 0 })}
                                           </span>
                                           <span class="hidden sm:flex justify-center">
                                             <Show when={d.is5k}>

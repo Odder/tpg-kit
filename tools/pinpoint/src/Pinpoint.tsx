@@ -38,6 +38,7 @@ import { landmarkColor, formatHeading, formatMeters, sessionFileName, type Landm
 import type { Coordinate } from '@tpg-kit/base';
 import { photoDecoder } from '@tpg-kit/shell/photos';
 import { installedSite } from '@tpg-kit/shell';
+import { displayFromKm, getDistanceUnitLabel, kmFromDisplay } from '@tpg-kit/shell/settings';
 
 const PIN_ICON = 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z';
 
@@ -1503,18 +1504,18 @@ export function Pinpoint() {
             Depth:
             <input
               type="number"
-              min="0.5"
-              max="200"
+              min={displayFromKm(0.5)}
+              max={displayFromKm(200)}
               step="1"
               placeholder="auto"
               class="w-11 bg-transparent text-right font-mono text-text-primary placeholder:text-text-muted focus:outline-none"
-              value={viewDepthKm() ?? ''}
+              value={viewDepthKm() === null ? '' : displayFromKm(viewDepthKm()!)}
               onInput={(e) => {
                 const v = parseFloat(e.currentTarget.value);
-                updateViewDepth(isFinite(v) && v > 0 ? v : null);
+                updateViewDepth(isFinite(v) && v > 0 ? kmFromDisplay(v) : null);
               }}
             />
-            km
+            {getDistanceUnitLabel()}
           </label>
         </Show>
 

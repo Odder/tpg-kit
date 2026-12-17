@@ -27,7 +27,7 @@ export interface MapSettings {
   /** The map's point colours and sizes: ContextMenu's A and B dots and badges. */
   mapTheme: Accessor<MapTheme>;
   /** Reactive. A distance in the user's unit and precision. ContextMenu, MapTools, InfoPopup. */
-  formatDistance(km: number): string;
+  formatDistance(km: number, options?: { decimals?: number }): string;
   /** Reactive. km → the user's unit. MapTools, MapDisplayOptions. */
   convertDistance(km: number): number;
   /** Reactive. A value typed in the user's unit → km. */

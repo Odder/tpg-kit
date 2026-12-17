@@ -36,10 +36,15 @@ interface BreakdownLine {
   points: number;
   why: string;
 }
+interface BreakdownOptions extends ScoringOptions {
+  isLand?: (lat: number, lng: number) => boolean;
+  unit?: DistanceUnit;
+}
 interface BuildSnapshotArgs {
   accent?: string;
   discordServer?: string;
   discordThreadUrl?: string;
+  distanceUnit?: DistanceUnit;
   fiveKMeters?: number;
   format: CompetitionFormat;
   generatedAt: number;
@@ -166,6 +171,7 @@ interface LeaderboardSnapshot {
   competitors: SnapshotCompetitor[];
   discordServer?: string;
   discordThreadUrl?: string;
+  distanceUnit?: DistanceUnit;
   engine?: { name: string; version: string };
   fiveKMeters?: number;
   format: { label: string; mode: FormatMode };
@@ -644,7 +650,7 @@ function boardPageDescription(boardTitle: null | string | undefined, tab?: null 
 function boardPageTitle(boardTitle: null | string | undefined, tab?: null | string): string;
 function boardTabLabel(tab?: null | string): string;
 function bonusPoints(opts: { is5k: boolean; isAntipode5k: boolean; tier: number }): number;
-function breakdownFor(snapshot: LeaderboardSnapshot, roundIndex: number, key: string, options?: ScoringOptions): Breakdown | null;
+function breakdownFor(snapshot: LeaderboardSnapshot, roundIndex: number, key: string, options?: BreakdownOptions): Breakdown | null;
 function buildSnapshot(input: BuildSnapshotArgs): LeaderboardSnapshot;
 function canPredict(snapshot: LeaderboardSnapshot): boolean;
 function cleanDisplayName(p: Pick<RawPlayer, "discord_id" | "name" | "username">): string;
@@ -675,10 +681,7 @@ function fiveKHits(snapshot: LeaderboardSnapshot): FiveKHit[];
 function fiveKLeaders(snapshot: LeaderboardSnapshot): FiveKLeader[];
 function flagCode(country: null | string | undefined): string | undefined;
 function fmtDay(iso: null | string): string;
-function fmtDist(km: number, decimals?: number): string;
 function fmtHours(h: number): string;
-function fmtKm(km: number, decimals?: number): string;
-function fmtMeters(km: number): string;
 function fmtPts(p: number): string;
 function foldLiveRound(snapshot: LeaderboardSnapshot, feed: LiveFeed | null | undefined, options?: ScoringOptions): LeaderboardSnapshot;
 function formatPoints(n: number): string;
@@ -720,17 +723,18 @@ function poolGenerationOf(rounds: HostRound[]): GenerationSettings | null;
 function predictRoundUrl(snapshot: LeaderboardSnapshot, round: SnapshotRound, options: AnalyseLinkOptions): string;
 function publishedScoring(s: ScoringSettings): SnapshotScoring;
 function rankingPoints(rankPlace: number, fieldSize: number): number;
-function records(season: SeasonFile): RecordTable[];
+function records(season: SeasonFile, distance?: (km: number) => string): RecordTable[];
 function resolveSnapshotRules(rules: ContextRules | undefined): SnapshotRules | undefined;
 function resultLatLng(result: SeasonResult, round: { target: LatLng }): LatLng | null;
 function romanize(input: string): string;
 function rosterText(snapshot: LeaderboardSnapshot, keys: string[]): string;
-function roundBreakdowns(snapshot: LeaderboardSnapshot, round: SnapshotRound, options?: ScoringOptions): Map<string, Breakdown> | null;
+function roundBreakdowns(snapshot: LeaderboardSnapshot, round: SnapshotRound, options?: BreakdownOptions): Map<string, Breakdown> | null;
 function roundByN(season: SeasonFile, n: number): SeasonRound | undefined;
 function roundField(snapshot: LeaderboardSnapshot, round: SnapshotRound): string[];
 function roundNumbers(season: SeasonFile): number[];
 function roundPoints(opts: { distanceKm: number; fieldSize: number; is5k: boolean; isAntipode5k: boolean; rankPlace: number; tier: number }): RoundPoints;
 function roundRows(season: SeasonFile): RoundRow[];
+function roundSummary(round: SnapshotRound, unit: DistanceUnit): string;
 function roundTargetsKML(snapshot: LeaderboardSnapshot, round: SnapshotRound): string;
 function rowKey(row: { name?: string; playerIds?: string[]; players?: string[] }): string;
 function rowOf(fs: FieldStrength, key: string): Float64Array<ArrayBufferLike> | null;
@@ -741,7 +745,7 @@ function scoreRoundSubmissions(round: Round, subs: RawSubmission[]): ScoredSubmi
 function scoreSandbox(rules: SnapshotScoring, format: SnapshotFormatRules | undefined, round: SandboxRound, entries: SandboxEntry[], options?: ScoringOptions): SandboxResult;
 function scoringIdentity(s: SnapshotScoring): string;
 function searchKey(input: string): string;
-function seasonBreakdown(snapshot: LeaderboardSnapshot, key: string, options?: ScoringOptions): Breakdown | null;
+function seasonBreakdown(snapshot: LeaderboardSnapshot, key: string, options?: BreakdownOptions): Breakdown | null;
 function seasonGrid(season: SeasonFile, metric: GridMetric): { cells: GridCell[]; player: SeasonPlayer }[];
 function seasonToKML(season: SeasonFile): string;
 function snapshotToKML(snapshot: LeaderboardSnapshot): string;

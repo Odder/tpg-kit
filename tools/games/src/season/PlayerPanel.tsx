@@ -1,6 +1,6 @@
 import { createMemo, Show } from 'solid-js';
 import { PlayerCombobox } from '@tpg-kit/widgets';
-import { fmtDist } from '@tpg-kit/board';
+import { formatDistance } from '@tpg-kit/shell/settings';
 import { ordinal } from '@tpg-kit/format';
 import { finderSpeedTable, finishLine, fmtHours, pct, playerByName } from '@tpg-kit/board';
 import type { SeasonFile, SeasonRound } from '@tpg-kit/board';
@@ -59,7 +59,7 @@ export function PlayerPanel(props: {
                     <p class="text-sm text-text-primary">
                       <Show when={h().rank != null} fallback="Left the game this round.">
                         {ordinal(h().rank!)} of {props.round.alive}
-                        <Show when={h().km != null}> · {fmtDist(h().km!, 0)}</Show>
+                        <Show when={h().km != null}> · {formatDistance(h().km!, { decimals: 0 })}</Show>
                         <Show when={h().found}> · <span class="text-accent-yellow">found it ({ordinal(h().found)})</span></Show>
                         <Show when={h().fiveK}> · <span class="text-accent-yellow">5K</span></Show>
                       </Show>
@@ -68,7 +68,7 @@ export function PlayerPanel(props: {
                       <p class="text-xs text-text-secondary">Posted {fmtHours(Math.max(0, props.round.hours! - h().h!))} before close.</p>
                     </Show>
                     <Show when={h().bestKm != null && h().km != null && h().km! - h().bestKm! > 1}>
-                      <p class="text-xs text-text-secondary">Their closest known photo was {fmtDist(h().bestKm!, 0)} away.</p>
+                      <p class="text-xs text-text-secondary">Their closest known photo was {formatDistance(h().bestKm!, { decimals: 0 })} away.</p>
                     </Show>
                   </>
                 )}

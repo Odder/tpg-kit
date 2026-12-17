@@ -24,7 +24,7 @@ export function BackendSuggestionModal(props: BackendSuggestionModalProps) {
             />
           </svg>
           <div>
-            <p class="text-sm font-medium text-text-primary">{props.combinations.toLocaleString()} combinations</p>
+            <p class="text-sm font-medium text-text-primary">{props.combinations.toLocaleString('en-US')} combinations</p>
             <p class="text-sm text-text-muted mt-1">The WASM backend may be very slow at this scale. Consider switching to a faster backend.</p>
           </div>
         </div>

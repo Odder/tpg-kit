@@ -70,19 +70,17 @@ export {
   type GauntletLive,
   type Survival,
 } from './survival';
-// The board's display helpers, which its pages and the Games pages share (D59): distances
-// and points as the board shows them, the 5K tallies, the live round's freshness and a
+// The board's display helpers, which its pages and the Games pages share (D59): points and
+// a round's summary as the board shows them, the 5K tallies, the live round's freshness and a
 // competitor's round-by-round record.
 export {
   fiveKCountriesFrom,
   fiveKHits,
   fiveKLeaders,
-  fmtDist,
-  fmtKm,
-  fmtMeters,
   fmtPts,
   is5K,
   playerHistory,
+  roundSummary,
   updatedAgo,
   type FiveKCountry,
   type FiveKHit,
@@ -114,6 +112,7 @@ export {
   termColors,
   type Breakdown,
   type BreakdownLine,
+  type BreakdownOptions,
 } from './breakdown';
 
 // Page meta, the seed pool, names and links.

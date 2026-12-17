@@ -226,6 +226,11 @@
 /* A chip that acts as a button (the round-card fold control) */
 .lb-chip-btn { cursor: pointer; transition: border-color 0.12s ease, color 0.12s ease; }
 .lb-chip-btn:hover { border-color: rgba(56, 189, 248, 0.4); color: #bae6fd; }
+/* The unit switch: a chip with the browser's own picker over it, unseen. */
+.lb-unit { position: relative; display: inline-flex; align-items: center; gap: 0.25rem; }
+.lb-unit:focus-within { border-color: rgba(56, 189, 248, 0.6); color: #bae6fd; }
+.lb-unit select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.lb-unit option { background: #14141f; color: #f1f5f9; }
 .lb-row-lead {
   background: linear-gradient(90deg, rgba(250, 204, 21, 0.08), transparent 70%);
   border-color: rgba(250, 204, 21, 0.2);

@@ -237,7 +237,7 @@ export function DatasetsTeams(props: DatasetsTeamsProps) {
           <span class="text-text-muted">{teams.length === 1 ? 'team' : 'teams'}</span>
           <Show when={totalCombinations() > 0}>
             <span class="text-text-muted">·</span>
-            <span class="text-accent-green">{totalCombinations().toLocaleString()}</span>
+            <span class="text-accent-green">{totalCombinations().toLocaleString('en-US')}</span>
             <span class="text-text-muted">pts</span>
           </Show>
         </div>

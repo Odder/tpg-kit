@@ -138,7 +138,7 @@ The import card's link to `/tracker/settings` stays: it's this tool's own route.
 The page keeps five keys in localStorage:
 `tpg_connections_workspace` (map or network), `tpg_connections_roster` (My list: a tracker player as
 its id and name, anyone else with their points too), `tpg_connections_scope` (everyone or My list),
-`tpg_connections_within` (5 m to 10 km) and `tpg_connections_min_points` (1 to 1,000); a stored
+`tpg_connections_within` (5 m to 10 km, in metres to the centimetre: its steps and presets are round in the reader's unit) and `tpg_connections_min_points` (1 to 1,000); a stored
 value out of range falls back to the default. The manifest's Storage tab rule `connections` (order
 130) claims exactly those five. The sidebar's and the cards' states
 (`tpg_sidebar_tracker-connections`, `tpg_collapse_connections-players`, `-loners`, `-centre`) are

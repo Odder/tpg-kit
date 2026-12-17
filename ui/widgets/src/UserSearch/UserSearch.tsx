@@ -319,7 +319,7 @@ export function UserSearch(props: UserSearchProps) {
                                 CSV
                               </span>
                             </div>
-                            <div class="text-[11px] text-text-muted">{row().entry.point_count.toLocaleString()} pts · community-uploaded</div>
+                            <div class="text-[11px] text-text-muted">{row().entry.point_count.toLocaleString('en-US')} pts · community-uploaded</div>
                           </div>
                         </div>
                       )}

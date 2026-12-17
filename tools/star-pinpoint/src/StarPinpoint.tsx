@@ -30,7 +30,7 @@ import { photoDecoder } from '@tpg-kit/shell/photos';
 import { SkyPhotoPane, type FitCurve, type SkyTool } from './star-pinpoint/SkyPhotoPane';
 import { SkyMapLayers, type StarCircle } from './star-pinpoint/SkyMapLayers';
 import { AnswerBar } from './star-pinpoint/AnswerBar';
-import { formatOffset, UTC_OFFSETS } from './star-pinpoint/format';
+import { formatAbout, formatOffset, UTC_OFFSETS } from './star-pinpoint/format';
 
 /** Roll σ for "held level", at the horizon (it loosens as cos(pitch) pointing up). Real rolls seen so far: 0.0°, 0.3°, 4.4°, 6.1°. */
 const LEVEL_SIGMA_DEG = 3.5;
@@ -579,7 +579,7 @@ export function StarPinpoint() {
                           <button
                             class={`px-1 py-1.5 transition-colors ${manualSigma() === sigma ? 'bg-accent-orange/20 text-accent-orange' : 'text-text-muted hover:text-text-primary hover:bg-white/5'}`}
                             onClick={() => setManualSigma(sigma)}
-                            title={`Counts as good to ±${sigma}° (1° of tilt ≈ 110 km)`}
+                            title={`Counts as good to ±${sigma}° (1° of tilt ≈ ${formatAbout(110)})`}
                           >
                             {label} ±{sigma}°
                           </button>
@@ -618,7 +618,7 @@ export function StarPinpoint() {
             <button
               class={chip(useAccel(), 'blue')}
               onClick={() => setUseAccel((v) => !v)}
-              title="The phone's accelerometer, recorded in the photo: which way gravity pointed (good to ~1–2°, about 100–200 km)"
+              title={`The phone's accelerometer, recorded in the photo: which way gravity pointed (good to ~1–2°, about ${formatAbout(100, 200)})`}
             >
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19V5m0 0l-5 5m5-5l5 5" />

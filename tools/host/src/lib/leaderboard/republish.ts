@@ -122,6 +122,7 @@ export async function republishLiveBoard(options?: { startedBotRound?: string })
     accentColor: working.accentColor,
     hiddenBoardTabs: working.hiddenBoardTabs,
     fiveKMeters: working.fiveKMeters,
+    distanceUnit: working.distanceUnit,
     // A frozen copy: the awaits below must not see a different competition's rules.
     scoring: JSON.parse(JSON.stringify(working.scoring)) as typeof working.scoring,
   };
@@ -189,6 +190,7 @@ export async function republishLiveBoard(options?: { startedBotRound?: string })
       ...(board.accentColor ? { accent: board.accentColor } : {}),
       ...(board.hiddenBoardTabs?.length ? { hiddenTabs: board.hiddenBoardTabs } : {}),
       fiveKMeters: board.fiveKMeters,
+      distanceUnit: board.distanceUnit,
       scoring: board.scoring,
       ...(live && !inPlay ? { liveRoundIndex: live.index } : {}),
       ...(upcoming ? { upcoming } : {}),

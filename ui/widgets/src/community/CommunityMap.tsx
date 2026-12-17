@@ -92,7 +92,7 @@ export function CommunityMap(props: CommunityMapProps) {
             right on a desktop, the attribution the bottom right. */}
         <Show when={props.showCountBadge}>
           <div class="absolute bottom-2 left-2 px-2.5 py-1 rounded-md bg-bg-primary/80 backdrop-blur-sm border border-white/10 text-xs text-text-secondary pointer-events-none">
-            {props.points.length.toLocaleString()} points
+            {props.points.length.toLocaleString('en-US')} points
           </div>
         </Show>
       </Show>

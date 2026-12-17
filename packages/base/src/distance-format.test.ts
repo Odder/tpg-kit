@@ -1,15 +1,17 @@
 // distance-format.ts is the settings store's distance formatting with the unit and precision
 // passed in. This pins it to a reference copy of those functions, below, verbatim but for
-// `settings()`, which is a stub here, compared over every unit, every precision and a grid of
-// distances. The two implementations are compared with each other, never with literal strings
-// past 100 units, because that branch uses toLocaleString().
+// `settings()`, which is a stub here, and the locale (en-US for everyone, where it was the
+// browser's), compared over every unit, every precision and a grid of distances.
 import { describe, expect, it } from 'vitest';
 import {
   convertDistance,
+  DISTANCE_UNITS,
   formatDistance,
   getDistanceUnitLabel,
   getSmallDistanceUnit,
+  isDistanceUnit,
   kmFromDisplay,
+  pickDistanceUnit,
   type DistanceUnit,
   type PrecisionMode,
 } from './distance-format';
@@ -73,7 +75,7 @@ function oldSettingsFormatting(settings: () => { distanceUnit: DistanceUnit; pre
     } else if (value < 100) {
       return `${value.toFixed(1)} ${unitLabel}`;
     } else {
-      return `${Math.round(value).toLocaleString()} ${unitLabel}`;
+      return `${Math.round(value).toLocaleString('en-US')} ${unitLabel}`;
     }
   }
 
@@ -165,5 +167,35 @@ describe('distance formatting, unit and precision passed in', () => {
     expect(formatDistance(1.5, { precision: 'fixed' })).toBe('1.500 km');
     expect(formatDistance(0.001, { unit: 'miles' })).toBe('3 ft');
     expect(formatDistance(0.0017, { unit: 'smoots' })).toBe('1 smoots');
+  });
+
+  it('takes a fixed number of decimals, in place of the precision', () => {
+    expect(formatDistance(152.404, { decimals: 2 })).toBe('152.40 km');
+    expect(formatDistance(152.404, { decimals: 0 })).toBe('152 km');
+    expect(formatDistance(152.404, { unit: 'miles', decimals: 2 })).toBe('94.70 mi');
+    expect(formatDistance(152.404, { unit: 'miles', decimals: 2, precision: 'fixed' })).toBe('94.70 mi');
+    // Below one of the unit it's the sub-unit, whole.
+    expect(formatDistance(0.0424, { decimals: 2 })).toBe('42 m');
+    expect(formatDistance(0.1, { unit: 'miles', decimals: 2 })).toBe('328 ft');
+    expect(formatDistance(1.60934, { unit: 'miles', decimals: 0 })).toBe('1 mi');
+    expect(formatDistance(0.9994, { decimals: 0 })).toBe('999 m');
+    // A smoot is 1.7 m: a hundredth of one says nothing.
+    expect(formatDistance(0.5, { unit: 'smoots', decimals: 2 })).toBe('294 smoots');
+  });
+});
+
+describe('which unit', () => {
+  it('knows the units, and nothing else, whatever it is asked about', () => {
+    expect(DISTANCE_UNITS.every(isDistanceUnit)).toBe(true);
+    for (const other of ['parsecs', 'constructor', '', 'KM', null, undefined, 1, {}]) expect(isDistanceUnit(other)).toBe(false);
+  });
+
+  it("is the first choice that is one, else km: the user's, then the TPG's", () => {
+    expect(pickDistanceUnit('smoots', 'miles')).toBe('smoots');
+    expect(pickDistanceUnit('km', 'miles')).toBe('km');
+    expect(pickDistanceUnit(undefined, 'miles')).toBe('miles');
+    expect(pickDistanceUnit('parsecs', 'miles')).toBe('miles');
+    expect(pickDistanceUnit(undefined, undefined)).toBe('km');
+    expect(pickDistanceUnit()).toBe('km');
   });
 });

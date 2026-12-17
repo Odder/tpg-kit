@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@tpg-kit/format": "workspace:^",
+    "@tpg-kit/base": "workspace:^",
     "@tpg-kit/geo": "workspace:^",
     "@tpg-kit/import": "workspace:^",
     "@tpg-kit/kml": "workspace:^",

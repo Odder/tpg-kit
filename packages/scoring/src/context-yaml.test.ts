@@ -199,6 +199,18 @@ describe('contextToYaml / contextFromYaml', () => {
     expect(handEdited('30').fiveKMeters).toBe(30);
   });
 
+  it('round-trips the distance unit, defaulting km back to absent', () => {
+    const yaml = contextToYaml({ ...ctx, distanceUnit: 'miles' });
+    expect(yaml).toContain('distanceUnit: "miles"');
+    expect(contextFromYaml(yaml)!.distanceUnit).toBe('miles');
+    const plain = contextToYaml(ctx);
+    expect(plain).not.toContain('distanceUnit');
+    const handEdited = (v: string) => contextFromYaml(plain.replace('published:', `distanceUnit: "${v}"\npublished:`))!;
+    expect(handEdited('km')).not.toHaveProperty('distanceUnit');
+    expect(handEdited('parsecs')).not.toHaveProperty('distanceUnit');
+    expect(handEdited('smoots').distanceUnit).toBe('smoots');
+  });
+
   it('round-trips ping consent (default + per-player choices)', () => {
     const withPings: HostConfig = {
       ...ctx,
@@ -475,6 +487,7 @@ function maximalContext(): HostConfig {
       seed: 'round 2 draw',
     },
     fiveKMeters: 20,
+    distanceUnit: 'miles',
     firstRoundNumber: 326,
     accentColor: '#a855f7',
     hiddenBoardTabs: ['rules'],
@@ -524,6 +537,7 @@ const EVERY_FIELD: Record<keyof HostConfig, true> = {
   accentColor: true,
   hiddenBoardTabs: true,
   fiveKMeters: true,
+  distanceUnit: true,
   format: true,
   roundDefaults: true,
   firstRoundNumber: true,

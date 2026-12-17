@@ -103,7 +103,7 @@ function tpgsOfContext(ctx: HostConfig, group: string): GroupedTpg[] {
   });
 }
 
-const fmt = (n: number, digits = 2) => n.toLocaleString(undefined, { maximumFractionDigits: digits });
+const fmt = (n: number, digits = 2) => n.toLocaleString('en-US', { maximumFractionDigits: digits });
 const pct = (p: number) => (p >= 0.995 ? '100%' : p < 0.001 ? '<0.1%' : `${fmt(p * 100, p < 0.1 ? 1 : 0)}%`);
 const everyRounds = (perRound: number) => (perRound <= 0 ? 'never' : perRound >= 1 ? `${fmt(perRound, 1)} per round` : `every ~${fmt(1 / perRound, 0)} rounds`);
 

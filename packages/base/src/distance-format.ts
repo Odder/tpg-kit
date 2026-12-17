@@ -7,6 +7,27 @@ export type PrecisionMode = 'smart' | 'fixed';
 export interface DistanceFormatOptions {
   unit?: DistanceUnit;
   precision?: PrecisionMode;
+  /**
+   * Exactly this many decimals, in place of the precision: a column whose distances should line up.
+   * A unit with no sub-unit (smoots, 1.7 m each) has none.
+   */
+  decimals?: number;
+}
+
+/** Every unit, in the order a picker lists them. */
+export const DISTANCE_UNITS: readonly DistanceUnit[] = ['km', 'miles', 'smoots'];
+
+/** Is this one of the units? For a value from outside: a stored setting, a file, a published board. */
+export function isDistanceUnit(value: unknown): value is DistanceUnit {
+  return (DISTANCE_UNITS as readonly unknown[]).includes(value);
+}
+
+/**
+ * The unit to show a distance in: the first choice that is one, else km. Pass who decides in order,
+ * as `pickDistanceUnit(whatTheUserPicked, whatTheTpgUses)`.
+ */
+export function pickDistanceUnit(...choices: unknown[]): DistanceUnit {
+  return choices.find(isDistanceUnit) ?? 'km';
 }
 
 // ─── Unit conversion ────────────────────────────────────────
@@ -41,13 +62,21 @@ function unitConfig(unit: DistanceUnit = 'km'): UnitConfig {
  * Format distance for display in the given unit and precision (default km, smart)
  * @param km - Distance in kilometers
  */
-export function formatDistance(km: number, { unit, precision = 'smart' }: DistanceFormatOptions = {}): string {
+export function formatDistance(km: number, { unit, precision = 'smart', decimals }: DistanceFormatOptions = {}): string {
   const cfg = unitConfig(unit);
 
   const value = km * cfg.perKm;
   const unitLabel = cfg.label;
   const smallUnitLabel = cfg.smallLabel;
   const smallMultiplier = cfg.smallPerUnit;
+
+  if (decimals !== undefined) {
+    // A hair under one of the unit is one of it: 1 mi, not 5,280 ft.
+    const small = Math.round(value * smallMultiplier);
+    if (small < smallMultiplier) return `${small.toLocaleString('en-US')} ${smallUnitLabel}`;
+    const digits = smallMultiplier === 1 ? 0 : decimals;
+    return `${value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${unitLabel}`;
+  }
 
   if (precision === 'fixed') {
     // Fixed precision: always 3 decimals for the main unit, whole sub-units below 1
@@ -65,7 +94,7 @@ export function formatDistance(km: number, { unit, precision = 'smart' }: Distan
   } else if (value < 100) {
     return `${value.toFixed(1)} ${unitLabel}`;
   } else {
-    return `${Math.round(value).toLocaleString()} ${unitLabel}`;
+    return `${Math.round(value).toLocaleString('en-US')} ${unitLabel}`;
   }
 }
 

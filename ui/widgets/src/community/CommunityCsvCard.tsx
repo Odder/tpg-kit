@@ -69,7 +69,7 @@ export function CommunityCsvCard(props: CommunityCsvCardProps) {
       </div>
 
       <div class="grid grid-cols-3 gap-2 mt-4">
-        <Stat label="Points" value={props.meta.point_count.toLocaleString()} />
+        <Stat label="Points" value={props.meta.point_count.toLocaleString('en-US')} />
         <Stat label="Countries" value={props.meta.country_count.toString()} />
         <Stat label="Continents" value={props.meta.continent_count.toString()} />
       </div>

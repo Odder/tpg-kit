@@ -101,7 +101,7 @@ function logMeasurement(category: string, name: string, durationMs: number, deta
 
   if (details) {
     const detailStr = Object.entries(details)
-      .map(([k, v]) => `${k}=${typeof v === 'number' ? v.toLocaleString() : v}`)
+      .map(([k, v]) => `${k}=${typeof v === 'number' ? v.toLocaleString('en-US') : v}`)
       .join(', ');
     message += ` (${detailStr})`;
   }

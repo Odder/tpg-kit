@@ -390,8 +390,8 @@ export function Host() {
     if (raw == null || !Number.isFinite(num)) return null;
     const m = metricByKey(g.biasProperty);
     const value = Math.abs(num) >= 10_000
-      ? num.toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 1 })
-      : num.toLocaleString(undefined, { maximumFractionDigits: 2 });
+      ? num.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 })
+      : num.toLocaleString('en-US', { maximumFractionDigits: 2 });
     return { label: m?.label ?? g.biasProperty, value: m?.unit ? `${value} ${m.unit}` : value };
   };
 

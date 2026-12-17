@@ -185,7 +185,7 @@ export function CommunityCsvDetail() {
                 <div class="grid grid-cols-3 gap-3 mb-6">
                   <DetailStat
                     label="Points"
-                    value={meta().point_count.toLocaleString()}
+                    value={meta().point_count.toLocaleString('en-US')}
                   />
                   <DetailStat
                     label="Countries"

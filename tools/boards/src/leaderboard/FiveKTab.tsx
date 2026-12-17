@@ -11,10 +11,12 @@ import { MarkerLayer } from '@tpg-kit/map';
 import { FlagName, CountryFlag, stripFlagEmojis } from '@tpg-kit/ui';
 import { identifyLocationsBatch, type LocationInfo } from '@tpg-kit/import';
 import { SectionLabel, FiveKBadge, RankBadge, ScoreAsMark, UnverifiedMark } from './parts';
-import { fiveKHits, fiveKLeaders, fiveKCountriesFrom, fmtMeters, type FiveKLeader, type FiveKCountry, type FiveKHit } from '@tpg-kit/board';
+import { fiveKHits, fiveKLeaders, fiveKCountriesFrom, type FiveKLeader, type FiveKCountry, type FiveKHit } from '@tpg-kit/board';
 import { fiveKLabel } from '@tpg-kit/scoring';
 import { frameOf } from '@tpg-kit/geo';
 import type { Coordinate } from '@tpg-kit/geo';
+import { distanceUnit } from '@tpg-kit/shell/settings';
+import { fmtSmallDist } from '../distances';
 
 const coordKey = (c: Coordinate) => `${c.lat.toFixed(4)},${c.lng.toFixed(4)}`;
 
@@ -206,9 +208,12 @@ export function FiveKTab(props: {
           {/* ── Hall of fame ── */}
           <div class="lb-panel p-4 flex flex-col min-h-0 max-h-[60vh] lg:max-h-none">
             <div class="flex items-center justify-between mb-3 shrink-0 gap-2">
-              <SectionLabel>5Ks (within {fiveKLabel(props.snapshot.fiveKMeters)})</SectionLabel>
+              <SectionLabel>5Ks (within {fiveKLabel(props.snapshot.fiveKMeters, distanceUnit())})</SectionLabel>
               {/* Active country filter — a clearable pill; else the "within N m" note. */}
-              <Show when={activeCountryInfo()} fallback={<SectionLabel class="lb-label-soft">within {fiveKLabel(props.snapshot.fiveKMeters)}</SectionLabel>}>
+              <Show
+                when={activeCountryInfo()}
+                fallback={<SectionLabel class="lb-label-soft">within {fiveKLabel(props.snapshot.fiveKMeters, distanceUnit())}</SectionLabel>}
+              >
                 {(info) => (
                   <button class="lb-5k-filter-clear" onClick={() => setActiveCountry(null)} title="Clear country filter">
                     <Show when={info().code} fallback={<span>🌊</span>}>
@@ -257,7 +262,7 @@ export function FiveKTab(props: {
                     <div class="flex items-center gap-2 shrink-0">
                       <UnverifiedMark row={h.row} />
                       <ScoreAsMark row={h.row} />
-                      <span class="lb-fk-dist text-sm tabular-nums">{fmtMeters(h.distanceKm)}</span>
+                      <span class="lb-fk-dist text-sm tabular-nums">{fmtSmallDist(h.distanceKm)}</span>
                       <FiveKBadge />
                     </div>
                   </div>
@@ -308,7 +313,7 @@ function FiveKCountries(props: { countries: FiveKCountry[]; active: string | nul
                 ]}
                 aria-pressed={props.active === keyOf(c) ? 'true' : 'false'}
                 onClick={() => props.onToggle(keyOf(c))}
-                title={`${c.label} — ${c.count} 5K${c.count === 1 ? '' : 's'} · best ${fmtMeters(c.closestKm)}\nTap to filter the map & list`}
+                title={`${c.label} — ${c.count} 5K${c.count === 1 ? '' : 's'} · best ${fmtSmallDist(c.closestKm)}\nTap to filter the map & list`}
               >
                 <Show when={c.code} fallback={<span class="lb-5k-geo-flag">🌊</span>}>
                   <CountryFlag code={c.code!} class="lb-5k-geo-flag" />
@@ -363,7 +368,7 @@ function FiveKBoard(props: { leaders: FiveKLeader[]; colors: Map<string, string>
                 <FlagName class="text-sm font-semibold text-text-primary truncate" text={l.name} />
               </div>
               <div class="flex items-center gap-1.5 text-[11px] text-text-muted">
-                <FiveKBadge /> <span class="tabular-nums">best {fmtMeters(l.closestKm)}</span>
+                <FiveKBadge /> <span class="tabular-nums">best {fmtSmallDist(l.closestKm)}</span>
               </div>
             </div>
           )}
@@ -401,7 +406,7 @@ function EmptyFiveK(props: { meters: number | undefined }) {
       <div class="text-3xl mb-3">🎯</div>
       <p class="text-text-secondary text-sm font-medium mb-1">No 5Ks yet</p>
       <p class="text-text-muted text-xs max-w-sm mx-auto">
-        Nobody has landed within {fiveKLabel(props.meters)} of a target so far. The first 5K shows up here the moment it happens.
+        Nobody has landed within {fiveKLabel(props.meters, distanceUnit())} of a target so far. The first 5K shows up here the moment it happens.
       </p>
     </div>
   );

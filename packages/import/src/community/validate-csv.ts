@@ -40,7 +40,7 @@ export function validateCommunityCsv(input: string): ValidationResult {
     errors.push('CSV has no data rows.');
   }
   if (canonical.rowCount > MAX_ROWS) {
-    errors.push(`CSV has ${canonical.rowCount.toLocaleString()} rows; the limit is ${MAX_ROWS.toLocaleString()}.`);
+    errors.push(`CSV has ${canonical.rowCount.toLocaleString('en-US')} rows; the limit is ${MAX_ROWS.toLocaleString('en-US')}.`);
   }
 
   // Measure the canonical bytes (UTF-8) — this is what we'll actually upload.

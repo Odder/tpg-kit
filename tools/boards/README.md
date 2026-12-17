@@ -39,8 +39,14 @@ The data and the session are the shell's (`@tpg-kit/shell/api`, `/auth`), the en
   `@tpg-kit/browser/players`, read when the run asks) and `prepare: initWasm` (`@tpg-kit/geo-wasm`, a
   dependency for that).
 - **The breakdowns' land check is `BOARD_SCORING`** (`src/scoring-options.ts`): every replay passes the
-  one object, `{ isLand: isPointOnLand }` from `@tpg-kit/shell/settings`, and so does the page's live
+  one object, `{ isLand: isPointOnLand }` from `@tpg-kit/shell/settings` (and the unit the page shows, for
+  the breakdowns' words), and so does the page's live
   fold (`foldLiveRound`). `scoring-options.test.ts` checks every call does.
+- **Distances are in the reader's unit, else the TPG's, else km** (D87): the page calls `useTpgUnit` with the
+  board's `distanceUnit`, and every distance goes through `src/distances.ts` or the scoring package's own words
+  with `distanceUnit()`. A round's summary is written in km by the host's engine: `roundSummary` writes its
+  distance again. What a host typed as text (a rule's name, the Rules page) stays as typed.
+  The masthead's unit chip (`UnitSwitch`) is the main site's setting, which a board has no nav to open.
 - **The demo boards** are a dev build's (`installedSite().dev`, the site's `import.meta.env.DEV`; the
   tool's tsconfig has no Vite types).
 - **D24.** The big demo field's first extra name is a made-up word, "dusk", and a comment in
@@ -122,6 +128,10 @@ strength runs. The field strength's last run is kept per board in IndexedDB by
   coastline is known, and in the round in play; the field strength with a saved roster match; hidden pages; the demo boards; the `.kml` link and `yaml()`.
 - It also pins: the breakdowns per row from the goldens, the land check's answers (the live fold's too),
   the saved match the field strength reads, the D24 word, no stored keys (each case's storage as seeded), the draw read without the global fetch, and the round links with `analysisLinks` on.
+- **The units:** `board.units.test.tsx` and `tabs.units.test.tsx` play the two lists of cases again for a reader
+  who picked miles, and no page may have a distance in km or metres left on it, tooltips and labels included.
+  So a number with "km" written beside it by hand fails there. The second also has a TPG in miles, and a
+  reader of it who picked km.
 - **The tabs** (D44, D60): `board.tabs.equivalence.test.tsx` plays `board.tabs.cases.test-utils.tsx`
   on the page over the same world and compares them with `src/__fixtures__/tabs-goldens.json`. The boards:
   scored-cup, gauntlet-cup and land-cup, and atlas-cup (rules changed after round 1, a typed bonus, dense

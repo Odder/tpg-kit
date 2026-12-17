@@ -193,7 +193,7 @@ export function WorldCup() {
       setPlayerMatches(matched);
 
       // 3. Land seed pool (generated at the requested size, cached per size).
-      setStageDetail(`Sampling ${poolSize().toLocaleString()} land locations…`);
+      setStageDetail(`Sampling ${poolSize().toLocaleString('en-US')} land locations…`);
       const seedArr = await getLandSeedPoolOfSize(poolSize());
       if (token.cancelled) return;
       setSeeds(seedArr);
@@ -245,7 +245,7 @@ export function WorldCup() {
         },
         iterations(),
         (done, total) => {
-          setStageDetail(`Simulating tournaments… ${done.toLocaleString()}/${total.toLocaleString()}`);
+          setStageDetail(`Simulating tournaments… ${done.toLocaleString('en-US')}/${total.toLocaleString('en-US')}`);
           setStageProgress(done / total);
         },
       );

@@ -16,7 +16,7 @@
  */
 
 import * as turf from '@turf/turf';
-import type { Coordinate } from '@tpg-kit/base';
+import { convertDistance, type Coordinate, type DistanceUnit, getDistanceUnitLabel } from '@tpg-kit/base';
 import type { GeneratedTarget, GenerationSettings, GenLineAnchor, GenTargetMode, SamplingMode } from './types';
 import { distance, normalizeLng, isValidCoordinate, round6 } from '@tpg-kit/geo';
 import {
@@ -1090,6 +1090,8 @@ export interface GenerationContext {
    */
   osm?: OsmSampling;
   pointsOnLand: boolean | null;
+  /** The unit for the distances in an error's words (default km). */
+  unit?: DistanceUnit;
 }
 
 /** Options shared by the generation entry points. */
@@ -1105,6 +1107,14 @@ export interface GenerationOptions {
   algo?: string;
   /** The map for countries and land: OpenStreetMap unless Fair Draw pins Natural Earth. */
   dataset?: GenDataset;
+  /** The unit for the distances in an error's words (default km). The settings are in km whatever it is. */
+  unit?: DistanceUnit;
+}
+
+/** A distance in an error's words: as it's set, in km, or converted to one decimal. */
+function inWords(km: number, unit: DistanceUnit = 'km'): string {
+  const value = unit === 'km' ? km : Math.round(convertDistance(km, { unit }) * 10) / 10;
+  return `${value} ${getDistanceUnitLabel({ unit })}`;
 }
 
 /** Resolve areas, weights, masks and constraints once — the heavy setup. */
@@ -1259,18 +1269,20 @@ export async function prepareGeneration(settings: GenerationSettings, opts: Gene
   const wrapCapable = bandable && opts.algo !== GEN_ALGO_V1;
   if (settings.targetMode === 'line' && lineMode !== 'midpoint') {
     if (minLenRaw > 0 && maxLenRaw > 0 && minLenRaw > maxLenRaw) {
-      throw new Error(`The minimum line length (${minLenRaw} km) is above the maximum (${maxLenRaw} km) — swap or loosen them.`);
+      throw new Error(
+        `The minimum line length (${inWords(minLenRaw, opts.unit)}) is above the maximum (${inWords(maxLenRaw, opts.unit)}) — swap or loosen them.`,
+      );
     }
     if (!wrapCapable && minLenRaw >= MAX_SHORT_LINE_KM) {
       throw new Error(
-        `The minimum line length (${minLenRaw} km) is at or beyond the antipodal maximum ` +
-          `(~${Math.floor(MAX_SHORT_LINE_KM)} km) — no two points on Earth are that far apart.`,
+        `The minimum line length (${inWords(minLenRaw, opts.unit)}) is at or beyond the antipodal maximum ` +
+          `(~${inWords(Math.floor(MAX_SHORT_LINE_KM), opts.unit)}) — no two points on Earth are that far apart.`,
       );
     }
     if (wrapCapable && minLenRaw >= MAX_LINE_KM) {
       throw new Error(
-        `The minimum line length (${minLenRaw} km) is at or beyond Earth's full circumference ` +
-          `(~${Math.floor(MAX_LINE_KM)} km) — even a fully wrapped line can't be that long.`,
+        `The minimum line length (${inWords(minLenRaw, opts.unit)}) is at or beyond Earth's full circumference ` +
+          `(~${inWords(Math.floor(MAX_LINE_KM), opts.unit)}) — even a fully wrapped line can't be that long.`,
       );
     }
   }
@@ -1311,6 +1323,7 @@ export async function prepareGeneration(settings: GenerationSettings, opts: Gene
   return {
     osm: resolved.osm,
     pointsOnLand,
+    unit: opts.unit,
     draw,
     touchRegions,
     targetMode: settings.targetMode,
@@ -1397,13 +1410,13 @@ function lineReject(gen: GenerationContext, a: Coordinate, b: Coordinate, via?: 
 function rejectHint(gen: GenerationContext, reason: RejectReason): string {
   switch (reason) {
     case 'separation':
-      return `the ≥ ${gen.minSep} km separation between targets`;
+      return `the ≥ ${inWords(gen.minSep, gen.unit)} separation between targets`;
     case 'leash':
-      return `the ≤ ${gen.maxSep} km "stay near a neighbor" leash`;
+      return `the ≤ ${inWords(gen.maxSep, gen.unit)} "stay near a neighbor" leash`;
     case 'too-short':
-      return `the ${gen.minLen} km minimum line length${gen.lineMode === 'fixed' ? ' (measured from the fixed anchor)' : ''}`;
+      return `the ${inWords(gen.minLen, gen.unit)} minimum line length${gen.lineMode === 'fixed' ? ' (measured from the fixed anchor)' : ''}`;
     case 'too-long':
-      return `the ${gen.maxLen} km maximum line length${
+      return `the ${inWords(gen.maxLen, gen.unit)} maximum line length${
         gen.lineMode === 'fixed'
           ? ' (measured from the fixed anchor — can the sampled area reach it?)'
           : gen.lineMode === 'intersect'
@@ -1417,7 +1430,7 @@ function rejectHint(gen: GenerationContext, reason: RejectReason): string {
     case 'region-span':
       return 'the regions-touched range';
     case 'land-length':
-      return `the ≥ ${gen.minLand} km over land requirement`;
+      return `the ≥ ${inWords(gen.minLand, gen.unit)} over land requirement`;
     case 'crossing':
       return '"no lines may intersect"';
   }

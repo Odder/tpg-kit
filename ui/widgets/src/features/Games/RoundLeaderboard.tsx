@@ -22,7 +22,7 @@ const MEDAL = ['#fcd34d', '#cbd5e1', '#d8a373'];
  * Sorted by place; the points breakdown is on the row title for the curious.
  */
 export function RoundLeaderboard(props: RoundLeaderboardProps) {
-  const { link } = useServices();
+  const { link, settings } = useServices();
   const name = (id: string) => props.names?.get(id) || id;
 
   return (
@@ -67,7 +67,7 @@ export function RoundLeaderboard(props: RoundLeaderboardProps) {
               </Show>
             </div>
             <span class="text-xs text-text-secondary text-right tabular-nums">
-              {s.distanceKm < 10 ? s.distanceKm.toFixed(1) : Math.round(s.distanceKm).toLocaleString()} km
+              {settings.formatDistance(s.distanceKm, { decimals: s.distanceKm < 10 ? 1 : 0 })}
             </span>
             <Show when={!s.pending} fallback={<span class="text-xs text-accent-orange text-right">pending</span>}>
               <span class="text-sm font-mono font-semibold text-text-primary text-right tabular-nums">

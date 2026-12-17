@@ -517,8 +517,8 @@ export function SingleMap(props: SingleMapProps) {
               description:
                 props.sourcePoints().length > 0 && props.secondaryPoints().length > 0
                   ? midpointsLimit() > 0 && filteredMidpointCoords().length > midpointsLimit()
-                    ? `Showing ${midpointsLimit().toLocaleString()} of ${filteredMidpointCoords().length.toLocaleString()}`
-                    : `${filteredMidpointCoords().length.toLocaleString()} points`
+                    ? `Showing ${midpointsLimit().toLocaleString('en-US')} of ${filteredMidpointCoords().length.toLocaleString('en-US')}`
+                    : `${filteredMidpointCoords().length.toLocaleString('en-US')} points`
                   : undefined,
             },
             {

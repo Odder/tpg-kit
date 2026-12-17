@@ -18,7 +18,8 @@ import { SectionLabel, PointChip, FiveKBadge, TargetsKmlButton, ScoreAsMark, Unv
 import { breakdownFor } from '@tpg-kit/board';
 import { BOARD_SCORING } from '../scoring-options';
 import { isDistanceOnly } from '@tpg-kit/board';
-import { fmtDist, is5K, fieldStandings, gauntletLive, survivalOf, survivalLabel, type Survival } from '@tpg-kit/board';
+import { is5K, fieldStandings, gauntletLive, survivalOf, survivalLabel, type Survival } from '@tpg-kit/board';
+import { fmtDist } from '../distances';
 
 /** Where the round links open: the analysisLinks flag (the shell's), from this site's origin. */
 const linkOptions = (): AnalyseLinkOptions => ({ ...toolLinkOptions(), origin: window.location.origin });

@@ -173,7 +173,7 @@ export function ContourMode(props: ContourModeProps) {
                       }`}
                       onClick={() => props.setContourInterval(opt.km)}
                     >
-                      {opt.display.toLocaleString()} {getDistanceUnitLabel()}
+                      {opt.display.toLocaleString('en-US')} {getDistanceUnitLabel()}
                     </button>
                   )}
                 </For>

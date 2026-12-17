@@ -90,7 +90,7 @@ export function PolygonFilter(props: PolygonFilterProps) {
               </span>
               <Show when={showCounts()}>
                 <span>
-                  · {props.filteredPoints!().toLocaleString()}/{props.totalPoints!().toLocaleString()} pts
+                  · {props.filteredPoints!().toLocaleString('en-US')}/{props.totalPoints!().toLocaleString('en-US')} pts
                 </span>
               </Show>
             </Show>

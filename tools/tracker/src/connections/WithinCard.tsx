@@ -1,25 +1,49 @@
 // "Crossed paths within N metres" — the knob the whole graph hangs off. A
 // log-scale slider (5 m … 10 km) plus a few presets, and a live summary of the
-// network it produces. (Who counts as a player lives in PlayersCard.)
+// network it produces. The threshold is kept in metres; the slider's steps and
+// the presets are round in the reader's unit. (Who counts as a player lives in PlayersCard.)
 
 import { For, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
-import { MAX_WITHIN, MIN_WITHIN, useConnections } from './state';
+import { convertDistance, type DistanceUnit, distanceUnit, formatDistance, getSmallDistanceUnit, kmFromDisplay } from '@tpg-kit/shell/settings';
+import { MAX_WITHIN, MIN_WITHIN, toCm, useConnections } from './state';
 
-const PRESETS = [10, 50, 100, 500, 1000, 5000];
+/** The presets in each unit: in its sub-unit (m, ft), then in the unit itself. */
+const PRESETS: Record<DistanceUnit, { small: number[]; main: number[] }> = {
+  km: { small: [10, 50, 100, 500], main: [1, 5] },
+  miles: { small: [30, 150, 300, 1000], main: [1, 3] },
+  smoots: { small: [], main: [10, 30, 100, 300, 1000, 3000] },
+};
+/** Metres in one of the sub-unit, and in one of the unit. */
+const smallM = () => 1000 / getSmallDistanceUnit().perKm;
+const mainM = () => kmFromDisplay(1) * 1000;
+/** The presets in the reader's unit, in metres. */
+const presets = () => {
+  const { small, main } = PRESETS[distanceUnit()];
+  return [...small.map((v) => toCm(v * smallM())), ...main.map((v) => toCm(v * mainM()))];
+};
+/** About how far apart the islands join the continent. */
+export const joiningWithin = () => presets()[3];
+
 const STEPS = 1000;
 const span = Math.log(MAX_WITHIN / MIN_WITHIN);
 
 const toSlider = (m: number) => Math.round((Math.log(m / MIN_WITHIN) / span) * STEPS);
-/** Slider position → metres, rounded to two significant figures. */
+/** Slider position → metres, rounded to two significant figures of the reader's unit (whole ones, of the sub-unit). */
 function fromSlider(t: number): number {
   const m = MIN_WITHIN * Math.exp((t / STEPS) * span);
-  const mag = 10 ** Math.max(0, Math.floor(Math.log10(m)) - 1);
-  return Math.round(m / mag) * mag;
+  const short = m < mainM();
+  const one = short ? smallM() : mainM();
+  const figure = Math.floor(Math.log10(m / one)) - 1;
+  const mag = 10 ** (short ? Math.max(0, figure) : figure);
+  return Math.round(m / one / mag) * mag * one;
 }
 
-export const formatMeters = (m: number) =>
-  m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 && m % 1000 ? 1 : 0)} km`;
+/** A distance in metres, in the reader's unit: whole metres or feet, then a decimal under ten km or miles if it has one. */
+export function formatMeters(m: number): string {
+  const value = convertDistance(m / 1000);
+  return formatDistance(m / 1000, { decimals: value < 10 && Math.round(value * 10) % 10 ? 1 : 0 });
+}
 
 export function WithinCard() {
   const c = useConnections();
@@ -44,7 +68,7 @@ export function WithinCard() {
         aria-label="Distance at which two players count as having met"
       />
       <div class="flex flex-wrap gap-1 mt-1.5">
-        <For each={PRESETS}>
+        <For each={presets()}>
           {m => (
             <button
               class={`px-2 py-0.5 rounded-md text-[11px] transition-colors ${
@@ -65,9 +89,9 @@ export function WithinCard() {
       <Show when={g()}>
         {gr => (
           <div class="mt-2 pt-2 border-t border-white/5 text-[11px] text-text-secondary leading-relaxed">
-            <span class="text-text-primary font-medium">{gr().sizes[0]?.toLocaleString()}</span> of{' '}
-            {players().toLocaleString()} players on the main continent ·{' '}
-            {gr().edges.toLocaleString()} links ·{' '}
+            <span class="text-text-primary font-medium">{gr().sizes[0]?.toLocaleString('en-US')}</span> of{' '}
+            {players().toLocaleString('en-US')} players on the main continent ·{' '}
+            {gr().edges.toLocaleString('en-US')} links ·{' '}
             <span class="text-text-muted">built in {Math.max(1, Math.round(gr().ms))} ms</span>
           </div>
         )}

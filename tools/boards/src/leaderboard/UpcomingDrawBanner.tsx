@@ -8,6 +8,7 @@ import { formatCoordinate, googleMapsUrl } from '@tpg-kit/geo';
 import { copyToClipboard } from '@tpg-kit/browser';
 import type { GeneratedTarget } from '@tpg-kit/targets';
 import type { UpcomingDraw } from '@tpg-kit/board';
+import { formatDistance } from '@tpg-kit/shell/settings';
 
 /**
  * The public board's live pulse for a committed Fair Draw round.
@@ -103,7 +104,7 @@ export function UpcomingDrawBanner(props: { upcoming: UpcomingDraw }) {
   const verifyHref = () => link('verify:verify', { c: props.upcoming.code! }) ?? undefined;
 
   const targetText = (t: GeneratedTarget) =>
-    `${formatCoordinate(t.coord.lat, t.coord.lng, 5)}${t.lineEnd ? ` → ${formatCoordinate(t.lineEnd.lat, t.lineEnd.lng, 5)}` : ''}${t.radius != null ? ` (r ${Math.round(t.radius)} km)` : ''}`;
+    `${formatCoordinate(t.coord.lat, t.coord.lng, 5)}${t.lineEnd ? ` → ${formatCoordinate(t.lineEnd.lat, t.lineEnd.lng, 5)}` : ''}${t.radius != null ? ` (r ${formatDistance(t.radius, { decimals: 0 })})` : ''}`;
 
   async function copyAll() {
     if (await copyToClipboard(targets().map(targetText).join('\n'))) {

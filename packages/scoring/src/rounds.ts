@@ -209,7 +209,7 @@ function standardSummary(rows: HostLeaderboardRow[], lowerWins: boolean): string
 
 /** Compact distance label — metres under 1 km, else km. */
 function distLabel(km: number): string {
-  if (km < 1) return `${Math.round(km * 1000).toLocaleString()} m`;
+  if (km < 1) return `${Math.round(km * 1000).toLocaleString('en-US')} m`;
   return `${km.toFixed(km < 10 ? 2 : 1)} km`;
 }
 

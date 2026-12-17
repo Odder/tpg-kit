@@ -123,7 +123,7 @@ export function HeatmapMode(props: HeatmapModeProps) {
           />
           <div class="flex justify-between text-xs text-text-muted">
             <span>{props.granularity()}° per cell</span>
-            <span>{cellCount().toLocaleString()} cells</span>
+            <span>{cellCount().toLocaleString('en-US')} cells</span>
           </div>
           <Show when={cellCount() > 10000}>
             <div class="text-xs text-accent-orange">High cell count — may be slow to render</div>
@@ -240,7 +240,7 @@ export function HeatmapMode(props: HeatmapModeProps) {
                         }
                       }}
                     >
-                      {preset.display.toLocaleString()} {getDistanceUnitLabel()}
+                      {preset.display.toLocaleString('en-US')} {getDistanceUnitLabel()}
                     </button>
                   );
                 }}
@@ -264,7 +264,7 @@ export function HeatmapMode(props: HeatmapModeProps) {
                       }`}
                       onClick={() => setContourInterval(opt.km)}
                     >
-                      {opt.display.toLocaleString()} {getDistanceUnitLabel()}
+                      {opt.display.toLocaleString('en-US')} {getDistanceUnitLabel()}
                     </button>
                   )}
                 </For>

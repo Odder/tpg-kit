@@ -22,8 +22,9 @@ import type {
   TieSettings,
   WhenBranch,
 } from './types';
+import { convertDistance, type DistanceUnit, getDistanceUnitLabel, getSmallDistanceUnit } from '@tpg-kit/base';
 import type { TargetMode } from '@tpg-kit/geo';
-import { evaluateFormula, SCORE_VARIABLES, whenBranchMatched, type ScoreContext } from './formula';
+import { evaluateFormula, SCORE_VARIABLES, unitToKm, whenBranchMatched, type ScoreContext } from './formula';
 
 // ─── Formatting (locale-stable) ──────────────────────────────
 
@@ -38,15 +39,31 @@ export function signed(n: number): string {
   return n > 0 ? `+${fmtNum(n)}` : fmtNum(n);
 }
 
-/** 42 m · 3.4 km · 1,250 km */
-export function fmtKm(km: number): string {
-  if (km < 1) return `${fmtNum(Math.round(km * 1000))} m`;
-  if (km < 10) return `${fmtNum(Math.round(km * 10) / 10)} km`;
-  return `${fmtNum(Math.round(km))} km`;
+/** Below one of the unit, its sub-unit, whole: 42 m · 328 ft. */
+function fmtSmall(km: number, unit: DistanceUnit): string {
+  const small = getSmallDistanceUnit({ unit });
+  return `${fmtNum(Math.round(km * small.perKm))} ${small.label}`;
 }
 
-function fmtUnit(value: number, unit: DistanceUnitInput = 'km'): string {
-  return `${fmtNum(value)} ${unit}`;
+/** A distance in km, in the reader's unit: 42 m · 3.4 km · 1,250 km, or 138 ft · 2.1 mi · 777 mi. */
+export function fmtKm(km: number, unit: DistanceUnit = 'km'): string {
+  const value = convertDistance(km, { unit });
+  if (value < 1) return fmtSmall(km, unit);
+  return `${fmtNum(value < 10 ? Math.round(value * 10) / 10 : Math.round(value))} ${getDistanceUnitLabel({ unit })}`;
+}
+
+/** The reader's unit that each unit a rule can be typed in belongs to. */
+const READS_AS: Record<DistanceUnitInput, DistanceUnit> = { km: 'km', m: 'km', mi: 'miles', ft: 'miles' };
+
+/**
+ * A distance the host typed into a rule. As they typed it, unless the reader's unit is another one:
+ * then converted, to two decimals, as it's a limit.
+ */
+function fmtTyped(value: number, typedIn: DistanceUnitInput = 'km', unit: DistanceUnit = READS_AS[typedIn]): string {
+  if (READS_AS[typedIn] === unit) return `${fmtNum(value)} ${typedIn}`;
+  const km = unitToKm(value, typedIn);
+  const converted = convertDistance(km, { unit });
+  return converted < 1 ? fmtSmall(km, unit) : `${fmtNum(converted)} ${getDistanceUnitLabel({ unit })}`;
 }
 
 export function ordinal(n: number): string {
@@ -68,6 +85,8 @@ export interface ExplainEnv {
   fieldSize: number;
   /** A representative distance for worked examples (the board's median). */
   exampleKm: number;
+  /** The reader's distance unit, for every distance in the words (default km). */
+  unit?: DistanceUnit;
 }
 
 /** One submission's numbers, for "why it got this" under a rule. */
@@ -120,10 +139,11 @@ export function sampleContext(distanceKm: number, rank: number, count: number, e
 
 // ─── Distance & place curves ─────────────────────────────────
 
-/** A round power-of-ten step that fits at least ten times into the curve (1,000 km for 20,000). */
-function distanceStep(maxPoints: number, zeroKm: number): { stepKm: number; cost: number } {
-  const stepKm = Math.max(0.01, 10 ** Math.floor(Math.log10(zeroKm / 10)));
-  return { stepKm, cost: (maxPoints / zeroKm) * stepKm };
+/** A round power-of-ten step, in the reader's unit, that fits at least ten times into the curve (1,000 km for 20,000). */
+function distanceStep(maxPoints: number, zeroKm: number, unit?: DistanceUnit): { step: string; cost: number } {
+  const perKm = convertDistance(1, { unit });
+  const stepKm = Math.max(0.01, 10 ** Math.floor(Math.log10((zeroKm * perKm) / 10)) / perKm);
+  return { step: fmtKm(stepKm, unit), cost: (maxPoints / zeroKm) * stepKm };
 }
 
 const CLOSE_SHAPE: Record<Exclude<CurveShape, 'linear'>, string> = {
@@ -170,12 +190,12 @@ function holds(op: ScoreCondition['op'], left: number, right: number): boolean {
   }
 }
 
-/** One When condition in words: "within 100 m of the target", "1st place". */
-export function conditionPhrase(c: ScoreCondition): string {
+/** One When condition in words: "within 100 m of the target", "1st place". In `unit`, else as the host typed it. */
+export function conditionPhrase(c: ScoreCondition, unit?: DistanceUnit): string {
   const n = c.right;
   switch (c.left) {
     case 'distance': {
-      const d = fmtUnit(n, c.unit ?? 'km');
+      const d = fmtTyped(n, c.unit, unit);
       switch (c.op) {
         case '<=':
           return `within ${d} of the target`;
@@ -238,8 +258,8 @@ export function conditionPhrase(c: ScoreCondition): string {
 }
 
 /** A When branch's conditions in words ("within 100 m of the target and 1st place"). */
-export function branchPhrase(b: WhenBranch): string {
-  return b.conditions.length === 0 ? 'everyone' : b.conditions.map(conditionPhrase).join(' and ');
+export function branchPhrase(b: WhenBranch, unit?: DistanceUnit): string {
+  return b.conditions.length === 0 ? 'everyone' : b.conditions.map((c) => conditionPhrase(c, unit)).join(' and ');
 }
 
 /** A When value in words: "+5,000", or a formula. */
@@ -277,25 +297,25 @@ export const TERM_EXPLAINERS: ExplainerMap = {
     rule: (t, env) => {
       if (t.zeroKm <= 0) return 'This rule has no distance to count down from, so it gives nothing.';
       const M = fmtNum(t.maxPoints);
-      const Z = fmtKm(t.zeroKm);
+      const Z = fmtKm(t.zeroKm, env.unit);
       const world = t.zeroKm >= 19000 ? ', about the other side of the world' : '';
       const shape = t.shape && t.shape !== 'linear' ? t.shape : null;
       if (env.furthest) {
         const base = `A submission on the target gets 0, rising to ${M} at ${Z} away or more${world}.`;
         if (shape) return `${base} ${FAR_SHAPE[shape]}`;
-        const { stepKm, cost } = distanceStep(t.maxPoints, t.zeroKm);
-        return `${base} Every ${fmtKm(stepKm)} further earns ${fmtNum(cost)}.`;
+        const { step, cost } = distanceStep(t.maxPoints, t.zeroKm, env.unit);
+        return `${base} Every ${step} further earns ${fmtNum(cost)}.`;
       }
       if (shape) return `A perfect hit gets ${M}, falling to 0 at ${Z} away${world}. ${CLOSE_SHAPE[shape]}`;
-      const { stepKm, cost } = distanceStep(t.maxPoints, t.zeroKm);
-      return `A perfect hit gets ${M}. Every ${fmtKm(stepKm)} away costs ${fmtNum(cost)}, down to 0 at ${Z}${world}.`;
+      const { step, cost } = distanceStep(t.maxPoints, t.zeroKm, env.unit);
+      return `A perfect hit gets ${M}. Every ${step} away costs ${fmtNum(cost)}, down to 0 at ${Z}${world}.`;
     },
     example: (t, env) => {
       if (t.zeroKm <= 0) return null;
       const km = Math.min(env.exampleKm, t.zeroKm);
-      return `${fmtKm(km)} away → ${fmtNum(termPoints(t, sampleContext(km, 1, 1, env)))}`;
+      return `${fmtKm(km, env.unit)} away → ${fmtNum(termPoints(t, sampleContext(km, 1, 1, env)))}`;
     },
-    why: (_t, w) => `${fmtKm(w.distanceKm)} away`,
+    why: (_t, w, env) => `${fmtKm(w.distanceKm, env.unit)} away`,
     byHand: false,
   },
 
@@ -335,8 +355,8 @@ export const TERM_EXPLAINERS: ExplainerMap = {
     visual: 'none',
     rule: (_t, env) =>
       `Your points are your distance from the target in metres, so 1 km away is 1,000 points${env.lowerWins ? ' and the lowest total wins' : ''}.`,
-    example: (t, env) => `${fmtKm(env.exampleKm)} away → ${fmtNum(termPoints(t, sampleContext(env.exampleKm, 1, 1, env)))}`,
-    why: (_t, w) => `${fmtKm(w.distanceKm)} away`,
+    example: (t, env) => `${fmtKm(env.exampleKm, env.unit)} away → ${fmtNum(termPoints(t, sampleContext(env.exampleKm, 1, 1, env)))}`,
+    why: (_t, w, env) => `${fmtKm(w.distanceKm, env.unit)} away`,
     byHand: false,
   },
 
@@ -360,18 +380,18 @@ export const TERM_EXPLAINERS: ExplainerMap = {
       return values.every((v) => typeof v === 'number') ? `up to ${fmtNum(Math.max(...(values as number[])))}` : null;
     },
     visual: 'cascade',
-    rule: (t) => {
+    rule: (t, env) => {
       if (t.branches.length === 1) {
         const b = t.branches[0];
         const other = t.otherwise === 0 ? '' : ` Everyone else gets ${valuePhrase(t.otherwise)}.`;
-        return `${cap(branchPhrase(b))}: ${valuePhrase(b.value)}.${other}`;
+        return `${cap(branchPhrase(b, env.unit))}: ${valuePhrase(b.value)}.${other}`;
       }
       return 'You get one of these a round: the first you qualify for, checked from the top.';
     },
     example: () => null,
-    why: (t, w) => {
+    why: (t, w, env) => {
       const i = whenBranchMatched(t, w.ctx);
-      return i >= 0 ? cap(branchPhrase(t.branches[i])) : 'None of these';
+      return i >= 0 ? cap(branchPhrase(t.branches[i], env.unit)) : 'None of these';
     },
     byHand: false,
   },
@@ -384,7 +404,7 @@ export const TERM_EXPLAINERS: ExplainerMap = {
     example: (t, env) => {
       const vars = variablesIn(t.expr);
       if (vars.some((v) => v !== 'distance')) return null;
-      return `${fmtKm(env.exampleKm)} away → ${fmtNum(termPoints(t, sampleContext(env.exampleKm, 1, 1, env)))}`;
+      return `${fmtKm(env.exampleKm, env.unit)} away → ${fmtNum(termPoints(t, sampleContext(env.exampleKm, 1, 1, env)))}`;
     },
     why: () => 'from the formula',
     byHand: false,
@@ -463,9 +483,11 @@ export const TIE_RULE: Record<TieMode, { chip: string; text: string }> = {
 };
 
 /** The ties rule, with its tolerance when there is one. */
-export function tieRule(ties: TieSettings): string {
+export function tieRule(ties: TieSettings, unit?: DistanceUnit): string {
   const base = TIE_RULE[ties.mode].text;
-  return ties.mode !== 'none' && ties.tolerance > 0 ? `${base} Distances within ${fmtUnit(ties.tolerance, ties.unit)} of each other count as equal.` : base;
+  return ties.mode !== 'none' && ties.tolerance > 0
+    ? `${base} Distances within ${fmtTyped(ties.tolerance, ties.unit, unit)} of each other count as equal.`
+    : base;
 }
 
 export const TEAM_RULE: Record<TeamMode, string | null> = {
@@ -512,7 +534,7 @@ export const EXTRA_RULE = {
   multiTarget: 'When a round has more than one target, your distance is to the nearest one.',
   immunity: "The host can make a submission immune: that player can't be eliminated that round, and the cut passes to the next-worst.",
   manualOut: 'The host can also eliminate someone by hand, for example for breaking a rule, and the round says why.',
-  fiveK: (meters: number) => `A 5K is a submission within ${fmtNum(meters)} m of the target.`,
+  fiveK: (meters: number, unit?: DistanceUnit) => `A 5K is a submission within ${fmtTyped(meters, 'm', unit)} of the target.`,
 } as const;
 
 // ─── The round score, as an equation ─────────────────────────
@@ -581,6 +603,8 @@ export interface FinePrintInput {
   /** Some round had someone eliminated by hand. */
   manualOut: boolean;
   fiveKMeters: number;
+  /** The reader's distance unit. Without it, each distance is as the host typed it. */
+  unit?: DistanceUnit;
 }
 
 /** How a round is ranked and how the season adds up, as scannable one-liners. */
@@ -593,14 +617,14 @@ export function finePrint(i: FinePrintInput): FinePrintItem[] {
       short: modes.every((m) => m === 'point') ? 'Measured straight to the target' : 'Measured to the nearest point of the target',
       text: [...modes.map((m) => TARGET_RULE[m]), ...(i.multiTarget ? [EXTRA_RULE.multiTarget] : [])].join(' '),
     },
-    { key: 'ties', short: TIE_RULE[i.ties.mode].chip, text: tieRule(i.ties) },
+    { key: 'ties', short: TIE_RULE[i.ties.mode].chip, text: tieRule(i.ties, i.unit) },
   ];
   const team = TEAM_RULE[i.teamMode];
   if (team) out.push({ key: 'team', short: 'Team play', text: team });
   out.push({ key: 'season', short: FORMAT_SHORT[i.format.mode](i.format, i.lowerWins), text: FORMAT_RULE[i.format.mode](i.format, i.lowerWins) });
   if (i.format.mode === 'gauntlet') out.push({ key: 'immunity', short: 'Immunity can save a player', text: EXTRA_RULE.immunity });
   if (i.manualOut) out.push({ key: 'manualOut', short: 'Hosts can eliminate by hand', text: EXTRA_RULE.manualOut });
-  out.push({ key: 'fiveK', short: `5K = within ${fmtNum(i.fiveKMeters)} m`, text: EXTRA_RULE.fiveK(i.fiveKMeters) });
+  out.push({ key: 'fiveK', short: `5K = within ${fmtTyped(i.fiveKMeters, 'm', i.unit)}`, text: EXTRA_RULE.fiveK(i.fiveKMeters, i.unit) });
   return out;
 }
 

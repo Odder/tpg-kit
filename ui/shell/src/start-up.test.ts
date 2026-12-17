@@ -175,7 +175,7 @@ describe('the start-up', () => {
     // flush: the stores' start flushes once all three have started (start-stores.ts). Without it, a
     // memo made straight after (a tool's start() runs next) would compute from a fresh page's
     // defaults, and again a microtask later: the stores' start, seen as a change.
-    localStorage.setItem('tpg_settings', JSON.stringify({ distanceUnit: 'miles' }));
+    localStorage.setItem('tpg_settings', JSON.stringify({ pickedUnit: 'miles' }));
     localStorage.setItem(
       'tpg_alias_map',
       JSON.stringify({ version: 'v1', fetchedAt: T0, players: [{ canonical_name: 'player-a', aliases: ['player-a-alt'] }] }),
@@ -189,7 +189,7 @@ describe('the start-up', () => {
     const { createMemo, createRoot } = await import('solid-js'); // the shell's copy
     /** What the stores' signals show. */
     const read = () => ({
-      unit: settings.settings().distanceUnit,
+      unit: settings.distanceUnit(),
       mapReady: aliases.aliasMapReady(),
       handle: aliases.resolveHandle('player-a-alt'),
       sheet: tracker.trackerSheetUrl(),

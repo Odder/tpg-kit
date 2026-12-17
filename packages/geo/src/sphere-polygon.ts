@@ -628,10 +628,10 @@ export function printSpherePolygonStats() {
   console.group(`%c[SPHERE-POLYGON PERF] ${s.calls} calls, ${totalMs.toFixed(1)}ms total`, 'color: #ff79c6; font-weight: bold');
   console.log(`  adjustForAntimeridian:   ${s.adjustAntimeridianMs.toFixed(1)}ms  (${((s.adjustAntimeridianMs / totalMs) * 100).toFixed(0)}%)`);
   console.log(
-    `  interpolateGreatCircle:  ${s.interpolateFillMs.toFixed(1)}ms  (${((s.interpolateFillMs / totalMs) * 100).toFixed(0)}%)  ← fill coords: ${s.totalFillCoords.toLocaleString()}`,
+    `  interpolateGreatCircle:  ${s.interpolateFillMs.toFixed(1)}ms  (${((s.interpolateFillMs / totalMs) * 100).toFixed(0)}%)  ← fill coords: ${s.totalFillCoords.toLocaleString('en-US')}`,
   );
   console.log(
-    `  generateOutlineSegments: ${s.generateOutlineMs.toFixed(1)}ms  (${((s.generateOutlineMs / totalMs) * 100).toFixed(0)}%)  ← outline coords: ${s.totalOutlineCoords.toLocaleString()}`,
+    `  generateOutlineSegments: ${s.generateOutlineMs.toFixed(1)}ms  (${((s.generateOutlineMs / totalMs) * 100).toFixed(0)}%)  ← outline coords: ${s.totalOutlineCoords.toLocaleString('en-US')}`,
   );
   console.log(`  countAntimeridianCross:  ${s.countCrossingsMs.toFixed(1)}ms  (${((s.countCrossingsMs / totalMs) * 100).toFixed(0)}%)`);
   console.log(`  object creation:         ${s.objectCreationMs.toFixed(1)}ms  (${((s.objectCreationMs / totalMs) * 100).toFixed(0)}%)`);

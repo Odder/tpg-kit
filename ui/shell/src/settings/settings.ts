@@ -1,7 +1,7 @@
 // The user's settings, module-level (D47): its key, its stored format, its migrations and its
 // reactivity. The stored settings are read by startSettings(), which the site install runs, so until
 // then settings() is the defaults; the four distance functions and getSmallDistanceUnit are
-// @tpg-kit/geo's formatters, called with the settings' { unit, precision } (distanceFormat, D45); the
+// @tpg-kit/base's formatters, called with the unit to show and the precision (distanceFormat, D45); the
 // geocoder's ready flag and the land check's version are Readables, read through fromReadable;
 // MapTheme is @tpg-kit/map's type (D46) and the default theme's colours are the tokens' (D47).
 import {
@@ -9,14 +9,19 @@ import {
   formatDistance as formatDistanceIn,
   getDistanceUnitLabel as getDistanceUnitLabelIn,
   getSmallDistanceUnit as getSmallDistanceUnitIn,
+  isDistanceUnit,
   kmFromDisplay as kmFromDisplayIn,
+  pickDistanceUnit,
   type DistanceFormatOptions,
-} from '@tpg-kit/geo';
+  type DistanceUnit,
+  type PrecisionMode,
+} from '@tpg-kit/base';
 import { geocode, geocoderReady as geocoderReadyReadable, landAt, landVersion } from '@tpg-kit/geocoder';
 import { DEFAULT_TPG_TEMPLATE } from '@tpg-kit/import';
 import type { MapTheme } from '@tpg-kit/map';
 import { cell, fromReadable } from '@tpg-kit/solid';
 import { DEFAULT_THEME, THEMES } from '@tpg-kit/tokens';
+import { type Accessor, createMemo, createRoot, createSignal, onSettled } from 'solid-js';
 
 // The geocoder's and the land check's Readables as accessors, made once here (outside any owner, so
 // they live as long as the page).
@@ -25,9 +30,8 @@ const landTick = fromReadable(landVersion);
 const theme = THEMES[DEFAULT_THEME];
 
 // Types
-export type DistanceUnit = 'km' | 'miles' | 'smoots';
+export type { DistanceUnit, PrecisionMode };
 export type DateFormat = 'local' | 'us' | 'eu' | 'relative';
-export type PrecisionMode = 'smart' | 'fixed';
 export type ComputeBackend = 'wasm' | 'gpu' | 'delusional';
 export type GeocodingSource = 'delusional' | 'openstreetmap';
 export type PlayerSource = 'local' | 'tracker';
@@ -50,7 +54,8 @@ export const defaultMapTheme: MapTheme = {
 };
 
 export interface Settings {
-  distanceUnit: DistanceUnit;
+  /** The unit the user picked. Absent until they pick one: distanceUnit() says what to show. */
+  pickedUnit?: DistanceUnit;
   dateFormat: DateFormat;
   precisionMode: PrecisionMode;
   landOnlyDerived: boolean; // Only show midpoints/reflections on land
@@ -71,14 +76,7 @@ const FORCE_WASM_KEY = 'tpg_force_wasm_off_delusional';
 // ─── Unit conversion ────────────────────────────────────────
 // Everything is stored and computed in kilometres internally; units only
 // affect how distances are displayed and how distance *inputs* are read back.
-// The units and their formatting are @tpg-kit/geo's (distance-format.ts, this
-// file's old lines 63-89 and 193-253), called with the user's unit and precision.
-
-/** The user's distance unit and precision, as @tpg-kit/geo's formatters take them. Reactive. */
-export function distanceFormat(): DistanceFormatOptions {
-  const s = settings();
-  return { unit: s.distanceUnit, precision: s.precisionMode };
-}
+// The units and their formatting are @tpg-kit/base's (distance-format.ts).
 
 // Round-number presets, expressed in the *display* unit. Smoots are tiny
 // (~588 per km), so they get their own large values — otherwise a "100 smoot"
@@ -91,7 +89,6 @@ const PRESET_NUMBERS: Record<DistanceUnit, { interval: number[]; ring: number[] 
 
 // Default settings
 const defaultSettings: Settings = {
-  distanceUnit: 'km',
   dateFormat: 'relative',
   precisionMode: 'smart',
   landOnlyDerived: false,
@@ -115,6 +112,11 @@ function loadSettings(): Settings {
       }
       // 'natural-earth' (and anything unknown) is now OpenStreetMap.
       if (parsed.geocodingSource !== 'delusional') parsed.geocodingSource = 'openstreetmap';
+      // The unit used to be `distanceUnit`, which was saved as km with any other setting. So a saved
+      // km may be nobody's choice, and only miles and smoots carry over as a pick.
+      if (parsed.distanceUnit !== 'km') parsed.pickedUnit ??= parsed.distanceUnit;
+      delete parsed.distanceUnit;
+      if (!isDistanceUnit(parsed.pickedUnit)) delete parsed.pickedUnit;
       // Forced one-time switch off the (currently broken) Delusional backend.
       // Only fires the first time per browser; once done, a manual re-select of
       // Delusional sticks because the flag stays set.
@@ -175,6 +177,39 @@ export function setSettings(update: Partial<Settings> | ((now: Settings) => Part
 // Export settings signal
 export { settings };
 
+// ─── The unit on the page ───────────────────────────────────
+// Which unit: the one the user picked, else the one of the TPG on the page (useTpgUnit), else km.
+// Everything that shows a distance on the site asks distanceUnit() or one of the functions over it,
+// the maps and the widgets too (services.ts), so a page says what its TPG uses once and no
+// component under it has to know.
+
+/** The units of the TPGs on the page, the latest last: a page that's leaving may overlap the next. */
+const [tpgUnits, setTpgUnits] = createSignal<readonly Accessor<DistanceUnit | undefined>[]>([]);
+
+/**
+ * This page is about one TPG: while it's mounted, distances show in that TPG's unit for everyone
+ * who hasn't picked their own. Call it at a component's setup, once the TPG has loaded.
+ */
+export function useTpgUnit(unit: Accessor<DistanceUnit | undefined>): void {
+  onSettled(() => {
+    setTpgUnits((all) => [...all, unit]);
+    return () => {
+      setTpgUnits((all) => all.filter((u) => u !== unit));
+    };
+  });
+}
+
+/**
+ * The unit to show distances in: the user's, else the page's TPG's, else km. Reactive, and a memo, so
+ * a page that comes or goes without changing the unit changes nothing that shows a distance.
+ */
+export const distanceUnit: Accessor<DistanceUnit> = createRoot(() => createMemo(() => pickDistanceUnit(settings().pickedUnit, tpgUnits().at(-1)?.())));
+
+/** The unit to show distances in and the user's precision, as @tpg-kit/base's formatters take them. Reactive. */
+export function distanceFormat(): DistanceFormatOptions {
+  return { unit: distanceUnit(), precision: settings().precisionMode };
+}
+
 // The two settings the platform's slots ask (platform.ts), as they are now and read plainly: current
 // as soon as they're set, and no signal is read. The kernels and the geocoder ask on every call, from
 // wherever they were called: an effect's second half or a promise, where a signal's accessor would be
@@ -183,7 +218,6 @@ export const computeBackendNow = () => settingsNow().computeBackend;
 export const geocodingSourceNow = () => settingsNow().geocodingSource;
 
 // Convenience getters
-export const distanceUnit = () => settings().distanceUnit;
 export const dateFormat = () => settings().dateFormat;
 export const precisionMode = () => settings().precisionMode;
 export const landOnlyDerived = () => settings().landOnlyDerived;
@@ -204,9 +238,10 @@ export function resetMapTheme(): void {
 /**
  * Format distance for display based on current settings
  * @param km - Distance in kilometers
+ * @param options - `decimals`: exactly this many, in place of the user's precision
  */
-export function formatDistance(km: number): string {
-  return formatDistanceIn(km, distanceFormat());
+export function formatDistance(km: number, options?: Pick<DistanceFormatOptions, 'decimals'>): string {
+  return formatDistanceIn(km, { ...distanceFormat(), ...options });
 }
 
 /**
@@ -215,6 +250,11 @@ export function formatDistance(km: number): string {
  */
 export function convertDistance(km: number): number {
   return convertDistanceIn(km, distanceFormat());
+}
+
+/** A distance as the number in a field, in the current unit, to three decimals. kmFromDisplay reads it back. */
+export function displayFromKm(km: number): number {
+  return Math.round(convertDistance(km) * 1000) / 1000;
 }
 
 /**
@@ -314,12 +354,12 @@ export function formatDate(s: string, atMs?: number): string {
 
 /** Round-number contour-interval presets for the current unit. */
 export function intervalPresets(): { display: number; km: number }[] {
-  return PRESET_NUMBERS[settings().distanceUnit].interval.map((n) => ({ display: n, km: kmFromDisplay(n) }));
+  return PRESET_NUMBERS[distanceUnit()].interval.map((n) => ({ display: n, km: kmFromDisplay(n) }));
 }
 
 /** Round-number distance-ring presets for the current unit. */
 export function ringPresets(): { display: number; km: number }[] {
-  return PRESET_NUMBERS[settings().distanceUnit].ring.map((n) => ({ display: n, km: kmFromDisplay(n) }));
+  return PRESET_NUMBERS[distanceUnit()].ring.map((n) => ({ display: n, km: kmFromDisplay(n) }));
 }
 
 /**

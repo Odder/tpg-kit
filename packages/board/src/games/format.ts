@@ -53,7 +53,7 @@ export function formatRoundDate(ts: number | null): string {
 
 /** Whole-number points for compact display (e.g. "24,500"). */
 export function formatPoints(n: number): string {
-  return Math.round(n).toLocaleString();
+  return Math.round(n).toLocaleString('en-US');
 }
 
 /**

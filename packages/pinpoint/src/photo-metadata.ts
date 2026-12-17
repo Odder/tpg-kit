@@ -213,7 +213,7 @@ export function formatMetadataValue(tag: string, value: unknown): string {
     const view = value instanceof ArrayBuffer ? new Uint8Array(value) : value;
     const items = view as unknown as ArrayLike<number>;
     // Short tags (versions, flags, subject areas) are readable as numbers.
-    return items.length !== undefined && items.length <= 16 ? Array.from(items).join(', ') : `‹${view.byteLength.toLocaleString('en')} bytes›`;
+    return items.length !== undefined && items.length <= 16 ? Array.from(items).join(', ') : `‹${view.byteLength.toLocaleString('en-US')} bytes›`;
   }
   if (Array.isArray(value)) return value.map((v) => formatMetadataValue('', v)).join(', ');
   if (typeof value === 'number') return isFinite(value) ? (UNITS[tag]?.(value) ?? num(value)) : String(value);

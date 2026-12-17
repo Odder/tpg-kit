@@ -695,3 +695,22 @@ Carries out D10, and narrows D81's "the packages in `packages/`" to the public o
 An exception to D80's "every package is MIT". `packages/geo/src/plus-code.ts` is ported from Google's Open Location Code
 (Apache 2.0), so `geo` is `MIT AND Apache-2.0`: the file keeps Google's notice, and the package ships the licence as
 `LICENSE-APACHE-2.0.txt`. A package that ports someone else's code does the same, and `check:packages` allows the file.
+
+### D87: Distances show in the reader's unit, else the TPG's, else km (2026-12-17, owner)
+- The units, their formatting and that order (`pickDistanceUnit`) are `@tpg-kit/base`'s: units need no geometry. `geo`
+  still exports the names it had, since it's on npm with them.
+- A competition has a unit (`HostConfig.distanceUnit`), which is published with its board
+  (`LeaderboardSnapshot.distanceUnit`). Km is stored as nothing, so a board or a backup that never set one is
+  unchanged. Distances are kept in km everywhere; the unit is only how they're shown.
+- On the site, everything asks `distanceUnit()` in `@tpg-kit/shell/settings` or a function over it, the maps and the
+  widgets too. A page about one TPG calls `useTpgUnit()` once, and nothing under it has to know. Unit text is never
+  written by hand next to a number.
+- What someone types is in the unit shown, and is kept in km (`kmFromDisplay`; `displayFromKm` is the field's number).
+  A package that writes a distance in its own words takes the unit as an option (the scoring rules, the generator's errors).
+- Numbers are written one way for everyone, `12,345.6` (en-US), never in the browser's own format: most of the site's
+  numbers never had it, so a Danish browser got "12.345 km" beside "2.60 km".
+- A board has the unit switch in its masthead, as it has no nav to the Settings. It changes the same setting.
+- A setting the user never touched isn't a pick. `distanceUnit` used to be saved as km along with any other setting,
+  so a saved km says nothing about what someone wants: it's read as "Automatic", and only miles and smoots carry over
+  (`Settings.pickedUnit`).
+- A file keeps km, and its heading says so (the season tables' CSVs): a file outlives the setting it was made under.

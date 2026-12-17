@@ -657,6 +657,7 @@ const SETTINGS_STORED: Record<string, string | null> = {
     autoUpdateTracker: false,
     mapTheme: { targetColor: '#111111', pointSize: 7 },
   }),
+  // The unit as it used to be stored; UNIT_STORED has it as it is now.
   miles: '{"distanceUnit":"miles"}',
   smootsFixed: '{"distanceUnit":"smoots","precisionMode":"fixed"}',
   unknownUnit: '{"distanceUnit":"parsecs"}',
@@ -680,13 +681,21 @@ const SETTINGS_STORED: Record<string, string | null> = {
   themeArray: '{"mapTheme":["#000000"]}',
   extraKeys: '{"foo":1,"distanceUnit":"km","mapTheme":{"extra":true}}',
 };
+/** The unit as a pick, beside what it replaced. (Apart from the shapes above, which the seeded runs draw from.) */
+const UNIT_STORED: Record<string, string> = {
+  oldKm: '{"distanceUnit":"km","dateFormat":"eu"}',
+  pickedKm: '{"pickedUnit":"km"}',
+  pickedMiles: '{"pickedUnit":"miles"}',
+  pickedUnknown: '{"pickedUnit":"parsecs"}',
+  pickedBesideOld: '{"pickedUnit":"km","distanceUnit":"miles"}',
+};
 const FORCE_KEY = 'tpg_force_wasm_off_delusional';
 
 /** A tour through every setter, the geocoder's and land's arrivals, and the clock. */
 const SETTINGS_TOUR: Step[] = [
-  { do: 'settings', set: { distanceUnit: 'miles' } },
+  { do: 'settings', set: { pickedUnit: 'miles' } },
   { do: 'settings', set: { precisionMode: 'fixed' } },
-  { do: 'settings', set: { distanceUnit: 'smoots', precisionMode: 'smart' } },
+  { do: 'settings', set: { pickedUnit: 'smoots', precisionMode: 'smart' } },
   { do: 'setMapTheme', theme: { colorB: '#654321', highlightSize: 12 } },
   { do: 'settings', set: { landOnlyDerived: true } },
   { do: 'land', answers: { '48.8584,2.2945': true, '0,-160': false, '10,-70': null } },
@@ -696,7 +705,7 @@ const SETTINGS_TOUR: Step[] = [
     places: { '48.8584,2.2945': { code: 'FR', claims: ['FR'], name: 'France' }, '-33.8568,151.2153': { code: 'AU', claims: ['AU'], name: 'Australia' } },
   },
   { do: 'resetMapTheme' },
-  { do: 'settings', set: { dateFormat: 'eu', distanceUnit: 'km' } },
+  { do: 'settings', set: { dateFormat: 'eu', pickedUnit: 'km' } },
   { do: 'clock', ms: 3 * DAY },
   { do: 'settings', set: { dateFormat: 'relative' } },
 ];
@@ -711,6 +720,8 @@ export function storesCases(): StoresCase[] {
 
   // ── settings: every stored shape, then each migration, then the tour ──
   for (const name of Object.keys(SETTINGS_STORED)) add({ name: `settings load ${name}`, kind: 'settings', page: { stored: stored(name) }, steps: [] });
+  for (const [name, tpg_settings] of Object.entries(UNIT_STORED))
+    add({ name: `settings load ${name}`, kind: 'settings', page: { stored: { tpg_settings } }, steps: [] });
   add({
     name: 'settings load delusional backend, already switched once',
     kind: 'settings',
@@ -727,7 +738,7 @@ export function storesCases(): StoresCase[] {
     name: 'settings load delusional backend, storage full',
     kind: 'settings',
     page: { stored: stored('backendDelusional'), localStorage: 'full' },
-    steps: [{ do: 'settings', set: { distanceUnit: 'miles' } }],
+    steps: [{ do: 'settings', set: { pickedUnit: 'miles' } }],
   });
   add({ name: 'settings load gpu backend, storage full', kind: 'settings', page: { stored: stored('backendGpu'), localStorage: 'full' }, steps: [] });
   add({
@@ -735,7 +746,7 @@ export function storesCases(): StoresCase[] {
     kind: 'settings',
     page: { stored: stored('full'), localStorage: 'throws' },
     steps: [
-      { do: 'settings', set: { distanceUnit: 'miles' } },
+      { do: 'settings', set: { pickedUnit: 'miles' } },
       { do: 'setMapTheme', theme: { colorA: '#abcdef' } },
     ],
   });
@@ -769,7 +780,7 @@ export function storesCases(): StoresCase[] {
     kind: 'settings',
     page: { stored: stored('miles') },
     steps: [
-      { do: 'settings', set: { distanceUnit: 'miles' } },
+      { do: 'settings', set: { pickedUnit: 'miles' } },
       { do: 'settings', set: {} },
       { do: 'setMapTheme', theme: {} },
     ],
@@ -789,7 +800,7 @@ export function storesCases(): StoresCase[] {
   // Seeded runs over the stored shapes and the setters.
   const r = rng(4242);
   const SET_VALUES: Record<string, unknown[]> = {
-    distanceUnit: ['km', 'miles', 'smoots', 'parsecs'],
+    pickedUnit: ['km', 'miles', 'smoots', 'parsecs'],
     precisionMode: ['smart', 'fixed', 'exact'],
     dateFormat: ['relative', 'local', 'us', 'eu'],
     landOnlyDerived: [true, false],

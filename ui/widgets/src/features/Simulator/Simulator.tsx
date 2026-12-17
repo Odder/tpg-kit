@@ -289,7 +289,7 @@ function TPGResultsDisplay(props: { results: TPGResult[]; label: string }) {
                 <div class="bg-bg-tertiary/50 rounded p-1.5">
                   <div class="text-[10px] text-text-muted">Avg Points</div>
                   <div class="text-sm font-bold text-accent-green">
-                    {Math.round(result.avgPoints).toLocaleString()}
+                    {Math.round(result.avgPoints).toLocaleString('en-US')}
                   </div>
                 </div>
                 <div class="bg-bg-tertiary/50 rounded p-1.5">
@@ -342,7 +342,7 @@ function CoverageResultsDisplay(props: { results: CoverageResult[]; totalLandSam
       <div class="text-xs text-text-muted mb-2 flex items-center justify-between">
         <span>Coverage Results</span>
         <div class="flex items-center gap-2">
-          <span>{props.totalLandSamples.toLocaleString()} on land</span>
+          <span>{props.totalLandSamples.toLocaleString('en-US')} on land</span>
           <ExportButtons
             onCopy={() => copyToClipboard(coverageDiscord(props.results, props.totalLandSamples))}
             onDownload={() => downloadTSV(coverageTSV(props.results), 'coverage-results.tsv')}
@@ -385,7 +385,7 @@ function DistanceResultsDisplay(props: { results: DistanceResult[]; totalLandSam
       <div class="text-xs text-text-muted mb-2 flex items-center justify-between">
         <span>Avg Distance (lower = better)</span>
         <div class="flex items-center gap-2">
-          <span>{props.totalLandSamples.toLocaleString()} on land</span>
+          <span>{props.totalLandSamples.toLocaleString('en-US')} on land</span>
           <ExportButtons
             onCopy={() => copyToClipboard(distanceDiscord(props.results, distanceFormat()))}
             onDownload={() => downloadTSV(distanceTSV(props.results, distanceFormat()), 'distance-results.tsv')}

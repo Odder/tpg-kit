@@ -2,7 +2,7 @@
 // one or two sortable tables over the season file.
 
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import { fmtDist } from '@tpg-kit/board';
+import { formatDistance } from '@tpg-kit/shell/settings';
 import { ordinal } from '@tpg-kit/format';
 import { CONTINENTS, finderSpeedTable, fmtHours, pct } from '@tpg-kit/board';
 import { cutRows, hotSeatRows, meanPlacementShare, records, roundRows, type CutRow, type HotSeatRow, type RoundRow } from '@tpg-kit/board';
@@ -18,7 +18,7 @@ interface SectionProps {
   stem: string;
 }
 
-const km = (k: number | null | undefined) => (k == null ? '–' : fmtDist(k, 0));
+const km = (k: number | null | undefined) => (k == null ? '–' : formatDistance(k, { decimals: 0 }));
 const fixed = (x: number | null | undefined, d = 2) => (x == null ? '–' : x.toFixed(d));
 
 /** "Won", "Round 44 (tiebreak)", "Left in round 12". */
@@ -318,13 +318,13 @@ export function Rounds(props: SectionProps) {
     { key: 'first', label: 'First to find', align: 'left', first: 'asc', value: r => r.round.finders[0] ?? '', cell: r => (r.round.finders[0] ? <PlayerLink name={r.round.finders[0]} links={props.links} /> : <span class="text-text-muted">nobody</span>) },
     { key: 'top', label: 'Ranked 1st', align: 'left', first: 'asc', value: r => r.top ?? '', cell: r => (r.top ? <PlayerLink name={r.top} links={props.links} /> : '–') },
     {
-      key: 'closest', label: 'Closest', first: 'asc', value: r => (r.fiveK.length ? 0 : r.closestKm),
+      key: 'closest', label: 'Closest', csvLabel: 'Closest (km)', first: 'asc', value: r => (r.fiveK.length ? 0 : r.closestKm),
       csv: r => (r.fiveK.length ? '5K' : r.closestKm),
       cell: r => (r.fiveK.length ? <span class="font-bold text-accent-yellow">5K</span> : km(r.closestKm)),
     },
-    { key: 'median', label: 'Median', first: 'asc', title: 'The middle distance of the counted submissions', value: r => r.medianKm, cell: r => <span class="text-text-secondary">{km(r.medianKm)}</span> },
+    { key: 'median', label: 'Median', csvLabel: 'Median (km)', first: 'asc', title: 'The middle distance of the counted submissions', value: r => r.medianKm, cell: r => <span class="text-text-secondary">{km(r.medianKm)}</span> },
     { key: 'out', label: 'Went out', align: 'left', first: 'asc', value: r => r.round.out.join(', '), cell: r => <span class="text-red-200">{r.round.out.join(', ')}</span> },
-    { key: 'gap', label: 'From last', title: "Distance from the previous round's location", value: r => r.round.gapKm, cell: r => <span class="text-text-secondary">{km(r.round.gapKm)}</span> },
+    { key: 'gap', label: 'From last', csvLabel: 'From last (km)', title: "Distance from the previous round's location", value: r => r.round.gapKm, cell: r => <span class="text-text-secondary">{km(r.round.gapKm)}</span> },
     { key: 'hours', label: 'Open for', value: r => r.round.hours, cell: r => <span class="text-text-secondary">{r.round.hours != null ? `${Math.round(r.round.hours)} h` : '–'}</span> },
   ];
   const chip = (on: boolean) => `h-8 px-3 rounded-full border text-xs transition-colors ${on ? 'border-accent-yellow/50 bg-accent-yellow/15 text-yellow-100' : 'border-white/10 text-text-secondary hover:text-text-primary'}`;
@@ -367,7 +367,7 @@ export function Rounds(props: SectionProps) {
 // ─── Records ───
 
 export function Records(props: SectionProps) {
-  const tables = createMemo(() => records(props.season));
+  const tables = createMemo(() => records(props.season, (k) => formatDistance(k, { decimals: k < 10 ? 1 : 0 })));
   return (
     <div class="space-y-6">
       <SectionHead title="Records">The season's bests and oddities. Names open a game log, rounds open on the map.</SectionHead>

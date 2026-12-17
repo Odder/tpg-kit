@@ -3,7 +3,9 @@ import {
   BASIS_RULE,
   conditionPhrase,
   explainerFor,
+  EXTRA_RULE,
   finePrint,
+  fmtKm,
   FORMAT_RULE,
   FORMAT_SHORT,
   MEASURE_RULE,
@@ -20,6 +22,7 @@ import {
   VARIABLE_MEANING,
   type ExplainEnv,
 } from './scoring-explain';
+import { fiveKLabel } from './five-k';
 import { DEFAULT_FORMULA, FORMULA_PRESETS, makeTerm, SCORE_VARIABLES } from './formula';
 import type { ScoreTerm, ScoreTermKind } from './types';
 
@@ -102,6 +105,36 @@ describe('Main TPG in words', () => {
       { kind: 'op', text: '+' },
       { kind: 'term', index: 2 },
     ]);
+  });
+});
+
+describe("in the reader's unit", () => {
+  const MILES = { ...ENV, unit: 'miles' as const };
+  const dist: ScoreTerm = { id: 'd', kind: 'distance', enabled: true, maxPoints: 5000, zeroKm: 20000 };
+  const within = (right: number, unit?: 'km' | 'm' | 'mi' | 'ft') => ({ left: 'distance', op: '<=', right, ...(unit ? { unit } : {}) }) as const;
+
+  it('a distance rule counts in round steps of that unit', () => {
+    const ex = explainerFor(dist);
+    expect(ex.rule(dist, ENV)).toBe('A perfect hit gets 5,000. Every 1,000 km away costs 250, down to 0 at 20,000 km, about the other side of the world.');
+    expect(ex.rule(dist, MILES)).toBe('A perfect hit gets 5,000. Every 1,000 mi away costs 402.34, down to 0 at 12,427 mi, about the other side of the world.');
+    expect(ex.why(dist, { distanceKm: 340, rank: 4, count: 6, points: 1, ctx: sampleContext(340, 4, 6, ENV) }, MILES)).toBe('211 mi away');
+  });
+
+  it('a limit the host typed stays as typed for a reader of the same kind of unit, and is converted for another', () => {
+    expect(conditionPhrase(within(100, 'm'), 'km')).toBe('within 100 m of the target');
+    expect(conditionPhrase(within(100, 'm'), 'miles')).toBe('within 328 ft of the target');
+    expect(conditionPhrase(within(100), 'miles')).toBe('within 62.14 mi of the target');
+    expect(conditionPhrase(within(500, 'mi'), 'miles')).toBe('within 500 mi of the target');
+    expect(conditionPhrase(within(500, 'mi'), 'km')).toBe('within 804.67 km of the target');
+    // With no reader's unit, as typed.
+    expect(conditionPhrase(within(500, 'mi'))).toBe('within 500 mi of the target');
+  });
+
+  it('the ties, the 5K and a short distance', () => {
+    expect(tieRule({ mode: 'standard', tolerance: 50, unit: 'm' }, 'miles')).toContain('within 164 ft of each other');
+    expect(EXTRA_RULE.fiveK(100, 'miles')).toBe('A 5K is a submission within 328 ft of the target.');
+    expect([fiveKLabel(undefined, 'miles'), fiveKLabel(5000, 'miles'), fiveKLabel(100, 'smoots')]).toEqual(['328 ft', '3.11 mi', '58.8 smoots']);
+    expect([fmtKm(0.042, 'miles'), fmtKm(3.4, 'miles'), fmtKm(1250, 'miles'), fmtKm(1, 'smoots')]).toEqual(['138 ft', '2.1 mi', '777 mi', '588 smoots']);
   });
 });
 

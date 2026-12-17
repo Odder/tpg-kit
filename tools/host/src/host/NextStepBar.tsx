@@ -759,7 +759,7 @@ export function NextStepBar() {
                       <span class="truncate text-text-primary"><FlagName text={row.name} /></span>
                       <Show when={out()}><span class="text-accent-red text-[10px]">out</span></Show>
                     </span>
-                    <span class="font-semibold text-accent-green flex-shrink-0">{row.points.toLocaleString()}</span>
+                    <span class="font-semibold text-accent-green flex-shrink-0">{row.points.toLocaleString('en-US')}</span>
                   </div>
                 );
               }}

@@ -22,7 +22,7 @@ import { button, find, now, pageCase, step, titled } from './cases.test-utils';
 import { ALIASES, INDEX, LOCALS } from './connections.cases.test-utils';
 import { onTheTestSite, portKit } from './equivalence.test-utils';
 import type { Connections } from './connections/state';
-import { install, newDraws, type Setup, settle, type World } from './tracker.world.test-utils';
+import { install, newDraws, setUnit, type Setup, settle, type World } from './tracker.world.test-utils';
 
 /** Where two players met, by name: the world's lookup, held while a test says so. */
 const naming = vi.hoisted(() => ({ held: false, waiting: [] as (() => void)[] }));
@@ -71,6 +71,43 @@ const choose = (typed: string, label: string): Step[] => [
   step(`take ${label}`, () => click(find('div.group div.text-sm', label).closest('div.group'))),
 ];
 const tab = (label: string) => step(`the ${label} tab`, () => click(button(label)));
+
+describe('the radius, for someone who picked miles', () => {
+  it('has round presets and steps in feet and miles, kept exactly in metres', async () => {
+    setUnit('miles');
+    try {
+      const shown = () => words(card('Crossed paths within').querySelector('.text-2xl'));
+      const kept = () => `${shown()} = ${localStorage.getItem('tpg_connections_within')}`;
+      const slide = (to: string) =>
+        step(`the slider at ${to}`, () => typeInto(card('Crossed paths within').querySelector('input[type="range"]') as HTMLElement, to));
+      const run = await play(
+        page('/tracker/connections', () => [
+          note('at first', shown),
+          note('presets', () => [...card('Crossed paths within').querySelectorAll('button')].map(words).join(', ')),
+          step('300 ft', () => click(button('300 ft'))),
+          note('a preset', kept),
+          step('3 mi', () => click(button('3 mi'))),
+          note('a long one', kept),
+          slide('400'),
+          note('the slider low', shown),
+          slide('900'),
+          note('the slider high', shown),
+        ]),
+      );
+      expect(notes(run.log)).toEqual([
+        'at first: 328 ft',
+        'presets: 30 ft, 150 ft, 300 ft, 1,000 ft, 1 mi, 3 mi',
+        'a preset: 300 ft = 91.44',
+        'a long one: 3 mi = 4828.03',
+        'the slider low: 340 ft',
+        'the slider high: 2.9 mi',
+      ]);
+      expect(run.frames.map((f) => f.dom.replace(/ d="[^"]*"/g, '')).join('\n')).not.toMatch(/\d ?(km|m)(?!\w)/);
+    } finally {
+      setUnit('km');
+    }
+  });
+});
 
 describe('the Connections page starts over what follows something, and only then', () => {
   it('drops a pin when everyone is numbered anew', async () => {

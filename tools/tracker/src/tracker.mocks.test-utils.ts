@@ -75,7 +75,12 @@ export const settingsMock = async () => {
     setSettings: w.setSettings,
     autoUpdateTracker: w.autoUpdateTracker,
     playerSource: w.playerSource,
+    distanceUnit: w.distanceUnit,
     formatDistance: w.formatDistance,
+    convertDistance: w.convertDistance,
+    kmFromDisplay: w.kmFromDisplay,
+    getDistanceUnitLabel: w.getDistanceUnitLabel,
+    getSmallDistanceUnit: w.getSmallDistanceUnit,
     mapTheme: w.mapTheme,
   };
 };

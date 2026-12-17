@@ -1,4 +1,4 @@
-import type { Coordinate } from '@tpg-kit/base';
+import type { Coordinate, DistanceUnit } from '@tpg-kit/base';
 import type { TargetMode } from '@tpg-kit/geo';
 import type { ParsedThreadMessage } from '@tpg-kit/import';
 import type { CurveShape, GenerationSettings, NamedGenerator } from '@tpg-kit/targets';
@@ -696,6 +696,11 @@ export interface HostConfig {
    * 100 m (TPG's own rule). Display only — points come from the formula.
    */
   fiveKMeters?: number;
+  /**
+   * The unit this TPG counts in: its public board shows distances in it to
+   * anyone who hasn't picked a unit of their own. Unset = km. Display only.
+   */
+  distanceUnit?: DistanceUnit;
   // ─── Competition / rounds ───
   /** How the competition plays out across rounds (defaults to standard). */
   format?: CompetitionFormat;

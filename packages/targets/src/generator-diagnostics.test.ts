@@ -96,6 +96,10 @@ describe('fixed-end lines: exhausted draws name the culprit', () => {
         }),
       ),
     ).rejects.toThrow(/minimum line length \(5000 km\) is above the maximum \(500 km\)/);
+    // In the host's unit when the page names it; the settings stay in km.
+    await expect(generateTargets(settings({ minLineLengthKm: 5000, maxLineLengthKm: 500 }), undefined, { unit: 'miles' })).rejects.toThrow(
+      /minimum line length \(3106\.9 mi\) is above the maximum \(310\.7 mi\)/,
+    );
   });
 
   it('min length beyond the full circumference fails fast', async () => {

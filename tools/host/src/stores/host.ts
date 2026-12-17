@@ -77,7 +77,7 @@ import { createHostDb, Conflict, CHANNEL_NAME, type Notice, type CommandFn, type
 import { openIdbBackend, memoryBackend, type Backend } from '@tpg-kit/host-db';
 import { set, unset, patch, insert, upsert, ensure, remove, addValue, diffById, diffValues, type Op, type Path, type Seg } from '@tpg-kit/host-db';
 import { requestPersistence } from '@tpg-kit/browser/storage';
-import { uid as mintId } from '@tpg-kit/base';
+import { type DistanceUnit, uid as mintId } from '@tpg-kit/base';
 import { formatCoordinate, round6 } from '@tpg-kit/geo';
 import { parseCoordinate } from '@tpg-kit/geo';
 import { identifyLocationsBatch } from '@tpg-kit/import';
@@ -972,6 +972,10 @@ export function setContextAccentColor(color: string | undefined): void {
 }
 export function setContextFiveKMeters(meters: number | string | undefined): void {
   setCtx('fiveKMeters', normalizeFiveKMeters(meters));
+}
+/** The unit the board counts in; km is the default, so it's stored as nothing. */
+export function setContextDistanceUnit(unit: DistanceUnit): void {
+  setCtx('distanceUnit', unit === 'km' ? undefined : unit);
 }
 /** Toggle a public-board page; stored in BOARD_TABS order, empty = absent. */
 export function toggleHiddenBoardTab(id: BoardTabId): void {
@@ -2530,6 +2534,7 @@ function boardContentHash(src: Source, withScoring: boolean, feedOn: boolean): s
     ...(working.accentColor ? { accent: working.accentColor } : {}),
     ...(working.hiddenBoardTabs?.length ? { hiddenTabs: working.hiddenBoardTabs } : {}),
     ...(working.fiveKMeters ? { fiveKMeters: working.fiveKMeters } : {}),
+    ...(working.distanceUnit ? { distanceUnit: working.distanceUnit } : {}),
     ...(withScoring && !working.hiddenBoardTabs?.includes('scoring') ? { scoringRules: publishedScoring(working.scoring) } : {}),
     // Sorted, so a change in who's closest doesn't read as a change in what the host gave.
     ...(held

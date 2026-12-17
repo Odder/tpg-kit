@@ -74,7 +74,7 @@ export function ImportGate(props: { onImported: () => void; title?: string; blur
                 </div>
               </Show>
               <Show when={rows() > 0}>
-                <div class="text-[11px] text-text-muted">{rows().toLocaleString()} guesses collected so far</div>
+                <div class="text-[11px] text-text-muted">{rows().toLocaleString('en-US')} guesses collected so far</div>
               </Show>
             </div>
           }
