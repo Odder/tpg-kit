@@ -177,6 +177,7 @@ const EDITS = 'review: coordinates corrected, reassigned, added and removed; mar
 const SCORE_AS = 'review: score as, from the map and from the entry';
 const EMBED = 'review: Street View without a Maps key, the embed and its cone, hidden and shown';
 const PANO = 'review: Street View with a Maps key, the interactive panorama both ways';
+const LAYERS = "review: the map's layers, switched on and off, and kept; the shape a coordinate is in";
 const HOOK_OFF = 'botHook off: a context linked to a game on the bot pastes its thread as before';
 const CARD = 'botHook on: Setup connects a game on the bot, says what it fills in, updates and disconnects';
 const ON_BOT = 'botHook on: the Submissions page takes its posts from the bot, and Review decides them there';
@@ -217,6 +218,26 @@ describe.skipIf(recording())('what the recording holds', () => {
     expect(stepOf(goldens, PANO, 'a person walks it along')).toContain('Marker#1.setLngLat [10.1004,45.1003]');
     expect(stepOf(goldens, PANO, 'the post at sea: no coverage')).toContain('No Street View coverage within ~');
     expect(caseOf(PANO)).not.toContain(SVEMBED);
+  });
+
+  it("the map's layers: the dataset only once it's asked for, the cone without its pane, the shortcuts from a switch, and the picks kept", () => {
+    expect(stepOf(goldens, LAYERS, 'open review: the dataset is off')).not.toContain('review-dataset');
+    expect(stepOf(goldens, LAYERS, 'the dataset on')).toContain('review-dataset-source');
+    const coneOff = stepOf(goldens, LAYERS, 'the Street View cone off: the pane stays');
+    expect(coneOff).toContain('sv-cone-fill');
+    expect(coneOff).toContain(SVEMBED);
+    expect(stepOf(goldens, LAYERS, 'Space on a switch is the switch’s: nothing is approved')).not.toContain('"reviewed":true');
+    expect(stepOf(goldens, LAYERS, 'the next submission, from the switch')).toContain('44.900000, 9.800000');
+    const again = stepOf(goldens, LAYERS, 'close, and open review again: as they were');
+    expect(again).toContain('review-dataset-source');
+    expect(again).not.toContain('addSource sv-cone-source');
+    expect(stepOf(goldens, LAYERS, 'hide Street View: no cone to switch')).not.toContain('"Street View cone"');
+    expect(caseOf(LAYERS)).toContain('tpg_host_review_layers');
+  });
+
+  it("a coordinate in one of the dataset's shapes says which, and one outside them all says nothing", () => {
+    expect(stepOf(goldens, LAYERS, 'close, and open review again: as they were')).not.toContain('"Country A"');
+    expect(stepOf(goldens, LAYERS, 'moved into Country A: the card says so')).toContain('"Country A"');
   });
 
   it('nothing goes off-site but what the host opens on purpose', () => {

@@ -227,6 +227,12 @@ and Setup's `BotGameCard.tsx`.
   (a coordinate corrected, reassigned, added, removed), the formula's review marks and amounts,
   immunity in a gauntlet, and "score as" (`ScoreAsControl`, and the map's Score as here). Every change
   goes through the store's edits (`updateThreadMessage`, the bot store's decisions).
+- **Review's map** has the other maps' Layers panel: the dataset (the area the map behind shows), the targets,
+  the distance lines and the Street View cone, each offered when there is one to show. All but the dataset are on
+  until the host says otherwise; the picks stay in localStorage `tpg_host_review_layers`, under the `host` rule.
+- **Where a submission is:** under its coordinate, Review names the dataset's shape it's in ("in California": a
+  custom GeoJSON's feature, or a country), by the same shapes and names as the Generators page. Outside them all, or
+  with no shapes to go by (the whole world, water), it says nothing.
 - **Street View** has two modes, decided by the site's Google Maps key (`platform.googleMapsKey`, which
   the shell installs into `@tpg-kit/browser`). Without one, the keyless embed (an iframe from
   `maps.google.com`), which the map's cone re-aims by its URL. With one, the interactive panorama (the
@@ -244,10 +250,10 @@ and Setup's `BotGameCard.tsx`.
 
 - `submissions.equivalence.test.tsx`: the pages against their recording (`submissions.cases.test-utils.ts`:
   a thread pasted in two parts and a table; the roster and who is missing; Review's decisions, links and
-  keys; the entries' edits, marks, bonuses and immunity; score as from the map and the control; Street View
-  without a key and with one; the bot cards with `botHook` off and on; Review on the bot; an excluded
-  submission approved after all, Review with `botHook` off since the bot brought the posts (no photo
-  fetched), and Review's guards on a bot post with the second of two coordinates moved), on the frame cases'
+  keys; the entries' edits, marks, bonuses and immunity; score as from the map and the control; the map's
+  layers switched and kept, and the shape a coordinate is in; Street View without a key and with one; the
+  bot cards with `botHook` off and on; Review on the bot; an excluded submission approved after all, Review
+  with `botHook` off since the bot brought the posts (no photo fetched), and Review's guards on a bot post with the second of two coordinates moved), on the frame cases'
   platform, site and mount (`frame.cases.test-utils.ts`' `playFrame`). After each step, what the frame cases
   write, and what Review's map was asked (`review-map.test-utils.tsx`, a probe over ui/map's recording
   MapLibre fake: what each step changed of what the map shows), the links opened, what was copied, what the
@@ -259,8 +265,8 @@ and Setup's `BotGameCard.tsx`.
   `serverLabel`). Two cases of its own, off the recording: a coordinate corrected with Enter in a field
   that has the focus, which it then loses in the same turn (one correction, not two), and Review asked
   for while it's open (it stays on the submission it shows).
-- `submissions.storage.test.ts`: `tpg_host_review_sv` and the cards' `tpg_collapse_host_*`, each under
-  the same Storage tab rule on the recorded list and the site's.
+- `submissions.storage.test.ts`: `tpg_host_review_sv`, `tpg_host_review_layers` and the cards'
+  `tpg_collapse_host_*`, each under the same Storage tab rule on the recorded list and the site's.
 - The mock's bot takes Review's decisions (`packages/client`): `submission.verify`, `.reject`, `.ignore`,
   `.reopen`, `.request_edit`, `.accept_edit`, `.dismiss_edit` and `entry.correct`.
 

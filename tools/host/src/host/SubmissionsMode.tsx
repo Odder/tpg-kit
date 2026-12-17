@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
+import { type Accessor, createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { Card } from '@tpg-kit/ui';
 import { Button } from '@tpg-kit/ui';
 import { ReviewModal } from './ReviewModal';
@@ -33,10 +33,12 @@ import { parseDelimitedSubmissions as parseDelimited, type DelimitedTable } from
 import { isSubmission, messageHasImage } from '@tpg-kit/scoring';
 import { copyToClipboard, parseThreadHtml } from '@tpg-kit/browser';
 import type { ParsedThreadMessage } from '@tpg-kit/import';
+import type { GenRegion } from '@tpg-kit/targets';
 import { FlagName } from '@tpg-kit/ui';
 import { ScoreAsIcon } from '@tpg-kit/ui';
 
-export function SubmissionsMode() {
+/** `areaGeoJson` and `regions` are Review's: the dataset as the map shows it, and its shapes by name. */
+export function SubmissionsMode(props: { areaGeoJson?: Accessor<GeoJSON.FeatureCollection | null>; regions?: Accessor<GenRegion[]> }) {
   const [pasteError, setPasteError] = createSignal<string | null>(null);
   const [reviewOpen, setReviewOpen] = createSignal(false);
   const [csvTable, setCsvTable] = createSignal<DelimitedTable | null>(null);
@@ -734,7 +736,7 @@ export function SubmissionsMode() {
       </Show>
 
       <CsvImportModal open={csvModalOpen()} table={csvTable} onClose={() => setCsvModalOpen(false)} onImport={ingestCsv} />
-      <ReviewModal open={reviewOpen()} onClose={() => setReviewOpen(false)} focusId={reviewFocusId} />
+      <ReviewModal open={reviewOpen()} onClose={() => setReviewOpen(false)} focusId={reviewFocusId} dataset={props.areaGeoJson} regions={props.regions} />
     </>
   );
 }

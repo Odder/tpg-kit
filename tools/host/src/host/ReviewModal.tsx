@@ -1,8 +1,8 @@
 import { Portal } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, Show, untrack } from 'solid-js';
+import { type Accessor, createEffect, createMemo, createSignal, For, Show, untrack } from 'solid-js';
 import { Button } from '@tpg-kit/ui';
-import { Map as MapComponent, type TargetLabel, type ContextMenuExtraOption } from '@tpg-kit/map';
-import { MarkerLayer, BatchedArcLayer, BatchedMarkerLayer, type ArcDefinition, type MarkerDefinition } from '@tpg-kit/map';
+import { Map as MapComponent, MapDisplayOptions, LayerIcons, type LayerOption, type TargetLabel, type ContextMenuExtraOption } from '@tpg-kit/map';
+import { MarkerLayer, BatchedArcLayer, BatchedMarkerLayer, GeoJsonAreaLayer, type ArcDefinition, type MarkerDefinition } from '@tpg-kit/map';
 import { hostNow, threadMessages, updateThreadMessage, working, roster, teams, playerName, resolveNames, suggestPlayers, competitionFormat, botLink, viewedRound, pushHostNotice } from '../stores/host';
 import { botDecide, botMoveCoordinate, botPostIsOpen } from '../stores/host-bot';
 import { BOT_HISTORY_WORDS, BOT_STATUS_WORDS } from '../lib/bot/adapter';
@@ -18,6 +18,7 @@ import { formatDistance, mapTheme } from '@tpg-kit/shell/settings';
 import { getDistanceToTargets, getMidpoint, getBearing } from '@tpg-kit/geo';
 import type { Coordinate } from '@tpg-kit/geo';
 import type { ParsedThreadMessage, ScoreAs, SubmissionEntry } from '@tpg-kit/import';
+import { regionAt, type GenRegion } from '@tpg-kit/targets';
 import { FlagName } from '@tpg-kit/ui';
 import { StreetViewCone } from './ReviewStreetViewCone';
 import { ScoreAsControl, type ScoreAsCandidate } from './ScoreAsControl';
@@ -44,7 +45,14 @@ interface ReviewModalProps {
   onClose: () => void;
   /** When set, open focused on this submission instead of the first unreviewed. */
   focusId?: () => string | null;
+  /** Where targets can land, as the map behind shows it (null: anywhere). */
+  dataset?: Accessor<GeoJSON.FeatureCollection | null>;
+  /** The dataset's shapes (countries, or a custom GeoJSON's), to name the one a submission is in. */
+  regions?: Accessor<GenRegion[]>;
 }
+
+/** What the map can show or hide around the submission (its "Layers" panel). */
+type ReviewLayer = 'dataset' | 'targets' | 'lines' | 'cone';
 
 /**
  * Fullscreen review flow: step through submissions one by one, see the actual
@@ -502,6 +510,9 @@ export function ReviewModal(props: ReviewModalProps) {
     );
   };
 
+  /** The dataset's shape a coordinate is in, by name: "California". Null outside them all. */
+  const regionName = (coord: Coordinate): string | null => regionAt(coord, props.regions?.() ?? [])?.name ?? null;
+
   // ─── Embedded map ───
 
   const targetCoords = createMemo(() => hostTargets.validTargets().map(t => t.coord));
@@ -699,6 +710,30 @@ export function ReviewModal(props: ReviewModalProps) {
     return `https://maps.google.com/maps?q=&layer=c&cbll=${coord.lat},${coord.lng}&cbp=11,${Math.round(svAim())},0,0,0&output=svembed`;
   });
 
+  // ─── Map layers ───
+  // The host's picks, kept in this browser as the pane's is. The dataset is off until it's picked: up
+  // close it's a wash of green over the spot being checked.
+  const [layerPicks, setLayerPicks] = createSignal<Partial<Record<ReviewLayer, boolean>>>(
+    (() => { try { return JSON.parse(localStorage.getItem('tpg_host_review_layers') ?? '{}') ?? {}; } catch { return {}; } })()
+  );
+  const shows = (id: ReviewLayer) => layerPicks()[id] ?? id !== 'dataset';
+  function showLayer(id: ReviewLayer, on: boolean) {
+    const next = { ...layerPicks(), [id]: on };
+    setLayerPicks(next);
+    try { localStorage.setItem('tpg_host_review_layers', JSON.stringify(next)); } catch {}
+  }
+  const coneCamera = () => (showStreetView() ? svCamera() : null);
+  const mapLayers = createMemo<LayerOption[]>(() => {
+    const out: LayerOption[] = [];
+    const offer = (id: ReviewLayer, about: Pick<LayerOption, 'label' | 'icon' | 'color' | 'description'>) =>
+      out.push({ id, ...about, checked: shows(id), onChange: on => showLayer(id, on) });
+    if (props.dataset?.()) offer('dataset', { label: 'Dataset', icon: LayerIcons.filter, color: '#22c55e', description: 'Where targets can land' });
+    if (targetCoords().length > 0) offer('targets', { label: 'Targets', icon: LayerIcons.target, color: mapTheme().targetColor });
+    if (entryArcs().length > 0) offer('lines', { label: 'Distance lines', icon: LayerIcons.paths, color: '#f97316' });
+    if (coneCamera()) offer('cone', { label: 'Street View cone', color: '#fbbf24', description: 'Which way Street View looks' });
+    return out;
+  });
+
   /** Google Earth at the focused coordinate — top-down, to tilt/rotate from. */
   const earthLink = createMemo(() => {
     const coord = focusedCoord();
@@ -735,7 +770,8 @@ export function ReviewModal(props: ReviewModalProps) {
         return;
       }
       if (zoomUrl()) return; // while zoomed, swallow other shortcuts
-      if (inInput) return;
+      // A ticked box keeps the focus, but nobody's typing in it: only Space is its own.
+      if ((target as HTMLInputElement).type === 'checkbox' ? e.key === ' ' : inInput) return;
       if (e.key === 'v' || e.key === 'V') { e.preventDefault(); verifyNext(); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
@@ -1127,9 +1163,9 @@ export function ReviewModal(props: ReviewModalProps) {
                               open={scoreAsOpen() === scoreAsKey(entryIndex)}
                               onOpenChange={o => setScoreAsOpen(o ? scoreAsKey(entryIndex) : null)}
                               leading={
-                                <div class="text-[10px] text-text-muted truncate" title={entry().sourceLine}>
-                                  from: “{entry().sourceLine}”
-                                </div>
+                                <Show when={regionName(entry().coord)}>
+                                  {name => <div class="text-[11px] text-text-muted truncate" title={name()}>in {name()}</div>}
+                                </Show>
                               }
                             />
                           </div>
@@ -1271,13 +1307,18 @@ export function ReviewModal(props: ReviewModalProps) {
                       contextMenuExtraOptions={contextMenuOptions()}
                       class="absolute inset-0"
                     >
-                      <BatchedArcLayer
-                        id="review-arcs"
-                        arcs={entryArcs()}
-                        color="#f97316"
-                        width={1.5}
-                        opacity={0.7}
-                      />
+                      <Show when={shows('dataset')}>
+                        <GeoJsonAreaLayer id="review-dataset" data={props.dataset?.() ?? null} color="#22c55e" />
+                      </Show>
+                      <Show when={shows('lines')}>
+                        <BatchedArcLayer
+                          id="review-arcs"
+                          arcs={entryArcs()}
+                          color="#f97316"
+                          width={1.5}
+                          opacity={0.7}
+                        />
+                      </Show>
                       <BatchedArcLayer
                         id="review-score-as"
                         arcs={scoreAsHops()}
@@ -1286,12 +1327,14 @@ export function ReviewModal(props: ReviewModalProps) {
                         opacity={0.9}
                         dashArray={[2, 2]}
                       />
-                      <MarkerLayer
-                        id="review-targets"
-                        points={targetCoords()}
-                        color={mapTheme().targetColor}
-                        size={mapTheme().targetSize}
-                      />
+                      <Show when={shows('targets')}>
+                        <MarkerLayer
+                          id="review-targets"
+                          points={targetCoords()}
+                          color={mapTheme().targetColor}
+                          size={mapTheme().targetSize}
+                        />
+                      </Show>
                       <MarkerLayer
                         id="review-entries"
                         points={entryCoords()}
@@ -1317,7 +1360,7 @@ export function ReviewModal(props: ReviewModalProps) {
                       {/* Street View camera + view cone — where and which way the
                           panorama pane is looking. Drag the cone to re-aim it; with
                           a Maps key the panorama also drives it back (two-way). */}
-                      <Show when={showStreetView() && svCamera()}>
+                      <Show when={shows('cone') && coneCamera()}>
                         {camera => (
                           <StreetViewCone
                             coord={camera()}
@@ -1329,6 +1372,8 @@ export function ReviewModal(props: ReviewModalProps) {
                           />
                         )}
                       </Show>
+
+                      <MapDisplayOptions layers={mapLayers()} />
                     </MapComponent>
                   </div>
 

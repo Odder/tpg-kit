@@ -38,7 +38,7 @@ interface ScoreAsControlProps {
    */
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Left side of the trigger row (the "from: …" source line). */
+  /** Left side of the trigger row (where the coordinate is: "in California"). */
   leading: JSX.Element;
 }
 

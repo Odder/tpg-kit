@@ -304,6 +304,9 @@ function rightClickMenu(label: string, lat: number, lng: number): void {
   option.action({ lat, lng });
 }
 
+/** The switch of a layer in the review map's Layers panel, once that's open. */
+const layerSwitch = (label: string) => find('label', label, { prefix: true }).querySelector('input') as HTMLInputElement;
+
 /** Drag the Street View cone's handle on the review map, from where it is to a point on the map's canvas. */
 function dragCone(x: number, y: number): void {
   const handle = reviewMap()
@@ -394,6 +397,7 @@ export function submissionsCases(): FrameCase[] {
   const scoreAs = recorders();
   const embed = recorders();
   const pano = recorders({ mapsKey: 'case-maps-key' });
+  const layers = recorders();
   const hookOff = recorders();
   const card1 = recorders();
   const onBot = recorders();
@@ -591,6 +595,38 @@ export function submissionsCases(): FrameCase[] {
         await step('the next', () => press('ArrowRight'));
         await step('the post at sea: no coverage', () => press('ArrowRight'));
         await step('close', () => press('Escape'));
+      },
+    },
+    {
+      name: "review: the map's layers, switched on and off, and kept; the shape a coordinate is in",
+      url: '/host/submissions',
+      before: withContext(() => cup('Layers Cup'), ROSTER),
+      ...layers,
+      run: async ({ step }) => {
+        await step('the thread', () => paste(PART_1));
+        await step('open review: the dataset is off', () => click(button('Review · 2 new')));
+        await step('the layers', () => click(titled('Display options')));
+        await step('the dataset on', () => tick(layerSwitch('Dataset'), true));
+        await step('the Street View cone off: the pane stays', () => tick(layerSwitch('Street View cone'), false));
+        await step('the targets and the distance lines off', () => {
+          tick(layerSwitch('Targets'), false);
+          tick(layerSwitch('Distance lines'), false);
+        });
+        await step('the targets on again', () => tick(layerSwitch('Targets'), true));
+        await step('Space on a switch is the switch’s: nothing is approved', () => keyIn(layerSwitch('Targets'), ' '));
+        await step('the next submission, from the switch', () => keyIn(layerSwitch('Targets'), 'ArrowRight'));
+        await step('close, and open review again: as they were', () => {
+          press('Escape');
+          click(button('Review · 2 new'));
+        });
+        await step('moved into Country A: the card says so', () => {
+          typeInto(coordField(0), '42, 12');
+          keyIn(coordField(0), 'Enter');
+        });
+        await step('hide Street View: no cone to switch', () => {
+          click(button('Hide Street View'));
+          click(titled('Display options'));
+        });
       },
     },
     {

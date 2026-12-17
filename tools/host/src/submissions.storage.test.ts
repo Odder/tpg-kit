@@ -1,6 +1,6 @@
 // The Submissions page's, Review's and the bot cards' stored keys, and the Storage tab rule that covers
-// each, as frame.storage.test.ts has the frame's. Review keeps whether its Street View pane is shown
-// in localStorage `tpg_host_review_sv`, under the recorded list's `host` rule; the cards keep their fold
+// each, as frame.storage.test.ts has the frame's. Review keeps whether its Street View pane is shown in
+// localStorage `tpg_host_review_sv` and its map's layers in `tpg_host_review_layers`, under the recorded list's `host` rule; the cards keep their fold
 // under their storage keys (tpg_collapse_host_*), "Panels & layout". Each falls under the same rule on
 // the recorded list (ui/shell's storage-rules.test-utils.ts) as on the site's (the shell's rules with this
 // manifest's), and so does every key the pages left in the recordings (submissions.equivalence.test.tsx
@@ -32,6 +32,7 @@ const FILES = [
 /** Every key, with the rule that covers it. */
 const KEYS: [key: string, rule: string | null][] = [
   ['tpg_host_review_sv', 'host'],
+  ['tpg_host_review_layers', 'host'],
   ...['host_sub_thread', 'host_sub_roster', 'host_sub_list', 'host_setup_bot'].map((k): [string, string] => [`tpg_collapse_${k}`, 'layout']),
 ];
 
@@ -56,8 +57,8 @@ describe('the keys', () => {
   const literals = (f: string) => [...src(f).matchAll(/['"`](tpg[_-][a-zA-Z_:0-9-]+)/g)].map((m) => m[1]);
   const storageKeys = (f: string) => [...src(f).matchAll(/\bstorageKey="([^"]+)"/g)].map((m) => m[1]);
 
-  it("Review keeps its Street View pane's state under its key, read and written in one place each; the rest name none", () => {
-    expect(literals('host/ReviewModal.tsx')).toEqual(['tpg_host_review_sv', 'tpg_host_review_sv']);
+  it("Review keeps its Street View pane's state and its map's layers under their keys, read and written in one place each; the rest name none", () => {
+    expect(literals('host/ReviewModal.tsx')).toEqual(['tpg_host_review_sv', 'tpg_host_review_sv', 'tpg_host_review_layers', 'tpg_host_review_layers']);
     expect(src('host/ReviewModal.tsx')).toContain("localStorage.getItem('tpg_host_review_sv') !== 'false'");
     expect(src('host/ReviewModal.tsx')).toContain("localStorage.setItem('tpg_host_review_sv', String(next))");
     for (const f of FILES.filter((f) => f !== 'host/ReviewModal.tsx')) {
@@ -85,8 +86,8 @@ describe('the Storage tab rules', () => {
     const { bodies: _, ...cases } = withoutMeta(goldens as unknown as Record<string, string[]>);
     const lines = Object.values(cases).flat();
     const left = new Set(lines.filter((l) => l.startsWith('localStorage = ')).flatMap((l) => [...l.matchAll(/\["([^"]+)",/g)].map((m) => m[1])));
-    // Review's Street View key and a card's fold among them
-    for (const k of ['tpg_host_review_sv', 'tpg_collapse_host_setup_bot']) expect(left.has(k), k).toBe(true);
+    // Review's two keys and a card's fold among them
+    for (const k of ['tpg_host_review_sv', 'tpg_host_review_layers', 'tpg_collapse_host_setup_bot']) expect(left.has(k), k).toBe(true);
     for (const key of left) expect(first(siteStorageRules(), key), key).toBe(first(STORAGE_RULES, key));
   });
 });

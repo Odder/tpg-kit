@@ -547,7 +547,7 @@ export function Host() {
               />
             </Show>
             <Show when={mode() === 'submissions'}>
-              <SubmissionsMode />
+              <SubmissionsMode areaGeoJson={areaGeoJson} regions={genRegions} />
             </Show>
           </div>
           )}
