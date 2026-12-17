@@ -17,8 +17,11 @@ import type { HostRound } from '@tpg-kit/scoring';
 import { areaLabel } from '@tpg-kit/format';
 import { downloadFile } from '@tpg-kit/browser';
 import { contextToYaml } from '@tpg-kit/scoring';
+import { nextSeason } from '../lib/next-season';
 import { CloudBackupCard } from './CloudBackupCard';
+import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { NewContextWizard } from './NewContextWizard';
+import { newSeasonRequest } from './new-season';
 import { loadCountryAreas } from '@tpg-kit/targets';
 import type { HostConfig } from '@tpg-kit/scoring';
 
@@ -83,6 +86,7 @@ export function ConfigurationsMode() {
   }
 
   const [wizardOpen, setWizardOpen] = createSignal(false);
+  const [ask, setAsk] = createSignal<ConfirmRequest | null>(null);
 
   function handleExport(ctx: HostConfig) {
     // Every context's record is its whole, current state — nothing to fold in.
@@ -184,6 +188,19 @@ export function ConfigurationsMode() {
                         Switch
                       </Button>
                     </Show>
+                    <Show when={nextSeason(ctx())}>
+                      {(next) => (
+                        <button
+                          class="p-1.5 rounded text-text-muted hover:text-text-primary hover:bg-white/10"
+                          title={`Start season ${next().season}`}
+                          onClick={() => setAsk(newSeasonRequest(ctx()))}
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                          </svg>
+                        </button>
+                      )}
+                    </Show>
                     <button
                       class="p-1.5 rounded text-text-muted hover:text-text-primary hover:bg-white/10"
                       title="Export settings (YAML)"
@@ -262,6 +279,7 @@ export function ConfigurationsMode() {
       </div>
 
       <NewContextWizard isOpen={wizardOpen()} onClose={() => setWizardOpen(false)} />
+      <ConfirmDialog request={ask()} onClose={() => setAsk(null)} />
     </div>
   );
 }

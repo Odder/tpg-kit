@@ -631,6 +631,30 @@ export function publishingCases(): FrameCase[] {
       },
     },
     {
+      name: 'contexts: a new season, its rounds carried on, then another from round 1',
+      url: '/host/configurations',
+      before: withContext(() => cup('Season Cup', { targets: ONE_TARGET, threadMessages: POSTS }), ROSTER, twoRoundsLocked()),
+      ...recorders(),
+      run: async ({ step, host }) => {
+        await step('start season 2: the ask', () => click(inRow('Season Cup', 'Start season 2')));
+        await step('not now', () => click(button('Cancel', { within: dialog() })));
+        await step('asked again: carry on from round 3', () => {
+          click(inRow('Season Cup', 'Start season 2'));
+          click(button('Carry on from round 3', { prefix: true, within: dialog() }));
+        });
+        await step('started: it is the one on show', () => click(button('Start season 2', { within: dialog() })));
+        await step('its round 3 played', async () => {
+          host.setThreadMessages(SECOND_POSTS);
+          await host.flushHost();
+        });
+        await step('season 3: carries on by default, as season 2 did', () => click(inRow('Season Cup Season 2', 'Start season 3')));
+        await step('from round 1', () => {
+          click(button('Start at round 1', { prefix: true, within: dialog() }));
+          click(button('Start season 3', { within: dialog() }));
+        });
+      },
+    },
+    {
       name: 'contexts: a new one from the wizard, an imported file',
       url: '/host/configurations',
       before: withContext(() => cup('Only Cup'), ROSTER),

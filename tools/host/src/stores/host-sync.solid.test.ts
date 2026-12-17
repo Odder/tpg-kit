@@ -882,3 +882,63 @@ describe('an action reads the store as it is now, not as the page last drew it',
     expect(b.working.name).toBe('After the race');
   });
 });
+
+describe('a new season', () => {
+  it('is a context of its own: every setting and player of the season before it, and nothing that season did', async () => {
+    const a = await openTab();
+    await seed(a);
+    const b = await openTab();
+    a.switchContext('X');
+    b.switchContext('X');
+    await settle(a, b);
+    const before = parse(await exportOf(a, 'X'));
+    const y = await exportOf(a, 'Y');
+
+    // The other tab edits the old season as the new one is made: the edit stays there.
+    b.setThreadMessages((prev) => [...prev, msg('late-b', 'Bea', 5)]);
+    await a.startNewSeason('X', { season: 2, name: 'Context x Season 2', firstRoundNumber: 102 });
+    await settle(a, b);
+
+    // This tab shows the new season, right after the old one in the list; the other tab stays where it was.
+    const id = a.activeContextId();
+    expect(b.contexts().map((c) => c.id)).toEqual(['X', id, 'Y']);
+    expect(b.activeContextId()).toBe('X');
+
+    const made = parse(await exportOf(b, id));
+    expect(made).toEqual({
+      ...before,
+      context: 'Context x Season 2',
+      season: 2,
+      firstRoundNumber: 102,
+      published: null,
+      botLink: undefined,
+      fairDraw: null,
+      targets: [{ id: expect.any(String), input: '', lineEndInput: '' }],
+      threadMessages: [],
+      rounds: [expect.objectContaining({ index: 102, status: 'active' })],
+      currentRoundId: made.rounds[0].id,
+    });
+    expect(made.rounds[0].snapshot.threadMessages).toEqual([]);
+
+    const after = parse(await exportOf(a, 'X'));
+    expect(after.threadMessages.map((m: any) => m.id)).toEqual(['m-x', 'late-b']);
+    expect({ ...after, threadMessages: 0, rounds: 0 }).toEqual({ ...before, threadMessages: 0, rounds: 0 });
+    expect(after.rounds[0]).toEqual(before.rounds[0]);
+    expect(await exportOf(a, 'Y')).toBe(y);
+  });
+
+  it('is refused, with the notice, when the season was deleted in another tab', async () => {
+    const a = await openTab();
+    await seed(a);
+    const b = await openTab();
+    a.switchContext('Y');
+    await settle(a, b);
+    b.deleteContext('X');
+    await b.flushHost();
+    await a.startNewSeason('X', { season: 2, name: 'Context x Season 2', firstRoundNumber: 1 });
+    await settle(a, b);
+    expect(a.contexts().map((c) => c.name)).not.toContain('Context x Season 2');
+    expect(a.activeContextId()).toBe('Y');
+    expect(a.hostNotices().map((n) => n.text)).toContain('That context was deleted in another tab.');
+  });
+});

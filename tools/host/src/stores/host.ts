@@ -33,6 +33,7 @@
 import { createEffect, createMemo, createProjection, createRoot, createSignal, runWithOwner, snapshot, untrack } from 'solid-js';
 import { appMemo, createHostDbStore, type HostDbStore } from '@tpg-kit/solid';
 import { planBotRound, planIsEmpty } from '../lib/bot/adapter';
+import { newSeasonConfig, type NewSeason } from '../lib/next-season';
 import type { BotSubmission } from '@tpg-kit/client';
 import { toGeneratedTargets } from '@tpg-kit/targets';
 import {
@@ -2610,6 +2611,16 @@ export function duplicateContext(id: string): void {
   void decide('host.duplicateContext', { id, newId }, [ctxKey(id), ctxKey(newId)]);
 }
 
+/**
+ * Start a context's next season and switch to it: a context beside it, with its settings and players
+ * and no rounds yet (`newSeasonConfig`). The season it was stays as it is.
+ */
+export async function startNewSeason(id: string, season: Omit<NewSeason, 'newId' | 'roundId'>): Promise<void> {
+  const to: NewSeason = { ...season, newId: mintId(), roundId: mintId() };
+  const made = await decide<string>('host.startNewSeason', { id, to }, [ctxKey(id), ctxKey(to.newId)]);
+  if (made) setOpenCtx(made);
+}
+
 export function deleteContext(id: string): void {
   const last = orderNow().filter((x) => x !== id && recordsNow()[x]).length === 0;
   const replacement = last ? newCtxRecord(toStored(defaultContext('Main TPG'))) : null;
@@ -2695,6 +2706,16 @@ function retirePlaceholder(cx: Parameters<HostCommand>[0], acquiredId: string): 
   if (ph && isPristine(ph.config) && cx.root.index.order.filter((id) => id !== fresh).length > 0) delete cx.root.ctx[fresh];
 }
 
+/** Add a context made from another one, right after it in the list. */
+function addBeside(cx: Parameters<HostCommand>[0], id: string, rec: HostCtxRecord): string {
+  rec.epoch = cx.nextEpoch();
+  cx.root.ctx[rec.id] = rec;
+  const order = cx.root.index.order.filter((x) => x !== rec.id);
+  order.splice(Math.max(0, order.indexOf(id)) + 1, 0, rec.id);
+  cx.root.index.order = order;
+  return rec.id;
+}
+
 /** Fold a context onto the (newest) global registry; returns the migrated config. */
 function foldIdentity(cx: Parameters<HostCommand>[0], config: StoredConfig, embedded: readonly HostPlayer[]): StoredConfig {
   const reg = cx.root.global.players;
@@ -2770,13 +2791,12 @@ const COMMANDS: Record<string, HostCommand> = {
         r.snapshot.fairDraw = rest;
       }
     }
-    const copy = newCtxRecord(config, structuredClone(src.side));
-    copy.epoch = cx.nextEpoch();
-    cx.root.ctx[a.newId] = copy;
-    const order = cx.root.index.order.filter((id) => id !== a.newId);
-    order.splice(Math.max(0, order.indexOf(a.id)) + 1, 0, a.newId);
-    cx.root.index.order = order;
-    return a.newId;
+    return addBeside(cx, a.id, newCtxRecord(config, structuredClone(src.side)));
+  },
+  'host.startNewSeason'(cx, a: { id: string; to: NewSeason }) {
+    const config = newSeasonConfig(requireCtx(cx, a.id).config, a.to, cx.now);
+    ensureSeedsIn(config, cx.root.global.players, Math.random);
+    return addBeside(cx, a.id, newCtxRecord(config));
   },
   'host.deleteContext'(cx, a: { id: string; replacement: HostCtxRecord | null }) {
     delete cx.root.ctx[a.id];

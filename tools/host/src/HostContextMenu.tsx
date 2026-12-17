@@ -1,7 +1,10 @@
 import { Portal } from '@solidjs/web';
 import { createSignal, For, onSettled, Show } from 'solid-js';
-import { contexts, activeContextId, activeContextName, switchContext, hostHydrated, hostLoadError, startHostStore } from './stores/host';
+import { contexts, activeContext, activeContextId, activeContextName, switchContext, hostHydrated, hostLoadError, startHostStore } from './stores/host';
+import { nextSeason } from './lib/next-season';
+import { ConfirmDialog, type ConfirmRequest } from './host/ConfirmDialog';
 import { NewContextWizard } from './host/NewContextWizard';
+import { newSeasonRequest } from './host/new-season';
 
 /**
  * Compact context switcher for the Host sub-nav. The button label is driven by
@@ -50,6 +53,12 @@ export function HostContextMenu() {
   });
 
   const [wizardOpen, setWizardOpen] = createSignal(false);
+  const [ask, setAsk] = createSignal<ConfirmRequest | null>(null);
+  /** The context on show's next season, once this one has a round played. */
+  const next = () => {
+    const ctx = activeContext();
+    return ctx && nextSeason(ctx);
+  };
 
   function pick(id: string) {
     switchContext(id);
@@ -58,6 +67,11 @@ export function HostContextMenu() {
   function handleNew() {
     close();
     setWizardOpen(true);
+  }
+  function handleNewSeason() {
+    const ctx = activeContext();
+    close();
+    if (ctx) setAsk(newSeasonRequest(ctx));
   }
 
   return (
@@ -118,12 +132,24 @@ export function HostContextMenu() {
                 <span class="w-3 flex-shrink-0 text-text-muted">+</span>
                 New context…
               </button>
+              <Show when={next()}>
+                {(season) => (
+                  <button
+                    class="flex items-center gap-2 w-full text-left px-3 py-1.5 text-xs text-text-secondary hover:bg-white/5 transition-colors"
+                    onClick={handleNewSeason}
+                  >
+                    <span class="w-3 flex-shrink-0 text-text-muted">»</span>
+                    Start season {season().season}…
+                  </button>
+                )}
+              </Show>
             </Show>
           </div>
         </Portal>
       </Show>
 
       <NewContextWizard isOpen={wizardOpen()} onClose={() => setWizardOpen(false)} />
+      <ConfirmDialog request={ask()} onClose={() => setAsk(null)} />
     </>
   );
 }

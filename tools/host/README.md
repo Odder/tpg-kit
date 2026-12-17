@@ -118,8 +118,8 @@ template editor). What the round bar's board links read from the site is the sit
 `src/stores/host.ts` is the host's vocabulary on the host database (`@tpg-kit/host-db`, through
 `@tpg-kit/solid`'s `createHostDbStore`), with its stored shape and decisions from `@tpg-kit/browser/host`.
 The *Host data* rules: every change is an edit addressed by id, applied to the newest record in one
-transaction; decisions (lock, start the next round, delete, restore, create, import, duplicate) are
-commands; a tab owns only what's on screen (`?ctx=`, `tpg_host_tab` in sessionStorage,
+transaction; decisions (lock, start the next round, delete, restore, create, import, duplicate, start a new
+season) are commands; a tab owns only what's on screen (`?ctx=`, `tpg_host_tab` in sessionStorage,
 `tpg_host_last_ctx`); and an edit whose target is gone is dropped with a notice.
 
 A view reads the database's Solid store (the memos: `rounds`, `viewedRound`, `threadMessages`, `working`),
@@ -135,9 +135,16 @@ links, and the site's origin (`@tpg-kit/shell/api`); the distance unit and the l
 (`src/stores/scoring-options.ts`), the shell's `isPointOnLand`: without it a formula that reads `isLand`
 scores a point at sea as land.
 
-Beside it, in `src/lib/`: `next-step.ts`, `context-wizard.ts`, `context-to-standard.ts` and
+Beside it, in `src/lib/`: `next-step.ts`, `next-season.ts`, `context-wizard.ts`, `context-to-standard.ts` and
 `competition-export.ts`, and `bot/adapter.ts` (the bot's rows as the store's plan; `BOT_DECISION` is
 `@tpg-kit/board`'s).
+
+**A new season** (`startNewSeason`, asked by `src/host/new-season.tsx` from the Contexts page and the context
+menu, once a round has been played) is a context of its own beside the old one, which nothing changes. It gets the
+settings and the players, and what belongs to the old season stays there: its rounds, its board, its game on the bot,
+a closed roster and a frozen seed order. A gauntlet's knocked-out players are back on the roster. The host picks
+whether its rounds start at 1 or carry on the count (`firstRoundNumber`), and its name counts the season up
+(`lib/next-season.ts`).
 
 D63: an edit to a round's inputs names its round as unlocked, so one made before this tab heard that
 another tab locked the round is dropped with the database's notice (`whileUnlocked`).
@@ -177,8 +184,8 @@ reach its fake bot and backup store.
   ([`host-sync.md`](../../docs/design/host-sync.md)'s scenarios against the real store, in several tabs,
   every field; and actions that follow an edit with no flush between: the Nicknames / Handles switch's
   rematch, the round in play asked for straight after an edit, a tab left with no context that opens the
-  next one to arrive). `*.solid.test.ts` run in the host's `solid` project (`vitest.config.solid.ts`, listed in the
-  root config): node, Solid's browser production build. The rest run in the package's project (jsdom).
+  next one to arrive; a new season started while another tab edits the old one). `*.solid.test.ts` run in
+  the host's `solid` project (`vitest.config.solid.ts`, listed in the root config): node, Solid's browser production build. The rest run in the package's project (jsdom).
 - `stores/store.golden.test.ts`: the store against its recording (`store.cases.test-utils.ts`: create,
   import and duplicate a context, edits by id in two tabs, lock and start the next round, delete and
   restore, edits whose target is gone, the land check). Every record of the host database after every step,
@@ -327,9 +334,9 @@ the host's `userMenu.status` slot.
   the Games page, renamed (a taken URL, then a free one), finished and unpublished; an existing board's own
   settings, a board gone, a URL another host has; a game on the TPG bot: its server's board, the live round
   on, off, on and finished; a server the site doesn't know; the standings (standard, gauntlet) and their
-  exports; the contexts renamed, switched, duplicated, exported, imported, a round viewed, deleted, the
-  wizard; the cloud backup card: Back up now, a restore with its diff, undone, a backup deleted), on the
-  frame cases' platform, site and mount. After each step, what the frame cases write, and what was copied,
+  exports; the contexts renamed, switched, duplicated, exported, imported, a round viewed, deleted, a new
+  season with its rounds carried on and one from round 1, the wizard; the cloud backup card: Back up now, a
+  restore with its diff, undone, a backup deleted), on the frame cases' platform, site and mount. After each step, what the frame cases write, and what was copied,
   asked, said and downloaded, the mock bot's actions and keys, and each board the mock's Worker stores (its
   meta, its snapshot as JSON with the seed pool by its hash, its live setup). The clock, the locale and a
   board salt's random bytes are pinned. Two checks beyond the recording: the engine each new board names
